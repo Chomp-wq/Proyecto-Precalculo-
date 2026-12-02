@@ -17,6 +17,13 @@ function L(b: Base, arg: string): string {
   return r`\log_{${b}}(${arg})`;
 }
 
+/** Igual que `L`, pero con corchetes grandes para argumentos altos (productos, cocientes). */
+function Lw(b: Base, arg: string): string {
+  if (b === 'e') return r`\ln\left[${arg}\right]`;
+  if (b === 10) return r`\log\left[${arg}\right]`;
+  return r`\log_{${b}}\left[${arg}\right]`;
+}
+
 /** Lo mismo en sintaxis del motor. */
 function Lx(b: Base, arg: string): string {
   if (b === 'e') return `ln(${arg})`;
@@ -174,7 +181,8 @@ function suma(rng: Rng, level: Level): Problem {
   const lo = Math.max(-p, -q);
   const A1 = fmt.linear(1, p);
   const A2 = fmt.linear(1, q);
-  const prodTex = r`\left(${A1}\right)\left(${A2}\right)`;
+  const wrapLin = (lin: string): string => (lin === 'x' ? 'x' : r`\left(${lin}\right)`);
+  const prodTex = `${wrapLin(A1)}${wrapLin(A2)}`;
   const prodEx = `(${ex.linear(1, p)})*(${ex.linear(1, q)})`;
   const quadTex = fmt.quadratic(1, p + q, p * q - B);
   const factorTex = r`\left(x ${fmt.signed(-roots[0])}\right)\left(x ${fmt.signed(-roots[1])}\right) = 0`;
@@ -197,7 +205,7 @@ function suma(rng: Rng, level: Level): Problem {
         r`x > ${lo}`,
         { prompt: r`¿Cuál es el valor mínimo (sin incluirlo) que puede tomar $x$?`, answer: ans.num(lo) },
       ),
-      step(r`Combina los logaritmos con la ley del producto.`, r`${L(b, prodTex)} = ${k}`),
+      step(r`Combina los logaritmos con la ley del producto.`, r`${Lw(b, prodTex)} = ${k}`),
       step(
         r`Pasa a forma exponencial.`,
         r`${prodTex} = ${pwEq(b, k)}`,
@@ -252,7 +260,7 @@ function diferencia(rng: Rng): Problem {
         r`x > ${lo}`,
         { prompt: r`¿Cuál es el valor mínimo (sin incluirlo) que puede tomar $x$?`, answer: ans.num(lo) },
       ),
-      step(r`Combina con la ley del cociente.`, r`${L(b, r`\frac{${A1}}{${A2}}`)} = ${k}`),
+      step(r`Combina con la ley del cociente.`, r`${Lw(b, r`\frac{${A1}}{${A2}}`)} = ${k}`),
       step(
         r`Pasa a forma exponencial.`,
         r`\frac{${A1}}{${A2}} = ${pwEq(b, k)}`,

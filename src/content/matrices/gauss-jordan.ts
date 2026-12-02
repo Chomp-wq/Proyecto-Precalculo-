@@ -75,7 +75,16 @@ function makeSystem(rng: Rng, level: Level, kind: Kind, opts: { f?: number } = {
   const opCap = n === 2 ? 5 : level === 3 ? 10 : 8;
   for (let t = 0; t < 3000; t++) {
     const { T, sol, piv } = buildT(rng, n, kind, f);
-    let M = scrambleAdds(rng, toMat(T), n === 2 ? rng.int(1, 2) : level === 2 ? rng.int(3, 4) : rng.int(4, 5));
+    let M = toMat(T);
+    let extra = n === 2 ? rng.int(1, 2) : level === 2 ? rng.int(3, 4) : rng.int(4, 5);
+    if (kind !== 'unique') {
+      // La última fila (de ceros o contradictoria) se llena con múltiplos de las filas con pivote.
+      for (let k = 0; k < n - 1; k++) {
+        M = applyOp(M, { t: 'add', i: n - 1, j: k, k: Frac.of(rng.pick([-2, -1, 1, 2])) });
+        extra--;
+      }
+    }
+    M = scrambleAdds(rng, M, Math.max(0, extra));
     if (level === 3) {
       if (rng.bool(0.5)) {
         const i = rng.int(0, n - 1);

@@ -274,7 +274,7 @@ function eliminarTrig(rng: Rng, level: Level): Problem {
 
   if (level === 3 && rng.bool(0.3)) {
     // Hipérbola: x = a sec t, y = b tan t.
-    const [a, b] = [rng.int(1, 4), rng.int(1, 4)];
+    const [a, b] = [rng.int(2, 4), rng.int(2, 4)];
     return {
       variant: 'eliminar-trig',
       statement: r`Elimina el parámetro de $x = ${a === 1 ? '' : a}\sec t$, $y = ${b === 1 ? '' : b}\tan t$ y escribe la ecuación en $x$ y $y$.`,
@@ -378,6 +378,9 @@ function identidadTrig(rng: Rng, level: Level): Problem {
   const aS = a === 1 ? '' : String(a);
   const bS = b === 1 ? '' : b === -1 ? '-' : String(b);
   const a2 = a * a;
+  const bc = b === -1 ? '-' : String(b);
+  const xlin = a === 1 ? 'x' : r`\frac{x}{${a}}`;
+  const xsq = a === 1 ? r`x^{2}` : r`\left(\frac{x}{${a}}\right)^{2}`;
   let P: Poly;
   let xTex0: string, yTex0: string, idLine: string, subLine: string;
   if (kind === 'sen-cos2') {
@@ -386,21 +389,21 @@ function identidadTrig(rng: Rng, level: Level): Problem {
     xTex0 = r`${aS}\sen t`;
     yTex0 = r`${bS}\cos 2t`;
     idLine = r`\cos 2t = 1 - 2\sen^{2} t`;
-    subLine = r`y = ${bS === '' ? '' : bS === '-' ? '-' : `${b}`}\left(1 - 2\left(\frac{x}{${a}}\right)^{2}\right)`;
+    subLine = r`y = ${bc}\left(1 - 2${xsq}\right)`;
   } else if (kind === 'cos-cos2') {
     P = Poly.of(Frac.of(2 * b, a2), 0, -b);
     xTex0 = r`${aS}\cos t`;
     yTex0 = r`${bS}\cos 2t`;
     idLine = r`\cos 2t = 2\cos^{2} t - 1`;
-    subLine = r`y = ${bS === '' ? '' : bS === '-' ? '-' : `${b}`}\left(2\left(\frac{x}{${a}}\right)^{2} - 1\right)`;
+    subLine = r`y = ${bc}\left(2${xsq} - 1\right)`;
   } else {
     P = Poly.of(Frac.of(-b, a2), 0, b);
     xTex0 = r`${aS}\cos t`;
     yTex0 = r`${bS}\sen^{2} t`;
     idLine = r`\sen^{2} t = 1 - \cos^{2} t`;
-    subLine = r`y = ${bS === '' ? '' : bS === '-' ? '-' : `${b}`}\left(1 - \left(\frac{x}{${a}}\right)^{2}\right)`;
+    subLine = r`y = ${bc}\left(1 - ${xsq}\right)`;
   }
-  const baseTrig = kind === 'sen-cos2' ? r`\sen t = \frac{x}{${a}}` : r`\cos t = \frac{x}{${a}}`;
+  const baseTrig = kind === 'sen-cos2' ? r`\sen t = ${xlin}` : r`\cos t = ${xlin}`;
   return {
     variant: 'identidad-trig',
     statement: r`Elimina el parámetro de $x = ${xTex0}$, $y = ${yTex0}$ y escribe $y$ en términos de $x$.`,
@@ -410,7 +413,7 @@ function identidadTrig(rng: Rng, level: Level): Problem {
     hints: [
       r`Despeja la función trigonométrica de $x$ y escribe la de $y$ en términos de ella con una identidad.`,
       kind === 'cos-sen2'
-        ? r`Convierte $\sen^{2} t$ en $1 - \cos^{2} t$ y sustituye $\cos t = \frac{x}{${a}}$.`
+        ? r`Convierte $\sen^{2} t$ en $1 - \cos^{2} t$ y sustituye $\cos t = ${xlin}$.`
         : r`Usa la identidad del ángulo doble que contenga la misma función que aparece en $x$.`,
     ],
     solution: [

@@ -423,7 +423,7 @@ function evaluarTiempo(rng: Rng, level: Level): Problem {
 
   return {
     variant: 'evaluar-tiempo',
-    statement: r`${ctx.intro(model)} ¿Cuál es el desplazamiento cuando $t = ${t}$ ${ctx.tWord}? Escribe el valor exacto en ${ctx.unit}.`,
+    statement: r`${ctx.intro(model)} ¿Cuánto vale $y$ cuando $t = ${t}$ ${ctx.tWord}? Escribe el valor exacto (en ${ctx.unit}).`,
     answer: numAnswer(val, ctx.unit),
     oracle: { kind: 'value', expr: `${A}*${fn}((${piEx(beta)})*${t})` },
     seconds: level === 1 ? 50 : 90,
