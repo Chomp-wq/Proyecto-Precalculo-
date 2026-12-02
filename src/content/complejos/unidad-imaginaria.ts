@@ -1,7 +1,7 @@
 /**
  * Unidad imaginaria: escribir raíces de números negativos con i y simplificar potencias de i.
  */
-import { defineTopic, r, ans, step, fmt, ex, graph, table, simplifySqrt, isPerfectSquare } from '@/content/kit';
+import { defineTopic, r, ans, step, fmt, ex, graph, table, simplifySqrt, Frac } from '@/content/kit';
 import type { Level, Problem, Rng } from '@/core/types';
 import { Cx, iPower, plane } from './_complejos';
 
@@ -14,6 +14,18 @@ function radI(n: number, sign: 1 | -1 = 1): { im: string; tex: string } {
   const body = radicand === 1 ? `${coef}` : `${coef === 1 ? '' : coef}sqrt(${radicand})`;
   const texBody = radicand === 1 ? (coef === 1 ? '' : `${coef}`) : `${coef === 1 ? '' : coef}\\sqrt{${radicand}}`;
   return { im: `${sign < 0 ? '-' : ''}${body}`, tex: `${sign < 0 ? '-' : ''}${texBody}i` };
+}
+
+/** (f·√s) con f racional: LaTeX del valor absoluto (sin signo) y expresión del motor con signo. */
+function scaledRad(f: Frac, s: number): { abs: string; expr: string } {
+  const n = Math.abs(f.n);
+  const d = f.d;
+  const numTex = s === 1 ? `${n}` : `${n === 1 ? '' : n}\\sqrt{${s}}`;
+  const numExp = s === 1 ? `${n}` : `${n === 1 ? '' : n}sqrt(${s})`;
+  return {
+    abs: d === 1 ? numTex : `\\frac{${numTex}}{${d}}`,
+    expr: `${f.n < 0 ? '-' : ''}${d === 1 ? numExp : `${numExp}/${d}`}`,
+  };
 }
 
 /** Cuadrados perfectos entre 4 y 144, y valores sin cuadrado perfecto. */
@@ -114,22 +126,15 @@ function formaABi(rng: Rng, level: Level): Problem {
   const inner = fmt.terms([[p, ''], [sgn, r`\sqrt{-${n}}`]]);
   const stmtTex = d === 1 ? inner : r`\frac{${inner}}{${d}}`;
 
-  // Resultado: re = p/d, im = sgn·c√s/d (con la fracción reducida).
-  const re = Cx.of(p, 0).scale(1 / d).re;
-  const reFrac = re;
-  const f = Cx.of(sgn * c, 0).scale(1 / d).re; // coeficiente racional de √s
-  const fn = Math.abs(f.n);
-  const fd = f.d;
+  // Resultado: re = p/d, im = sgn·c√s/d (fracciones reducidas).
+  const reFrac = Frac.of(p, d);
+  const f = Frac.of(sgn * c, d);
+  const sr = scaledRad(f, s);
   const neg = f.n < 0;
-  const radTex = s === 1 ? '' : r`\sqrt{${s}}`;
-  const coefTex = fn === 1 && s !== 1 ? '' : `${fn}`;
-  const numTex = s === 1 ? `${fn}` : `${coefTex}${radTex}`;
-  const imTexCore = fd === 1 ? (s === 1 && fn === 1 ? '' : numTex) : r`\frac{${numTex}}{${fd}}`;
-  const imTex = `${neg ? '-' : ''}${imTexCore}i`;
-  const imExpr = `${neg ? '-' : ''}${s === 1 ? `${fn}` : `${fn === 1 ? '' : fn}sqrt(${s})`}${fd === 1 ? '' : `/${fd}`}`;
-  const imExprFix = s === 1 && fd !== 1 ? `${neg ? '-' : ''}${fn}/${fd}` : imExpr;
+  const imAbsTex = sr.abs === '1' ? 'i' : `${sr.abs}i`;
+  const imTex = `${neg ? '-' : ''}${imAbsTex}`;
   const reTex = fmt.num(reFrac);
-  const answerLatex = reFrac.isZero() ? imTex : `${reTex} ${neg ? '-' : '+'} ${imTex.replace(/^-/, '')}`;
+  const answerLatex = `${reTex} ${neg ? '-' : '+'} ${imAbsTex}`;
 
   const radN = radI(n);
   const steps = [
@@ -158,7 +163,7 @@ function formaABi(rng: Rng, level: Level): Problem {
   return {
     variant: 'forma-a-bi',
     statement: r`Escribe $${stmtTex}$ en la forma $a + bi$, con las fracciones y los radicales simplificados.`,
-    answer: ans.complex(reFrac, s === 1 && fd === 1 ? `${neg ? '-' : ''}${fn}` : imExprFix),
+    answer: ans.complex(reFrac, sr.expr),
     answerLatex,
     seconds: level === 1 ? 40 : level === 2 ? 70 : 110,
     hints: [
@@ -179,10 +184,7 @@ function productoRaices(rng: Rng, level: Level): Problem {
   if (level === 1) {
     [a, b] = rng.pickN(SQUARES.slice(0, 7), 2);
   } else if (level === 2) {
-    for (let i = 0; i < 100; i++) {
-      [a, b] = rng.pickN([2, 3, 5, 6, 7, 10, 11, 13, 14, 15], 2);
-      break;
-    }
+    [a, b] = rng.pickN([2, 3, 5, 6, 7, 10, 11, 13, 14, 15], 2);
   } else {
     const s = rng.pick([2, 3, 5, 6, 7]);
     const [p, q] = rng.pickN([1, 2, 3, 4], 2);
@@ -197,10 +199,6 @@ function productoRaices(rng: Rng, level: Level): Problem {
   const B = radI(b);
   const pA = A.tex;
   const pB = B.tex;
-  const coefProd = simplifySqrt(a).coef * simplifySqrt(b).coef;
-  const radProd = simplifySqrt(a).radicand * simplifySqrt(b).radicand;
-  void coefProd;
-  void radProd;
 
   return {
     variant: 'producto-raices',

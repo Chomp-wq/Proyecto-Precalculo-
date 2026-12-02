@@ -92,6 +92,12 @@ function divTex(a: string, b: Rad): string {
   return b.s === 1 && b.c.equals(1) ? a : r`\frac{${a}}{${rTex(b)}}`;
 }
 
+/** «P(t) = (x, y),  fn t = … = valor» para mostrar cómo se evalúa una función en un ángulo. */
+function pointDef(fn: Fn, t: Frac, v: Rad): string {
+  const { sin, cos } = sinCos(t);
+  return r`P\left(${piTex(t)}\right) = ${fmt.point(rTex(cos), rTex(sin))}, \quad ${defMath(fn, fnTex(fn, t), cos, sin, v)}`;
+}
+
 const needsRationalizing = (fn: Fn, v: Rad): boolean => v.s !== 1 && fn !== 'sin' && fn !== 'cos';
 
 /* -------------------------------------------------------------------------- */
@@ -185,7 +191,7 @@ function desdePunto(rng: Rng, level: Level): Problem {
   const { sin, cos } = sinCos(t);
   const pt = fmt.point(rTex(cos), rTex(sin));
   const positive = rSign(v) > 0;
-  const q = quadrant(t);
+  const q = quadrant(t) as 1 | 2 | 3 | 4;
   return {
     variant: 'desde-punto',
     statement: r`El punto terminal de un número $t$ es $P(t) = ${pt}$. Calcula $${FN_TEX[fn]}\, t$. Escribe el valor exacto${needsRationalizing(fn, v) ? ', con el denominador racionalizado' : ''}.`,
@@ -209,7 +215,10 @@ function desdePunto(rng: Rng, level: Level): Problem {
           answer: ans.choice([r`Positivo`, r`Negativo`, r`Cero`], positive ? 0 : 1, { fixedOrder: true }),
         },
       ),
-      step(r`Comprueba el signo: ${positive ? 'es positivo' : 'es negativo'}, como corresponde a que $x$ y $y$ tienen los signos del cuadrante ${ROMAN[q - 1]}. Entonces:`, r`${FN_TEX[fn]}\, t = ${rTex(v)}`),
+      step(
+        r`Comprueba el signo con el cuadrante: en el cuadrante ${ROMAN[q - 1]}, $x$ es ${QUAD_SIGNS[q][0] > 0 ? 'positiva' : 'negativa'} y $y$ es ${QUAD_SIGNS[q][1] > 0 ? 'positiva' : 'negativa'}, así que ${FN_NAME[fn]} resulta ${positive ? 'positiva' : 'negativa'}. Entonces:`,
+        r`${FN_TEX[fn]}\, t = ${rTex(v)}`,
+      ),
     ],
   };
 }
@@ -266,12 +275,12 @@ function expresion(rng: Rng, level: Level): Problem {
         res = rAdd(s1, s2);
         tex1 = `${fnTex(f1, t1, 2)} + ${fnTex(f2, t2, 2)}`;
         eng = `${fnEx(f1, t1)}^2 + ${fnEx(f2, t2)}^2`;
-        calc = r`${rParen(v1)}^{2} + ${rParen(v2)}^{2} = ${rTex(s1)} + ${rTex(s2)} = ${res ? rTex(res) : ''}`;
+        calc = r`\left(${rTex(v1)}\right)^{2} + \left(${rTex(v2)}\right)^{2} = ${rTex(s1)} + ${rTex(s2)} = ${res ? rTex(res) : ''}`;
       }
     }
     if (!res || rIsZero(res)) continue;
     if (shape !== 'sq' && res.s === 1 && res.c.equals(1) && rng.bool(0.5)) continue;
-    const needRat = fns.some((f) => f !== 'sin' && f !== 'cos') && res.s !== 1;
+    const needRat = [f1, f2].some((f) => f !== 'sin' && f !== 'cos') && res.s !== 1;
     return {
       variant: 'expresion',
       statement: r`Evalúa $${tex1}$. Escribe el valor exacto${needRat ? ', con el denominador racionalizado' : ''}.`,
@@ -287,11 +296,11 @@ function expresion(rng: Rng, level: Level): Problem {
       ],
       solution: [
         step(
-          r`Evalúa la primera función con su punto terminal.`,
-          r`${A} = ${rTex(v1)}`,
+          r`Evalúa $${A}$: halla su punto terminal $(x, y)$ con el número de referencia y los signos del cuadrante, y aplica la definición.`,
+          r`${pointDef(f1, t1, v1)}`,
           { prompt: r`¿Cuánto vale $${A}$?`, answer: rAnswer(v1) },
         ),
-        step(r`Evalúa la segunda función.`, r`${B} = ${rTex(v2)}`),
+        step(r`Evalúa $${B}$ de la misma manera.`, r`${pointDef(f2, t2, v2)}`),
         step(r`Sustituye los valores y efectúa la operación.`, calc),
       ],
     };

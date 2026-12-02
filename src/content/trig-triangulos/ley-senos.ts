@@ -27,7 +27,7 @@ function ladoDesconocido(rng: Rng, level: Level): Problem {
   let target = 10;
   let ratio2 = 0;
   for (let i = 0; i < 400; i++) {
-    const a1 = rng.int(level === 3 ? 100 : 35, level === 3 ? 130 : 85);
+    const a1 = rng.int(level === 3 ? 100 : 35, level === 3 ? 130 : 80);
     const a2 = rng.int(25, 80);
     const a3 = 180 - a1 - a2;
     if (a3 < 20 || a3 > (level === 3 ? 60 : 100)) continue;
@@ -130,6 +130,7 @@ function anguloDesconocido(rng: Rng, level: Level): Problem {
   let sY = 0;
   for (let i = 0; i < 500; i++) {
     X = level === 1 ? rng.int(30, 75) : rng.int(25, 130);
+    if (X > 85 && X < 95) continue;
     y = rng.int(5, 18);
     x = y + rng.int(1, 10);
     sY = (y * sinD(X)) / x;
