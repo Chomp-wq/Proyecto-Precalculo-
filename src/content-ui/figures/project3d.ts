@@ -52,7 +52,7 @@ export function projectNormalized(u: number, v: number, w: number, cam: Cam, sca
 
 /** Proyector para una caja y un lienzo W×H (la caja ocupa ~ 78 % del lado menor). */
 export function makeProjector(box: Box, cam: Cam, W: number, H: number): Projector {
-  const scale = (Math.min(W, H) * 0.5) / 1.62;
+  const scale = (Math.min(W, H) * 0.5) / 1.8;
   const cx = W / 2;
   const cy = H / 2 + H * 0.02;
   return (x, y, z) => {

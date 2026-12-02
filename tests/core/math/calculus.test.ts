@@ -283,6 +283,23 @@ describe('nLimit', () => {
     rel(nLimit((x) => Math.atan(x), Infinity), Math.PI / 2, 1e-6);
     rel(nLimit((x) => Math.sqrt(x * x + x) - x, Infinity), 0.5, 1e-5);
   });
+  it('teorema del sándwich (envolventes)', () => {
+    rel(nLimit((x) => Math.sin(x) / x, Infinity), 0, 1e-5);
+    rel(nLimit((x) => Math.cos(x) / x, -Infinity), 0, 1e-5);
+    rel(nLimit((x) => x * Math.sin(1 / x), 0), 0, 1e-5);
+    rel(nLimit((x) => x * x * Math.sin(1 / x), 0), 0, 1e-5);
+    rel(nLimit((x) => Math.sin(x) / (x * x), Infinity), 0, 1e-5);
+    rel(nLimit((x) => (2 * x + Math.sin(x)) / x, Infinity), 2, 1e-4);
+  });
+  it('pendientes grandes y cancelación', () => {
+    rel(nLimit((x) => (Math.exp(100 * x) - 1) / x, 0), 100, 1e-5);
+    rel(nLimit((x) => (Math.sin(x) - x) / (x * x * x), 0), -1 / 6, 1e-4);
+    rel(nLimit((x) => (Math.sqrt(1 + x) - 1) / x, 0), 0.5, 1e-6);
+    rel(nLimit((x) => Math.log(1 + x) / x, 0), 1, 1e-6);
+    rel(nLimit((x) => (Math.pow(x, 3) - 8) / (x - 2), 2), 12, 1e-6);
+    rel(nLimit((x) => Math.pow(x, x), 0, 'right'), 1, 1e-4);
+    rel(nLimit((x) => x * Math.log(x), 0, 'right'), 0, 1e-6);
+  });
   it('divergencia', () => {
     expect(nLimit((x) => 1 / (x * x), 0)).toBe(Infinity);
     expect(nLimit((x) => -1 / (x * x), 0)).toBe(-Infinity);

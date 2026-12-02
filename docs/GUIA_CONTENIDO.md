@@ -62,10 +62,10 @@ de otras, y cada una debe bastar por sí sola.
 
 | Campo | Qué es | Criterio |
 | --- | --- | --- |
-| `intro` | La idea clave | 2–4 oraciones (150–600 caracteres). Qué es y para qué sirve, sin tecnicismos innecesarios. |
+| `intro` | La idea clave | 2–4 oraciones (150–700 caracteres). Qué es y para qué sirve, sin tecnicismos innecesarios. |
 | `visual` | Para quien aprende **viendo** | `text` (≥ 120 caracteres) guía la mirada: «la recta azul…», «el punto rojo…», con los mismos colores en las fórmulas. Al menos una figura que *muestre* la idea, no que la decore; `caption` dice qué observar. Si el tema no tiene gráfica natural, usa una tabla de patrones o una recta numérica. |
 | `auditory` | Para quien aprende **escuchando** | `script`: 90–180 palabras que leerá una voz sintética. Como hablaría un tutor: analogías, ritmo, repetir la idea central. **Sin símbolos ni LaTeX**: «equis al cuadrado», «efe de equis», «tres cuartos», «menor o igual que». `mnemonic` (opcional): frase para recordar. `selfTalk`: una pregunta para que el estudiante lo explique en voz alta. |
-| `reading` | Para quien aprende **leyendo** | Texto formal y completo (400–1600 caracteres): **Definición.**, **Procedimiento.** en lista numerada, **Notas.** con casos especiales. Notación precisa. `terms`: 1–4 términos de glosario. |
+| `reading` | Para quien aprende **leyendo** | Texto formal y completo (400–2000 caracteres): **Definición.**, **Procedimiento.** en lista numerada, **Notas.** con casos especiales. Notación precisa. `terms`: 1–4 términos de glosario. |
 | `kinesthetic` | Para quien aprende **haciendo** | `activity` (≥ 120 caracteres): una tarea concreta con pasos («mueve…», «elige dos puntos y…», «predice antes de…»), que termine en un descubrimiento. `explore`: exploración con deslizadores siempre que el tema tenga una gráfica que dependa de parámetros. |
 | `formulas` | Formulario | 1–5 fórmulas en LaTeX (sin `$`). Solo lo que vale la pena memorizar. |
 | `mistakes` | Errores comunes | 1–3 errores **reales** de estudiantes: `wrong` (lo que escriben), `right`, `why` (por qué pasa y cómo evitarlo). |
@@ -190,8 +190,10 @@ ecuación, valor de una expresión o una forma equivalente. En respuestas `multi
 ## 5. Validación (no entregues sin esto)
 
 ```bash
-UNIT=<unidad> npx vitest run tests/content          # arnés: estructura, LaTeX, respuestas, oráculos, variedad
-SAMPLE=<unidad>/<tema> npx vitest run tests/content/sample.test.ts   # imprime ejercicios de muestra
+TOPIC=<unidad>/<tema> npx vitest run tests/content/validate.test.ts     # un tema (o varios separados por comas)
+UNIT=<unidad> npx vitest run tests/content/validate.test.ts             # la unidad completa (falla si falta algún tema)
+SAMPLE=<unidad>/<tema> LEVEL=2 N=3 npx vitest run tests/content/sample.test.ts   # imprime ejercicios de muestra
+VERBOSE=1 TOPIC=<unidad>/<tema> npx vitest run tests/content/validate.test.ts   # resumen: variantes, tipos de respuesta, % con oráculo
 ```
 
 El arnés genera cientos de ejercicios por tema y revisa, entre otras cosas, que la respuesta

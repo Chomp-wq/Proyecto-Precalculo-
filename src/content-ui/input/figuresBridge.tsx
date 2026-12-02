@@ -33,13 +33,13 @@ function Missing({ what }: { what: string }) {
 }
 
 const LazyPlot = load
-  ? lazy(async () => {
+  ? lazy<ComponentType<PlotInputProps>>(async () => {
       const m = await load();
       return { default: m.PlotInput ?? (() => <Missing what="La gráfica" />) };
     })
   : null;
 const LazyFigure = load
-  ? lazy(async () => {
+  ? lazy<ComponentType<FigureViewProps>>(async () => {
       const m = await load();
       return { default: m.FigureView ?? (() => <Missing what="La figura" />) };
     })

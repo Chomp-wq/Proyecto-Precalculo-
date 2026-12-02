@@ -159,6 +159,7 @@ export function strictIssues(latex: string, display = false): Issue[] {
 /** Convierte los mensajes de `parse.ts` en hallazgos estables (extractos entre «» aparte). */
 function fromMessages(msgs: string[]): Issue[] {
   return msgs.map((m) => {
+    if (/^Contiene /.test(m)) return { rule: m };
     const at = /«([^»]*)»/.exec(m)?.[1];
     return { rule: m.replace(/«[^»]*»/g, '«…»').replace(/\s+/g, ' '), at };
   });
@@ -194,13 +195,20 @@ function mathHygiene(latex: string, out: Issue[]): void {
     [/-\s*\+/, 'signo doble «- +»'],
     [/(?<![\d.\w\\^_])1(?=[a-zA-Z]|\\(?:pi|theta|alpha|beta|sqrt|sen|cos|tan|ln|log|lim)(?![a-zA-Z]))/, 'coeficiente 1 explícito (p. ej. «1x»): usa fmt.coef / fmt.terms'],
     [/(?<![\d.\w\\^_])0(?=[a-zA-Z])/, 'término con coeficiente 0 (p. ej. «0x»)'],
-    [/\^\s*\{\s*1\s*\}|\^\s*1(?!\d)/, 'exponente 1 explícito (p. ej. «x^{1}»)'],
     [/(?<![\w.])-0(?![\d.])/, '«-0» suelto'],
     [/\\[dt]?frac\s*\{\s*\}/, '«\\frac{}{…}» con numerador vacío'],
   ];
   for (const [re, rule] of rules) {
     const m = re.exec(mt);
     if (m) out.push({ rule, at: excerpt(mt, m.index) });
+  }
+  // Exponente 1 explícito (salvo el límite superior de \int_0^1, \sum_{k=1}^1, |_0^1…).
+  const ex = /\^\s*(?:\{\s*1\s*\}|1(?!\d))/g;
+  let em: RegExpExecArray | null;
+  while ((em = ex.exec(mt)) !== null) {
+    if (/_(?:\{[^{}]*\}|[^\s{}^])\s*$/.test(mt.slice(0, em.index))) continue;
+    out.push({ rule: 'exponente 1 explícito (p. ej. «x^{1}»)', at: excerpt(mt, em.index) });
+    break;
   }
   // \frac{…}{1} y \frac{…}{} (denominador 1 o vacío).
   const fr = /\\[dt]?frac(?![a-zA-Z])/g;

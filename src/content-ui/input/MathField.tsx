@@ -147,7 +147,9 @@ export function MathField({
     setFocused(false);
     const next = e.relatedTarget as HTMLElement | null;
     // El foco pasa a otro campo o al teclado: no se oculta el teclado.
-    if (next?.closest?.('[data-math-field], [data-math-dock]')) return;
+    const other = next?.closest?.('[data-math-field]');
+    if (other && other.getAttribute('data-math-field') === api.scope) return;
+    if (next?.closest?.('[data-math-dock]')) return;
     api.deactivate(id);
   };
 
@@ -215,7 +217,6 @@ export function MathField({
       <div
         className={cx(s.box, focused && s.focused, disabled && s.disabled)}
         data-status={status}
-        data-math-field=""
         onContextMenu={stop}
         onDrop={stop as (e: DragEvent) => void}
         onDragStart={stop}
@@ -230,7 +231,7 @@ export function MathField({
           aria-disabled={disabled || undefined}
           aria-describedby={describedBy}
           aria-invalid={status === 'invalid' || status === 'incorrect' ? true : undefined}
-          data-math-field=""
+          data-math-field={api.scope}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"

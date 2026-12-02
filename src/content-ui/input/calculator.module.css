@@ -1,0 +1,13 @@
+.calc { display: flex; flex-direction: column; gap: 10px; }
+.resultRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.result, .error { flex: 1 1 auto; min-width: 0; font-size: 22px; font-weight: 600; overflow-x: auto; white-space: nowrap; }
+.result { color: var(--primary); }
+.error { color: var(--text-2); font-size: 14px; font-weight: 500; white-space: normal; }
+.history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto; }
+.entry {
+  display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 36px; padding: 4px 10px;
+  border: 0; border-radius: 8px; background: var(--surface-2); text-align: left; font-size: 15px; touch-action: manipulation;
+}
+.expr { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.value { font-weight: 600; white-space: nowrap; }
+.keys { margin: 0 -20px calc(-20px - var(--safe-bottom)); }

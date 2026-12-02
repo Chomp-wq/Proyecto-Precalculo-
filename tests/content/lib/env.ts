@@ -13,7 +13,8 @@ const list = (v: string | undefined): string[] =>
 
 export const ENV = {
   units: list(process.env.UNIT),
-  topic: process.env.TOPIC?.trim() || undefined,
+  /** Uno o varios temas separados por comas: `TOPIC=plano/pendiente,plano/circunferencia`. */
+  topics: list(process.env.TOPIC),
   seeds: Math.max(1, Number.parseInt(process.env.SEEDS ?? '', 10) || 25),
   verbose: !!process.env.VERBOSE && process.env.VERBOSE !== '0',
 };

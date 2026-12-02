@@ -248,7 +248,7 @@ function horizontalVertical(rng: Rng): Problem {
             r`Los dos puntos tienen la misma coordenada $y$, así que el cambio vertical es cero.`,
             r`y_2 - y_1 = ${a} - ${fmt.paren(a)} = 0`,
           ),
-          step(r`Divide entre el cambio horizontal, que no es cero.`, r`m = \frac{0}{${c} - ${fmt.paren(b)}} = \frac{0}{${diff}} = 0`),
+          step(r`Divide entre el cambio horizontal, que no es cero.`, r`m = \frac{0}{${c} - ${fmt.paren(b)}}${diff === 1 ? '' : r` = \frac{0}{${diff}}`} = 0`),
           step(r`La recta es **horizontal** y su pendiente es $0$: no sube ni baja.`),
         ],
   };

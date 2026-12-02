@@ -163,7 +163,7 @@ export function MathKeyboard({
         {layout.keys.map((def, i) => (
           <KeyButton
             key={`${page}-${i}`}
-            className={cx(s[def.tone], def.span && def.span > 1 && s.wide, page === 'fn' && def.tone === 'fn' && s.fnSmall)}
+            className={cx(s[def.tone], (def.span ?? 1) > 1 && s.wide, page === 'fn' && def.tone === 'fn' && s.fnSmall)}
             style={def.span && def.span > 1 ? { gridColumn: `span ${def.span}` } : undefined}
             label={def.letter && shift ? String(def.label).toUpperCase() : def.label}
             aria={def.aria}

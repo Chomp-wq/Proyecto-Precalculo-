@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ans, graph, r, step, table, numberline } from '@/content/kit';
-import type { AnswerSpec, Problem } from '@/core/types';
+import type { AnswerSpec, Problem, SimpleAnswer } from '@/core/types';
 import { engineMissing, realEngine } from './lib/engine';
 import { goodGenerate, goodLesson, goodTopic, withLesson, withProblem } from './lib/fixtures';
 import { validateGenerator } from './lib/generator';
@@ -418,7 +418,7 @@ describe('generador: defectos', () => {
     expect(text(gen(t))).toMatch(/práctica guiada/);
   });
   it('ask con respuesta mal formada', () => {
-    const t = withProblem((p) => ({ ...p, solution: p.solution.map((s) => (s.ask ? { ...s, ask: { prompt: s.ask.prompt, answer: { kind: 'choice', options: ['a', 'a', 'b'], correct: 0 } as AnswerSpec } } : s)) }));
+    const t = withProblem((p) => ({ ...p, solution: p.solution.map((s) => (s.ask ? { ...s, ask: { prompt: s.ask.prompt, answer: { kind: 'choice', options: ['a', 'a', 'b'], correct: 0 } as SimpleAnswer } } : s)) }));
     expect(text(gen(t, { seeds: 3 }))).toMatch(/ask\.answer.*iguales/);
   });
   it('generador demasiado lento', () => {

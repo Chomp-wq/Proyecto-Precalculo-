@@ -107,7 +107,7 @@ describe('expr: plusC', () => {
 });
 
 describe('expr: formas', () => {
-  const cases: [ExprForm, string, string, string[], string[]][] = [
+  const cases: [ExprForm, string, string[], string[]][] = [
     // [form, esperada, correctas, almost]
     ['expanded', 'x^2+5x+6', ['x^2+5x+6', '6+5x+x^2', 'x^2+6+5x'], ['(x+2)(x+3)', 'x(x+5)+6', '(x+2)*x+3x+6', 'x^2+2x+3x+6', 'x^2+5x+3+3']],
     ['expanded', 'x^2-2x+1', ['x^2-2x+1'], ['(x-1)^2', '(x-1)(x-1)', 'x^2-2x+1+0']],

@@ -221,15 +221,17 @@ function sideLimit(g: (h: number) => number, h0: number): SideResult {
     }
   }
   if (!Number.isFinite(best)) return { kind: 'none' };
-  // Verificación: la distancia al valor candidato debe decrecer al acercarse.
-  let prev = Infinity;
-  let hh = 0.04;
-  for (let i = 0; i < 6; i++, hh /= 2) {
-    const val = g(hh);
-    if (!Number.isFinite(val)) return { kind: 'none' };
+  // Verificación: en h pequeños (pero sin ruido de cancelación) el valor debe estar cerca del candidato.
+  for (const hp of [1.3e-5, 2.2e-5, 4.1e-5, 8.7e-5]) {
+    const val = g(hp);
+    const half = g(hp / 2);
+    if (!Number.isFinite(val) || !Number.isFinite(half)) return { kind: 'none' };
+    const scale = Math.max(1, Math.abs(best));
     const d = Math.abs(val - best);
-    if (d > 0.95 * prev + 1e-8 * Math.max(1, Math.abs(best))) return { kind: 'none' };
-    prev = d;
+    const dHalf = Math.abs(half - best);
+    const smooth = d <= 3 * Math.abs(val - half) + 1e-6 * scale;
+    const slow = d <= 0.02 * scale && dHalf <= d + 1e-9 * scale;
+    if (d > 1e-3 * scale && !smooth && !slow) return { kind: 'none' };
   }
   if (bestErr > 1e-5 * Math.max(1, Math.abs(best))) return { kind: 'none' };
   return { kind: 'finite', value: best };

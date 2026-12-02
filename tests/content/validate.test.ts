@@ -24,11 +24,11 @@ const out = (s: string): void => void process.stdout.write(s);
 /* --- selección --- */
 const all = contentTopicIds();
 let ids: string[];
-if (ENV.topic) ids = [ENV.topic];
+if (ENV.topics.length) ids = ENV.topics;
 else if (ENV.units.length) ids = all.filter((id) => ENV.units.includes(id.split('/')[0]));
 else ids = all;
 
-if (ENV.units.length && !ENV.topic) {
+if (ENV.units.length && !ENV.topics.length) {
   describe('estructura de las unidades pedidas', () => {
     for (const unit of ENV.units) {
       it(`unidad «${unit}»: un archivo por tema del currículo`, () => {

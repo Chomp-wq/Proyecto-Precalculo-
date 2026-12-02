@@ -21,6 +21,8 @@ export interface ActiveField {
 }
 
 interface Api {
+  /** Identifica a este proveedor: un campo solo cede el teclado a campos del mismo. */
+  scope: string;
   register(get: () => FieldHandle): () => void;
   activate(id: string): void;
   deactivate(id: string): void;
@@ -35,6 +37,7 @@ interface Api {
 }
 
 const NOOP_API: Api = {
+  scope: '',
   register: () => () => {},
   activate: () => {},
   deactivate: () => {},
@@ -61,6 +64,7 @@ export const useMathInputGroup = (): string => useContext(GroupCtx);
 
 /** Coordina qué campo matemático está activo y a quién le escribe el teclado en pantalla. */
 export function MathInputProvider({ children }: { children: ReactNode }) {
+  const scope = useId();
   const registry = useRef(new Map<string, () => FieldHandle>());
   const activeRef = useRef<ActiveField | null>(null);
   const [active, setActiveState] = useState<ActiveField | null>(null);
@@ -103,6 +107,7 @@ export function MathInputProvider({ children }: { children: ReactNode }) {
       return { id, mode: h.mode, vars: h.vars };
     };
     return {
+      scope,
       register(get) {
         const id = get().id;
         registry.current.set(id, get);
@@ -151,7 +156,7 @@ export function MathInputProvider({ children }: { children: ReactNode }) {
         setActive(null);
       },
     };
-  }, [setActive]);
+  }, [setActive, scope]);
 
   const state = useMemo(() => ({ active, version }), [active, version]);
   return (

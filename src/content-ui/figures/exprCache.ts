@@ -1,4 +1,4 @@
-import { compile } from '@/core/math';
+import { compile, variables } from '@/core/math';
 
 /** Cierre compilado: (x, y, …parámetros) → número. */
 export type Compiled = (...v: number[]) => number;
@@ -13,6 +13,8 @@ export function compiled(expr: string, vars: string[]): Compiled {
   const key = `${vars.join(',')}\u0000${expr}`;
   let f = cache.get(key);
   if (!f) {
+    const unknown = variables(expr).filter((v) => !vars.includes(v));
+    if (unknown.length) throw new Error(`Variable desconocida: ${unknown.join(', ')}`);
     f = compile(expr, vars) as Compiled;
     if (cache.size > 800) cache.clear();
     cache.set(key, f);
