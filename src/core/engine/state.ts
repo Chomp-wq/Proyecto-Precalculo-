@@ -1,0 +1,242 @@
+/**
+ * Estado persistido del motor, valores por omisión y migraciones de esquema.
+ */
+import type { CourseId, Modality, ModalityWeights } from '@/core/types';
+import type { PlacementResult } from './placement';
+import type { Approach, LogEntry, Pacing } from './types';
+
+export const SCHEMA_VERSION = 1;
+export const MODALITY_LIST: Modality[] = ['visual', 'auditory', 'reading', 'kinesthetic'];
+
+export interface TopicRecord {
+  /** Estado guardado; 'locked' y 'ready' se derivan del grafo. */
+  s: 'none' | 'learning' | 'learned' | 'mastered' | 'review';
+  p: number;
+  streak: number;
+  attempts: number;
+  correct: number;
+  learnedAt: number | null;
+  lastPracticed: number | null;
+  lastReview: number | null;
+  /** Índice en la escalera de intervalos y duración actual (días). */
+  stage: number;
+  stability: number;
+  due: number | null;
+  reviews: number;
+  lapses: number;
+  consecLapses: number;
+  suspect: boolean;
+  /** El próximo dominio exige verificación de proceso. */
+  verify: boolean;
+  /** Veces que se cerró la sesión con 3 fallos seguidos. */
+  failRounds: number;
+  /** Fallos recientes (con decaimiento) para decidir el segundo ejemplo. */
+  recentFails: number;
+  sessions: number;
+}
+
+export interface Usage {
+  ms: Partial<Record<Modality, number>>;
+}
+
+export interface Outcome {
+  /** 0–1: calidad del resultado de práctica. */
+  score: number;
+  firstOk: boolean;
+  fast: boolean;
+  /** true si se estudió sin abrir teoría. */
+  noTheory: boolean;
+  exercises: number;
+  failed: boolean;
+}
+
+export interface ProfileState {
+  hasStyle: boolean;
+  declared: ModalityWeights;
+  effective: ModalityWeights;
+  approach: Approach;
+  pacing: Pacing;
+  arms: Record<Modality, { s: number; f: number }>;
+  primary: Modality;
+  locks: { modality: boolean; approach: boolean; pacing: boolean };
+  approachSignals: { fastNoTheory: number; failNoTheory: number };
+  observedTopics: number;
+  usage: Record<string, Usage>;
+  outcomes: Record<string, Outcome>;
+}
+
+export interface QuizItem {
+  topic: string;
+  seed: number;
+  /** Origen de la pregunta en una comprobación. */
+  src: 'learned' | 'mastered' | 'ready' | 'suspect' | 'due';
+  result: 'pending' | 'correct' | 'wrong' | 'skip';
+}
+
+export interface QuizState {
+  items: QuizItem[];
+  cur: number;
+  voids: number;
+  suspendedUntil: number | null;
+  startedAt: number;
+  /** Veces que se reintentó con 'almost' el ejercicio actual (solo repaso). */
+  retried: boolean;
+}
+
+export interface PlacementPersist {
+  status: 'none' | 'active' | 'suspended' | 'done' | 'skipped';
+  asked: number[];
+  results: PlacementResult[];
+  cur: { topic: number; seed: number } | null;
+  voids: number;
+  suspendedUntil: number | null;
+}
+
+export interface DayRecord {
+  minutes: number;
+  exercises: number;
+  correct: number;
+}
+
+export interface EngineState {
+  v: number;
+  /** Contador de generaciones guardadas. */
+  seq: number;
+  installedAt: number;
+  pledgeAt: number | null;
+  goal: CourseId[] | null;
+  placement: PlacementPersist;
+  topics: Record<string, TopicRecord>;
+  profile: ProfileState;
+  integrity: { trust: number; voids: number; fastFlags: number; verifyPassed: number; verifyFailed: number };
+  check: {
+    learnedSince: number;
+    sinceAt: number | null;
+    lastAt: number | null;
+    forced: boolean;
+    active: QuizState | null;
+  };
+  review: { active: QuizState | null };
+  stats: { days: Record<string, DayRecord>; totalExercises: number; totalCorrect: number; totalMs: number };
+  notes: Record<string, string>;
+  settings: Record<string, unknown>;
+  clock: { lastNow: number; anomalyLogged: boolean };
+  lastTopic: string | null;
+  /** Orden en que se aprendieron los temas (para el formulario). */
+  learnedOrder: string[];
+  log: LogEntry[];
+}
+
+export const EMPTY_WEIGHTS = (): ModalityWeights => ({ visual: 0.25, auditory: 0.25, reading: 0.25, kinesthetic: 0.25 });
+
+export function emptyTopic(): TopicRecord {
+  return {
+    s: 'none',
+    p: 0.3,
+    streak: 0,
+    attempts: 0,
+    correct: 0,
+    learnedAt: null,
+    lastPracticed: null,
+    lastReview: null,
+    stage: 0,
+    stability: 0,
+    due: null,
+    reviews: 0,
+    lapses: 0,
+    consecLapses: 0,
+    suspect: false,
+    verify: false,
+    failRounds: 0,
+    recentFails: 0,
+    sessions: 0,
+  };
+}
+
+export function emptyProfile(): ProfileState {
+  return {
+    hasStyle: false,
+    declared: EMPTY_WEIGHTS(),
+    effective: EMPTY_WEIGHTS(),
+    approach: 'balanced',
+    pacing: 'sequential',
+    arms: { visual: { s: 0, f: 0 }, auditory: { s: 0, f: 0 }, reading: { s: 0, f: 0 }, kinesthetic: { s: 0, f: 0 } },
+    primary: 'visual',
+    locks: { modality: false, approach: false, pacing: false },
+    approachSignals: { fastNoTheory: 0, failNoTheory: 0 },
+    observedTopics: 0,
+    usage: {},
+    outcomes: {},
+  };
+}
+
+export function emptyPlacement(): PlacementPersist {
+  return { status: 'none', asked: [], results: [], cur: null, voids: 0, suspendedUntil: null };
+}
+
+export function initialState(now: number): EngineState {
+  return {
+    v: SCHEMA_VERSION,
+    seq: 0,
+    installedAt: now,
+    pledgeAt: null,
+    goal: null,
+    placement: emptyPlacement(),
+    topics: {},
+    profile: emptyProfile(),
+    integrity: { trust: 100, voids: 0, fastFlags: 0, verifyPassed: 0, verifyFailed: 0 },
+    check: { learnedSince: 0, sinceAt: null, lastAt: null, forced: false, active: null },
+    review: { active: null },
+    stats: { days: {}, totalExercises: 0, totalCorrect: 0, totalMs: 0 },
+    notes: {},
+    settings: {},
+    clock: { lastNow: now, anomalyLogged: false },
+    lastTopic: null,
+    learnedOrder: [],
+    log: [],
+  };
+}
+
+/** Migraciones: cada una lleva el estado de la versión `n` a `n + 1`. */
+const MIGRATIONS: Record<number, (s: Record<string, unknown>) => Record<string, unknown>> = {
+  // 0 → 1: versión previa a la firma; solo faltaban `learnedOrder` y `clock`.
+  0: (s) => ({ ...s, v: 1, learnedOrder: s.learnedOrder ?? [], clock: s.clock ?? { lastNow: 0, anomalyLogged: false } }),
+};
+
+function merge<T extends object>(base: T, raw: unknown): T {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+  const out = { ...base } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const b = out[k];
+    if (b && typeof b === 'object' && !Array.isArray(b) && v && typeof v === 'object' && !Array.isArray(v) && Object.keys(b).length > 0) {
+      out[k] = merge(b as object, v);
+    } else if (v !== undefined) out[k] = v;
+  }
+  return out as T;
+}
+
+/** Migra y completa un estado leído del disco (tolera campos que falten). */
+export function normalizeState(raw: unknown, now: number): EngineState {
+  let s = (raw && typeof raw === 'object' ? { ...(raw as Record<string, unknown>) } : {}) as Record<string, unknown>;
+  let v = typeof s.v === 'number' ? s.v : 0;
+  while (v < SCHEMA_VERSION) {
+    const m = MIGRATIONS[v];
+    if (!m) break;
+    s = m(s);
+    v = typeof s.v === 'number' ? s.v : v + 1;
+  }
+  const base = initialState(now);
+  const st = merge(base, s);
+  st.v = SCHEMA_VERSION;
+  // Los registros de tema se completan uno a uno.
+  const topics: Record<string, TopicRecord> = {};
+  for (const [id, rec] of Object.entries((s.topics ?? {}) as Record<string, unknown>)) topics[id] = merge(emptyTopic(), rec);
+  st.topics = topics;
+  st.profile = merge(emptyProfile(), s.profile);
+  st.notes = { ...((s.notes as Record<string, string>) ?? {}) };
+  st.settings = { ...((s.settings as Record<string, unknown>) ?? {}) };
+  st.log = Array.isArray(s.log) ? (s.log as LogEntry[]).slice(-500) : [];
+  st.learnedOrder = Array.isArray(s.learnedOrder) ? (s.learnedOrder as string[]) : [];
+  if (st.clock.lastNow === 0) st.clock.lastNow = now;
+  return st;
+}
