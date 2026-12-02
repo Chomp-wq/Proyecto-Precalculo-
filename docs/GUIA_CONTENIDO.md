@@ -143,6 +143,20 @@ Cómo califica el motor (tenlo presente al elegir el tipo y redactar el enunciad
 - Una respuesta equivalente pero definida en un dominio menor (p. ej. `ln(x)` cuando la correcta es
   `ln(abs(x))`) recibe «casi».
 
+Trampas detectadas en el piloto (léelas):
+
+- `ans.eq` en modo `'implicit'` acepta cualquier ecuación equivalente, incluidos múltiplos y la propia forma
+  del enunciado. Si la tarea es REESCRIBIR una ecuación en una forma concreta (p. ej. «forma general
+  $Ax + By + C = 0$ con enteros»), pide los coeficientes con `ans.multi`, o usa `'explicit'` (`y = …`).
+- `ans.plotLine` acepta cualquier par de puntos de la recta: no lo uses si el enunciado ya da dos puntos
+  (bastaría copiarlos). Da la ecuación, o la pendiente y un punto.
+- `unit` (en `ans.num`, `ans.frac`…) es **texto plano** corto: `'km/h'`, `'cm²'`, `'kilómetros'`. Sin LaTeX.
+- En opción múltiple, todos los distractores deben ser incorrectos SIEMPRE: comprueba que ninguno coincida
+  con la respuesta correcta para ningún valor de los parámetros (el constructor rechaza opciones repetidas,
+  pero no detecta dos opciones distintas que valgan lo mismo, como `\frac{2}{4}` y `\frac{1}{2}`).
+- Las pistas deben servir para el ejercicio generado: no menciones casos (exponentes negativos, fracciones…)
+  que ese ejercicio no tiene.
+
 Las expresiones de las respuestas van en **sintaxis del motor**: `3x^2 - sin(2x)/(x+1)`,
 `sqrt(2)/2`, `5pi/6`, `e^(2x)`, `ln(abs(x))`, `log_2(x)`, `abs(x - 1)`, `root(3, x)`.
 Constrúyelas con `ex.*`, `Poly#toExpr()`, `Frac#toExpr()`; para mostrarlas, `tex(expr)`.
@@ -184,7 +198,9 @@ oracle: { kind: 'equiv', expr: '(x^2-1)/(x-1)' }                    // simplific
 ```
 
 Ponlo siempre que la respuesta sea una derivada, antiderivada, integral, límite, solución de una
-ecuación, valor de una expresión o una forma equivalente. En respuestas `multi`, usa `part`.
+ecuación, valor de una expresión o una forma equivalente. En respuestas `multi`, usa `part` (índice de
+la parte). Los oráculos solo aplican a respuestas `number`, `set` y `expr`; para puntos, ecuaciones,
+intervalos o gráficas no hay oráculo, así que ahí la verificación a mano es todavía más importante.
 
 ---
 
@@ -196,6 +212,9 @@ ecuación, valor de una expresión o una forma equivalente. En respuestas `multi
   `piTicks: true` en trigonométricas; `axes: false` para diagramas (triángulos…).
 - `numberline`, `table`, `space` (3D). Ver `types.ts`.
 - `alt` obligatorio: descripción llana de lo que se ve (también la lee el narrador).
+- Exploraciones (`explore`): los parámetros NO pueden llamarse `x`, `y`, `t`, `e`, `i`, `pi` ni `theta`
+  (usa `a`, `b`, `c`, `h`, `k`, `m`, `n`…). La ventana debe contener todos los puntos y rótulos para
+  CUALQUIER valor de los deslizadores (el arnés prueba el mínimo, el máximo y el valor inicial).
 - Las figuras de los ejercicios deben coincidir con los números generados (constrúyelas con las
   mismas variables). No reveles la respuesta en la figura.
 
@@ -206,8 +225,14 @@ ecuación, valor de una expresión o una forma equivalente. En respuestas `multi
 ```bash
 TOPIC=<unidad>/<tema> npx vitest run tests/content/validate.test.ts     # un tema (o varios separados por comas)
 UNIT=<unidad> npx vitest run tests/content/validate.test.ts             # la unidad completa (falla si falta algún tema)
-SAMPLE=<unidad>/<tema> LEVEL=2 N=3 npx vitest run tests/content/sample.test.ts   # imprime ejercicios de muestra
+SAMPLE=<unidad>/<tema> LEVEL=2 N=3 npx vitest run tests/content/sample.test.ts   # imprime ejercicios de muestra (VARIANT=…, SEED=…, COMPACT=1 solo enunciado y respuesta)
 VERBOSE=1 TOPIC=<unidad>/<tema> npx vitest run tests/content/validate.test.ts   # resumen: variantes, tipos de respuesta, % con oráculo
+```
+
+Y los tipos, que el arnés NO revisa (deben quedar sin errores en tus archivos):
+
+```bash
+npx tsc --noEmit 2>&1 | grep "src/content/<unidad>/"
 ```
 
 El arnés genera cientos de ejercicios por tema y revisa, entre otras cosas, que la respuesta
@@ -237,7 +262,7 @@ calcula?, ¿algún número es feo sin necesidad?
 
 **`Poly`** (polinomio en una variable, inmutable) — `Poly.of(1, -3, 2)` (x² − 3x + 2) ·
 `Poly.fromRoots([1, 2], lead)` · `Poly.x()` · `Poly.constant(c)` · `Poly.monomial(c, k)` ·
-`degree` `lead` `coef(k)` `coefs()` `coefNums()` · `add sub mul scale neg pow compose` ·
+`degree` `lead` `coef(k)` (coeficiente de xᵏ) `coefs()` y `coefNums()` (en orden DESCENDENTE) · `add sub mul scale neg pow compose` ·
 `eval(x): Frac` `evalNum(x)` · `deriv()` `integ()` · `divmod(d)`→`{q, r}` · `rationalRoots()` ·
 `rootMultiplicities()` · `discriminant()` · `toLatex('x')`→`x^{2} - 3x + 2` · `toExpr('x')`→`x^2 - 3x + 2`.
 `quadraticRoots(a, b, c)`→`{ kind: 'rational'|'irrational'|'double'|'complex', roots: [{ latex, expr, value?, re?, im? }] }`.

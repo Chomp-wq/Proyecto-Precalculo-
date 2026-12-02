@@ -1,0 +1,52 @@
+/* Práctica y repaso. Compatible con Chrome 90. */
+.full { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; flex-direction: column; background: var(--bg); min-height: 0; }
+.row { display: flex; gap: 8px; align-items: stretch; }
+.row > * { min-width: 0; }
+.rowMain { flex: 1 1 0; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.muted { color: var(--text-2); font-size: 14px; }
+.hintCard { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--radius-card); background: var(--warning-soft); border: 1px solid var(--warning); }
+.hintTitle { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--warning); }
+.solution { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--border); }
+.solutionTitle { font-size: 17px; font-weight: 700; }
+.offer { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--radius-card); background: var(--primary-soft); }
+.offerTitle { font-weight: 700; }
+.topic { display: inline-flex; align-self: flex-start; }
+.noteInline { font-size: 14px; color: var(--text-2); }
+
+/* Verificación de proceso */
+.verify { display: flex; flex-direction: column; gap: 14px; }
+.verifyHead { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: var(--radius-card); background: var(--primary-soft); }
+.verifyHead h2 { font-size: 18px; font-weight: 700; }
+.verifySteps { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
+.verifyDot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--text-2); background: var(--surface); }
+.verifyDotNow { border-color: var(--primary); color: var(--primary); }
+.verifyDotDone { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.verifyPrompt { font-size: 17px; }
+
+/* Logro */
+.achieve { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 8px 0; }
+.medal { width: 72px; height: 72px; border-radius: 50%; background: var(--success-soft); color: var(--success); display: inline-flex; align-items: center; justify-content: center; }
+.achieveTitle { font-size: 26px; font-weight: 800; }
+.achieveText { color: var(--text-2); max-width: 36ch; }
+.unlocked { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--border); }
+.unlocked ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.unlocked a { display: flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: 600; text-decoration: none; }
+.unlocked a:focus-visible { box-shadow: var(--focus); outline: none; border-radius: 8px; }
+.btnCol { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+
+/* Pantallas de estado (bloqueado, comprobación, error) */
+.center { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.center p { color: var(--text-2); text-align: center; }
+
+/* Repaso */
+.reviewIntro { display: flex; flex-direction: column; gap: 14px; }
+.card { padding: 16px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
+.card h2, .card h3 { font-size: 17px; font-weight: 700; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.list a { display: flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: 600; text-decoration: none; }
+.list a:focus-visible { box-shadow: var(--focus); outline: none; border-radius: 8px; }
+.tiles { display: flex; gap: 10px; }
+.tile { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px; border-radius: var(--radius-card); background: var(--surface-2); text-align: center; }
+.tileNum { font-size: 28px; font-weight: 800; }
+.tileText { font-size: 13px; color: var(--text-2); }

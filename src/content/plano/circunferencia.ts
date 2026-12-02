@@ -13,7 +13,9 @@ const frac = (v: number | Frac): Frac => (v instanceof Frac ? v : Frac.of(v));
 /** `(x - h)^{2}` en LaTeX (sin paréntesis si h = 0). */
 function sqTex(v: string, h: number | Frac): string {
   const hf = frac(h);
-  return hf.isZero() ? `${v}^{2}` : `(${fmt.terms([[1, v], [hf.neg(), '']])})^{2}`;
+  if (hf.isZero()) return `${v}^{2}`;
+  const inner = fmt.terms([[1, v], [hf.neg(), '']]);
+  return hf.isInt() ? `(${inner})^{2}` : `\\left(${inner}\\right)^{2}`;
 }
 
 /** `(x - h)^2` en sintaxis del motor. */
@@ -284,7 +286,7 @@ function completarCuadrados(rng: Rng, level: Level): Problem {
         { prompt: r`¿Cuánto vale el lado derecho, $r^2$?`, answer: ans.frac(rhs) },
       ),
       step(
-        r`Compara con $(x - h)^2 + (y - k)^2 = r^2$: el centro es $(h, k) = ${fmt.point(h, k)}$ (los signos de la ecuación están al revés) y el radio es $r = \sqrt{${fmt.num(r2)}} = ${radiusTexStr}$.`,
+        r`Compara con $(x - h)^2 + (y - k)^2 = r^2$: el centro es $(h, k) = ${fmt.point(h, k)}$ (los signos de la ecuación están al revés) y el radio es $r = ${radiusTexStr === `\\sqrt{${fmt.num(r2)}}` ? radiusTexStr : `\\sqrt{${fmt.num(r2)}} = ${radiusTexStr}`}$.`,
       ),
     ],
   };

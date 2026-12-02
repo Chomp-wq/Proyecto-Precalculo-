@@ -151,7 +151,6 @@ const CONTEXTS: Ctx[] = [
     mMeaning: 'lo que disminuye la longitud de la vela cada hora, en centímetros por hora',
   },
 ];
-
 const pickRange = (rng: Rng, [lo, hi, st]: Range): number => lo + st * rng.int(0, Math.floor((hi - lo) / st));
 
 /** Contexto, valor inicial b y razón de cambio m (positiva; el signo lo da `ctx.dec`). */

@@ -243,7 +243,12 @@ function shapeSimple(r: Reporter, f: string, a: SimpleAnswer): boolean {
         r.add(f, `value = ${a.value} tiene muchos decimales sin tol ni exact: usa ans.exact(…), ans.frac(…) o ans.rounded(…)`);
       }
       if (a.fraction && a.tol !== undefined) r.add(f, 'fraction y tol a la vez no tienen sentido');
-      if (a.unit !== undefined) r.text(`${f}.unit`, a.unit, 'latex', 'core');
+      if (a.unit !== undefined) {
+        // La unidad es TEXTO PLANO corto que se muestra junto al campo («km/h», «cm²», «kilómetros»).
+        if (typeof a.unit !== 'string' || !a.unit.trim() || a.unit.length > 24 || /[$\\{}]/.test(a.unit)) {
+          r.add(`${f}.unit`, `la unidad debe ser texto plano corto, sin LaTeX ni «$» (llegó «${String(a.unit)}»)`);
+        }
+      }
       return ok;
     }
     case 'expr': {

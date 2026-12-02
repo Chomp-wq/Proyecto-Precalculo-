@@ -262,7 +262,7 @@ export interface NumberAnswer {
   exact?: string;
   /** Exige fracción irreducible o entero (rechaza decimales y fracciones sin simplificar). */
   fraction?: boolean;
-  /** Unidad que se muestra junto al campo (solo visual). */
+  /** Unidad que se muestra junto al campo: TEXTO PLANO corto, sin LaTeX (`km/h`, `cm²`, `kilómetros`). */
   unit?: string;
   /** Acepta además estas palabras especiales como correctas, p. ej. límite que diverge. */
   special?: 'inf' | '-inf' | 'dne';

@@ -5,6 +5,8 @@ import { EngineProvider, useSnapshot } from './engine';
 import { Gate } from './Gate';
 import { guardGeneral, guardGoal, guardPlacement, guardStyle, guardStyleResult, guardWelcome, startRoute } from './guards';
 import { GlobalGuards } from './integrity';
+import { GoalEditor } from './profile/GoalEditor';
+import { IntegrityScreen } from './profile/IntegrityScreen';
 import { GoalRoute, StyleResultRoute, StyleRoute, WelcomeRoute } from './OnboardingRoutes';
 import { CheckScreen } from './screens/CheckScreen';
 import { DevUiScreen } from './screens/DevUiScreen';
@@ -74,6 +76,8 @@ export function AppRoutes() {
         <Route path="/perfil" element={general(<ProfileScreen />)} />
         <Route path="/ajustes" element={general(<SettingsScreen />)} />
         <Route path="/formulario" element={general(<FormulaScreen />)} />
+        <Route path="/ajustes/meta" element={general(<GoalEditor />)} />
+        <Route path="/integridad" element={general(<IntegrityScreen />)} />
         <Route path="/dev/ui" element={<DevUiScreen />} />
         <Route path="*" element={<Navigate to={start} replace />} />
       </Route>

@@ -1,6 +1,34 @@
-import { Placeholder } from './Placeholder';
+import { BookOpenText, Settings, ShieldCheck, ClipboardList } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Button, Card, ListItem } from '@/ui';
+import { useEngine, useSnapshot } from '../engine';
+import { Preferences } from '../profile/Preferences';
+import { CourseProgress, StatsSection } from '../profile/StatsSection';
+import { StyleSection } from '../profile/StyleSection';
+import s from '../profile/profile.module.css';
 
-/** Marcador de posición: la completa el agente que conecta las pantallas con el motor. */
+/** Perfil: estilo de aprendizaje (declarado vs. estimado), controles, estadísticas y accesos. */
 export function ProfileScreen() {
-  return <Placeholder name="Perfil" />;
+  const engine = useEngine();
+  const snap = useSnapshot();
+  const navigate = useNavigate();
+  return (
+    <>
+      <StyleSection profile={snap.profile} />
+      <Card className={s.section}>
+        <p className={s.para}>¿Sientes que el cuestionario ya no te describe? Puedes volver a contestarlo; reinicia la estimación.</p>
+        <Button variant="secondary" icon={<ClipboardList size={18} aria-hidden={true} />} onClick={() => navigate('/estilo')}>
+          Repetir el cuestionario
+        </Button>
+      </Card>
+      <Preferences engine={engine} profile={snap.profile} />
+      <StatsSection stats={snap.stats} />
+      <CourseProgress courses={snap.courses} goal={snap.goal} />
+      <Card noPadding className={s.links}>
+        <ListItem leading={<BookOpenText size={22} aria-hidden={true} />} title="Formulario" subtitle="Las fórmulas de lo que ya aprendiste" onClick={() => navigate('/formulario')} />
+        <ListItem leading={<Settings size={22} aria-hidden={true} />} title="Ajustes" subtitle="Tema, voz, meta y datos" onClick={() => navigate('/ajustes')} />
+        <ListItem leading={<ShieldCheck size={22} aria-hidden={true} />} title="Cómo cuidamos la honestidad" subtitle="Para que lo aprendido sea real" onClick={() => navigate('/integridad')} />
+      </Card>
+    </>
+  );
 }

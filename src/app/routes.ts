@@ -32,6 +32,8 @@ export const ROUTES: RouteMeta[] = [
   { path: '/perfil', title: 'Perfil', chrome: 'bar', nav: 'perfil', root: true },
   { path: '/ajustes', title: 'Ajustes', chrome: 'bar', nav: null, root: false },
   { path: '/formulario', title: 'Formulario', chrome: 'bar', nav: null, root: false },
+  { path: '/ajustes/meta', title: 'Tu meta', chrome: 'bar', nav: null, root: false },
+  { path: '/integridad', title: 'Honestidad', chrome: 'bar', nav: null, root: false },
   { path: '/dev/ui', title: 'Catálogo de UI', chrome: 'none', nav: null, root: false },
 ];
 

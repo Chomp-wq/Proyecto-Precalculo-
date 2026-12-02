@@ -1,7 +1,7 @@
 /**
  * Regla del cociente: derivar cocientes de funciones, (u/v)' = (u'v - uv')/v², y simplificar.
  */
-import { defineTopic, r, ans, step, fmt, ex, graph, table, Frac, diff, toExpr } from '@/content/kit';
+import { defineTopic, r, ans, step, fmt, ex, graph, table, Frac, diff, toExpr, gcd } from '@/content/kit';
 import type { Level, Problem, Rng } from '@/core/types';
 import { POS_DOMAIN, alignedRows, bigFracTex, dList, parTex, pt, ptAdd, ptEvalInt, ptMul, ptNeg, randTerms, sumEx, sumTex, wrapTex, type PT } from './_reglas-a';
 
@@ -68,6 +68,7 @@ function quotientPair(rng: Rng, level: Level): { u: PT[]; v: PT[] } {
     }
     if (cancels) continue;
     if (v.length === 1) continue;
+    if (v.length > 1 && v.every((t) => t.c.isInt()) && v.map((t) => Math.abs(t.c.n)).reduce((g, x) => gcd(g, x)) > 1) continue;
     return { u, v };
   }
   return { u: [pt(1, 1), pt(1, 0)], v: [pt(1, 1), pt(-2, 0)] };
@@ -86,7 +87,7 @@ function polinomios(rng: Rng, level: Level): Problem {
   return {
     variant: 'polinomios',
     statement: lead(rng, r`\frac{${sumTex(u)}}{${sumTex(v)}}`),
-    answer: ans.expr(`(${sumEx(N)})/(${sumEx(v)})^2`, { form: 'simplified' }),
+    answer: ans.expr(`(${sumEx(N)})/(${sumEx(v)})^2`, { form: 'single-fraction' }),
     oracle: { kind: 'derivative', f: `(${sumEx(u)})/(${sumEx(v)})` },
     seconds: level === 1 ? 80 : level === 2 ? 120 : 160,
     hints: [
@@ -194,7 +195,8 @@ function family(rng: Rng, level: Level, kind: Kind): Fam {
       const xm1 = m === 1 ? '' : m === 2 ? 'x' : `x^{${m - 1}}`;
       const uT = fmt.coef(c, xm);
       const duT = fmt.coef(c.mul(m), xm1);
-      const body = fmt.coef(c, `${xm1}\\left(${m} - x\\right)`);
+      const body = c.equals(1) && xm1 === '' ? `${m} - x` : fmt.coef(c, `${xm1}\\left(${m} - x\\right)`);
+      const diffT = fmt.terms([[c.mul(m), xm1], [c.neg(), xm]]);
       return {
         fTex: r`\frac{${uT}}{e^{x}}`,
         fEx: `(${ex.coef(c, m === 1 ? 'x' : `x^${m}`)})/e^x`,
@@ -206,10 +208,10 @@ function family(rng: Rng, level: Level, kind: Kind): Fam {
         setup: r`\frac{${wrapTex(duT)}\cdot e^{x} - ${wrapTex(uT)}\cdot e^{x}}{\left(e^{x}\right)^{2}}`,
         mid: {
           text: r`Saca $e^{x}$ como factor común en el numerador y simplifica $\frac{e^{x}}{\left(e^{x}\right)^{2}} = \frac{1}{e^{x}}$.`,
-          math: r`\frac{e^{x}\left(${duT} - ${uT}\right)}{\left(e^{x}\right)^{2}} = \frac{${duT} - ${uT}}{e^{x}} = \frac{${body}}{e^{x}}`,
+          math: r`\frac{e^{x}\left(${diffT}\right)}{\left(e^{x}\right)^{2}} = \frac{${diffT}}{e^{x}} = \frac{${body}}{e^{x}}`,
         },
         resTex: r`\frac{${body}}{e^{x}}`,
-        resEx: `(${ex.coef(c, `${m === 1 ? '' : `x^${m - 1}*`}(${m} - x)`)})/e^x`,
+        resEx: `(${ex.coef(c, `${m === 1 ? '' : m === 2 ? 'x*' : `x^${m - 1}*`}(${m} - x)`)})/e^x`,
       };
     }
     case 'D': {
@@ -217,6 +219,7 @@ function family(rng: Rng, level: Level, kind: Kind): Fam {
       const cc = f(rng.pick([1, 1, 3, 5, -1, -3]));
       const a = rng.int(1, 5);
       const cS = fmt.coef(cc, r`\sqrt{x}`);
+      const dif = cc.equals(1) ? `${a} - x` : fmt.coef(cc, `\\left(${a} - x\\right)`);
       const duD = cc.equals(1) ? r`\frac{1}{2\sqrt{x}}` : cc.equals(-1) ? r`-\frac{1}{2\sqrt{x}}` : r`${cc.sign() < 0 ? '-' : ''}\frac{${cc.abs().n}}{2\sqrt{x}}`;
       return {
         fTex: r`\frac{${cS}}{x + ${a}}`,
@@ -229,9 +232,9 @@ function family(rng: Rng, level: Level, kind: Kind): Fam {
         setup: r`\frac{${wrapTex(duD)}\left(x + ${a}\right) - ${wrapTex(cS)}\cdot 1}{\left(x + ${a}\right)^{2}}`,
         mid: {
           text: r`Escribe el numerador con denominador común $2\sqrt{x}$ (recuerda que $\sqrt{x}\cdot\sqrt{x} = x$) y reduce.`,
-          math: r`${duD}\left(x + ${a}\right) - ${cS} = \frac{${fmt.coef(cc, `\\left(x + ${a}\\right)`)} - ${fmt.coef(cc.mul(2), 'x')}}{2\sqrt{x}} = \frac{${fmt.coef(cc, `\\left(${a} - x\\right)`)}}{2\sqrt{x}}`,
+          math: r`${wrapTex(duD)}\left(x + ${a}\right) - ${wrapTex(cS)} = \frac{${fmt.terms([[cc, `\\left(x + ${a}\\right)`], [cc.mul(-2), 'x']])}}{2\sqrt{x}} = \frac{${dif}}{2\sqrt{x}}`,
         },
-        resTex: r`\frac{${fmt.coef(cc, `\\left(${a} - x\\right)`)}}{2\sqrt{x}\left(x + ${a}\right)^{2}}`,
+        resTex: r`\frac{${dif}}{2\sqrt{x}\left(x + ${a}\right)^{2}}`,
         resEx: `(${ex.coef(cc, `(${a} - x)`)})/(2*sqrt(x)*(x + ${a})^2)`,
         pos: true,
       };
@@ -311,7 +314,7 @@ function conERaiz(rng: Rng, level: Level): Problem {
   return {
     variant: 'con-e-o-raiz',
     statement: lead(rng, fam.fTex),
-    answer: ans.expr(fam.resEx, { form: 'simplified', domain: fam.pos ? POS_DOMAIN : undefined }),
+    answer: ans.expr(fam.resEx, { form: 'single-fraction', domain: fam.pos ? POS_DOMAIN : undefined }),
     oracle: { kind: 'derivative', f: fam.fEx },
     seconds: level === 1 ? 90 : level === 2 ? 130 : 170,
     hints: [
@@ -443,7 +446,9 @@ function enUnPunto(rng: Rng, level: Level): Problem {
       ),
       step(
         r`Sustituye y calcula. El numerador es $u'v - uv'$ y el denominador $v^{2}$.`,
-        r`f'(${a}) = \frac{${fmt.paren(dua)}\cdot ${fmt.paren(va)} - ${fmt.paren(ua)}\cdot ${fmt.paren(dva)}}{${fmt.paren(va)}^{2}} = \frac{${fmt.num(numer)}}{${fmt.num(va.mul(va))}} = ${fmt.num(value)}`,
+        va.mul(va).equals(1)
+          ? r`f'(${a}) = \frac{${fmt.paren(dua)}\cdot ${fmt.paren(va)} - ${fmt.paren(ua)}\cdot ${fmt.paren(dva)}}{${fmt.paren(va)}^{2}} = ${fmt.num(numer)}`
+          : r`f'(${a}) = \frac{${fmt.paren(dua)}\cdot ${fmt.paren(va)} - ${fmt.paren(ua)}\cdot ${fmt.paren(dva)}}{${fmt.paren(va)}^{2}} = \frac{${fmt.num(numer)}}{${fmt.num(va.mul(va))}} = ${fmt.num(value)}`,
       ),
     ],
   };
@@ -568,11 +573,11 @@ $$\frac{d}{dx}\left[\frac{u(x)}{v(x)}\right] = \frac{u'(x)\,v(x) - u(x)\,v'(x)}{
     },
 
     kinesthetic: {
-      activity: r`Explora $f(x) = \frac{x + a}{x^{2} + 1}$. Mueve $t$ para recorrer la curva \azul{azul} y observa la tangente \verde{verde}: su pendiente es la altura de la curva \rojo{roja}, $f'(t)$. Después **busca** valores de $t$ para los que la tangente sea horizontal. ¿Qué vale entonces el numerador $u'v - uv'$? Cambia $a$ y observa cómo se mueven esos puntos. ¿Cuántos puntos de tangente horizontal encuentras con $a = 0$?`,
+      activity: r`Explora $f(x) = \frac{x + a}{x^{2} + 1}$. Mueve $c$ para recorrer la curva \azul{azul} y observa la tangente \verde{verde}: su pendiente es la altura de la curva \rojo{roja}, $f'(c)$. Después **busca** valores de $c$ para los que la tangente sea horizontal. ¿Qué vale entonces el numerador $u'v - uv'$? Cambia $a$ y observa cómo se mueven esos puntos. ¿Cuántos puntos de tangente horizontal encuentras con $a = 0$?`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: -2, max: 2, step: 0.5, value: 0 },
-          { name: 't', label: 't', min: -3, max: 3, step: 0.5, value: 0 },
+          { name: 'c', label: 'c', min: -3, max: 3, step: 0.5, value: 0 },
         ],
         graph: graph({
           x: [-4, 4],
@@ -580,19 +585,19 @@ $$\frac{d}{dx}\left[\frac{u(x)}{v(x)}\right] = \frac{u'(x)\,v(x) - u(x)\,v'(x)}{
           fns: [
             { expr: '(x + a)/(x^2 + 1)', color: 'azul', label: r`f(x)` },
             { expr: '(1 - 2*a*x - x^2)/(x^2 + 1)^2', color: 'rojo', label: r`f'(x)` },
-            { expr: '(t + a)/(t^2 + 1) + (1 - 2*a*t - t^2)/(t^2 + 1)^2*(x - t)', color: 'verde', dashed: true },
+            { expr: '(c + a)/(c^2 + 1) + (1 - 2*a*c - c^2)/(c^2 + 1)^2*(x - c)', color: 'verde', dashed: true },
           ],
           points: [
-            { x: 't', y: '(t + a)/(t^2 + 1)', color: 'azul' },
-            { x: 't', y: '(1 - 2*a*t - t^2)/(t^2 + 1)^2', color: 'rojo' },
+            { x: 'c', y: '(c + a)/(c^2 + 1)', color: 'azul' },
+            { x: 'c', y: '(1 - 2*a*c - c^2)/(c^2 + 1)^2', color: 'rojo' },
           ],
-          alt: 'Curva azul del cociente de equis más a entre equis cuadrada más uno, su derivada en rojo y una recta tangente verde punteada en el punto de abscisa t. Un punto rojo marca el valor de la derivada.',
+          alt: 'Curva azul del cociente de equis más a entre equis cuadrada más uno, su derivada en rojo y una recta tangente verde punteada en el punto de abscisa c. Un punto rojo marca el valor de la derivada.',
         }),
         readouts: [
-          { label: r`Pendiente de la tangente $f'(t)$`, expr: '(1 - 2*a*t - t^2)/(t^2 + 1)^2', decimals: 3 },
-          { label: r`Numerador $u'v - uv'$ en $x = t$`, expr: '1*(t^2 + 1) - (t + a)*2*t', decimals: 3 },
+          { label: r`Pendiente de la tangente $f'(c)$`, expr: '(1 - 2*a*c - c^2)/(c^2 + 1)^2', decimals: 3 },
+          { label: r`Numerador $u'v - uv'$ en $x = c$`, expr: '1*(c^2 + 1) - (c + a)*2*c', decimals: 3 },
         ],
-        prompt: r`Cuando la tangente \verde{verde} es horizontal, el punto \rojo{rojo} está sobre el eje y el numerador vale $0$. Encuentra esos valores de $t$.`,
+        prompt: r`Cuando la tangente \verde{verde} es horizontal, el punto \rojo{rojo} está sobre el eje y el numerador vale $0$. Encuentra esos valores de $c$.`,
       },
     },
 

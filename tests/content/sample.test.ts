@@ -1,10 +1,11 @@
 /**
  * MUESTRAS PARA REVISIÓN HUMANA
  *
- *   SAMPLE=plano/pendiente [LEVEL=2] [N=3] [VARIANT=desde-grafica] [SEED=10] \
+ *   SAMPLE=plano/pendiente [LEVEL=2] [N=3] [VARIANT=desde-grafica] [SEED=10] [COMPACT=1] \
  *     npx vitest run tests/content/sample.test.ts
  *
  * Imprime N ejercicios legibles (enunciado, figura, respuesta, solución, pistas).
+ * Con COMPACT=1 imprime solo enunciado y respuesta (útil para ojear muchos de un vistazo).
  * Sin SAMPLE la prueba se omite.
  */
 import { describe, it } from 'vitest';
@@ -76,6 +77,7 @@ const stepText = (s: SolutionStep, i: number): string => {
       if (p.figure) out(`  FIGURA: ${figureText(p.figure)}\n`);
       out(`  RESPUESTA: ${shown}\n  canónica: ${canon}${p.answerLatex ? `\n  answerLatex: ${p.answerLatex}` : ''}\n`);
       if (p.oracle) out(`  oráculo: ${JSON.stringify(p.oracle)}\n`);
+      if (process.env.COMPACT && process.env.COMPACT !== '0') continue;
       out(`  SOLUCIÓN:\n${p.solution.map(stepText).join('')}`);
       out(`  PISTAS:\n${(p.hints ?? []).map((h, k) => `    ${k + 1}. ${h}\n`).join('')}`);
     }

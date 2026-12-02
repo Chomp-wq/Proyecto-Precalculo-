@@ -1,6 +1,6 @@
-import { Placeholder } from './Placeholder';
+import { LessonScreen } from '../lesson/LessonScreen';
 
-/** Marcador de posición: la completa el agente que conecta las pantallas con el motor. */
+/** Lección de un tema (`/tema/:unitId/:slug`). */
 export function TopicScreen() {
-  return <Placeholder name="Tema" />;
+  return <LessonScreen />;
 }
