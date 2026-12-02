@@ -1,0 +1,149 @@
+/**
+ * Almacenamiento firmado con dos generaciones.
+ *
+ * Cada guardado escribe un sobre `{ g, s, d }` (generación, firma HMAC-SHA-256 y estado
+ * serializado) alternando entre dos ranuras. La clave se deriva de una constante de la
+ * aplicación y de una sal por instalación guardada aparte.
+ */
+import { hmacHex, safeEqual, utf8, hmacSha256 } from './hmac';
+import type { StorageAdapter } from './types';
+
+export const KEY_SALT = 'dominio.salt';
+export const KEY_SLOT = ['dominio.state.0', 'dominio.state.1'] as const;
+/** Constante de la aplicación; junto con la sal produce la clave de firma. */
+const APP_CONSTANT = 'dominio/estado/v1/7c1e5b0a-9f43-4d28-b6a1-0d2e8f5a3c97';
+
+export interface Envelope {
+  g: number;
+  s: string;
+  d: string;
+}
+
+export type LoadStatus =
+  /** No había nada guardado. */
+  | 'fresh'
+  /** La generación más reciente es válida. */
+  | 'ok'
+  /** La más reciente estaba alterada: se restauró la anterior válida. */
+  | 'restored'
+  /** Ninguna firma cuadra: se conserva el progreso pero sin garantías. */
+  | 'unsigned';
+
+export interface LoadResult {
+  status: LoadStatus;
+  data: unknown;
+  /** Mayor generación vista (válida o no). */
+  gen: number;
+}
+
+export function deriveKey(salt: string): Uint8Array {
+  return hmacSha256(utf8(APP_CONSTANT), utf8(salt));
+}
+
+export function sign(key: Uint8Array, data: string): string {
+  return hmacHex(key, data);
+}
+
+function parseEnvelope(raw: string | null): Envelope | null {
+  if (!raw) return null;
+  try {
+    const e = JSON.parse(raw) as Envelope;
+    if (typeof e?.g === 'number' && typeof e.s === 'string' && typeof e.d === 'string') return e;
+  } catch {
+    /* sobre ilegible */
+  }
+  return null;
+}
+
+export class SignedStore {
+  private key: Uint8Array;
+  private writing = false;
+  private dirty = false;
+  private waiters: (() => void)[] = [];
+  private pending: (() => { gen: number; data: string }) | null = null;
+  /** Se invoca si una escritura falla (el estado en memoria sigue siendo válido). */
+  onError: ((e: unknown) => void) | null = null;
+
+  constructor(
+    private storage: StorageAdapter,
+    private salt: string,
+  ) {
+    this.key = deriveKey(salt);
+  }
+
+  /** Lee la sal (o crea una con `makeSalt` si no existe). */
+  static async loadSalt(storage: StorageAdapter, makeSalt: () => string): Promise<{ salt: string; created: boolean }> {
+    const existing = await storage.get(KEY_SALT);
+    if (existing) return { salt: existing, created: false };
+    const salt = makeSalt();
+    await storage.set(KEY_SALT, salt);
+    return { salt, created: true };
+  }
+
+  async load(): Promise<LoadResult> {
+    const raws = await Promise.all(KEY_SLOT.map((k) => this.storage.get(k)));
+    const envs = raws.map(parseEnvelope).filter((e): e is Envelope => e !== null);
+    if (envs.length === 0) return { status: 'fresh', data: null, gen: 0 };
+    envs.sort((a, b) => b.g - a.g);
+    const gen = envs[0].g;
+    const valid = envs.filter((e) => safeEqual(sign(this.key, e.d), e.s));
+    const tryParse = (e: Envelope): unknown | undefined => {
+      try {
+        return JSON.parse(e.d);
+      } catch {
+        return undefined;
+      }
+    };
+    for (const e of valid) {
+      const data = tryParse(e);
+      if (data !== undefined) return { status: e === envs[0] ? 'ok' : 'restored', data, gen };
+    }
+    for (const e of envs) {
+      const data = tryParse(e);
+      if (data !== undefined) return { status: 'unsigned', data, gen };
+    }
+    return { status: 'fresh', data: null, gen };
+  }
+
+  /**
+   * Programa un guardado. Las escrituras se serializan (cola) y se fusionan: si llegan
+   * varios cambios mientras se escribe, solo se escribe una vez más con el último estado.
+   */
+  save(snapshot: () => { gen: number; data: string }): void {
+    this.pending = snapshot;
+    this.dirty = true;
+    if (!this.writing) void this.run();
+  }
+
+  private async run(): Promise<void> {
+    this.writing = true;
+    try {
+      while (this.dirty && this.pending) {
+        this.dirty = false;
+        const { gen, data } = this.pending();
+        const env: Envelope = { g: gen, s: sign(this.key, data), d: data };
+        try {
+          await this.storage.set(KEY_SLOT[gen % 2], JSON.stringify(env));
+        } catch (e) {
+          this.onError?.(e);
+        }
+      }
+    } finally {
+      this.writing = false;
+      const w = this.waiters;
+      this.waiters = [];
+      w.forEach((f) => f());
+    }
+  }
+
+  /** Espera a que no queden escrituras pendientes. */
+  flush(): Promise<void> {
+    if (!this.writing && !this.dirty) return Promise.resolve();
+    return new Promise((res) => this.waiters.push(res));
+  }
+
+  async wipe(): Promise<void> {
+    await this.flush();
+    await Promise.all(KEY_SLOT.map((k) => this.storage.remove(k)));
+  }
+}

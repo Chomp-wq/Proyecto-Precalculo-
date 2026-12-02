@@ -1,0 +1,40 @@
+import { matchPath } from 'react-router-dom';
+import type { NavTab } from '@/ui';
+
+export interface RouteMeta {
+  path: string;
+  /** Título de la barra superior (si `chrome` es 'bar'). */
+  title: string;
+  /**
+   * 'bar': el armazón dibuja `TopBar` y el contenido va dentro de un `Screen`.
+   * 'none': la pantalla se dibuja completa por su cuenta (con su propio `Screen`/`TopBar`).
+   */
+  chrome: 'bar' | 'none';
+  /** Pestaña de la barra inferior; `null` = sin barra inferior. */
+  nav: NavTab | null;
+  /** Pantalla raíz: no tiene botón atrás y el botón atrás de Android pide confirmar la salida. */
+  root: boolean;
+}
+
+export const ROUTES: RouteMeta[] = [
+  { path: '/bienvenida', title: 'Bienvenida', chrome: 'none', nav: null, root: true },
+  { path: '/estilo', title: 'Tu forma de aprender', chrome: 'none', nav: null, root: false },
+  { path: '/estilo/resultado', title: 'Tu perfil', chrome: 'none', nav: null, root: false },
+  { path: '/meta', title: 'Tu meta', chrome: 'none', nav: null, root: false },
+  { path: '/evaluacion', title: 'Evaluación inicial', chrome: 'bar', nav: null, root: false },
+  { path: '/inicio', title: 'Inicio', chrome: 'bar', nav: 'inicio', root: true },
+  { path: '/mapa', title: 'Mapa', chrome: 'bar', nav: 'mapa', root: true },
+  { path: '/mapa/:unitId', title: 'Unidad', chrome: 'bar', nav: null, root: false },
+  { path: '/tema/:unitId/:slug', title: 'Tema', chrome: 'bar', nav: null, root: false },
+  { path: '/practica/:unitId/:slug', title: 'Práctica', chrome: 'bar', nav: null, root: false },
+  { path: '/repaso', title: 'Repaso', chrome: 'bar', nav: 'repaso', root: true },
+  { path: '/comprobacion', title: 'Comprobación', chrome: 'bar', nav: null, root: false },
+  { path: '/perfil', title: 'Perfil', chrome: 'bar', nav: 'perfil', root: true },
+  { path: '/ajustes', title: 'Ajustes', chrome: 'bar', nav: null, root: false },
+  { path: '/formulario', title: 'Formulario', chrome: 'bar', nav: null, root: false },
+  { path: '/dev/ui', title: 'Catálogo de UI', chrome: 'none', nav: null, root: false },
+];
+
+export function findRoute(pathname: string): RouteMeta | undefined {
+  return ROUTES.find((r) => matchPath({ path: r.path, end: true }, pathname));
+}

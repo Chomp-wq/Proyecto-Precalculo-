@@ -1,0 +1,356 @@
+/**
+ * Núcleo compartido del motor: estado, persistencia, reloj, confianza y transiciones
+ * de estado de los temas. Las sesiones y la fachada se apoyan en esta clase.
+ */
+import type { Level, Problem, TopicContent } from '@/core/types';
+import { UNIT_BY_ID, TOPIC_BY_ID } from '@/curriculum/curriculum';
+import { curriculumGraph, type KnowledgeGraph } from './graph';
+import { DAY_MS, scheduleFirst } from './srs';
+import { SignedStore } from './persistence';
+import { checkThresholds, clampTrust, trustLevel, TRUST_DELTA } from './integrity';
+import { normalizeState, initialState, emptyTopic, type EngineState, type Outcome, type TopicRecord } from './state';
+import { attributeOutcome } from './profile';
+import type { EngineDeps, EngineSnapshot, KnowledgeCheckStatus, LogEntry, TopicStatus, TrustLevel } from './types';
+import type { CourseId } from '@/core/types';
+
+/** Retroceso del reloj tolerado (ajustes automáticos de hora). */
+const CLOCK_TOLERANCE_MS = 5 * 60_000;
+const LOG_LIMIT = 500;
+const MAX_EXERCISE_MS = 10 * 60_000;
+
+export interface ActiveRun {
+  focusLost(): void;
+}
+
+export class EngineCore {
+  readonly graph: KnowledgeGraph = curriculumGraph();
+  state!: EngineState;
+  version = 0;
+  clockAnomaly = false;
+  multiWindow = false;
+  active: ActiveRun | null = null;
+  snapCache: { snap: EngineSnapshot; validUntil: number } | null = null;
+  private listeners = new Set<() => void>();
+  private contentCache = new Map<string, Promise<TopicContent>>();
+  private store!: SignedStore;
+  private scopeCache: { key: string; scope: Set<number>; dist: Map<number, number> } | null = null;
+
+  constructor(readonly deps: EngineDeps) {}
+
+  /** Carga el estado guardado, verifica la firma y aplica las reglas de recuperación. */
+  static async create(deps: EngineDeps): Promise<EngineCore> {
+    const core = new EngineCore(deps);
+    const makeSalt = () => {
+      let s = '';
+      for (let i = 0; i < 16; i++) s += Math.floor(deps.entropy() * 256).toString(16).padStart(2, '0');
+      return s;
+    };
+    const { salt } = await SignedStore.loadSalt(deps.storage, makeSalt);
+    core.store = new SignedStore(deps.storage, salt);
+    const loaded = await core.store.load();
+    const now = deps.now();
+    core.state = loaded.data ? normalizeState(loaded.data, now) : initialState(now);
+    core.state.seq = Math.max(core.state.seq, loaded.gen);
+    core.store.onError = () => core.log('storage-error');
+    if (loaded.status === 'restored') {
+      core.log('tamper-restored');
+      core.addTrust(TRUST_DELTA.tamper, 'tamper');
+    } else if (loaded.status === 'unsigned') {
+      // Sin ninguna generación válida: se conserva el progreso pero se exige comprobar lo dominado.
+      core.log('tamper-unsigned');
+      core.addTrust(TRUST_DELTA.tamper, 'tamper');
+      for (const r of Object.values(core.state.topics)) if (r.s === 'learned' || r.s === 'mastered') r.suspect = true;
+      core.state.check.forced = true;
+    }
+    core.time(); // detecta retroceso del reloj desde el último valor guardado
+    if (loaded.status !== 'ok') core.commit();
+    return core;
+  }
+
+  /* --------------------------------- tiempo -------------------------------- */
+
+  /** Hora efectiva: nunca retrocede. Si el reloj de pared va atrás se marca la anomalía. */
+  time(): number {
+    const wall = this.deps.now();
+    const clock = this.state.clock;
+    if (wall + CLOCK_TOLERANCE_MS < clock.lastNow) {
+      this.clockAnomaly = true;
+      if (!clock.anomalyLogged) {
+        clock.anomalyLogged = true;
+        this.log('clock-back', undefined, { wall, last: clock.lastNow });
+        this.state.integrity.trust = clampTrust(this.state.integrity.trust + TRUST_DELTA.clockBack);
+      }
+      return clock.lastNow;
+    }
+    this.clockAnomaly = false;
+    clock.anomalyLogged = false;
+    if (wall > clock.lastNow) clock.lastNow = wall;
+    return Math.max(wall, clock.lastNow);
+  }
+
+  /** Día local (entero de días desde 1970). */
+  dayKey(t: number): number {
+    const off = new Date(t).getTimezoneOffset() * 60_000;
+    return Math.floor((t - off) / DAY_MS);
+  }
+
+  /* ------------------------------ observabilidad --------------------------- */
+
+  subscribe(l: () => void): () => void {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  }
+
+  /** Marca el estado como cambiado: invalida la instantánea, guarda y avisa. */
+  commit(): void {
+    this.version++;
+    this.snapCache = null;
+    this.store.save(() => {
+      this.state.seq += 1;
+      return { gen: this.state.seq, data: JSON.stringify(this.state) };
+    });
+    for (const l of [...this.listeners]) l();
+  }
+
+  mutate<T>(fn: (s: EngineState) => T): T {
+    const r = fn(this.state);
+    this.commit();
+    return r;
+  }
+
+  flush(): Promise<void> {
+    return this.store.flush();
+  }
+
+  async wipeStorage(): Promise<void> {
+    await this.store.wipe();
+  }
+
+  log(type: string, topicId?: string, data?: LogEntry['data']): void {
+    const e: LogEntry = { t: this.deps.now(), type };
+    if (topicId) e.topicId = topicId;
+    if (data) e.data = data;
+    const log = this.state.log;
+    log.push(e);
+    if (log.length > LOG_LIMIT) log.splice(0, log.length - LOG_LIMIT);
+  }
+
+  /* --------------------------------- contenido ----------------------------- */
+
+  content(id: string): Promise<TopicContent> {
+    let p = this.contentCache.get(id);
+    if (!p) {
+      p = this.deps.content.loadTopic(id);
+      this.contentCache.set(id, p);
+      p.catch(() => this.contentCache.delete(id));
+    }
+    return p;
+  }
+
+  seed(): number {
+    return Math.floor(this.deps.entropy() * 0x7fffffff);
+  }
+
+  generate(c: TopicContent, seed: number, level: Level): Problem {
+    return c.generate(this.deps.createRng(seed), { level });
+  }
+
+  /* ---------------------------------- temas -------------------------------- */
+
+  /** Registro de solo lectura (valores por omisión si el tema no se ha tocado). */
+  rec(id: string): TopicRecord {
+    return this.state.topics[id] ?? emptyTopic();
+  }
+
+  /** Registro para escribir (se crea si no existe). */
+  recW(id: string): TopicRecord {
+    if (!this.graph.has(id)) throw new Error(`Tema desconocido: ${id}`);
+    return (this.state.topics[id] ??= emptyTopic());
+  }
+
+  prereqsOk(i: number): boolean {
+    const t = this.state.topics;
+    for (const p of this.graph.prereqs[i]) {
+      const s = t[this.graph.ids[p]]?.s;
+      if (s !== 'learned' && s !== 'mastered') return false;
+    }
+    return true;
+  }
+
+  statusOfIdx(i: number): TopicStatus {
+    const s = this.state.topics[this.graph.ids[i]]?.s ?? 'none';
+    if (s === 'learned' || s === 'mastered' || s === 'review') return s;
+    if (!this.prereqsOk(i)) return 'locked';
+    return s === 'learning' ? 'learning' : 'ready';
+  }
+
+  statusOf(id: string): TopicStatus {
+    return this.statusOfIdx(this.graph.idx(id));
+  }
+
+  /** Alcance de la meta (todo el currículo si aún no hay meta). */
+  scope(): { scope: Set<number>; dist: Map<number, number> } {
+    const goal = this.state.goal;
+    const key = goal ? [...goal].sort().join(',') : '*';
+    if (this.scopeCache?.key === key) return this.scopeCache;
+    const scope = goal ? this.graph.scopeOf(goal) : new Set(this.graph.ids.map((_, i) => i));
+    const dist = goal ? this.graph.goalDistance(goal, scope) : new Map([...scope].map((i) => [i, 0]));
+    this.scopeCache = { key, scope, dist };
+    return this.scopeCache;
+  }
+
+  setGoalState(goal: CourseId[]): void {
+    this.state.goal = [...goal];
+    this.scopeCache = null;
+  }
+
+  unitOf(id: string): string {
+    return TOPIC_BY_ID.get(id)!.unit;
+  }
+
+  courseOfUnit(unit: string): CourseId {
+    return UNIT_BY_ID.get(unit)!.course;
+  }
+
+  /** Transición a 'aprendido' (tema nuevo o reaprendido). */
+  learn(id: string, opts: { fast?: boolean; discovered?: boolean } = {}): void {
+    const r = this.recW(id);
+    const t = this.time();
+    const fresh = r.s !== 'review' && r.s !== 'learned' && r.s !== 'mastered';
+    const wasReview = r.s === 'review';
+    r.s = 'learned';
+    r.p = Math.max(r.p, 0.85);
+    r.suspect = false;
+    r.failRounds = 0;
+    r.recentFails = 0;
+    r.streak = 0;
+    if (fresh) {
+      r.learnedAt = t;
+      this.state.learnedOrder.push(id);
+      if (!opts.discovered) {
+        const c = this.state.check;
+        c.learnedSince += 1;
+        c.sinceAt ??= t;
+      }
+    }
+    if (wasReview) {
+      r.stage = 0;
+      r.stability = 1;
+      r.consecLapses = 0;
+    }
+    scheduleFirst(r, t, 0);
+    this.log('learned', id, { fast: !!opts.fast, relearn: wasReview });
+  }
+
+  toReview(id: string, why: string): void {
+    const r = this.recW(id);
+    r.s = 'review';
+    r.streak = 0;
+    r.consecLapses = 0;
+    r.p = Math.min(r.p, 0.4);
+    r.due = null;
+    this.log('to-review', id, { why });
+  }
+
+  /* --------------------------------- confianza ----------------------------- */
+
+  trust(): number {
+    return this.state.integrity.trust;
+  }
+
+  level(): TrustLevel {
+    return trustLevel(this.state.integrity.trust);
+  }
+
+  addTrust(delta: number, reason: string, topicId?: string): void {
+    const i = this.state.integrity;
+    const before = i.trust;
+    i.trust = clampTrust(i.trust + delta);
+    if (Math.abs(delta) >= 1 && i.trust !== before) this.log('trust', topicId, { reason, delta, trust: i.trust });
+  }
+
+  /* ---------------------------- comprobación de conocimiento --------------- */
+
+  knowledgeCheckStatus(): KnowledgeCheckStatus {
+    const c = this.state.check;
+    const th = checkThresholds(this.level());
+    const t = this.time();
+    const daysSince = c.sinceAt !== null && !this.clockAnomaly ? Math.floor((t - c.sinceAt) / DAY_MS) : 0;
+    let reason: KnowledgeCheckStatus['reason'] = null;
+    if (c.forced) reason = 'tamper';
+    else if (c.learnedSince >= th.learned) reason = 'learned-count';
+    else if (c.learnedSince >= th.minForDays && daysSince >= th.days) reason = 'days';
+    return {
+      due: reason !== null,
+      mandatory: reason !== null,
+      reason,
+      learnedSince: c.learnedSince,
+      daysSince,
+      inProgress: !!c.active,
+    };
+  }
+
+  /* ---------------------------------- estadística -------------------------- */
+
+  recordExercise(correct: boolean, ms: number): void {
+    const t = this.time();
+    const key = String(this.dayKey(t));
+    const d = (this.state.stats.days[key] ??= { minutes: 0, exercises: 0, correct: 0 });
+    const m = Math.min(Math.max(ms, 0), MAX_EXERCISE_MS);
+    d.exercises += 1;
+    if (correct) d.correct += 1;
+    d.minutes += m / 60_000;
+    const s = this.state.stats;
+    s.totalExercises += 1;
+    if (correct) s.totalCorrect += 1;
+    s.totalMs += m;
+    this.pruneDays();
+  }
+
+  recordStudyMs(ms: number): void {
+    const key = String(this.dayKey(this.time()));
+    const d = (this.state.stats.days[key] ??= { minutes: 0, exercises: 0, correct: 0 });
+    d.minutes += Math.min(Math.max(ms, 0), MAX_EXERCISE_MS) / 60_000;
+    this.state.stats.totalMs += Math.min(Math.max(ms, 0), MAX_EXERCISE_MS);
+  }
+
+  private pruneDays(): void {
+    const days = this.state.stats.days;
+    const keys = Object.keys(days);
+    if (keys.length <= 120) return;
+    keys.map(Number).sort((a, b) => a - b).slice(0, keys.length - 120).forEach((k) => delete days[String(k)]);
+  }
+
+  /** Inicializa 'learning' al empezar a practicar un tema disponible. */
+  beginLearning(id: string): void {
+    const r = this.recW(id);
+    if (r.s === 'none') {
+      r.s = 'learning';
+      this.log('learning-start', id);
+    }
+    r.sessions += 1;
+    this.state.lastTopic = id;
+  }
+
+  /* ------------------------- adaptación del perfil -------------------------- */
+
+  /** Registra el resultado de práctica de un tema; se atribuye cuando haya (o no) uso de bloques. */
+  setOutcome(id: string, o: Outcome): void {
+    this.state.profile.outcomes[id] = o;
+  }
+
+  /** Atribuye el resultado pendiente de un tema a los bloques que se usaron. */
+  attributeTopic(id: string): void {
+    const p = this.state.profile;
+    const o = p.outcomes[id];
+    if (!o) return;
+    attributeOutcome(p, p.usage[id]?.ms as Record<string, number> | undefined, o);
+    this.log('profile-update', id, { primary: p.primary, observed: p.observedTopics });
+    delete p.outcomes[id];
+    delete p.usage[id];
+  }
+
+  attributeAllExcept(except?: string): void {
+    for (const id of Object.keys(this.state.profile.outcomes)) if (id !== except) this.attributeTopic(id);
+  }
+}

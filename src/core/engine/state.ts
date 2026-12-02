@@ -44,8 +44,6 @@ export interface Outcome {
   score: number;
   firstOk: boolean;
   fast: boolean;
-  /** true si se estudió sin abrir teoría. */
-  noTheory: boolean;
   exercises: number;
   failed: boolean;
 }

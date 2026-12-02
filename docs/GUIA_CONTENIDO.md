@@ -202,7 +202,51 @@ Además, **lee tú mismo** al menos 3 ejercicios de muestra por variante y preg�
 ¿el enunciado se entiende sin contexto?, ¿resolví a mano y coincide?, ¿la solución explica o solo
 calcula?, ¿algún número es feo sin necesidad?
 
-## 6. Lista final
+## 6. Chuleta del kit (`@/content/kit`)
+
+`fmt.*` produce **LaTeX para mostrar**; `ex.*` produce **sintaxis del motor para respuestas**;
+`tex(expr)` convierte sintaxis del motor en LaTeX. Todas aceptan `number | Frac`.
+
+**Azar (`rng`)** — `rng.int(a, b)` · `rng.intNZ(a, b, exclude?)` (≠ 0) · `rng.pick(lista)` ·
+`rng.pickN(lista, n)` · `rng.shuffle(lista)` · `rng.bool(p?)` · `rng.sign()` ·
+`rng.distinctInts(n, a, b, exclude?)` · `rng.decimal(a, b, decimales)`.
+
+**Enteros** — `gcd` · `lcm` · `isPrime` · `primeFactors(72)`→`[[2,3],[3,2]]` · `divisors` ·
+`isPerfectSquare` · `simplifySqrt(72)`→`{coef: 6, radicand: 2}` · `simplifyRoot(54, 3)` · `factorial` ·
+`comb(n, k)` · `perm(n, k)` · `roundTo(x, d)` · `mod(a, n)`.
+
+**`Frac`** (racional exacto, inmutable) — `Frac.of(6, -8)` (= −3/4) · `Frac.from('3/4')` ·
+`add sub mul div neg inv pow abs sign cmp equals isInt isZero toNumber` · `.n` `.d` ·
+`toLatex()`→`-\frac{3}{4}` · `toExpr()`→`-3/4`.
+
+**`Poly`** (polinomio en una variable, inmutable) — `Poly.of(1, -3, 2)` (x² − 3x + 2) ·
+`Poly.fromRoots([1, 2], lead)` · `Poly.x()` · `Poly.constant(c)` · `Poly.monomial(c, k)` ·
+`degree` `lead` `coef(k)` `coefs()` `coefNums()` · `add sub mul scale neg pow compose` ·
+`eval(x): Frac` `evalNum(x)` · `deriv()` `integ()` · `divmod(d)`→`{q, r}` · `rationalRoots()` ·
+`rootMultiplicities()` · `discriminant()` · `toLatex('x')`→`x^{2} - 3x + 2` · `toExpr('x')`→`x^2 - 3x + 2`.
+`quadraticRoots(a, b, c)`→`{ kind: 'rational'|'irrational'|'double'|'complex', roots: [{ latex, expr, value?, re?, im? }] }`.
+
+**`fmt` (LaTeX)** — `num(-3.5)` · `paren(-3)`→`(-3)` · `signed(-3)`→`- 3` · `coef(-1, 'x')`→`-x` ·
+`terms([[3,'x^{2}'],[-1,'x'],[5,'']])`→`3x^{2} - x + 5` · `linear(2, -3, 't')`→`2t - 3` ·
+`quadratic(1, 0, -4)`→`x^{2} - 4` · `frac(6, -8)`→`-\frac{3}{4}` · `fracRaw('x+1', '2')` ·
+`sqrt(72)`→`6\sqrt{2}` · `sqrtFrac(8, 9)`→`\frac{2\sqrt{2}}{3}` · `pi(5, 6)`→`\frac{5\pi}{6}` ·
+`deg(30)`→`30^\circ` · `point(2, -3)`→`(2, -3)` · `vec(1, -2, 3)`→`\langle 1, -2, 3 \rangle` ·
+`set([1, 2])` · `interval('-inf', 2, false, true)`→`(-\infty, 2]` · `union(a, b)` · `dec(3.1, 3)`→`3.100` ·
+`money(1250)` · `thousands(12500)` · `list(['a','b','c'])`→`a, b y c`.
+
+**`ex` (sintaxis del motor)** — mismos nombres y semántica: `ex.terms([[3,'x^2'],[-1,'x'],[5,'']])`→`3x^2 - x + 5` ·
+`ex.frac(6, -8)`→`-3/4` · `ex.coef(Frac.of(1, 2), 'x')`→`(1/2)x` · `ex.sqrt(72)`→`6sqrt(2)` ·
+`ex.pi(5, 6)`→`5pi/6` · `ex.interval('-inf', 2, false, true)`→`(-inf, 2]` · `ex.union(a, b)`→`a U b`.
+
+**Trigonometría exacta** — `trigExact('sin', 1, 3)`→`{ defined, value, latex: '\frac{\sqrt{3}}{2}', expr: 'sqrt(3)/2' }`
+(ángulo nπ/d con d ∈ {1, 2, 3, 4, 6}) · `SPECIAL_ANGLES` (`{n, d, deg}`) · `degToPiFrac(150)`→`Frac 5/6`.
+
+**Motor** — `tex(expr)` · `evaluate(expr, { x: 2 })` · `diff(expr, 'x')` + `toExpr(nodo)` (derivada simbólica) ·
+`simplify` · `equivalent(a, b)` · `nDeriv(f, x)` · `nIntegrate(f, a, b)` · `nLimit(f, at)` · `formatNumber(n)`.
+
+**Texto** — `NAMES` (40 nombres) · `plural(3, 'manzana')`→`3 manzanas` · `capitalize`.
+
+## 7. Lista final
 
 - [ ] `id` = ruta; `goal` del currículo respetada.
 - [ ] Cuatro bloques de lección genuinamente distintos; guion auditivo sin símbolos.

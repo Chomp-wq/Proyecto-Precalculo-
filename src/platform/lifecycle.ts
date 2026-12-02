@@ -43,8 +43,7 @@ function bind(visibleWanted: boolean, cb: () => void): Unsub {
         }),
       ),
     );
-    const name = visibleWanted ? 'resume' : 'pause';
-    subs.push(nativeListener(() => App.addListener(name, cb)));
+    subs.push(nativeListener(() => (visibleWanted ? App.addListener('resume', cb) : App.addListener('pause', cb))));
   }
   return () => subs.forEach((u) => u());
 }
