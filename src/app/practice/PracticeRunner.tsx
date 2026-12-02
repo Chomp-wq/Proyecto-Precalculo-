@@ -1,6 +1,6 @@
 import { Lock, ShieldQuestion, Sparkles, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { EngineError, type TopicSession, type TopicSessionView } from '@/core/engine';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
 import { Button, Chip, Dialog, EmptyState, Spinner } from '@/ui';
@@ -12,7 +12,7 @@ import { STATUS_LABEL, STATUS_TONE, lessonPath } from '../lesson/status';
 import { flushUsage } from '../lesson/usage';
 import { ExerciseLayout } from '../problem';
 import { ExerciseScreen } from './ExerciseScreen';
-import { FullScreen } from './FullScreen';
+import { FullScreen, StateScreen, useGoBack } from './FullScreen';
 import { LearnedView } from './LearnedView';
 import { objectKey } from './keys';
 import s from './practice.module.css';
@@ -28,7 +28,6 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
   const engine = useEngine();
   const snap = useSnapshot();
   const navigate = useNavigate();
-  const location = useLocation();
   const meta = TOPIC_BY_ID.get(topicId);
   const contentState = useTopicContent(topicId);
   const content = contentState.status === 'ready' ? contentState.content : null;
@@ -95,10 +94,7 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
     if (sess && boot.kind === 'ready' && !learned) setView((v) => (v && v.phase === 'feedback' ? v : sess.getView()));
   }, [snap.version, boot.kind, learned]);
 
-  const back = () => {
-    if (location.key === 'default') navigate('/inicio', { replace: true });
-    else navigate(-1);
-  };
+  const back = useGoBack();
   const askExit = () => {
     if (exerciseOpen) setConfirmExit(true);
     else back();
@@ -121,26 +117,31 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
   const title = meta?.title ?? 'Práctica';
   if (boot.kind === 'loading') {
     return (
+<StateScreen title="Práctica">
       <div className={s.center} role="status">
         <Spinner size={36} label="Preparando la práctica" />
         <p>Preparando la práctica…</p>
       </div>
+    </StateScreen>
     );
   }
   if (boot.kind === 'error') {
     if (boot.code === 'check-required') {
       return (
+<StateScreen title="Práctica">
         <EmptyState
           icon={<ShieldQuestion size={28} aria-hidden={true} />}
           title="Toca una comprobación"
           text="Antes de aprender temas nuevos, hagamos una comprobación breve de lo que ya aprendiste. Así tu avance queda bien asentado."
           action={<Button onClick={() => navigate('/comprobacion')}>Hacer la comprobación</Button>}
         />
-      );
+      </StateScreen>
+    );
     }
     if (boot.code === 'locked') {
       const missing = missingPrereqs(topicId, snap);
       return (
+<StateScreen title="Práctica">
         <div className={s.center}>
           <EmptyState
             icon={<Lock size={28} aria-hidden={true} />}
@@ -158,25 +159,30 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
             ))}
           </ul>
         </div>
-      );
+      </StateScreen>
+    );
     }
     if (boot.code === 'unavailable') {
       return (
+<StateScreen title="Práctica">
         <EmptyState
           icon={<Sparkles size={28} aria-hidden={true} />}
           title="Próximamente"
           text={`La práctica de «${title}» todavía no está lista. Mientras tanto puedes avanzar con otros temas.`}
           action={<Button onClick={() => navigate('/mapa')}>Ir al mapa</Button>}
         />
-      );
+      </StateScreen>
+    );
     }
     return (
+<StateScreen title="Práctica">
       <EmptyState
         icon={<TriangleAlert size={28} aria-hidden={true} />}
         title="No pudimos preparar la práctica"
         text="Inténtalo de nuevo en un momento."
         action={<Button onClick={() => setAttempt((n) => n + 1)}>Reintentar</Button>}
       />
+    </StateScreen>
     );
   }
   if (!view) return null;

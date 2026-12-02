@@ -8,7 +8,7 @@ import { useBackHandler } from '../backHandler';
 import { useEngine, useSnapshot, useTrustedNow } from '../engine';
 import { useExerciseGuard } from '../integrity';
 import { lessonPath } from '../lesson/status';
-import { FullScreen } from '../practice/FullScreen';
+import { FullScreen, StateScreen } from '../practice/FullScreen';
 import { objectKey } from '../practice/keys';
 import s from '../practice/practice.module.css';
 import { describeWhen, nextDueAt } from './nextDue';
@@ -63,15 +63,19 @@ export function ReviewRoute() {
 
   if (phase === 'loading') {
     return (
+<StateScreen title="Repaso" nav="repaso">
       <div className={s.center} role="status">
         <Spinner size={36} label="Preparando el repaso" />
         <p>Preparando el repaso…</p>
       </div>
+    </StateScreen>
     );
   }
   if (phase === 'error') {
     return (
+<StateScreen title="Repaso" nav="repaso">
       <EmptyState title="No pudimos preparar el repaso" text="Inténtalo de nuevo en un momento." action={<Button onClick={() => void start()}>Reintentar</Button>} />
+    </StateScreen>
     );
   }
 
@@ -80,6 +84,7 @@ export function ReviewRoute() {
     if (due.length === 0) {
       const at = nextDueAt(engine, snap, now());
       return (
+<StateScreen title="Repaso" nav="repaso">
         <div className={s.reviewIntro}>
           <EmptyState
             icon={<CheckCircle2 size={28} aria-hidden={true} />}
@@ -101,10 +106,12 @@ export function ReviewRoute() {
             Volver al inicio
           </Button>
         </div>
-      );
+      </StateScreen>
+    );
     }
     const n = Math.min(due.length, 10);
     return (
+<StateScreen title="Repaso" nav="repaso">
       <div className={s.reviewIntro}>
         <EmptyState
           icon={<Repeat size={28} aria-hidden={true} />}
@@ -123,6 +130,7 @@ export function ReviewRoute() {
           Empezar repaso
         </Button>
       </div>
+    </StateScreen>
     );
   }
 
@@ -130,16 +138,23 @@ export function ReviewRoute() {
   const sess = session.current!;
   if (!view) return null;
 
-  if (view.phase === 'done') return <ReviewSummaryView summary={view.summary} onHome={() => navigate('/inicio', { replace: true })} />;
+  if (view.phase === 'done')
+    return (
+      <StateScreen title="Repaso" nav="repaso">
+        <ReviewSummaryView summary={view.summary} onHome={() => navigate('/inicio', { replace: true })} />
+      </StateScreen>
+    );
 
   if (view.phase === 'suspended') {
     return (
+<StateScreen title="Repaso" nav="repaso">
       <EmptyState
         icon={<PauseCircle size={28} aria-hidden={true} />}
         title="Hicimos una pausa"
         text="Saliste de la app varias veces mientras repasabas, así que pausamos el repaso unos minutos. Tu avance está guardado."
         action={<Button onClick={() => navigate('/inicio', { replace: true })}>Volver al inicio</Button>}
       />
+    </StateScreen>
     );
   }
 
@@ -222,5 +237,5 @@ function ReviewSummaryView({ summary, onHome }: { summary: ReviewSummary | null;
         Volver al inicio
       </Button>
     </div>
-  );
+    );
 }

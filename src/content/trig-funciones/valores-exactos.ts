@@ -22,6 +22,7 @@ import {
   rSign,
   rTex,
   rIsZero,
+  divTex,
   fnFromPoint,
   fnEx,
   fnTex,
@@ -85,11 +86,6 @@ function defMath(fn: Fn, left: string, x: Rad, y: Rad, v: Rad): string {
     case 'csc':
       return r`${left} = \frac{1}{y} = ${divTex('1', y)} = ${rTex(v)}`;
   }
-}
-
-/** Cociente a/b en LaTeX; si b = 1 devuelve solo a. */
-function divTex(a: string, b: Rad): string {
-  return b.s === 1 && b.c.equals(1) ? a : r`\frac{${a}}{${rTex(b)}}`;
 }
 
 /** «P(t) = (x, y),  fn t = … = valor» para mostrar cómo se evalúa una función en un ángulo. */

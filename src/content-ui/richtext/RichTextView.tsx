@@ -42,6 +42,12 @@ function renderInline(nodes: Inline[]): ReactNode {
         return <strong key={i}>{renderInline(n.children)}</strong>;
       case 'italic':
         return <em key={i}>{renderInline(n.children)}</em>;
+      case 'color':
+        return (
+          <span key={i} className={`mc-${n.color}`}>
+            {renderInline(n.children)}
+          </span>
+        );
     }
   });
 }

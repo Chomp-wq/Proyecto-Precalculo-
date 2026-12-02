@@ -66,7 +66,8 @@ function evaluarProblem(rng: Rng, level: Level): Problem {
   let g: Fn = lin(1, 3);
   let a = 1;
   let ok = false;
-  for (let i = 0; i < 600 && !ok; i++) {
+  const outerPick: 'f' | 'g' = rng.bool() ? 'f' : 'g';
+  for (let i = 0; i < 4000 && !ok; i++) {
     const pool = level === 1 ? kinds1 : level === 2 ? kinds2 : kinds3;
     const kf = rng.pick(pool);
     const kg = rng.pick(pool);
@@ -75,9 +76,11 @@ function evaluarProblem(rng: Rng, level: Level): Problem {
     g = makeFn(rng, kg);
     a = level === 1 ? rng.int(-3, 5) : rng.int(-5, 6);
     if (a === 0) continue;
-    const gv = evInt(g, a);
+    const Oc = level === 3 || outerPick === 'f' ? f : g;
+    const Ic = level === 3 || outerPick === 'f' ? g : f;
+    const gv = evInt(Ic, a);
     if (gv === null || gv === 0) continue;
-    const fv = evInt(f, gv);
+    const fv = evInt(Oc, gv);
     if (fv === null || Math.abs(fv) > 90 || Math.abs(gv) > 40) continue;
     if (level === 3) {
       const fa = evInt(f, a);
@@ -87,6 +90,11 @@ function evaluarProblem(rng: Rng, level: Level): Problem {
     }
     if (level >= 2 && (fv === 0 || fv === 1)) continue;
     ok = true;
+  }
+  if (!ok) {
+    f = lin(3, -2);
+    g = lin(2, 1);
+    a = 2;
   }
   const fTex = f.tex('x');
   const gTex = g.tex('x');
@@ -124,7 +132,7 @@ function evaluarProblem(rng: Rng, level: Level): Problem {
   ];
 
   if (level < 3) {
-    const outer: 'f' | 'g' = rng.bool() ? 'f' : 'g';
+    const outer = outerPick;
     const { steps, value } = stepsFor(outer, a);
     const O = outer === 'f' ? f : g;
     const I = outer === 'f' ? g : f;

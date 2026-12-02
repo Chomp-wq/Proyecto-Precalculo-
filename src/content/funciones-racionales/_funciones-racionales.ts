@@ -6,6 +6,7 @@
  * a partir de ceros y polos, y siempre se conoce la respuesta exacta.
  */
 import { Frac, Poly, ex, fmt, gcd } from '@/content/kit';
+import type { Rng } from '@/core/types';
 import type { Numeric } from '@/content/kit';
 
 export const fr = (n: Numeric, d = 1): Frac => (n instanceof Frac ? n.div(d) : Frac.of(n, d));
@@ -19,19 +20,26 @@ export const prod = (factors: Poly[], c: Numeric = 1): Poly => factors.reduce((a
 /** Signo exacto de una fracción (−1, 0, 1). */
 export const sgn = (f: Frac): number => f.sign();
 
-/** Máximo común divisor de dos polinomios (algoritmo de Euclides); su grado dice si hay factor común. */
+/**
+ * Grado del máximo común divisor de dos polinomios (algoritmo de Euclides).
+ * Si los números se desbordan devuelve 99 («no se pudo comprobar»: el llamador regenera).
+ */
 export function polyGcdDegree(a: Poly, b: Poly): number {
-  let x = a;
-  let y = b;
-  for (let i = 0; i < 40 && !y.isZero(); i++) {
-    const { r } = x.divmod(y);
-    x = y;
-    y = r;
+  try {
+    let x = a;
+    let y = b;
+    for (let i = 0; i < 40 && !y.isZero(); i++) {
+      const { r } = x.divmod(y);
+      x = y;
+      y = r;
+    }
+    return x.degree;
+  } catch {
+    return 99;
   }
-  return x.degree;
 }
 
-/** ¿`a` y `b` no tienen factores comunes de grado ≥ 1? */
+/** ¿`a` y `b` no tienen factores comunes de grado ≥ 1? (falso si no se pudo comprobar) */
 export const coprime = (a: Poly, b: Poly): boolean => polyGcdDegree(a, b) <= 0;
 
 /** Expresión del motor `(N)/(D)`. */
@@ -129,3 +137,18 @@ export function specEval(s: RFSpec, x: Numeric): Frac | null {
 /** Ordenada de la asíntota horizontal (null si no hay). */
 export const specHA = (s: RFSpec): number | null =>
   s.zeros.length === s.poles.length ? s.c : s.zeros.length < s.poles.length ? 0 : null;
+
+/** Polinomio de grado `deg` con coeficiente principal no nulo y coeficientes enteros pequeños. */
+export function randPoly(rng: Rng, deg: number, leadMax = 5, restMax = 6): Poly {
+  const lead = rng.intNZ(-leadMax, leadMax);
+  const rest: number[] = [];
+  for (let i = 0; i < deg; i++) rest.push(rng.int(-restMax, restMax));
+  if (deg >= 1 && !rest.some((c) => c !== 0)) rest[rest.length - 1] = rng.intNZ(-restMax, restMax);
+  return Poly.of(lead, ...rest);
+}
+
+/** `+ R` o `- R` listo para pegar tras otro término (R constante) o `+ (R)` (R no constante). */
+export function addPolyTex(R: Poly): string {
+  if (R.degree <= 0) return R.lead.sign() < 0 ? `- ${fmt.num(R.lead.abs())}` : `+ ${fmt.num(R.lead)}`;
+  return String.raw`+ \left(${R.toLatex()}\right)`;
+}

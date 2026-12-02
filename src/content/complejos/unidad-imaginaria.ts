@@ -3,7 +3,7 @@
  */
 import { defineTopic, r, ans, step, fmt, ex, graph, table, simplifySqrt, Frac } from '@/content/kit';
 import type { Level, Problem, Rng } from '@/core/types';
-import { Cx, iPower, plane } from './_complejos';
+import { Cx, iPower, plane, radTerm } from './_complejos';
 
 const VARIANTS = ['raiz-negativa', 'forma-a-bi', 'producto-raices', 'potencia-i'] as const;
 type Variant = (typeof VARIANTS)[number];
@@ -14,18 +14,6 @@ function radI(n: number, sign: 1 | -1 = 1): { im: string; tex: string } {
   const body = radicand === 1 ? `${coef}` : `${coef === 1 ? '' : coef}sqrt(${radicand})`;
   const texBody = radicand === 1 ? (coef === 1 ? '' : `${coef}`) : `${coef === 1 ? '' : coef}\\sqrt{${radicand}}`;
   return { im: `${sign < 0 ? '-' : ''}${body}`, tex: `${sign < 0 ? '-' : ''}${texBody}i` };
-}
-
-/** (f·√s) con f racional: LaTeX del valor absoluto (sin signo) y expresión del motor con signo. */
-function scaledRad(f: Frac, s: number): { abs: string; expr: string } {
-  const n = Math.abs(f.n);
-  const d = f.d;
-  const numTex = s === 1 ? `${n}` : `${n === 1 ? '' : n}\\sqrt{${s}}`;
-  const numExp = s === 1 ? `${n}` : `${n === 1 ? '' : n}sqrt(${s})`;
-  return {
-    abs: d === 1 ? numTex : `\\frac{${numTex}}{${d}}`,
-    expr: `${f.n < 0 ? '-' : ''}${d === 1 ? numExp : `${numExp}/${d}`}`,
-  };
 }
 
 /** Cuadrados perfectos entre 4 y 144, y valores sin cuadrado perfecto. */
@@ -129,7 +117,7 @@ function formaABi(rng: Rng, level: Level): Problem {
   // Resultado: re = p/d, im = sgn·c√s/d (fracciones reducidas).
   const reFrac = Frac.of(p, d);
   const f = Frac.of(sgn * c, d);
-  const sr = scaledRad(f, s);
+  const sr = radTerm(f, s);
   const neg = f.n < 0;
   const imAbsTex = sr.abs === '1' ? 'i' : `${sr.abs}i`;
   const imTex = `${neg ? '-' : ''}${imAbsTex}`;
@@ -143,22 +131,27 @@ function formaABi(rng: Rng, level: Level): Problem {
       r`\sqrt{-${n}} = ${radN.tex}`,
       { prompt: r`Escribe $\sqrt{-${n}}$ con $i$ y el radical simplificado.`, answer: ans.complex(0, radN.im) },
     ),
-    step(
-      r`Sustituye en la expresión.`,
-      d === 1
-        ? r`${fmt.terms([[p, ''], [sgn, radN.tex]])}`
-        : r`\frac{${fmt.terms([[p, ''], [sgn, radN.tex]])}}{${d}}`,
-    ),
   ];
-  if (d !== 1) {
+  if (d === 1) {
     steps.push(
       step(
-        r`Divide cada término del numerador entre $${d}$ y simplifica las fracciones: así queda en la forma $a + bi$.`,
-        r`${fmt.frac(p, d)} ${neg ? '-' : '+'} ${imTex.replace(/^-/, '')}`,
+        r`Sustituye. Ya queda en la forma $a + bi$: la parte real es $${reTex}$ y la parte imaginaria es el coeficiente de $i$.`,
+        answerLatex,
+      ),
+    );
+  } else {
+    steps.push(
+      step(
+        r`Sustituye en la expresión.`,
+        r`\frac{${fmt.terms([[p, ''], [sgn, radN.tex]])}}{${d}}`,
+      ),
+      step(
+        r`Divide cada término del numerador entre $${d}$ y simplifica las fracciones: así queda en la forma $a + bi$, con parte real $${reTex}$.`,
+        answerLatex,
+        { prompt: r`¿Cuánto vale la parte real, $\frac{${p}}{${d}}$ simplificado?`, answer: ans.frac(reFrac) },
       ),
     );
   }
-  steps.push(step(r`La parte real es $${reTex}$ y la parte imaginaria es el coeficiente de $i$.`, answerLatex));
 
   return {
     variant: 'forma-a-bi',
@@ -253,6 +246,9 @@ function potenciaI(rng: Rng, level: Level): Problem {
   const expTex = kind === 'negativa' ? `-${n}` : `${n}`;
   const base = kind === 'menos-i' ? r`(-i)` : 'i';
   const stmt = r`${base}^{${expTex}}`;
+  const im = m === 1 ? 'i' : `i^{${m}}`;
+  const vq = q === 1 ? 'i^4' : `(i^4)^{${q}}`;
+  const oneq = q === 1 ? '1' : `1^{${q}}`;
   const m4 = [r`1`, r`i`, r`-1`, r`-i`][m]!;
 
   const steps =
@@ -264,23 +260,25 @@ function potenciaI(rng: Rng, level: Level): Problem {
             { prompt: r`¿A qué exponente queda elevada $i$? (multiplica $3\cdot ${n}$)`, answer: ans.num(e) },
           ),
           step(
-            r`Divide el exponente entre $4$ y quédate con el residuo, porque $i^4 = 1$ y las potencias se repiten de cuatro en cuatro: $${e} = 4\cdot ${q} + ${m}$.`,
-            r`${e} = 4\cdot ${q} + ${m}`,
+            r`Divide el exponente entre $4$ y quédate con el residuo, porque $i^4 = 1$ y las potencias se repiten de cuatro en cuatro: $${e} = 4\cdot ${fmt.paren(q)} + ${m}$.`,
+            r`${e} = 4\cdot ${fmt.paren(q)} + ${m}`,
             { prompt: r`¿Cuál es el residuo de dividir $${e}$ entre $4$?`, answer: ans.num(m) },
           ),
-          step(r`Quita las vueltas completas: $i^{${e}} = (i^4)^{${q}}\cdot i^{${m}} = 1\cdot i^{${m}}$.`, r`i^{${m}} = ${m4}`),
+          step(r`Quita las vueltas completas: $i^{${e}} = ${vq}\cdot ${im} = 1\cdot ${im}$.`, r`i^{${e}} = ${m4}`),
         ]
       : [
           step(
-            r`Las potencias de $i$ se repiten cada cuatro, porque $i^4 = 1$. Divide el exponente entre $4$ y quédate con el residuo (entre $0$ y $3$): $${e} = 4\cdot ${q}${m === 0 ? '' : ` + ${m}`}$.`,
-            r`${e} = 4\cdot (${q}) + ${m}`,
+            r`Las potencias de $i$ se repiten cada cuatro, porque $i^4 = 1$. Divide el exponente entre $4$ y quédate con el residuo (entre $0$ y $3$): $${e} = 4\cdot ${fmt.paren(q)} + ${m}$.`,
+            r`${e} = 4\cdot ${fmt.paren(q)} + ${m}`,
             { prompt: r`¿Cuál es el residuo de dividir $${e}$ entre $4$ (entre $0$ y $3$)?`, answer: ans.num(m) },
           ),
           step(
-            r`Separa las vueltas completas: $(i^4)^{${q}} = 1^{${q}} = 1$, así que solo cuenta $i^{${m}}$.`,
-            r`i^{${e}} = (i^4)^{${q}}\cdot i^{${m}} = 1\cdot i^{${m}}`,
+            q === 1
+              ? r`Hay una sola vuelta completa y vale $i^4 = 1$, así que solo cuenta $${im}$.`
+              : r`Separa las vueltas completas: $${vq} = ${oneq} = 1$, así que solo cuenta $${im}$.`,
+            r`i^{${e}} = ${vq}\cdot ${im} = 1\cdot ${im}`,
           ),
-          step(r`Recuerda el ciclo: $i^0 = 1$, $i^1 = i$, $i^2 = -1$, $i^3 = -i$.`, r`i^{${m}} = ${m4}`),
+          step(r`Recuerda el ciclo: $i^0 = 1$, $i$, $i^2 = -1$, $i^3 = -i$.`, r`i^{${e}} = ${m4}`),
         ];
 
   return {
@@ -310,9 +308,9 @@ export default defineTopic({
     intro: r`En los números reales ningún cuadrado es negativo, así que $\sqrt{-9}$ no existe. Para resolver esto se define un número nuevo, la **unidad imaginaria** $i$, con la propiedad $i^2 = -1$. Con ella, la raíz de cualquier número negativo se escribe como $\sqrt{-n} = i\sqrt{n}$, y las potencias de $i$ se repiten en un ciclo de cuatro valores.`,
 
     visual: {
-      text: r`Mira el plano de la primera figura: el eje horizontal es el de los reales y el vertical, el de los múltiplos de $i$. Cada vez que multiplicas por $i$, el punto da **un cuarto de vuelta** contra las manecillas del reloj. Empiezas en \azul{$i^0 = 1$} (derecha), pasas a \rojo{$i^1 = i$} (arriba), luego a \verde{$i^2 = -1$} (izquierda) y a \naranja{$i^3 = -i$} (abajo). Con \azul{$i^4 = 1$} regresas al inicio.
+      text: r`Mira el plano de la primera figura: el eje horizontal es el de los reales y el vertical, el de los múltiplos de $i$. Cada vez que multiplicas por $i$, el punto da **un cuarto de vuelta** contra las manecillas del reloj. Empiezas en \azul{$i^0 = 1$} (derecha), pasas a \rojo{$i$} (arriba), luego a \verde{$i^2 = -1$} (izquierda) y a \naranja{$i^3 = -i$} (abajo). Con \azul{$i^4 = 1$} regresas al inicio.
 
-$$\azul{i^0 = 1}, \quad \rojo{i^1 = i}, \quad \verde{i^2 = -1}, \quad \naranja{i^3 = -i}, \quad \azul{i^4 = 1}, \ \dots$$
+$$\azul{i^0 = 1}, \quad \rojo{i}, \quad \verde{i^2 = -1}, \quad \naranja{i^3 = -i}, \quad \azul{i^4 = 1}, \ \dots$$
 
 La tabla de la segunda figura agrupa los exponentes por su residuo al dividir entre $4$: todos los que dejan el mismo residuo caen en el mismo punto.`,
       figures: [
@@ -322,7 +320,7 @@ La tabla de la segunda figura agrupa los exponentes por su residuo al dividir en
             y: [-2.2, 2.2],
             points: [
               { x: 1, y: 0, color: 'azul', label: r`i^0 = 1` },
-              { x: 0, y: 1, color: 'rojo', label: r`i^1 = i` },
+              { x: 0, y: 1, color: 'rojo', label: r`i` },
               { x: -1, y: 0, color: 'verde', label: r`i^2 = -1` },
               { x: 0, y: -1, color: 'naranja', label: r`i^3 = -i` },
             ],
@@ -340,7 +338,7 @@ La tabla de la segunda figura agrupa los exponentes por su residuo al dividir en
           figure: table({
             headers: [r`Residuo de $n \div 4$`, r`Potencias`, r`Valor`],
             rows: [
-              [r`$1$`, r`$i^{1},\ i^{5},\ i^{9},\ i^{13}$`, r`$i$`],
+              [r`$1$`, r`$i,\ i^{5},\ i^{9},\ i^{13}$`, r`$i$`],
               [r`$2$`, r`$i^{2},\ i^{6},\ i^{10},\ i^{14}$`, r`$-1$`],
               [r`$3$`, r`$i^{3},\ i^{7},\ i^{11},\ i^{15}$`, r`$-i$`],
               [r`$0$`, r`$i^{4},\ i^{8},\ i^{12},\ i^{16}$`, r`$1$`],
@@ -377,7 +375,7 @@ Para todo número real $n > 0$ se define $\sqrt{-n} = i\sqrt{n}$. Un número de 
 3. Escribe el resultado como $k\sqrt{s}\,i$ (con $i$ al final).
 
 **Potencias de $i$.** Como $i^4 = 1$, las potencias se repiten con periodo $4$:
-$$i^0 = 1, \quad i^1 = i, \quad i^2 = -1, \quad i^3 = -i.$$
+$$i^0 = 1, \quad i = i, \quad i^2 = -1, \quad i^3 = -i.$$
 Para cualquier entero $n$ (positivo o negativo), si $n = 4q + m$ con $m \in \{0, 1, 2, 3\}$, entonces $i^n = (i^4)^q\, i^m = i^m$.
 
 **Notas.**
@@ -427,7 +425,7 @@ Para cualquier entero $n$ (positivo o negativo), si $n = 4q + m$ con $m \in \{0,
       },
       {
         wrong: r`$i^{13} = i^{3} = -i$ (porque $13 = 4\cdot 3 + 1$ y usé el $3$)`,
-        right: r`$i^{13} = i^{1} = i$`,
+        right: r`$i^{13} = i$`,
         why: r`De la división $13 = 4\cdot 3 + 1$ el que manda es el **residuo** ($1$), no el cociente ($3$). El cociente cuenta las vueltas completas, que valen $1$.`,
       },
       {

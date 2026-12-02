@@ -28,10 +28,15 @@ export const lhsTex = (e: Lin, names: readonly string[]): string =>
 
 export const linTex = (e: Lin, names: readonly string[]): string => `${lhsTex(e, names)} = ${e.k}`;
 
+/** Filas ya alineadas (`lhs &= rhs`) dentro de una llave. */
+export const brace = (rows: string[]): string => r`\left\{\begin{aligned} ${rows.join(r` \\ `)} \end{aligned}\right.`;
+
+/** Etiqueta de ecuación a la derecha de una fila. */
+export const tag = (i: number): string => r` && \text{(${i})}`;
+
 /** Sistema en llaves, alineado en el signo igual y con etiquetas (1), (2)… */
 export function sysTex(eqs: Lin[], names: readonly string[], tags = true): string {
-  const rows = eqs.map((e, i) => `${lhsTex(e, names)} &= ${e.k}${tags ? r` && \text{(${i + 1})}` : ''}`);
-  return r`\left\{\begin{aligned} ${rows.join(r` \\ `)} \end{aligned}\right.`;
+  return brace(eqs.map((e, i) => `${lhsTex(e, names)} &= ${e.k}${tags ? tag(i + 1) : ''}`));
 }
 
 /** Varias líneas alineadas (sin llaves). */
@@ -143,8 +148,8 @@ export function sumTex(parts: [number, Frac][]): string {
   return parts
     .map(([c, v], i) => {
       const mag = Math.abs(c);
-      const body = mag === 1 ? fmt.paren(v) : r`${mag} \cdot ${fmt.paren(v)}`;
-      if (i === 0) return c < 0 ? `-${body}` : body;
+      const body = mag === 1 && !v.isZero() ? fmt.paren(v) : r`${mag} \cdot ${fmt.paren(v)}`;
+      if (i === 0) return c < 0 ? `-${body}` : mag === 1 ? fmt.num(v) : body;
       return ` ${c < 0 ? '-' : '+'} ${body}`;
     })
     .join('');

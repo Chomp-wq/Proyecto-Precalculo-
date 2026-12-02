@@ -2,7 +2,7 @@
  * Descomponer una función compuesta: hallar la función interna, la externa, o el orden
  * de tres funciones simples cuya composición es h.
  */
-import { defineTopic, r, ans, step, fmt, graph, table, Poly, evaluate } from '@/content/kit';
+import { defineTopic, r, ans, step, fmt, graph, table, Poly, compile, evaluate } from '@/content/kit';
 import type { Level, Problem, Rng, SolutionStep } from '@/core/types';
 import { type Fn, absAff, lin, polyFn, pow, recipAff, sqrtAff } from './_transformaciones-b';
 
@@ -76,6 +76,16 @@ function randLin(rng: Rng, allowNeg = true): Poly {
   }
 }
 
+/** Interna g tal que base(g(x)) esté definida en varios puntos. */
+function pickInner(rng: Rng, level: Level, base: Base): Poly {
+  for (let i = 0; i < 100; i++) {
+    const g = level === 1 ? randLin(rng, false) : rng.bool(0.7) ? randQuad(rng) : randLin(rng);
+    const fn = compile(base.exf(`(${g.toExpr()})`), ['x']);
+    if (XS.filter((x) => Number.isFinite(fn(x))).length >= 7) return g;
+  }
+  return Poly.of(1, 0, 2);
+}
+
 function randQuad(rng: Rng): Poly {
   const k = rng.int(0, 2);
   if (k === 0) return Poly.of(1, 0, rng.intNZ(-7, 7));
@@ -93,10 +103,10 @@ function internaProblem(rng: Rng, level: Level): Problem {
 
   if (kind === 'directa') {
     const base = rng.pick([B_CUBO, B_RAIZ, B_RECIP, B_QUINTA]);
-    const g = level === 1 ? randLin(rng, false) : rng.bool(0.7) ? randQuad(rng) : randLin(rng);
+    const g = pickInner(rng, level, base);
     const f = base.fn;
     // En el nivel 2 la raíz lleva un radicando positivo para no distraer con dominios.
-    const gUse = f.tex('u').includes('sqrt') && g.degree === 2 && g.lead.sign() < 0 ? Poly.of(1, 0, rng.int(1, 6)) : g;
+    const gUse = g;
     const gTex = gUse.toLatex();
     const hTex = f.tex(gTex);
     assertComp(base.exf('x'), gUse.toExpr(), base.exf(`(${gUse.toExpr()})`), 'interna directa');
@@ -240,8 +250,7 @@ function externaProblem(rng: Rng, level: Level): Problem {
 
   if (kind === 'directa') {
     const base = rng.pick([B_CUAD, B_CUBO, B_RAIZ, B_RECIP, B_ABS]);
-    let g = level === 1 ? randLin(rng, false) : rng.bool(0.7) ? randQuad(rng) : randLin(rng);
-    if (base === B_RAIZ && g.degree === 2 && g.lead.sign() < 0) g = Poly.of(1, 0, rng.int(1, 6));
+    const g = pickInner(rng, level, base);
     const f = base.fn;
     const gTex = g.toLatex();
     const hTex = f.tex(gTex);

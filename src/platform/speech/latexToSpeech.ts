@@ -903,6 +903,7 @@ function inlineSpeech(nodes: Inline[]): string {
           return ` ${latexToSpeech(n.latex)} `;
         case 'bold':
         case 'italic':
+        case 'color':
           return inlineSpeech(n.children);
       }
     })

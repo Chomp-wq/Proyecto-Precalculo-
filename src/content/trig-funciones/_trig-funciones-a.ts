@@ -371,3 +371,51 @@ export function refMath(t0: Frac, ref: Frac): string {
       return r`\bar t = 2\pi - t_0 = 2\pi - ${t0t} = ${rt}`;
   }
 }
+
+/** Cociente a/b en LaTeX; si b = 1 devuelve solo a (evita «\frac{a}{1}»). */
+export function divTex(a: string, b: Rad): string {
+  return b.s === 1 && b.c.equals(1) ? a : r`\frac{${a}}{${rTex(b)}}`;
+}
+
+/** Respuesta abierta para un racional (entero o fracción). */
+export function fracAnswer(f: Frac): SimpleAnswer {
+  return f.isInt() ? ans.num(f.toNumber()) : ans.frac(f.n, f.d);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Sinusoides y = a·f(bx)                                                     */
+/* -------------------------------------------------------------------------- */
+
+/** `b·x` en LaTeX: `x`, `2x`, `-x`, `\frac{x}{2}`, `\frac{3x}{4}`. */
+export function bxTex(b: Frac): string {
+  const neg = b.sign() < 0 ? '-' : '';
+  const p = Math.abs(b.n);
+  const q = b.d;
+  if (q === 1) return `${neg}${p === 1 ? '' : p}x`;
+  return `${neg}\\frac{${p === 1 ? '' : p}x}{${q}}`;
+}
+
+/** `b·x` en sintaxis del motor. */
+export function bxEx(b: Frac): string {
+  if (b.equals(1)) return 'x';
+  if (b.equals(-1)) return '-x';
+  return ex.coef(b, 'x');
+}
+
+/** `\sen x`, `\cos\left(2x\right)`… con el argumento ya escrito. */
+export function applyTex(fn: 'sin' | 'cos', arg: string): string {
+  return arg === 'x' ? `${FN_TEX[fn]} x` : `${FN_TEX[fn]}\\left(${arg}\\right)`;
+}
+
+/** `a·f(bx)` en LaTeX. */
+export function sinusoidTex(fn: 'sin' | 'cos', a: Frac, b: Frac): string {
+  return fmt.coef(a, applyTex(fn, bxTex(b)));
+}
+
+/** `a·f(bx)` en sintaxis del motor. */
+export function sinusoidEx(fn: 'sin' | 'cos', a: Frac, b: Frac): string {
+  return ex.coef(a, `${fn}(${bxEx(b)})`);
+}
+
+/** Periodo 2π/|b| como `Frac` (en unidades de π). */
+export const periodOf = (b: Frac): Frac => Frac.of(2).div(b.abs());

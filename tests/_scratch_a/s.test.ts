@@ -1,9 +1,21 @@
 import { it } from 'vitest';
-import { tex, equivalent, evaluate } from '@/content/kit';
-it('x', () => {
+import { evaluate } from '@/content/kit';
+import { sinCosDeg, tanDeg, Alg } from '@/content/trig-analitica/_trig-analitica-a';
+it('alg', () => {
   const o = (s: string) => process.stdout.write(s + '\n');
-  for (const e of ['sin(x)^2', 'sin^2(x)', 'sin(x)^2 + cos(x)^2', '(1 - cos(x)^2)/sin(x)', '2sec(x)^2', 'sec(x)^2 - 1', 'tan(x)/sec(x)', '2/cos(x)^2', 'sin(2x)', 'cos(x/2)', '2sin(x)cos(x)', 'sin(x)cos(x)', 'sqrt(6)/4 - sqrt(2)/4', '(sqrt(6) - sqrt(2))/4', 'cos(x)^2 - sin(x)^2', '1 - 2sin(x)^2','(1+cos(2x))/2','csc(x)-sin(x)', 'sin(x+pi/3)', '1/(1-sin(x)) + 1/(1+sin(x))', 'sqrt((1-cos(x))/2)', 'tan(x/2)', 'sin(x)^4', '2tan(x)/(1-tan(x)^2)', '3/5', 'cot(x)^2'])
-    { let t=''; try { t = tex(e);} catch(err){ t='ERR '+err; } o(e + '   =>   ' + t); }
-  o(String(equivalent('sin(x)^2+cos(x)^2','1')));
-  o(String(equivalent('tan(x)/sec(x)','sin(x)')));
+  let bad = 0;
+  for (let d = -360; d <= 720; d += 15) {
+    const { sin, cos } = sinCosDeg(d);
+    const rs = Math.sin(d * Math.PI / 180), rc = Math.cos(d * Math.PI / 180);
+    if (Math.abs(sin.toNumber() - rs) > 1e-9 || Math.abs(cos.toNumber() - rc) > 1e-9) { bad++; o(`BAD ${d}`); }
+    for (const v of [sin, cos, tanDeg(d)]) if (v) {
+      const e = v.toExpr();
+      if (Math.abs(evaluate(e) - v.toNumber()) > 1e-9) { bad++; o(`EXPR ${d} ${e}`); }
+    }
+  }
+  o('bad ' + bad);
+  for (const d of [15, 75, 105, 165, 195, 255, 285, 345, 30, 150, 210, 120]) {
+    const t = tanDeg(d);
+    o(`${d}: sin ${sinCosDeg(d).sin.toLatex()} | ${sinCosDeg(d).sin.toExpr()}   cos ${sinCosDeg(d).cos.toExpr()}   tan ${t?.toLatex()} | ${t?.toExpr()}`);
+  }
 });

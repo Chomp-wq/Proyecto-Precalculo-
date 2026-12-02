@@ -1,27 +1,40 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { BottomNav, NAV_TABS, Screen, TopBar, type NavTab } from '@/ui';
 import s from './practice.module.css';
 
-/**
- * Pantalla completa sobre el armazón: las pantallas de ejercicios traen su propia barra superior,
- * zona desplazable, acciones y teclado, así que cubren la barra del armazón (que además se oculta
- * a los lectores de pantalla mientras tanto, para no duplicar «Atrás» ni el título).
- */
+/** Pantalla de ejercicio: ocupa todo el alto; trae su propia barra superior, acciones y teclado. */
 export function FullScreen({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const main = ref.current?.closest('main');
-    const hidden: Element[] = [];
-    for (const el of [main?.previousElementSibling, main?.nextElementSibling]) {
-      if (el && !el.hasAttribute('aria-hidden')) {
-        el.setAttribute('aria-hidden', 'true');
-        hidden.push(el);
-      }
-    }
-    return () => hidden.forEach((el) => el.removeAttribute('aria-hidden'));
-  }, []);
+  return <div className={s.full}>{children}</div>;
+}
+
+/** «Atrás»: vuelve a la pantalla anterior o, si se entró directo, al inicio. */
+export function useGoBack(): () => void {
+  const navigate = useNavigate();
+  const { key } = useLocation();
+  return () => (key === 'default' ? navigate('/inicio', { replace: true }) : navigate(-1));
+}
+
+/** Marco para los estados que no son un ejercicio (carga, error, bloqueado, resúmenes). */
+export function StateScreen({ title, nav, children }: { title: string; nav?: NavTab; children: ReactNode }) {
+  const back = useGoBack();
+  const navigate = useNavigate();
   return (
-    <div ref={ref} className={s.full}>
+    <Screen
+      top={<TopBar title={title} onBack={nav ? undefined : back} />}
+      bottom={
+        nav ? (
+          <BottomNav
+            active={nav}
+            onChange={(tab) => {
+              const t = NAV_TABS.find((x) => x.id === tab);
+              if (t) navigate(t.path, { replace: true });
+            }}
+          />
+        ) : undefined
+      }
+    >
       {children}
-    </div>
+    </Screen>
   );
 }

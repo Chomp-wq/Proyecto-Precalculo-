@@ -20,7 +20,8 @@ export const baseTex = (b: Frac | number): string => {
 };
 
 /** `base^{e}` en LaTeX (base positiva, entera o fraccionaria). */
-export const powTex = (b: Frac | number, e: string | number): string => `${baseTex(b)}^{${e}}`;
+export const powTex = (b: Frac | number, e: string | number): string =>
+  e === 1 || e === '1' ? baseTex(b) : `${baseTex(b)}^{${e}}`;
 
 /** Base en sintaxis del motor, entre paréntesis si es fracción. */
 export const baseEx = (b: Frac | number): string => {

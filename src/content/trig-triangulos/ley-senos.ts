@@ -209,9 +209,9 @@ function anguloDesconocido(rng: Rng, level: Level): Problem {
     figure,
     answer:
       level < 3
-        ? ans.rounded(Y, 1)
+        ? loose(ans.rounded(Y, 1), 0.08)
         : ans.multi([
-            [r`$${yA}$ (en grados)`, ans.rounded(Y, 1)],
+            [r`$${yA}$ (en grados)`, loose(ans.rounded(Y, 1), 0.08)],
             [r`$${zS}$`, loose(ans.rounded(z, 1), 0.15)],
           ]),
     oracle:
@@ -376,7 +376,7 @@ function casoAmbiguo(rng: Rng, level: Level): Problem {
           r`B = ${fmt.deg(roundTo(B1, 1))} \quad\text{o}\quad B = ${fmt.deg(roundTo(B2, 1))}`,
         ),
       );
-      answer = ans.set([roundTo(B1, 1), roundTo(B2, 1)], { label, tol: 0.05 + 1e-9 });
+      answer = ans.set([roundTo(B1, 1), roundTo(B2, 1)], { label, tol: 0.08 });
     } else if (tie) {
       steps.push(
         step(r`Como $\sen B = 1$ el único ángulo es $B = 90^\circ$ (y $180^\circ - 90^\circ$ es el mismo): se forma un triángulo rectángulo.`, r`B = 90^\circ`),
@@ -389,7 +389,7 @@ function casoAmbiguo(rng: Rng, level: Level): Problem {
           r`B = ${fmt.deg(roundTo(B1, 1))}`,
         ),
       );
-      answer = ans.set([roundTo(B1, 1)], { label, tol: 0.05 + 1e-9 });
+      answer = ans.set([roundTo(B1, 1)], { label, tol: 0.08 });
     }
     oracle = { kind: 'roots' as const, lhs: `sin(B*pi/180)`, rhs: `${b}*${sinE(A)}/${a}`, var: 'B' };
   }

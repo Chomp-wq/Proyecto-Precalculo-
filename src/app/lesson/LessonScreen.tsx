@@ -8,7 +8,7 @@ import { Button, Chip, EmptyState, Spinner } from '@/ui';
 import { onAppHidden, onAppVisible } from '@/platform/lifecycle';
 import { useEngine, useSnapshot, useTopicContent, useTopicMeta } from '../engine';
 import { ExerciseLayout } from '../problem';
-import { FullScreen } from '../practice/FullScreen';
+import { FullScreen, StateScreen } from '../practice/FullScreen';
 import { useLessonFlow } from './flow';
 import { buildItems } from './items';
 import { LessonBody } from './LessonBody';
@@ -39,27 +39,32 @@ export function LessonScreen() {
 
   if (!meta) {
     return (
+<StateScreen title="Lección">
       <EmptyState
         title="No encontramos este tema"
         text="Puede que el enlace esté incompleto. Vuelve al mapa para elegir otro."
         action={<Button onClick={() => navigate('/mapa')}>Ir al mapa</Button>}
       />
+    </StateScreen>
     );
   }
   if (snap.available[id] === false) {
     return (
+<StateScreen title="Lección">
       <EmptyState
         icon={<Sparkles size={28} aria-hidden={true} />}
         title="Próximamente"
         text={`La lección de «${meta.title}» todavía no está lista. Mientras tanto puedes avanzar con otros temas.`}
         action={<Button onClick={() => navigate('/mapa')}>Ir al mapa</Button>}
       />
+    </StateScreen>
     );
   }
   const status = snap.status[id] ?? 'locked';
   if (status === 'locked') {
     const missing = missingPrereqs(id, snap);
     return (
+<StateScreen title="Lección">
       <div className={s.centerBox}>
         <EmptyState
           icon={<Lock size={28} aria-hidden={true} />}
@@ -83,6 +88,7 @@ export function LessonScreen() {
           </ul>
         )}
       </div>
+    </StateScreen>
     );
   }
   return <LessonLoader id={id} status={status} />;
@@ -92,19 +98,23 @@ function LessonLoader({ id, status }: { id: string; status: keyof typeof STATUS_
   const st = useTopicContent(id);
   if (st.status === 'loading') {
     return (
+<StateScreen title="Lección">
       <div className={s.centerBox} role="status">
         <Spinner size={36} label="Preparando la lección" />
         <p>Preparando la lección…</p>
       </div>
+    </StateScreen>
     );
   }
   if (st.status === 'error') {
     return (
+<StateScreen title="Lección">
       <EmptyState
         title="No pudimos abrir la lección"
         text="No pudimos cargar el contenido de este tema. Inténtalo de nuevo en un momento."
         action={<Button onClick={st.retry}>Reintentar</Button>}
       />
+    </StateScreen>
     );
   }
   return <LessonReady id={id} status={status} content={st.content} />;

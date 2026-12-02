@@ -12,6 +12,7 @@ import { LessonSheet } from '../lesson/LessonSheet';
 import { lessonPath } from '../lesson/status';
 import { AnswerReveal, ExerciseLayout, FeedbackPanel, ProblemCard, SolutionSteps, problemSeed, useStopwatch } from '../problem';
 import { useE2EExercise } from './e2e';
+import { afterFailure } from './keys';
 import { VerificationBody } from './VerificationBody';
 import s from './practice.module.css';
 
@@ -239,7 +240,7 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
             message={credited ? 'Este acierto suma a tu dominio.' : view.hintsUsed > 0 ? 'Usaste una pista, así que este acierto no suma al dominio.' : 'Este acierto no sumó al dominio esta vez.'}
           />
         )}
-        {!answering && outcome === 'incorrect' && !view.solutionShown && <FeedbackPanel verdict="incorrect" message={res?.message} />}
+        {!answering && outcome === 'incorrect' && !view.solutionShown && <FeedbackPanel verdict="incorrect" message={afterFailure(res?.message)} />}
         {!answering && outcome === 'incorrect' && view.solutionShown && (
           <FeedbackPanel verdict="info" message={view.challenge ? 'Aquí tienes la solución. Los retos no afectan tu dominio.' : 'Aquí tienes la solución. Este ejercicio cuenta como fallo; con el siguiente puedes retomar el ritmo.'} />
         )}

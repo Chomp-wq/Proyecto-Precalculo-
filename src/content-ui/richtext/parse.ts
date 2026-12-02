@@ -9,7 +9,23 @@ export type Inline =
   | { t: 'text'; text: string }
   | { t: 'math'; latex: string }
   | { t: 'bold'; children: Inline[] }
-  | { t: 'italic'; children: Inline[] };
+  | { t: 'italic'; children: Inline[] }
+  | { t: 'color'; color: ColorMacro; children: Inline[] };
+
+export const COLOR_MACROS = ['azul', 'rojo', 'verde', 'naranja', 'morado', 'rosa', 'cian', 'gris'] as const;
+export type ColorMacro = (typeof COLOR_MACROS)[number];
+const COLOR_RE = new RegExp(`^\\\\(${COLOR_MACROS.join('|')})\\{`);
+
+/** Índice de la llave `}` que cierra la abierta justo antes de `from` (llaves equilibradas), o -1. */
+function findBrace(s: string, from: number): number {
+  let depth = 1;
+  for (let i = from; i < s.length; i++) {
+    if (s[i] === '\\') i++;
+    else if (s[i] === '{') depth++;
+    else if (s[i] === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
 
 export type Block =
   | { t: 'p'; inline: Inline[] }
@@ -64,6 +80,19 @@ function parseInline(s: string, ctx: Ctx): Inline[] {
     if (c === '\\' && s[i + 1] === '$') {
       buf += '$';
       i += 2;
+    } else if (c === '\\' && COLOR_RE.test(s.slice(i, i + 10))) {
+      const name = COLOR_RE.exec(s.slice(i, i + 10))![1] as ColorMacro;
+      const start = i + name.length + 2;
+      const e = findBrace(s, start);
+      if (e < 0) {
+        ctx.problems.push(`Macro \\${name}{ sin cerrar cerca de «${s.slice(i, i + 24)}»`);
+        buf += s.slice(i);
+        i = s.length;
+      } else {
+        flush();
+        out.push({ t: 'color', color: name, children: parseInline(s.slice(start, e), ctx) });
+        i = e + 1;
+      }
     } else if (c === '$') {
       const e = findMathEnd(s, i + 1);
       if (e < 0) {
@@ -176,7 +205,7 @@ function* mathOf(blocks: Block[]): Generator<{ latex: string; display: boolean }
   function* inl(list: Inline[]): Generator<{ latex: string; display: boolean }> {
     for (const n of list) {
       if (n.t === 'math') yield { latex: n.latex, display: false };
-      else if (n.t === 'bold' || n.t === 'italic') yield* inl(n.children);
+      else if (n.t === 'bold' || n.t === 'italic' || n.t === 'color') yield* inl(n.children);
     }
   }
   for (const b of blocks) {

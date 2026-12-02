@@ -217,3 +217,24 @@ export function polygonIneqs(poly: Pt[]): Ineq[] {
   }
   return out;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Eliminación de y en un sistema 2×2                                         */
+/* -------------------------------------------------------------------------- */
+
+export interface Elim {
+  /** Multiplicadores: u·(ec. 1) + v·(ec. 2) elimina y. */
+  u: number;
+  v: number;
+  /** Coeficiente de x y término independiente de la ecuación resultante. */
+  cx: number;
+  rx: number;
+}
+
+/** Multiplicadores mínimos para eliminar `y` (b1 y b2 distintos de cero). */
+export function elimY(a1: number, b1: number, c1: number, a2: number, b2: number, c2: number): Elim {
+  const g = gcd(Math.abs(b1), Math.abs(b2));
+  const u = Math.abs(b2) / g;
+  const v = (-u * b1) / b2;
+  return { u, v, cx: u * a1 + v * a2, rx: u * c1 + v * c2 };
+}

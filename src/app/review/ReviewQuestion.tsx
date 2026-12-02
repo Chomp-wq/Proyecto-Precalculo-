@@ -7,6 +7,7 @@ import { Button, Chip, Dialog } from '@/ui';
 import { VOIDED_MESSAGE } from '../integrity';
 import { AnswerReveal, ExerciseLayout, FeedbackPanel, ProblemCard, SolutionSteps, problemSeed, useStopwatch } from '../problem';
 import { useE2EExercise } from '../practice/e2e';
+import { afterFailure } from '../practice/keys';
 import s from '../practice/practice.module.css';
 
 export interface ReviewQuestionProps {
@@ -116,7 +117,7 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
         {!answering && outcome === 'correct' && (
           <FeedbackPanel verdict="correct" message={res?.credited ? 'Este tema queda más firme en tu memoria.' : 'Este acierto no sumó al repaso esta vez.'} />
         )}
-        {!answering && outcome === 'incorrect' && !solutionShownByStudent && <FeedbackPanel verdict="incorrect" message={res?.message} />}
+        {!answering && outcome === 'incorrect' && !solutionShownByStudent && <FeedbackPanel verdict="incorrect" message={afterFailure(res?.message)} />}
         {!answering && outcome === 'incorrect' && solutionShownByStudent && (
           <FeedbackPanel verdict="info" message="Aquí tienes la solución. Este tema volverá a salir pronto para afianzarlo." />
         )}

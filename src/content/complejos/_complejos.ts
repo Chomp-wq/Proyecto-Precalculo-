@@ -2,8 +2,8 @@
  * Utilidades compartidas por los temas de la unidad «Números complejos».
  * Un complejo con partes racionales exactas, formato y plano complejo.
  */
-import { ans, ex, fmt, graph, Frac } from '@/content/kit';
-import type { ComplexAnswer, GraphSpec } from '@/core/types';
+import { ans, ex, fmt, graph, r, step, simplifySqrt, Frac } from '@/content/kit';
+import type { ComplexAnswer, GraphSpec, SolutionStep } from '@/core/types';
 
 type N = number | Frac;
 const toF = (v: N): Frac => (v instanceof Frac ? v : Frac.of(v));
@@ -109,4 +109,78 @@ export function plane(spec: {
   alt: string;
 }): GraphSpec {
   return graph({ equalAspect: true, xLabel: 'Re', yLabel: 'Im', ...spec });
+}
+
+/** LaTeX entre paréntesis, con `\left( \right)` si hay fracciones. */
+export function par(z: Cx): string {
+  return z.re.isInt() && z.im.isInt() ? z.paren() : `\\left(${z.latex()}\\right)`;
+}
+
+const num = (f: Frac): number => f.toNumber();
+
+/** Dos pasos para multiplicar z·w (enteros): distribuir y sustituir i² = −1. Omite los productos que valen cero. */
+export function mulSteps(z: Cx, w: Cx, lead = ''): SolutionStep[] {
+  const [a, b, c, d] = [num(z.re), num(z.im), num(w.re), num(w.im)];
+  const p = fmt.paren;
+  const res = z.mul(w);
+  const pieces: string[] = [];
+  const add = (x: number, y: number, tail: string): void => {
+    if (x === 0 || y === 0) return;
+    const piece = `${p(x)}\\cdot ${p(y)}${tail}`;
+    pieces.push(pieces.length === 0 ? piece : `+ ${piece}`);
+  };
+  add(a, c, '');
+  add(a, d, '\\,i');
+  add(b, c, '\\,i');
+  add(b, d, '\\,i^{2}');
+  const text = lead
+    ? r`${lead}Distribuye cada término del primer factor sobre el segundo.`
+    : r`Distribuye cada término del primer factor sobre el segundo, como en el producto de binomios, y recuerda que $i\cdot i = i^2$.`;
+  const first = step(text, r`${z.paren()}${w.paren()} = ${pieces.join(' ')}`);
+  if (b !== 0 && d !== 0) {
+    first.ask = {
+      prompt: r`¿Cuánto vale $${p(b)}\cdot ${p(d)}\, i^{2}$? (recuerda que $i^2 = -1$)`,
+      answer: ans.num(-b * d),
+    };
+  }
+  return [
+    first,
+    step(
+      r`Sustituye $i^2 = -1$ y junta por un lado los términos reales y por otro los que llevan $i$.`,
+      r`= (${fmt.terms([[a * c, ''], [-b * d, '']])}) + (${fmt.terms([[a * d, ''], [b * c, '']])})\,i = ${res.latex()}`,
+      { prompt: r`¿Cuál es la parte real de este producto?`, answer: ans.num(a * c - b * d) },
+    ),
+  ];
+}
+
+
+/** (f·√s) con f racional: LaTeX del valor absoluto (sin signo) y expresión del motor con signo. */
+export function radTerm(f: Frac, s: number): { abs: string; expr: string } {
+  const n = Math.abs(f.n);
+  const d = f.d;
+  const numTex = s === 1 ? `${n}` : `${n === 1 ? '' : n}\\sqrt{${s}}`;
+  const numExp = s === 1 ? `${n}` : `${n === 1 ? '' : n}sqrt(${s})`;
+  return {
+    abs: d === 1 ? numTex : `\\frac{${numTex}}{${d}}`,
+    expr: `${f.n < 0 ? '-' : ''}${d === 1 ? numExp : `${numExp}/${d}`}`,
+  };
+}
+
+/**
+ * Complejo re + (imCoef·√s)·i, con imCoef racional (signo incluido) y s sin cuadrados.
+ * Devuelve la respuesta y su LaTeX en la forma a + bi.
+ */
+export function radComplex(re: Frac, imCoef: Frac, s: number): { answer: ComplexAnswer; tex: string } {
+  const t = radTerm(imCoef, s);
+  const neg = imCoef.n < 0;
+  const imAbs = t.abs === '1' ? 'i' : `${t.abs}i`;
+  const tex = re.isZero() ? `${neg ? '-' : ''}${imAbs}` : `${fmt.num(re)} ${neg ? '-' : '+'} ${imAbs}`;
+  return { answer: ans.complex(re, t.expr), tex };
+}
+
+/** LaTeX de √(−m) simplificado, con i al final: `4i`, `2\sqrt{3}i`, `\sqrt{7}i` (m > 0 entero). */
+export function sqrtNegTex(m: number): string {
+  const { coef, radicand } = simplifySqrt(m);
+  const body = radicand === 1 ? (coef === 1 ? '' : `${coef}`) : `${coef === 1 ? '' : coef}\\sqrt{${radicand}}`;
+  return `${body}i`;
 }
