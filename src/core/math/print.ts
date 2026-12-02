@@ -62,7 +62,7 @@ function ex(n: Node, min: number): string {
       }
       const l = ex(n.a, lmin);
       let r = ex(n.b, rmin);
-      if (isNegLike(n.b) && !(r.startsWith('('))) r = '(' + r + ')';
+      if (r.startsWith('-')) r = '(' + r + ')';
       s = l + n.op + r;
       break;
     }
@@ -133,19 +133,37 @@ function latexNum(v: number): string {
   return numStr(v);
 }
 
-function lx(n: Node): string {
+/** ¿Lo impreso empieza con un signo menos? */
+function startsWithMinus(n: Node): boolean {
+  switch (n.k) {
+    case 'neg': return true;
+    case 'num': return n.v < 0;
+    case 'bin':
+      if (n.op === '*' || n.op === '+' || n.op === '-') return startsWithMinus(n.a);
+      if (n.op === '/') return n.a.k === 'neg';
+      return false;
+    default: return false;
+  }
+}
+
+/** `first`: el fragmento abre la expresión (o un grupo), así que un menos inicial no necesita paréntesis. */
+function lx(n: Node, first = true): string {
   switch (n.k) {
     case 'num':
-      return n.v < 0 ? '-' + latexNum(-n.v) : latexNum(n.v);
+      if (n.v < 0) return first ? '-' + latexNum(-n.v) : paren('-' + latexNum(-n.v));
+      return latexNum(n.v);
     case 'var':
       return latexVar(n.name);
     case 'const':
       return n.name === 'pi' ? '\\pi' : n.name === 'inf' ? '\\infty' : n.name;
     case 'neg': {
       const a = n.a;
-      if (a.k === 'bin' && a.op === '/') return '-' + lx(a);
-      if (prec(a) < 3 || a.k === 'neg') return '-' + paren(lx(a));
-      return '-' + lx(a);
+      let s: string;
+      if (startsWithMinus(a)) s = '-' + paren(lx(a));
+      else if (a.k === 'bin' && a.op === '/') s = '-' + lx(a);
+      else if (prec(a) < 3) s = '-' + paren(lx(a));
+      else s = '-' + lx(a);
+      return first ? s : paren(s);
     }
     case 'fact': {
       const a = n.a;
@@ -153,31 +171,31 @@ function lx(n: Node): string {
       return (atomic && !(a.k === 'num' && a.v < 0) ? lx(a) : paren(lx(a))) + '!';
     }
     case 'bin':
-      return latexBin(n);
+      return latexBin(n, first);
     case 'call':
       return latexCall(n);
   }
 }
 
-function latexBin(n: Extract<Node, { k: 'bin' }>): string {
+function latexBin(n: Extract<Node, { k: 'bin' }>, first: boolean): string {
   const { op, a, b } = n;
   switch (op) {
     case '+':
     case '-': {
-      const l = lx(a);
-      let r = lx(b);
-      if (prec(b) < 2 || isNegLike(b)) r = paren(r);
+      const l = lx(a, first);
+      const r = prec(b) < 2 ? paren(lx(b)) : lx(b, false);
       return l + op + r;
     }
     case '/': {
-      if (a.k === 'neg') return `-\\frac{${lx(a.a)}}{${lx(b)}}`;
+      if (a.k === 'neg') {
+        const f = `-\\frac{${lx(a.a)}}{${lx(b)}}`;
+        return first ? f : paren(f);
+      }
       return `\\frac{${lx(a)}}{${lx(b)}}`;
     }
     case '*': {
-      let l = lx(a);
-      let r = lx(b);
-      if (prec(a) < 2) l = paren(l);
-      if (prec(b) < 2 || isNegLike(b)) r = paren(r);
+      const l = prec(a) < 2 || (!first && startsWithMinus(a)) ? paren(lx(a)) : lx(a, first);
+      const r = prec(b) < 2 ? paren(lx(b)) : lx(b, false);
       const rightIsFrac = b.k === 'bin' && b.op === '/';
       if (startsWithDigit(b) || rightIsFrac) return l + '\\cdot ' + r;
       return cat(l, r);

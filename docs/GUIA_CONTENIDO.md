@@ -156,6 +156,10 @@ Trampas detectadas en el piloto (léelas):
   pero no detecta dos opciones distintas que valgan lo mismo, como `\frac{2}{4}` y `\frac{1}{2}`).
 - Las pistas deben servir para el ejercicio generado: no menciones casos (exponentes negativos, fracciones…)
   que ese ejercicio no tiene.
+- `form` admite UN solo valor: elige la exigencia más importante para la tarea.
+- La expresión de la respuesta se le muestra al estudiante (con `tex`): escríbela LIMPIA, como la escribirías
+  en el pizarrón — sin `1*`, sin `^1`, sin factores negativos sueltos (`a - 3x^3*b`, no `a + (-3x^3)*b`).
+- En LaTeX deja un espacio después de un comando si sigue una letra: `\pi x`, no `\pix`.
 
 Las expresiones de las respuestas van en **sintaxis del motor**: `3x^2 - sin(2x)/(x+1)`,
 `sqrt(2)/2`, `5pi/6`, `e^(2x)`, `ln(abs(x))`, `log_2(x)`, `abs(x - 1)`, `root(3, x)`.
@@ -188,7 +192,9 @@ solution: [
 El arnés comprueba numéricamente y de forma independiente que tu respuesta es correcta:
 
 ```ts
-oracle: { kind: 'derivative', f: 'x^2*sin(x)' }                    // la respuesta es f′
+oracle: { kind: 'derivative', f: 'x^2*sin(x)' }                    // la respuesta es f′ (expresión)
+oracle: { kind: 'derivative', f: 'x^2*sin(x)', at: 2 }             // la respuesta es el número f′(2)  (order: 2 → f″)
+oracle: { kind: 'derivative', f: 'x^2*y^3', var: 'y' }             // derivada parcial respecto a y
 oracle: { kind: 'antiderivative', f: '3x^2' }                       // la derivada de la respuesta es f
 oracle: { kind: 'integral', f: 'x^2', a: 0, b: 2 }                  // la respuesta es ∫₀² f
 oracle: { kind: 'limit', f: '(x^2-1)/(x-1)', at: 1 }                // la respuesta es el límite
@@ -212,8 +218,8 @@ intervalos o gráficas no hay oráculo, así que ahí la verificación a mano es
   `piTicks: true` en trigonométricas; `axes: false` para diagramas (triángulos…).
 - `numberline`, `table`, `space` (3D). Ver `types.ts`.
 - `alt` obligatorio: descripción llana de lo que se ve (también la lee el narrador).
-- Exploraciones (`explore`): los parámetros NO pueden llamarse `x`, `y`, `t`, `e`, `i`, `pi` ni `theta`
-  (usa `a`, `b`, `c`, `h`, `k`, `m`, `n`…). La ventana debe contener todos los puntos y rótulos para
+- Exploraciones (`explore`): cada parámetro se llama con UNA sola letra (el motor leería `du` como `d·u`)
+  que no sea `x`, `y`, `t`, `e` ni `i` (usa `a`, `b`, `c`, `h`, `k`, `m`, `n`, `p`…). La ventana debe contener todos los puntos y rótulos para
   CUALQUIER valor de los deslizadores (el arnés prueba el mínimo, el máximo y el valor inicial).
 - Las figuras de los ejercicios deben coincidir con los números generados (constrúyelas con las
   mismas variables). No reveles la respuesta en la figura.
@@ -228,6 +234,9 @@ UNIT=<unidad> npx vitest run tests/content/validate.test.ts             # la uni
 SAMPLE=<unidad>/<tema> LEVEL=2 N=3 npx vitest run tests/content/sample.test.ts   # imprime ejercicios de muestra (VARIANT=…, SEED=…, COMPACT=1 solo enunciado y respuesta)
 VERBOSE=1 TOPIC=<unidad>/<tema> npx vitest run tests/content/validate.test.ts   # resumen: variantes, tipos de respuesta, % con oráculo
 ```
+
+Antes de entregar, pasa el arnés una vez con más semillas para cazar ramas raras del generador:
+`SEEDS=120 TOPIC=<unidad>/<tema> npx vitest run tests/content/validate.test.ts`.
 
 Y los tipos, que el arnés NO revisa (deben quedar sin errores en tus archivos):
 

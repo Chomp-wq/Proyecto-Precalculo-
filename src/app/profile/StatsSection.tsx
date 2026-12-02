@@ -9,7 +9,7 @@ export function StatsSection({ stats }: { stats: StatsView }) {
   const acc = stats.totalExercises > 0 ? `${Math.round(stats.accuracy * 100)}%` : '—';
   const tiles: [string, string][] = [
     [String(stats.streakDays), stats.streakDays === 1 ? 'día seguido' : 'días seguidos'],
-    [String(active), 'días activos (últimos 14)'],
+    [String(active), active === 1 ? 'día activo (últimos 14)' : 'días activos (últimos 14)'],
     [String(stats.totalExercises), 'ejercicios resueltos'],
     [acc, 'precisión'],
     [String(Math.round(stats.totalMinutes)), 'minutos de estudio'],
@@ -53,7 +53,7 @@ export function CourseProgress({ courses, goal }: { courses: CourseSummary[]; go
           <div className={s.courseHead}>
             <span>{COURSE_BY_ID.get(c.course)?.title}</span>
             <span>
-              {c.counts.learned + c.counts.mastered} de {c.counts.total} · {c.counts.pct}%
+              {c.counts.learned + c.counts.mastered} de {c.counts.total} · {Math.round(c.counts.pct)}%
             </span>
           </div>
           <ProgressBar value={c.counts.pct / 100} label={`Avance de ${COURSE_BY_ID.get(c.course)?.title}`} tone={c.counts.pct >= 100 ? 'success' : 'primary'} />

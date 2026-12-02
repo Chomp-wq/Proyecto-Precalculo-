@@ -1,0 +1,248 @@
+import { Lock, ShieldQuestion, Sparkles, TriangleAlert } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { EngineError, type TopicSession, type TopicSessionView } from '@/core/engine';
+import { TOPIC_BY_ID } from '@/curriculum/curriculum';
+import { Button, Chip, Dialog, EmptyState, Spinner } from '@/ui';
+import { useBackHandler } from '../backHandler';
+import { useEngine, useSnapshot, useTopicContent } from '../engine';
+import { useExerciseGuard } from '../integrity';
+import { missingPrereqs } from '../lesson/LessonScreen';
+import { STATUS_LABEL, STATUS_TONE, lessonPath } from '../lesson/status';
+import { flushUsage } from '../lesson/usage';
+import { ExerciseLayout } from '../problem';
+import { ExerciseScreen } from './ExerciseScreen';
+import { FullScreen } from './FullScreen';
+import { LearnedView } from './LearnedView';
+import { objectKey } from './keys';
+import s from './practice.module.css';
+import ls from '../lesson/lesson.module.css';
+
+type Boot =
+  | { kind: 'loading' }
+  | { kind: 'ready'; session: TopicSession }
+  | { kind: 'error'; code: 'locked' | 'check-required' | 'unavailable' | 'unknown-topic' | 'other'; message: string };
+
+/** Práctica de un tema sobre `engine.startTopic`. */
+export function PracticeRunner({ topicId }: { topicId: string }) {
+  const engine = useEngine();
+  const snap = useSnapshot();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const meta = TOPIC_BY_ID.get(topicId);
+  const contentState = useTopicContent(topicId);
+  const content = contentState.status === 'ready' ? contentState.content : null;
+
+  const [boot, setBoot] = useState<Boot>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  const [view, setView] = useState<TopicSessionView | null>(null);
+  const [notice, setNotice] = useState(false);
+  const [learned, setLearned] = useState<{ fast: boolean } | null>(null);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const sessionRef = useRef<TopicSession | null>(null);
+  const before = useRef<{ status: Record<string, string>; learned: boolean } | null>(null);
+  const failures = useRef(0);
+  const hintAck = useRef(false);
+  const plan = useMemo(() => engine.planLesson(topicId), [engine, topicId]);
+
+  useEffect(() => {
+    let alive = true;
+    let mine: TopicSession | null = null;
+    setBoot({ kind: 'loading' });
+    const snapNow = engine.getSnapshot();
+    before.current = { status: { ...snapNow.status }, learned: snapNow.status[topicId] === 'learned' || snapNow.status[topicId] === 'mastered' };
+    engine.startTopic(topicId).then(
+      (sess) => {
+        if (!alive) {
+          sess.finish();
+          return;
+        }
+        mine = sess;
+        sessionRef.current = sess;
+        setView(sess.getView());
+        setBoot({ kind: 'ready', session: sess });
+      },
+      (e: unknown) => {
+        if (!alive) return;
+        const code = e instanceof EngineError && ['locked', 'check-required', 'unavailable', 'unknown-topic'].includes(e.code) ? (e.code as 'locked') : 'other';
+        setBoot({ kind: 'error', code, message: e instanceof Error ? e.message : String(e) });
+      },
+    );
+    return () => {
+      alive = false;
+      if (mine) {
+        // Se reporta la lección pendiente y se cierra la sesión (registra el resultado para el perfil).
+        flushUsage(engine, topicId);
+        mine.finish();
+        if (sessionRef.current === mine) sessionRef.current = null;
+      }
+    };
+  }, [engine, topicId, attempt]);
+
+  const exerciseOpen = boot.kind === 'ready' && !!view && !learned && view.phase !== 'feedback';
+  useExerciseGuard({
+    active: exerciseOpen,
+    onVoided: () => {
+      setNotice(true);
+      const sess = sessionRef.current;
+      if (sess) setView(sess.getView());
+    },
+  });
+
+  // Mientras el motor cambia cosas por su cuenta (anulaciones), se vuelve a leer la sesión.
+  useEffect(() => {
+    const sess = sessionRef.current;
+    if (sess && boot.kind === 'ready' && !learned) setView((v) => (v && v.phase === 'feedback' ? v : sess.getView()));
+  }, [snap.version, boot.kind, learned]);
+
+  const back = () => {
+    if (location.key === 'default') navigate('/inicio', { replace: true });
+    else navigate(-1);
+  };
+  const askExit = () => {
+    if (exerciseOpen) setConfirmExit(true);
+    else back();
+  };
+  useBackHandler(() => {
+    if (boot.kind !== 'ready') return false;
+    if (exerciseOpen) {
+      setConfirmExit(true);
+      return true;
+    }
+    return false;
+  }, boot.kind === 'ready');
+
+  const onFailure = useCallback(() => {
+    failures.current += 1;
+    return failures.current === 1;
+  }, []);
+
+  /* ------------------------------ estados previos ----------------------------- */
+  const title = meta?.title ?? 'Práctica';
+  if (boot.kind === 'loading') {
+    return (
+      <div className={s.center} role="status">
+        <Spinner size={36} label="Preparando la práctica" />
+        <p>Preparando la práctica…</p>
+      </div>
+    );
+  }
+  if (boot.kind === 'error') {
+    if (boot.code === 'check-required') {
+      return (
+        <EmptyState
+          icon={<ShieldQuestion size={28} aria-hidden={true} />}
+          title="Toca una comprobación"
+          text="Antes de aprender temas nuevos, hagamos una comprobación breve de lo que ya aprendiste. Así tu avance queda bien asentado."
+          action={<Button onClick={() => navigate('/comprobacion')}>Hacer la comprobación</Button>}
+        />
+      );
+    }
+    if (boot.code === 'locked') {
+      const missing = missingPrereqs(topicId, snap);
+      return (
+        <div className={s.center}>
+          <EmptyState
+            icon={<Lock size={28} aria-hidden={true} />}
+            title="Este tema aún está bloqueado"
+            text={`Para practicar «${title}» primero aprende ${missing.length === 1 ? 'este tema' : 'estos temas'}:`}
+          />
+          <ul className={ls.prereqs}>
+            {missing.map((p) => (
+              <li key={p}>
+                <Link className={ls.prereqLink} to={lessonPath(p)}>
+                  <span>{TOPIC_BY_ID.get(p)?.title ?? p}</span>
+                  <Chip tone={STATUS_TONE[snap.status[p] ?? 'locked']}>{STATUS_LABEL[snap.status[p] ?? 'locked']}</Chip>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
+    if (boot.code === 'unavailable') {
+      return (
+        <EmptyState
+          icon={<Sparkles size={28} aria-hidden={true} />}
+          title="Próximamente"
+          text={`La práctica de «${title}» todavía no está lista. Mientras tanto puedes avanzar con otros temas.`}
+          action={<Button onClick={() => navigate('/mapa')}>Ir al mapa</Button>}
+        />
+      );
+    }
+    return (
+      <EmptyState
+        icon={<TriangleAlert size={28} aria-hidden={true} />}
+        title="No pudimos preparar la práctica"
+        text="Inténtalo de nuevo en un momento."
+        action={<Button onClick={() => setAttempt((n) => n + 1)}>Reintentar</Button>}
+      />
+    );
+  }
+  if (!view) return null;
+  const session = boot.session;
+
+  /* --------------------------------- logro ----------------------------------- */
+  if (learned) {
+    const now = engine.getSnapshot();
+    const b = before.current;
+    const unlocked = Object.keys(now.status).filter((id) => b && b.status[id] === 'locked' && now.status[id] !== 'locked' && now.available[id] !== false);
+    const nextId = now.next && now.next !== topicId && now.available[now.next] !== false ? now.next : null;
+    return (
+      <FullScreen>
+        <ExerciseLayout title={title} actions={undefined}>
+          <LearnedView
+            title={title}
+            fastTrack={learned.fast}
+            reaffirm={!!b?.learned}
+            unlocked={unlocked}
+            nextId={nextId}
+            onNext={() => nextId && navigate(lessonPath(nextId))}
+            onHome={() => navigate('/inicio', { replace: true })}
+            onChallenge={() => {
+              session.setChallenge(true);
+              setView(session.next());
+              setNotice(false);
+              setLearned(null);
+            }}
+          />
+        </ExerciseLayout>
+      </FullScreen>
+    );
+  }
+
+  return (
+    <FullScreen>
+      <ExerciseScreen
+        key={objectKey(view.problem)}
+        session={session}
+        view={view}
+        topicId={topicId}
+        content={content}
+        plan={plan}
+        notice={notice}
+        onNotice={setNotice}
+        onView={setView}
+        onLearned={() => setLearned({ fast: session.getView().fastTrack })}
+        onFailure={onFailure}
+        hintAck={hintAck}
+        onBack={askExit}
+      />
+      <Dialog
+        open={confirmExit}
+        title="¿Salir de la práctica?"
+        confirmLabel="Salir"
+        cancelLabel="Seguir"
+        onCancel={() => setConfirmExit(false)}
+        onConfirm={() => {
+          setConfirmExit(false);
+          back();
+        }}
+      >
+        El ejercicio en pantalla no se calificará. Tu avance anterior queda guardado.
+      </Dialog>
+    </FullScreen>
+  );
+}
+
+

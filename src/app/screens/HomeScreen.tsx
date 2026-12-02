@@ -16,7 +16,8 @@ export function HomeScreen() {
   const navigate = useNavigate();
   const action = mainAction(snap);
   const { stats, goalProgress: gp, dueReviews, knowledgeCheck: kc } = snap;
-  const recommended = snap.recommended.filter((id) => TOPIC_BY_ID.has(id)).slice(0, 5);
+  const heroId = action.kind === 'continue' || action.kind === 'next' ? action.topicId : null;
+  const recommended = snap.recommended.filter((id) => TOPIC_BY_ID.has(id) && id !== heroId).slice(0, 5);
   const today = stats.today.exercises;
 
   return (
@@ -26,7 +27,7 @@ export function HomeScreen() {
         <div className={s.chips}>
           {stats.streakDays > 0 && (
             <Badge tone="warning">
-              <Flame size={14} aria-hidden={true} /> {stats.streakDays} {stats.streakDays === 1 ? 'día' : 'días'} seguidos
+              <Flame size={14} aria-hidden={true} /> {stats.streakDays} {stats.streakDays === 1 ? 'día seguido' : 'días seguidos'}
             </Badge>
           )}
           <Badge tone={today > 0 ? 'success' : 'neutral'}>

@@ -99,6 +99,18 @@ describe('toLatex: casos exactos', () => {
     ['5!', r`5!`],
     ['2*(3+4)', r`2\left(3+4\right)`],
     ['(3+4)*2', r`\left(3+4\right)\cdot 2`],
+    ['a + (-3x^3)*b', r`a+\left(-3x^{3}\right)b`],
+    ['a - (-3)*b', r`a-\left(-3\right)b`],
+    ['2 + (-x)', r`2+\left(-x\right)`],
+    ['x*(-2)', r`x\left(-2\right)`],
+    ['3*(-2)', r`3\left(-2\right)`],
+    ['a + (-x)^2', r`a+\left(-x\right)^{2}`],
+    ['a - (-b)/c', r`a-\left(-\frac{b}{c}\right)`],
+    ['a*(-b)*c', r`a\left(-b\right)c`],
+    ['-3x+b', r`-3x+b`],
+    ['(-3x)*b', r`-3xb`],
+    ['x/(-2)', r`\frac{x}{-2}`],
+    ['sin(-x)+(-y)*z', r`\operatorname{sen}\left(-x\right)+\left(-y\right)z`],
   ];
   it.each(cases)('%s', (src, out) => {
     expect(toLatex(src)).toBe(out);
@@ -125,5 +137,33 @@ describe('toLatex: otras propiedades', () => {
   it('conserva el orden y no simplifica', () => {
     expect(toLatex('1*x+0')).toBe(r`1x+0`);
     expect(toLatex('x+x')).toBe(r`x+x`);
+  });
+});
+
+describe('toLatex: fuzz de negativos', () => {
+  it('nunca produce signos pegados', async () => {
+    const { parse, toExpr } = await import('@/core/math');
+    let a = 99;
+    const rnd = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+    const gen = (d: number): string => {
+      if (d <= 0 || rnd() < 0.2) return rnd() < 0.5 ? 'x' : String(1 + Math.floor(rnd() * 4));
+      const x = gen(d - 1), y = gen(d - 1), c = rnd();
+      if (c < 0.2) return `(${x})+(-(${y}))`;
+      if (c < 0.35) return `(${x})-(-(${y}))`;
+      if (c < 0.5) return `(${x})*(-(${y}))`;
+      if (c < 0.6) return `(-(${x}))*(${y})`;
+      if (c < 0.7) return `(${x})+(-(${y}))*(${x})`;
+      if (c < 0.78) return `-(${x})/(${y})`;
+      if (c < 0.85) return `(${x})-(-(${y}))^2`;
+      if (c < 0.92) return `(${x})/(-(${y}))`;
+      return `-(${x})`;
+    };
+    for (let i = 0; i < 500; i++) {
+      const src = gen(4);
+      const t = toLatex(src);
+      expect(t, src).not.toMatch(/\+-|--|\+ -|- -|\\cdot -/);
+      const n = parse(src);
+      expect(JSON.stringify(parse(toExpr(n))), src).toBe(JSON.stringify(n));
+    }
   });
 });

@@ -518,8 +518,11 @@ export interface SolutionStep {
  * `part` indica a qué parte de una respuesta 'multi' se refiere.
  */
 export type Oracle = (
-  /** La respuesta (expr) es la derivada de orden `order` de f respecto a `var`. */
-  | { kind: 'derivative'; f: string; var?: string; order?: number }
+  /**
+   * La respuesta (expr) es la derivada de orden `order` de f respecto a `var`.
+   * Con `at`, la respuesta es el NÚMERO f⁽ⁿ⁾(at) (derivada evaluada en un punto).
+   */
+  | { kind: 'derivative'; f: string; var?: string; order?: number; at?: number | string }
   /** La derivada de la respuesta (expr, plusC) es f. */
   | { kind: 'antiderivative'; f: string; var?: string }
   /** La respuesta (number) es la integral definida de f en [a, b]. */

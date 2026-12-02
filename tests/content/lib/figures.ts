@@ -523,9 +523,10 @@ export function validateExplore(ex: ExploreSpec, r: Reporter, path: string): voi
   const names = new Set<string>();
   ex.params.forEach((p, i) => {
     const f = `${path}.params[${i}]`;
-    if (typeof p.name !== 'string' || !/^[A-Za-z][A-Za-z0-9]*$/.test(p.name)) r.add(f, `nombre de parámetro inválido «${String(p.name)}»`);
-    else {
-      if (['x', 'y', 't', 'theta', 'pi', 'e'].includes(p.name)) r.add(f, `el parámetro «${p.name}» choca con una variable o constante del motor`);
+    if (typeof p.name !== 'string' || !/^[A-Za-z](_[A-Za-z0-9]+)?$/.test(p.name)) {
+      r.add(f, `nombre de parámetro inválido «${String(p.name)}»: debe ser UNA sola letra (el motor leería «du» como d·u); opcionalmente con subíndice, como «x_0»`);
+    } else {
+      if (['x', 'y', 't', 'e', 'i'].includes(p.name)) r.add(f, `el parámetro «${p.name}» choca con una variable o constante del motor`);
       if (names.has(p.name)) r.add(f, `parámetro «${p.name}» repetido`);
       names.add(p.name);
     }

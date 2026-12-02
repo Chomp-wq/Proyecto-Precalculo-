@@ -23,6 +23,7 @@ const PORT = 4318;
 const URL_BASE = `http://127.0.0.1:${PORT}/`;
 const SHOTS = path.join(ROOT, 'tests/e2e/screenshots/nav');
 
+rmSync(SHOTS, { recursive: true, force: true });
 mkdirSync(SHOTS, { recursive: true });
 
 /* ------------------------------ compilación ------------------------------ */
@@ -173,16 +174,22 @@ async function shoot(page, name, { tall = false } = {}) {
   await page.waitForTimeout(350);
   await shot(page, name);
   if (tall) {
-    const more = await page.evaluate(() => {
-      const m = document.querySelector('main');
-      return m ? m.scrollHeight - m.clientHeight > 40 : false;
-    });
-    if (more) {
-      await scrollMainTo(page, true);
+    // Recorre la pantalla desplazándola de a una altura visible (máx. 4 capturas extra).
+    for (let i = 1; i <= 4; i++) {
+      const more = await page.evaluate((k) => {
+        const m = document.querySelector('main');
+        if (!m) return false;
+        const max = m.scrollHeight - m.clientHeight;
+        const before = m.scrollTop;
+        if (before >= max - 2) return false;
+        m.scrollTop = Math.min(max, k * (m.clientHeight - 60));
+        return m.scrollTop > before + 2;
+      }, i);
+      if (!more) break;
       await page.waitForTimeout(250);
-      await shot(page, `${name}-fin`);
-      await scrollMainTo(page, false);
+      await shot(page, `${name}-${i + 1}`);
     }
+    await scrollMainTo(page, false);
   }
 }
 

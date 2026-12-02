@@ -149,7 +149,7 @@ const tagOf = (level: Level, seed: number, forced?: string): string =>
 
 export function validateGenerator(topic: TopicContent, opts: GenOptions = {}): string[] {
   const t0 = Date.now();
-  const seeds = Math.max(1, opts.seeds ?? 25);
+  const seeds = Math.max(1, opts.seeds ?? 40);
   const base: Engine = { ...realEngine(), ...(opts.engine || {}) } as Engine;
   const engineWanted = opts.engine !== false;
   const missing = engineWanted ? engineMissing(base) : [];
@@ -203,7 +203,9 @@ export function validateGenerator(topic: TopicContent, opts: GenOptions = {}): s
 
   /* --- sin forzar variante --- */
   for (const level of levels) {
-    for (let seed = 1; seed <= seeds; seed++) {
+    for (let i = 1; i <= seeds; i++) {
+      // Semillas distintas en cada nivel: así se sortean 3 × SEEDS ejercicios realmente diferentes.
+      const seed = level * 1000 + i;
       const p = run(level, seed);
       if (!p) continue;
       stats.variants[p.variant] = (stats.variants[p.variant] ?? 0) + 1;
@@ -225,7 +227,7 @@ export function validateGenerator(topic: TopicContent, opts: GenOptions = {}): s
       const returned = new Set<string>();
       const statements = new Set<string>();
       for (let k = 1; k <= FORCED_SEEDS; k++) {
-        const seed = 100 + k;
+        const seed = level * 1000 + 500 + k;
         const p = run(level, seed, v);
         if (!p) continue;
         returned.add(String(p.variant));

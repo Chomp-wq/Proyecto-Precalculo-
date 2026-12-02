@@ -156,12 +156,28 @@ function checkOne(r: Reporter, field: string, ansSpec: AnswerSpec, o: Oracle): v
   const v = ('var' in o && o.var) || 'x';
   switch (o.kind) {
     case 'derivative': {
+      const order = (o.order ?? 1) as 1 | 2 | 3;
+      if (![1, 2, 3].includes(order)) return void r.add(field, `${label(o)}: order debe ser 1, 2 o 3 (es ${String(o.order)})`);
+      if (o.at !== undefined) {
+        // Derivada evaluada en un punto: la respuesta es el NÚMERO f⁽ⁿ⁾(at).
+        const nm = asNumber(r, field, o, a);
+        if (!nm) return;
+        const x0 = scalar(E, o.at);
+        if (!Number.isFinite(x0)) return void r.add(field, `${label(o)}: «at» no es un número finito (${String(o.at)})`);
+        const f1 = tryCompile(r, field, o, o.f, [v]);
+        if (!f1) return;
+        const got = E.nDeriv((t) => f1(t), x0, order);
+        const tl = numTol(nm);
+        if (!Number.isFinite(got)) return void r.add(field, `${label(o)}: no se pudo derivar numéricamente «${short(o.f, 40)}» en ${round(x0)}`);
+        if (!close(got, nm.value, Math.max(tl.rel, 1e-4), Math.max(tl.abs, 1e-6))) {
+          r.add(field, `${label(o)}: la derivada numérica en ${round(x0)} es ${round(got)} y la respuesta es ${round(nm.value)}`, short(o.f, 40));
+        }
+        return;
+      }
       const ex = asExpr(r, field, o, a);
       if (!ex) return;
       const fv = vars(r, field, o, o.f);
       if (!fv) return;
-      const order = (o.order ?? 1) as 1 | 2 | 3;
-      if (![1, 2, 3].includes(order)) return void r.add(field, `${label(o)}: order debe ser 1, 2 o 3 (es ${String(o.order)})`);
       const others = fv.filter((n) => n !== v);
       const names = [v, ...others];
       const f = tryCompile(r, field, o, o.f, names);

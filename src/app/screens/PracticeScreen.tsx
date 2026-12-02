@@ -1,6 +1,6 @@
-import { Placeholder } from './Placeholder';
+import { PracticeRoute } from '../practice/PracticeScreen';
 
-/** Marcador de posición: la completa el agente que conecta las pantallas con el motor. */
+/** Práctica de un tema (`/practica/:unitId/:slug`). */
 export function PracticeScreen() {
-  return <Placeholder name="Práctica" />;
+  return <PracticeRoute />;
 }

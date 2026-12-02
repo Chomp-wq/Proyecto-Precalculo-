@@ -1,4 +1,3 @@
-import { Target } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CourseId } from '@/core/types';
@@ -42,7 +41,6 @@ export function MapScreen() {
   const tabs: TabItem<CourseId>[] = order.map((id) => ({
     value: id,
     label: SHORT[id],
-    icon: snap.goal.includes(id) ? <Target size={15} aria-hidden={true} /> : undefined,
   }));
 
   const q = norm(query);
@@ -90,7 +88,9 @@ export function MapScreen() {
           />
           <div role="tabpanel" id={`map-panel-${course}`} aria-labelledby={`map-tab-${course}`} className={s.unitStack}>
             <div>
-              <h2 className={s.h2}>{meta.title}</h2>
+              <h2 className={s.h2}>
+                {meta.title} {inGoal && <Badge tone="primary">En tu meta</Badge>}
+              </h2>
               <p className={s.courseDesc}>{meta.description}</p>
             </div>
 

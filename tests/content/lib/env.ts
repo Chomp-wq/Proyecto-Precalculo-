@@ -15,7 +15,7 @@ export const ENV = {
   units: list(process.env.UNIT),
   /** Uno o varios temas separados por comas: `TOPIC=plano/pendiente,plano/circunferencia`. */
   topics: list(process.env.TOPIC),
-  seeds: Math.max(1, Number.parseInt(process.env.SEEDS ?? '', 10) || 25),
+  seeds: Math.max(1, Number.parseInt(process.env.SEEDS ?? '', 10) || 40),
   verbose: !!process.env.VERBOSE && process.env.VERBOSE !== '0',
 };
 

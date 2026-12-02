@@ -1,6 +1,6 @@
-import { Placeholder } from './Placeholder';
+import { ReviewRoute } from '../review/ReviewRoute';
 
-/** Marcador de posición: la completa el agente que conecta las pantallas con el motor. */
+/** Repaso espaciado (`/repaso`). */
 export function ReviewScreen() {
-  return <Placeholder name="Repaso" />;
+  return <ReviewRoute />;
 }

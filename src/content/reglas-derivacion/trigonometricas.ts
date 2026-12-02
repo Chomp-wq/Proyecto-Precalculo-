@@ -37,7 +37,7 @@ const TRIG: Record<Kind, Trig> = {
 /** Derivada con signo, en LaTeX: `-\sen x`. */
 const dSigned = (k: Kind): string => `${TRIG[k].sign < 0 ? '-' : ''}${TRIG[k].dTex}`;
 const dSignedEx = (k: Kind): string => `${TRIG[k].sign < 0 ? '-' : ''}${TRIG[k].dEx}`;
-const NAME: Record<Kind, string> = { sin: 'seno', cos: 'coseno', tan: 'tangente', cot: 'cotangente', sec: 'secante', csc: 'cosecante' };
+const NAME: Record<Kind, string> = { sin: 'del seno', cos: 'del coseno', tan: 'de la tangente', cot: 'de la cotangente', sec: 'de la secante', csc: 'de la cosecante' };
 
 /** Fila «(T)' = …» para una tabla de derivadas usadas. */
 const rowOf = (k: Kind): [string, string] => [String.raw`\frac{d}{dx}\,${TRIG[k].tex}`, dSigned(k)];
@@ -156,7 +156,7 @@ function otherFactor(rng: Rng, level: Level): Factor {
     list = rng.bool() ? [pt(1, 2), pt(rng.intNZ(-5, 5), 0)] : [pt(rng.int(1, 4), 1), pt(rng.intNZ(-5, 5), 0)];
   } else {
     const n = rng.int(1, level === 1 ? 3 : 4);
-    list = [pt(level === 1 ? rng.int(1, 4) : rng.intNZ(-4, 4), n)];
+    list = [pt(rng.int(1, 4), n)];
   }
   const d = dList(list);
   const unit = d.length === 1 && d[0].p.isZero() && d[0].c.equals(1);
@@ -171,8 +171,7 @@ function producto(rng: Rng, level: Level): Problem {
   const k = rng.pick(kinds);
   const T = TRIG[k];
   const A = otherFactor(rng, level);
-  const aFirst = rng.bool(0.7);
-  const fx = aFirst ? joinTex(A.tex, T.tex) : joinTex(T.tex, A.tex);
+  const fx = joinTex(A.tex, T.tex);
   const fxEx = `${A.ex}*${T.ex}`;
   // u' v + u v'  con u = A, v = T
   const part1 = joinTex(A.dUnit ? '1' : A.dTex, T.tex);
@@ -192,12 +191,12 @@ function producto(rng: Rng, level: Level): Problem {
       r`Deriva cada factor por separado, sustituye en la regla del producto y, si puedes, agrupa o simplifica.`,
     ],
     solution: [
-      step(r`Es un producto de dos funciones: $u$ es ${aFirst ? 'el primer factor' : 'el segundo factor'} (sin la trigonométrica) y $v = ${T.tex}$.`, r`u = ${A.tex}, \qquad v = ${T.tex}`),
-      step(r`Deriva cada factor. La derivada de la ${NAME[k]} es $${dSigned(k)}$.`, r`u' = ${A.dTex}, \qquad v' = ${dSigned(k)}`, {
+      step(r`Es un producto de dos funciones: $u$ es el primer factor (sin la trigonométrica) y $v = ${T.tex}$.`, r`u = ${A.tex}, \qquad v = ${T.tex}`),
+      step(r`Deriva cada factor. La derivada ${NAME[k]} es $${dSigned(k)}$.`, r`u' = ${A.dTex}, \qquad v' = ${dSigned(k)}`, {
         prompt: r`¿Cuál es la derivada de $${T.tex}$?`,
         answer: ans.expr(dSignedEx(k), { domain: TRIG_DOMAIN }),
       }),
-      step(r`Aplica la regla del producto: $u'v + uv'$.`, r`f'(x) = ${joinTex(A.dUnit ? '1' : wrapTex(A.dTex), T.tex)} ${T.sign < 0 ? '-' : '+'} ${joinTex(wrapTex(A.tex), T.dTex)}`),
+      step(r`Aplica la regla del producto: $u'v + uv'$.`, r`f'(x) = ${joinTex(A.dUnit ? '1' : A.dTex, T.tex)} ${T.sign < 0 ? '-' : '+'} ${joinTex(A.tex, T.dTex)}`),
       ...(grouped ? [step(r`Como $e^{x}$ aparece en los dos sumandos, sácalo como factor común.`, r`f'(x) = ${grouped}`)] : [step(r`Ese es el resultado; no hay términos semejantes que juntar.`, r`f'(x) = ${res}`)]),
     ],
   };
@@ -221,8 +220,6 @@ interface Fam {
   resEx: string;
 }
 
-const sq = (k: Kind): string => `${TRIG[k].tex.replace(/ x$/, '')}^{2}x`;
-
 function quotientFamily(rng: Rng, level: Level): Fam {
   const kind = level === 1 ? 'Q1' : level === 2 ? rng.pick(['Q1', 'Q2', 'Q3', 'Q4', 'Q1']) : rng.pick(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q7']);
   const kPool: Kind[] = level === 1 ? ['sin', 'cos'] : level === 2 ? ['sin', 'cos', 'tan'] : ['sin', 'cos', 'tan', 'cot', 'sec'];
@@ -245,11 +242,14 @@ function quotientFamily(rng: Rng, level: Level): Fam {
       duTex: dS,
       dvTex: dv,
       duAns: dSEx,
-      setup: r`\frac{${wrapTex(dS)}\cdot ${xn} - ${T.tex}\cdot ${dv}}{\left(${xn}\right)^{2}}`,
-      mid: {
-        text: r`Saca el factor común $${xm1 || '1'}$ del numerador (si $n > 1$) y simplifica con el denominador $\left(${xn}\right)^{2} = x^{${2 * n}}$.`,
-        math: r`\frac{${xm1 ? xm1 : ''}\left(${num}\right)}{x^{${2 * n}}} = \frac{${num}}{x^{${n + 1}}}`.replace(/^\\frac\{\\left/, String.raw`\frac{\left`),
-      },
+      setup: n === 1 ? r`\frac{${wrapTex(dS)}\cdot x - ${T.tex}\cdot 1}{x^{2}}` : r`\frac{${wrapTex(dS)}\cdot ${xn} - ${T.tex}\cdot ${dv}}{\left(${xn}\right)^{2}}`,
+      mid:
+        n === 1
+          ? undefined
+          : {
+              text: r`Saca el factor común $${xm1}$ del numerador y simplifica con el denominador $\left(${xn}\right)^{2} = x^{${2 * n}}$.`,
+              math: r`\frac{${xm1}\left(${num}\right)}{x^{${2 * n}}} = \frac{${num}}{x^{${n + 1}}}`,
+            },
       resTex: r`\frac{${num}}{x^{${n + 1}}}`,
       resEx: `(${ex.terms([[T.sign, `x*${T.dEx}`], [-n, T.ex]])})/x^${n + 1}`,
     };
@@ -460,7 +460,14 @@ function dValue(kind: Kind, den: number): Q {
   }
 }
 
-const qTex = (v: Q, k: number): string => fmt.terms([[v.r, ''], [v.s, String.raw`\sqrt{${k}}`]]);
+/** r + s√k con la raíz sobre la fracción: \frac{3\sqrt{2}}{2}. */
+function qTex(v: Q, k: number): string {
+  const a = v.s.abs();
+  const piece = a.isInt() ? fmt.coef(a.n, String.raw`\sqrt{${k}}`) : String.raw`\frac{${a.n === 1 ? '' : a.n}\sqrt{${k}}}{${a.d}}`;
+  if (v.s.isZero()) return fmt.num(v.r);
+  if (v.r.isZero()) return `${v.s.sign() < 0 ? '-' : ''}${piece}`;
+  return `${fmt.num(v.r)} ${v.s.sign() < 0 ? '-' : '+'} ${piece}`;
+}
 const qEx = (v: Q, k: number): string => ex.terms([[v.r, ''], [v.s, `sqrt(${k})`]]);
 const qAns = (v: Q, k: number) => (v.s.isZero() ? ans.frac(v.r) : ans.exact(qEx(v, k)));
 
@@ -486,9 +493,24 @@ function enUnPunto(rng: Rng, level: Level): Problem {
     // los valores trigonométricos que aparecen en f'(θ)
     const needed: Kind[] = kind === 'sin' ? ['cos'] : kind === 'cos' ? ['sin'] : kind === 'tan' ? ['sec'] : kind === 'cot' ? ['csc'] : kind === 'sec' ? ['sec', 'tan'] : ['csc', 'cot'];
     const rows = needed.map((nk): [string, string] => [String.raw`${TRIG[nk].tex.replace(' x', '')}\frac{\pi}{${den}}`, qTex(VALUES[den].v[nk], k)]);
-    const substituted =
-      kind === 'tan' ? r`${fmt.coef(c, String.raw`\left(${qTex(VALUES[den].v.sec, k)}\right)^{2}`)}` : kind === 'cot' ? r`-${fmt.coef(c, String.raw`\left(${qTex(VALUES[den].v.csc, k)}\right)^{2}`)}` : null;
-    void substituted;
+    const val = (nk: Kind): string => {
+      const v = VALUES[den].v[nk];
+      const s = qTex(v, k);
+      return v.r.isInt() && v.s.isZero() ? s : String.raw`\left(${s}\right)`;
+    };
+    const dBody =
+      kind === 'sin'
+        ? val('cos')
+        : kind === 'cos'
+          ? val('sin')
+          : kind === 'tan'
+            ? `${val('sec')}^{2}`
+            : kind === 'cot'
+              ? `${val('csc')}^{2}`
+              : kind === 'sec'
+                ? String.raw`${val('sec')}\cdot ${val('tan')}`
+                : String.raw`${val('csc')}\cdot ${val('cot')}`;
+    const substituted = fmt.terms([[c.mul(T.sign), dBody], [d, '']]);
     return {
       variant: 'en-un-punto',
       statement: r`Si $f(x) = ${ordered}$, calcula $f'\left(${thetaTex}\right)$. Da el valor exacto (con radicales si hace falta, sin decimales).`,
@@ -505,7 +527,7 @@ function enUnPunto(rng: Rng, level: Level): Problem {
           prompt: r`¿Cuánto vale $${rows[0][0]}$? (valor exacto)`,
           answer: qAns(VALUES[den].v[needed[0]], k),
         }),
-        step(r`Calcula y simplifica.`, r`f'\left(${thetaTex}\right) = ${qTex(value, k)}`),
+        step(r`Sustituye en $f'(x)$, calcula y simplifica los radicales.`, r`f'\left(${thetaTex}\right) = ${substituted} = ${qTex(value, k)}`),
       ],
     };
   }

@@ -219,7 +219,7 @@ function family(rng: Rng, level: Level, kind: Kind): Fam {
       const cc = f(rng.pick([1, 1, 3, 5, -1, -3]));
       const a = rng.int(1, 5);
       const cS = fmt.coef(cc, r`\sqrt{x}`);
-      const dif = cc.equals(1) ? `${a} - x` : fmt.coef(cc, `\\left(${a} - x\\right)`);
+      const dif = cc.sign() > 0 ? (cc.equals(1) ? `${a} - x` : fmt.coef(cc, `\\left(${a} - x\\right)`)) : cc.equals(-1) ? `x - ${a}` : fmt.coef(cc.abs(), `\\left(x - ${a}\\right)`);
       const duD = cc.equals(1) ? r`\frac{1}{2\sqrt{x}}` : cc.equals(-1) ? r`-\frac{1}{2\sqrt{x}}` : r`${cc.sign() < 0 ? '-' : ''}\frac{${cc.abs().n}}{2\sqrt{x}}`;
       return {
         fTex: r`\frac{${cS}}{x + ${a}}`,
@@ -235,7 +235,7 @@ function family(rng: Rng, level: Level, kind: Kind): Fam {
           math: r`${wrapTex(duD)}\left(x + ${a}\right) - ${wrapTex(cS)} = \frac{${fmt.terms([[cc, `\\left(x + ${a}\\right)`], [cc.mul(-2), 'x']])}}{2\sqrt{x}} = \frac{${dif}}{2\sqrt{x}}`,
         },
         resTex: r`\frac{${dif}}{2\sqrt{x}\left(x + ${a}\right)^{2}}`,
-        resEx: `(${ex.coef(cc, `(${a} - x)`)})/(2*sqrt(x)*(x + ${a})^2)`,
+        resEx: `(${cc.sign() > 0 ? ex.coef(cc, `(${a} - x)`) : ex.coef(cc.abs(), `(x - ${a})`)})/(2*sqrt(x)*(x + ${a})^2)`,
         pos: true,
       };
     }
