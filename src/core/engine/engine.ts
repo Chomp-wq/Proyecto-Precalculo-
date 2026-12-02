@@ -25,7 +25,7 @@ import type {
 
 export class EngineError extends Error {
   constructor(
-    readonly code: 'locked' | 'check-required' | 'unknown-topic' | 'no-goal',
+    readonly code: 'locked' | 'check-required' | 'unknown-topic' | 'no-goal' | 'unavailable',
     message: string,
   ) {
     super(message);
@@ -46,6 +46,7 @@ class EngineImpl implements Engine {
 
   /** Revisa si el paso del tiempo cambió algo (repasos vencidos) y avisa a los suscriptores. */
   tick(): void {
+    this.core.refreshAvailability();
     const c = this.core.snapCache;
     if (!c || this.core.time() >= c.validUntil) this.core.commit();
   }
@@ -134,12 +135,20 @@ class EngineImpl implements Engine {
   async startTopic(id: string, opts: { challenge?: boolean } = {}): Promise<TopicSession> {
     const core = this.core;
     if (!core.graph.has(id)) throw new EngineError('unknown-topic', `Tema desconocido: ${id}`);
+    if (!core.isAvailable(id)) throw new EngineError('unavailable', `El tema ${id} aún no tiene contenido.`);
     const status = core.statusOf(id);
     if (status === 'locked') throw new EngineError('locked', `Faltan prerrequisitos para ${id}.`);
     if ((status === 'ready' || status === 'learning') && core.knowledgeCheckStatus().mandatory) {
       throw new EngineError('check-required', 'Toca una comprobación de conocimiento antes de aprender temas nuevos.');
     }
-    const content = await core.content(id);
+    let content;
+    try {
+      content = await core.content(id);
+    } catch {
+      core.markUnavailable(id);
+      core.commit();
+      throw new EngineError('unavailable', `No se pudo cargar el contenido de ${id}.`);
+    }
     core.mutate(() => {
       core.attributeAllExcept(id);
       core.beginLearning(id);
@@ -247,11 +256,11 @@ class EngineImpl implements Engine {
   }
 }
 
-/** Public: motor con utilidades adicionales (`tick`). */
-export type EngineWithTick = Engine & { tick(): void };
+/** Alias conservado por compatibilidad: `tick` ya forma parte de `Engine`. */
+export type EngineWithTick = Engine;
 
 /** Crea el motor: carga y verifica el estado guardado. */
-export async function createEngine(deps: EngineDeps): Promise<EngineWithTick> {
+export async function createEngine(deps: EngineDeps): Promise<Engine> {
   const core = await EngineCore.create(deps);
-  return new EngineImpl(core) as unknown as EngineWithTick;
+  return new EngineImpl(core);
 }

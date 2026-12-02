@@ -65,6 +65,7 @@ abstract class BaseQuiz implements QuizSession {
 export class PlacementSession extends BaseQuiz {
   private st!: PlacementState;
   private content: TopicContent | null = null;
+  private blocked = new Set<number>();
 
   private constructor(core: EngineCore) {
     super(core, 'placement');
@@ -78,6 +79,8 @@ export class PlacementSession extends BaseQuiz {
     const s = new PlacementSession(core);
     const g = core.graph;
     s.st = initPlacement(g, core.scope().scope);
+    // Los temas que ya no estén disponibles no se repiten al reanudar.
+    pl.asked = pl.asked.filter((t, k) => (core.avail[t] || pl.results[k] === undefined) && true);
     // Reproduce las respuestas guardadas (la sesión es reanudable).
     pl.asked.forEach((t, k) => applyResult(g, s.st, t, pl.results[k]));
     if (pl.status === 'none') {
@@ -92,11 +95,6 @@ export class PlacementSession extends BaseQuiz {
 
   private get pl() {
     return this.core.state.placement;
-  }
-
-  private suspendedNow(): boolean {
-    const u = this.pl.suspendedUntil;
-    return u !== null;
   }
 
   /** Prepara la pregunta actual (o termina si ya no hay incertidumbre útil). */

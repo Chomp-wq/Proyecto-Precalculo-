@@ -1,0 +1,414 @@
+/* Comprobación de "forma" de las respuestas: forma cerrada de números y formas algebraicas (ExprForm). */
+import type { ExprForm } from '../types';
+import { type FnName, type Node, children, countNodes, hasVars, walk } from './ast';
+import { compile, evalReal, variables } from './evaluate';
+import { samplePoints } from './equiv';
+import { toExpr } from './print';
+
+const gcd = (a: number, b: number): number => {
+  a = Math.abs(a);
+  b = Math.abs(b);
+  while (b) [a, b] = [b, a % b];
+  return a;
+};
+
+/* ------------------------------------------------------------------ */
+/*  Utilidades de estructura                                            */
+/* ------------------------------------------------------------------ */
+
+/** Literal racional: solo números y operaciones entre ellos (sin constantes ni funciones). */
+export function isRatLit(n: Node): boolean {
+  switch (n.k) {
+    case 'num': return true;
+    case 'neg': return isRatLit(n.a);
+    case 'bin': return isRatLit(n.a) && isRatLit(n.b);
+    default: return false;
+  }
+}
+
+const isInt = (n: Node): boolean => n.k === 'num' && Number.isInteger(n.v);
+/** Entero con signo opcional. */
+export const isSignedInt = (n: Node): boolean => isInt(n) || (n.k === 'neg' && isInt(n.a));
+const intVal = (n: Node): number => (n.k === 'neg' ? -(n.a as { v: number }).v : (n as { v: number }).v);
+
+export const isSum = (n: Node): boolean => n.k === 'bin' && (n.op === '+' || n.op === '-');
+
+/** Términos de una cadena de sumas/restas (atraviesa neg). */
+export function sumTerms(n: Node): Node[] {
+  const out: Node[] = [];
+  const go = (x: Node): void => {
+    if (x.k === 'bin' && (x.op === '+' || x.op === '-')) { go(x.a); go(x.b); }
+    else if (x.k === 'neg' && isSum(x.a)) go(x.a);
+    else out.push(x);
+  };
+  go(n);
+  return out;
+}
+
+/** Factores de una cadena de multiplicaciones. */
+function mulFactors(n: Node): Node[] {
+  const out: Node[] = [];
+  const go = (x: Node): void => {
+    if (x.k === 'bin' && x.op === '*') { go(x.a); go(x.b); }
+    else if (x.k === 'neg') go(x.a);
+    else out.push(x);
+  };
+  go(n);
+  return out;
+}
+
+const isRadical = (n: Node): boolean => n.k === 'call' && (n.fn === 'sqrt' || n.fn === 'cbrt' || n.fn === 'root');
+
+/* ------------------------------------------------------------------ */
+/*  Forma cerrada de un número                                          */
+/* ------------------------------------------------------------------ */
+
+export interface ClosedCtx {
+  fns: Set<FnName>;
+  consts: Set<string>;
+  allowRatPow: boolean;
+  /** Raíz cuadrada/cúbica de literales permitida sin comprobar (si está en `exact`). */
+}
+
+export function ctxFromExact(exact: Node | null): ClosedCtx {
+  const ctx: ClosedCtx = { fns: new Set(), consts: new Set(), allowRatPow: false };
+  if (!exact) return ctx;
+  walk(exact, (n) => {
+    if (n.k === 'call') ctx.fns.add(n.fn);
+    else if (n.k === 'const') ctx.consts.add(n.name);
+    else if (n.k === 'bin' && n.op === '^' && isRatLit(n.a) && !isRatLit(n.b)) ctx.allowRatPow = true;
+    else if (n.k === 'bin' && n.op === '^' && isRatLit(n.a) && isRatLit(n.b)) ctx.allowRatPow = true;
+  });
+  return ctx;
+}
+
+function radicandViolation(arg: Node, n: number): string | null {
+  if (!isRatLit(arg)) return null;
+  if (!(arg.k === 'num' && Number.isInteger(arg.v))) return 'Simplifica el radical: el número dentro de la raíz debe ser un entero';
+  const v = arg.v;
+  if (v <= 1) return 'Simplifica el radical: evalúa la raíz';
+  for (let b = 2; Math.pow(b, n) <= v; b++) {
+    if (v % Math.pow(b, n) === 0) return 'Simplifica el radical: se puede sacar un factor de la raíz';
+  }
+  return null;
+}
+
+/** ¿Hay en la expresión dos términos (constantes) cuyo cociente sea un racional sencillo? */
+function likeConstantTerms(n: Node): boolean {
+  let found = false;
+  walk(n, (x) => {
+    if (found || !isSum(x)) return;
+    const ts = sumTerms(x).filter((t) => !isRatLit(t));
+    const vals = ts.map((t) => evalReal(t, {}));
+    for (let i = 0; i < vals.length && !found; i++) {
+      for (let j = i + 1; j < vals.length && !found; j++) {
+        const a = vals[i]!;
+        const b = vals[j]!;
+        if (!Number.isFinite(a) || !Number.isFinite(b) || b === 0 || a === 0) continue;
+        const r = a / b;
+        for (let q = 1; q <= 12; q++) {
+          const p = r * q;
+          if (Math.abs(p - Math.round(p)) < 1e-9 * Math.max(1, Math.abs(p)) && Math.abs(Math.round(p)) <= 12) { found = true; break; }
+        }
+      }
+    }
+  });
+  return found;
+}
+
+/**
+ * Devuelve el mensaje del primer problema de "forma cerrada" o null si la expresión
+ * numérica ya es una respuesta final (sin operaciones por efectuar ni radicales sin simplificar).
+ */
+export function closedFormViolation(root: Node, ctx: ClosedCtx): string | null {
+  let msg: string | null = null;
+  const fail = (m: string): void => { if (!msg) msg = m; };
+  const go = (n: Node): void => {
+    if (msg) return;
+    switch (n.k) {
+      case 'num': return;
+      case 'var': fail('Aquí solo van números, sin letras'); return;
+      case 'const':
+        if (!ctx.consts.has(n.name)) fail('Escribe el valor como número, sin usar constantes que no pide el problema');
+        return;
+      case 'neg': go(n.a); return;
+      case 'fact': fail('Calcula el factorial y escribe solo el resultado'); return;
+      case 'call': {
+        if (!ctx.fns.has(n.fn)) { fail('Evalúa las funciones y escribe el valor como un solo número'); return; }
+        if (n.fn === 'sqrt' || n.fn === 'cbrt') {
+          const m = radicandViolation(n.args[0]!, n.fn === 'sqrt' ? 2 : 3);
+          if (m) { fail(m); return; }
+        }
+        if (n.fn === 'root' && n.args[0]!.k === 'num') {
+          const m = radicandViolation(n.args[1]!, n.args[0]!.v);
+          if (m) { fail(m); return; }
+        }
+        n.args.forEach(go);
+        return;
+      }
+      case 'bin': {
+        const { op, a, b } = n;
+        if (op === '+' || op === '-') {
+          const terms = sumTerms(n);
+          if (terms.filter(isRatLit).length >= 2) { fail('Simplifica tu respuesta: efectúa las sumas y restas de números'); return; }
+          if (terms.some((t) => t.k === 'num' && t.v === 0)) { fail('Simplifica tu respuesta: quita los ceros que sobran'); return; }
+        } else if (op === '*') {
+          const fs = mulFactors(n);
+          if (fs.filter(isRatLit).length >= 2) { fail('Simplifica tu respuesta: efectúa las multiplicaciones entre números'); return; }
+          if (fs.some((f) => f.k === 'num' && (f.v === 1 || f.v === 0))) { fail('Simplifica tu respuesta: quita los factores 1 o 0 que sobran'); return; }
+          if (fs.filter(isRadical).length >= 2) { fail('Simplifica tu respuesta: combina los radicales'); return; }
+        } else if (op === '/') {
+          if (isRatLit(a) && isRatLit(b)) {
+            if (!(isSignedInt(a) && isSignedInt(b))) { fail('Simplifica tu respuesta a un solo número'); return; }
+          }
+          if (isSignedInt(a) && isSignedInt(b)) {
+            const p = intVal(a);
+            const q = intVal(b);
+            if (q === 0 || gcd(p, q) !== 1 || Math.abs(q) === 1) { fail('Simplifica la fracción'); return; }
+          }
+          if (!isRatLit(a) && isSignedInt(b)) {
+            const q = intVal(b);
+            if (Math.abs(q) === 1) { fail('Simplifica la fracción'); return; }
+            for (const f of mulFactors(a)) {
+              if (isSignedInt(f) && gcd(intVal(f), q) > 1) { fail('Simplifica la fracción: se puede reducir'); return; }
+            }
+          }
+        } else if (op === '^') {
+          if (isRatLit(a) && isRatLit(b) && !ctx.allowRatPow) { fail('Efectúa la potencia y escribe solo el resultado'); return; }
+        }
+        go(a);
+        go(b);
+        return;
+      }
+    }
+  };
+  go(root);
+  if (!msg && likeConstantTerms(root)) fail('Simplifica tu respuesta: combina los términos semejantes');
+  return msg;
+}
+
+/** ¿Es un literal de la forma a/b (enteros, sin tocar)? */
+export function fractionParts(n: Node): { p: number; q: number } | null {
+  if (n.k === 'bin' && n.op === '/' && isSignedInt(n.a) && isSignedInt(n.b)) return { p: intVal(n.a), q: intVal(n.b) };
+  if (n.k === 'neg') {
+    const f = fractionParts(n.a);
+    return f ? { p: -f.p, q: f.q } : null;
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Formas algebraicas                                                  */
+/* ------------------------------------------------------------------ */
+
+function stripSign(n: Node): Node {
+  return n.k === 'neg' ? stripSign(n.a) : n;
+}
+
+function likeTermsInTree(root: Node): boolean {
+  const vars = variables(root);
+  const pts = vars.length === 0 ? [[]] : samplePoints(vars, {}, 16);
+  let found = false;
+  walk(root, (x) => {
+    if (found || !isSum(x)) return;
+    const ts = sumTerms(x);
+    if (ts.length < 2) return;
+    const fns = ts.map((t) => compile(t, vars));
+    for (let i = 0; i < ts.length && !found; i++) {
+      for (let j = i + 1; j < ts.length && !found; j++) {
+        let first: number | null = null;
+        let n = 0;
+        let same = true;
+        for (const p of pts) {
+          const a = fns[i]!(...p);
+          const b = fns[j]!(...p);
+          if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(b) < 1e-12) continue;
+          const r = a / b;
+          n++;
+          if (first === null) first = r;
+          else if (Math.abs(r - first) > 1e-7 * Math.max(1, Math.abs(first))) { same = false; break; }
+        }
+        const need = vars.length === 0 ? 1 : 3;
+        if (same && n >= need && first !== null && Math.abs(first) > 1e-12) found = true;
+      }
+    }
+  });
+  return found;
+}
+
+function hasProductWithSum(root: Node): boolean {
+  let bad = false;
+  walk(root, (n) => {
+    if (bad) return;
+    if (n.k === 'bin' && n.op === '*' && (isSum(stripSign(n.a)) || isSum(stripSign(n.b)))) bad = true;
+    if (n.k === 'bin' && n.op === '^' && isSum(stripSign(n.a)) && n.b.k === 'num' && Number.isInteger(n.b.v) && n.b.v >= 2) bad = true;
+    if (n.k === 'neg' && isSum(n.a)) bad = true;
+    if (n.k === 'bin' && n.op === '-' && isSum(n.b)) bad = true;
+  });
+  return bad;
+}
+
+/** Quita signo y coeficientes numéricos del nivel superior. */
+function stripCoef(n: Node): Node {
+  if (n.k === 'neg') return stripCoef(n.a);
+  if (n.k === 'bin' && n.op === '*') {
+    if (!hasVars(n.a)) return stripCoef(n.b);
+    if (!hasVars(n.b)) return stripCoef(n.a);
+  }
+  if (n.k === 'bin' && n.op === '/' && !hasVars(n.b)) return stripCoef(n.a);
+  return n;
+}
+
+function factorCount(n: Node): number {
+  switch (n.k) {
+    case 'neg': return factorCount(n.a);
+    case 'var': return 1;
+    case 'bin':
+      if (n.op === '*') return factorCount(n.a) + factorCount(n.b);
+      if (n.op === '/') return factorCount(n.a) + factorCount(n.b);
+      if (n.op === '^') {
+        if (n.b.k === 'num' && Number.isInteger(n.b.v) && n.b.v >= 1) return n.b.v * factorCount(n.a);
+        return hasVars(n) ? 1 : 0;
+      }
+      return hasVars(n) ? 1 : 0;
+    default:
+      return hasVars(n) ? 1 : 0;
+  }
+}
+
+function hasVarDenominator(t: Node): boolean {
+  switch (t.k) {
+    case 'neg': return hasVarDenominator(t.a);
+    case 'bin':
+      if (t.op === '/') return hasVars(t.b) || hasVarDenominator(t.a);
+      if (t.op === '*') return hasVarDenominator(t.a) || hasVarDenominator(t.b);
+      return false;
+    default: return false;
+  }
+}
+
+function singleFractionViolation(root: Node): boolean {
+  let bad = false;
+  walk(root, (n) => {
+    if (bad) return;
+    if (isSum(n)) {
+      const ts = sumTerms(n);
+      if (ts.length >= 2 && ts.some(hasVarDenominator)) bad = true;
+    }
+    if (n.k === 'bin' && n.op === '/') {
+      const inner = (m: Node): void => {
+        walk(m, (x) => {
+          if (x.k === 'bin' && x.op === '/' && hasVars(x.b)) bad = true;
+        });
+      };
+      inner(n.a);
+      inner(n.b);
+    }
+  });
+  return bad;
+}
+
+function negativeExponent(root: Node): boolean {
+  let bad = false;
+  walk(root, (n) => {
+    if (bad || !(n.k === 'bin' && n.op === '^')) return;
+    const e = n.b;
+    if (e.k === 'neg') { bad = true; return; }
+    if (!hasVars(e)) {
+      const v = evalReal(e, {});
+      if (Number.isFinite(v) && v < 0) bad = true;
+    }
+  });
+  return bad;
+}
+
+function radicalInDenominator(root: Node): boolean {
+  let bad = false;
+  const hasRad = (m: Node): boolean => {
+    let r = false;
+    walk(m, (x) => {
+      if (isRadical(x)) r = true;
+      if (x.k === 'bin' && x.op === '^' && !(x.b.k === 'num' && Number.isInteger(x.b.v)) && !(x.b.k === 'neg' && x.b.a.k === 'num' && Number.isInteger(x.b.a.v))) {
+        if (!hasVars(x.b) || x.b.k === 'bin') r = true;
+      }
+    });
+    return r;
+  };
+  walk(root, (n) => {
+    if (n.k === 'bin' && n.op === '/' && hasRad(n.b)) bad = true;
+  });
+  return bad;
+}
+
+function literalArithmetic(root: Node): boolean {
+  let bad = false;
+  walk(root, (n) => {
+    if (bad) return;
+    if (isSum(n)) {
+      if (sumTerms(n).filter(isRatLit).length >= 2) bad = true;
+    } else if (n.k === 'bin' && n.op === '*') {
+      if (mulFactors(n).filter(isRatLit).length >= 2) bad = true;
+    } else if (n.k === 'bin' && n.op === '/') {
+      if (isRatLit(n.a) && isRatLit(n.b)) {
+        if (!(isSignedInt(n.a) && isSignedInt(n.b))) bad = true;
+        else if (gcd(intVal(n.a), intVal(n.b)) !== 1 || Math.abs(intVal(n.b)) === 1) bad = true;
+      } else if (isRatLit(n.b) && isSignedInt(n.b)) {
+        // coeficiente entero del numerador contra el denominador numérico: 2x/4
+        const lits = mulFactors(n.a).filter((f) => isSignedInt(f));
+        for (const l of lits) if (gcd(intVal(l), intVal(n.b)) > 1) bad = true;
+      }
+    } else if (n.k === 'bin' && n.op === '^') {
+      if (isRatLit(n.a) && isRatLit(n.b)) bad = true;
+    }
+  });
+  return bad;
+}
+
+function nestedFractions(root: Node): boolean {
+  let bad = false;
+  walk(root, (n) => {
+    if (bad || !(n.k === 'bin' && n.op === '/')) return;
+    const inner = (m: Node): void => {
+      walk(m, (x) => {
+        if (x.k === 'bin' && x.op === '/') bad = true;
+      });
+    };
+    inner(n.a);
+    inner(n.b);
+  });
+  return bad;
+}
+
+/** Mensaje si la expresión (ya equivalente) no cumple la forma pedida; null si la cumple. */
+export function exprFormViolation(form: ExprForm, student: Node, expected: Node): string | null {
+  if (toExpr(student) === toExpr(expected)) return null;
+  switch (form) {
+    case 'expanded':
+      if (hasProductWithSum(student)) return 'Desarrolla los productos y las potencias de paréntesis';
+      if (likeTermsInTree(student)) return 'Combina los términos semejantes';
+      return null;
+    case 'factored': {
+      const top = stripCoef(student);
+      const sc = factorCount(student);
+      const ec = factorCount(expected);
+      if (ec >= 2 && isSum(top)) return 'Escribe la expresión como un producto de factores';
+      if (sc < ec) return 'Aún se puede factorizar más';
+      return null;
+    }
+    case 'single-fraction':
+      return singleFractionViolation(student) ? 'Escribe el resultado como una sola fracción' : null;
+    case 'positive-exponents':
+      return negativeExponent(student) ? 'Escribe la respuesta solo con exponentes positivos' : null;
+    case 'rationalized':
+      return radicalInDenominator(student) ? 'Racionaliza el denominador: no deben quedar radicales abajo' : null;
+    case 'simplified': {
+      if (literalArithmetic(student)) return 'Efectúa las operaciones entre números y simplifica';
+      if (likeTermsInTree(student)) return 'Combina los términos semejantes';
+      if (nestedFractions(student)) return 'Simplifica las fracciones anidadas';
+      if (countNodes(student) > 1.6 * countNodes(expected) + 4) return 'Tu respuesta es correcta, pero aún se puede simplificar más';
+      return null;
+    }
+  }
+}
+
+export { children };

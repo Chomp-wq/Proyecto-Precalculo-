@@ -19,6 +19,7 @@ function meaning(p: number, q: number): string {
 
 /** `\frac{dy}{dx} = reducida`, sin repetir la fracción cuando ya está reducida. */
 function slopeChain(dy: number, dx: number): string {
+  if (dx === 1) return `${dy}`;
   const raw = r`\frac{${dy}}{${dx}}`;
   const reduced = fmt.frac(dy, dx);
   const alreadyReduced = dx > 0 && gcd(Math.abs(dy), dx) === 1 && dx !== 1;
@@ -84,7 +85,9 @@ function dosPuntos(rng: Rng, level: Level): Problem {
       step(
         r`Divide el cambio vertical entre el horizontal y simplifica.`,
         half
-          ? r`m = \frac{${fmt.num(dY)}}{${fmt.num(dX)}} = ${fmt.num(m)}`
+          ? dX.equals(1)
+            ? r`m = ${fmt.num(m)}`
+            : r`m = \frac{${fmt.num(dY)}}{${fmt.num(dX)}} = ${fmt.num(m)}`
           : r`m = ${slopeChain(dY.n, dX.n)}`,
       ),
       step(r`La pendiente es $m = ${fmt.num(m)}$: ${meaning(m.n, m.d)}.`),
@@ -146,8 +149,10 @@ function desdeGrafica(rng: Rng, level: Level): Problem {
         { prompt: r`¿Cuál es el cambio vertical (con signo) al ir del punto izquierdo al derecho?`, answer: ans.num(p) },
       ),
       step(
-        r`Divide el cambio vertical entre el cambio horizontal.`,
-        r`m = \frac{${p}}{${q}}${q === 1 ? ` = ${p}` : ''}`,
+        q === 1
+          ? r`Como el cambio horizontal es $1$, la pendiente es igual al cambio vertical.`
+          : r`Divide el cambio vertical entre el cambio horizontal.`,
+        q === 1 ? r`m = ${p}` : r`m = \frac{${p}}{${q}}`,
       ),
       step(
         r`La pendiente es $m = ${fmt.num(m)}$. Tiene sentido: la recta ${p > 0 ? 'sube de izquierda a derecha, así que la pendiente es positiva' : 'baja de izquierda a derecha, así que la pendiente es negativa'}.`,
@@ -168,7 +173,8 @@ function coordenadaFaltante(rng: Rng, level: Level): Problem {
   if (gcd(Math.abs(p), q) !== 1) p = 1;
   const x1 = rng.int(-5, 5);
   const y1 = rng.intNZ(-6, 6);
-  const dx = q * rng.intNZ(-3, 3);
+  // Con q = 1 se evita dx = ±1 para no dejar denominadores triviales («÷ 1»).
+  const dx = q * rng.intNZ(-3, 3, q === 1 ? [1, -1] : []);
   const x2 = x1 + dx;
   const k = y1 + (p * dx) / q;
   const m = Frac.of(p, q);

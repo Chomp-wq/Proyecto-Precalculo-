@@ -26,7 +26,6 @@ export function buildPlan(topicId: string, profile: ProfileState, rec: TopicReco
   const others = rank.slice(2);
   const { approach, pacing } = profile;
   const shortPath = rec.s === 'review';
-  const explore = hashString(topicId) % 6 === profile.observedTopics % 6 ? exploreCandidate(profile) : null;
 
   const mode = exampleModeFor(primary);
   const examples: Stage[] = [{ kind: 'example', mode, index: 0 }];
@@ -56,6 +55,7 @@ export function buildPlan(topicId: string, profile: ProfileState, rec: TopicReco
     after = [block(secondary, true)];
   }
   const alternatives = approach === 'theory-first' && !shortPath ? others : [secondary, ...others];
+  const explore = hashString(topicId) % 6 === profile.observedTopics % 6 ? exploreCandidate(profile, alternatives) : null;
   if (explore) {
     const i = stages.findIndex((s) => s.kind === 'practice');
     stages.splice(i, 0, { kind: 'block', modality: explore, open: false, explore: true });

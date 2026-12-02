@@ -33,6 +33,11 @@ export class EngineCore {
   private listeners = new Set<() => void>();
   private contentCache = new Map<string, Promise<TopicContent>>();
   private store!: SignedStore;
+  /** Disponibilidad por índice y grafo efectivo (los temas sin contenido son transparentes). */
+  avail: boolean[] = [];
+  effPrereqs: number[][] = [];
+  effDependents: number[][] = [];
+  private failed = new Set<string>();
   private scopeCache: { key: string; scope: Set<number>; dist: Map<number, number> } | null = null;
 
   constructor(readonly deps: EngineDeps) {}
@@ -62,9 +67,49 @@ export class EngineCore {
       for (const r of Object.values(core.state.topics)) if (r.s === 'learned' || r.s === 'mastered') r.suspect = true;
       core.state.check.forced = true;
     }
+    core.refreshAvailability();
     core.time(); // detecta retroceso del reloj desde el último valor guardado
     if (loaded.status !== 'ok') core.commit();
     return core;
+  }
+
+  /* ------------------------------ disponibilidad --------------------------- */
+
+  /** Recalcula qué temas tienen contenido y el grafo efectivo; devuelve true si algo cambió. */
+  refreshAvailability(): boolean {
+    const g = this.graph;
+    const has = this.deps.content.hasTopic?.bind(this.deps.content);
+    const next = g.ids.map((id) => !this.failed.has(id) && (has ? has(id) : true));
+    const changed = next.length !== this.avail.length || next.some((v, i) => v !== this.avail[i]);
+    if (!changed) return false;
+    this.avail = next;
+    const eff: number[][] = new Array(g.size);
+    for (const i of g.topo) {
+      const set = new Set<number>();
+      for (const p of g.prereqs[i]) {
+        if (next[p]) set.add(p);
+        else for (const q of eff[p]) set.add(q);
+      }
+      eff[i] = [...set];
+    }
+    this.effPrereqs = eff;
+    this.effDependents = g.ids.map(() => [] as number[]);
+    eff.forEach((ps, i) => ps.forEach((p) => this.effDependents[p].push(i)));
+    this.scopeCache = null;
+    this.snapCache = null;
+    this.version++;
+    return true;
+  }
+
+  isAvailable(id: string): boolean {
+    return this.avail[this.graph.idx(id)];
+  }
+
+  /** Un tema que se creía disponible falló al cargar: se trata como no disponible. */
+  markUnavailable(id: string): void {
+    this.failed.add(id);
+    this.log('content-unavailable', id);
+    this.refreshAvailability();
   }
 
   /* --------------------------------- tiempo -------------------------------- */
@@ -170,7 +215,7 @@ export class EngineCore {
 
   prereqsOk(i: number): boolean {
     const t = this.state.topics;
-    for (const p of this.graph.prereqs[i]) {
+    for (const p of this.effPrereqs[i]) {
       const s = t[this.graph.ids[p]]?.s;
       if (s !== 'learned' && s !== 'mastered') return false;
     }
@@ -178,6 +223,7 @@ export class EngineCore {
   }
 
   statusOfIdx(i: number): TopicStatus {
+    if (!this.avail[i]) return 'locked';
     const s = this.state.topics[this.graph.ids[i]]?.s ?? 'none';
     if (s === 'learned' || s === 'mastered' || s === 'review') return s;
     if (!this.prereqsOk(i)) return 'locked';
@@ -193,8 +239,9 @@ export class EngineCore {
     const goal = this.state.goal;
     const key = goal ? [...goal].sort().join(',') : '*';
     if (this.scopeCache?.key === key) return this.scopeCache;
-    const scope = goal ? this.graph.scopeOf(goal) : new Set(this.graph.ids.map((_, i) => i));
-    const dist = goal ? this.graph.goalDistance(goal, scope) : new Map([...scope].map((i) => [i, 0]));
+    const full = goal ? this.graph.scopeOf(goal) : new Set(this.graph.ids.map((_, i) => i));
+    const dist = goal ? this.graph.goalDistance(goal, full) : new Map([...full].map((i) => [i, 0]));
+    const scope = new Set([...full].filter((i) => this.avail[i]));
     this.scopeCache = { key, scope, dist };
     return this.scopeCache;
   }
@@ -333,6 +380,7 @@ export class EngineCore {
       this.log('learning-start', id);
     }
     r.sessions += 1;
+    r.lastPracticed ??= this.time();
     this.state.lastTopic = id;
   }
 

@@ -3,6 +3,7 @@ import { COURSES, UNITS } from '@/curriculum/curriculum';
 import { explanations, rankModalities } from './profile';
 import type { EngineCore } from './core';
 import { DAY_MS } from './srs';
+import { checkThresholds } from './integrity';
 import type {
   CourseSummary,
   DayStat,
@@ -171,6 +172,15 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
   // La instantánea queda vigente hasta el próximo vencimiento de repaso.
   let nextDue = Infinity;
   for (const r of Object.values(st.topics)) if ((r.s === 'learned' || r.s === 'mastered') && r.due !== null && r.due > t && r.due < nextDue) nextDue = r.due;
+  const consider = (x: number | null | undefined) => {
+    if (typeof x === 'number' && x > t && x < nextDue) nextDue = x;
+  };
+  if (st.check.sinceAt !== null) consider(st.check.sinceAt + checkThresholds(core.level()).days * DAY_MS);
+  // Cambio de día local: renueva rachas y estadísticas del día.
+  consider((core.dayKey(t) + 1) * DAY_MS + new Date(t).getTimezoneOffset() * 60_000);
+  consider(st.placement.suspendedUntil);
+  consider(st.check.active?.suspendedUntil);
+  consider(st.review.active?.suspendedUntil);
 
   const snap: EngineSnapshot = {
     version: core.version,

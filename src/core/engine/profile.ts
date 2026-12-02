@@ -12,9 +12,9 @@ import type { Approach, ModalityExplanation } from './types';
 
 export const PRIOR_OBS = 8;
 /** Cuánto pesa la eficacia relativa observada en el perfil efectivo. */
-const GAMMA = 2.5;
+const GAMMA = 3;
 /** Fracción del camino hacia el objetivo que se recorre en cada actualización. */
-const RATE = 0.5;
+const RATE = 0.6;
 /** Una modalidad desplaza a la principal solo si la supera por más de este margen relativo. */
 const HYSTERESIS = 1.12;
 /** Tiempo mínimo (ms) para considerar que un bloque se usó de verdad. */
@@ -122,11 +122,11 @@ export function attributeOutcome(p: ProfileState, usage: Record<string, number> 
   recomputeEffective(p);
 }
 
-/** Modalidad poco probada que conviene sugerir de vez en cuando (no principal ni secundaria). */
-export function exploreCandidate(p: ProfileState): Modality {
-  const rank = rankModalities(p.effective);
-  const rest = rank.slice(2);
-  return [...rest].sort((a, b) => p.arms[a].s + p.arms[a].f - (p.arms[b].s + p.arms[b].f))[0];
+/** De las modalidades disponibles, la menos probada hasta ahora (a igualdad, la de mayor peso). */
+export function exploreCandidate(p: ProfileState, pool: Modality[]): Modality {
+  return [...pool].sort(
+    (a, b) => p.arms[a].s + p.arms[a].f - (p.arms[b].s + p.arms[b].f) || p.effective[b] - p.effective[a],
+  )[0];
 }
 
 export function explanations(p: ProfileState): ModalityExplanation[] {

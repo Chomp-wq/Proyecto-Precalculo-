@@ -274,3 +274,19 @@ export async function learnTopo(rig: Rig, n: number, from = 0): Promise<string[]
   }
   return ids;
 }
+
+import type { Modality } from '@/core/types';
+
+/** Resultado del cuestionario con una mezcla de modalidades (p. ej. 6 lectura, 3 visual…). */
+export function styleMix(counts: Partial<Record<Modality, number>>, approach = 'balanced', pacing = 'sequential') {
+  const queue: Modality[] = [];
+  for (const [m, n] of Object.entries(counts)) for (let i = 0; i < (n ?? 0); i++) queue.push(m as Modality);
+  const answers: Record<string, string> = {};
+  let k = 0;
+  for (const q of STYLE_QUESTIONS) {
+    if (q.kind === 'modality') answers[q.id] = queue[k++ % Math.max(1, queue.length)] ?? 'reading';
+    else if (q.kind === 'approach') answers[q.id] = approach;
+    else answers[q.id] = pacing;
+  }
+  return scoreStyleTest(answers);
+}

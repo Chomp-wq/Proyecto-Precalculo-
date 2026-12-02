@@ -31,6 +31,11 @@ export interface StorageAdapter {
 
 export interface ContentProvider {
   loadTopic(id: string): Promise<TopicContent>;
+  /**
+   * Opcional y síncrono: ¿existe el contenido del tema? Si no se define, todos los temas se consideran
+   * disponibles. Un tema no disponible es «transparente» para el grafo y nunca se pregunta.
+   */
+  hasTopic?(id: string): boolean;
 }
 
 export interface EngineDeps {
@@ -75,6 +80,8 @@ export interface TopicInfo {
   suspect: boolean;
   /** Pertenece a la meta (o es prerrequisito de ella). */
   inGoal: boolean;
+  /** false = sin contenido todavía («Próximamente»). */
+  available: boolean;
 }
 
 export interface StatusCounts {
@@ -84,6 +91,8 @@ export interface StatusCounts {
   learned: number;
   mastered: number;
   review: number;
+  /** Temas sin contenido (no cuentan en `total` ni en `pct`). */
+  unavailable: number;
   total: number;
   /** % de avance: (aprendidos + dominados) / total, 0–100. */
   pct: number;
@@ -185,6 +194,10 @@ export interface EngineSnapshot {
   goalProgress: StatusCounts;
   /** Estado de cada tema del currículo. */
   status: Record<string, TopicStatus>;
+  /** `available[id] === false`: el tema no tiene contenido («Próximamente»); su `status` es 'locked'. */
+  available: Record<string, boolean>;
+  /** Temas en curso, el más reciente primero (para «Continuar donde te quedaste»). */
+  continueLearning: { id: string; lastActivity: number }[];
   /** Temas para trabajar, mejor primero: en curso, por reaprender y listos (dentro del alcance de la meta). */
   recommended: string[];
   next: string | null;
@@ -429,6 +442,8 @@ export interface Engine {
   /** Para `useSyncExternalStore`. */
   subscribe(listener: () => void): () => void;
   getSnapshot(): EngineSnapshot;
+  /** Revisa el paso del tiempo (repasos vencidos, cambio de día) y avisa a los suscriptores si algo cambió. Llamar al reanudar la app. */
+  tick(): void;
 
   /* arranque */
   acceptPledge(): void;

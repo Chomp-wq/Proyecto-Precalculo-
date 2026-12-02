@@ -8,3 +8,6 @@ export type { EquivOpts, EquivDetail } from './equiv';
 export { equivalent, compareExpr } from './equiv';
 export { simplify, diff } from './simplify';
 export { nDeriv, nIntegrate, nLimit, formatNumber } from './numeric';
+export type { IntervalPiece, IntervalSet } from './intervals';
+export { parseIntervals, intervalsToLatex, normalizeIntervals, intervalsEqual } from './intervals';
+export { checkAnswer, canonicalAnswer, describeAnswer, isAnswerComplete } from './check';

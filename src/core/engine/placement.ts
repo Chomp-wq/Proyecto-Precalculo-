@@ -152,7 +152,12 @@ export interface Candidate {
 }
 
 /** Valor esperado de preguntar por cada tema aún no preguntado. */
-export function rankQuestions(g: KnowledgeGraph, st: PlacementState, prm: PlacementParams = PLACEMENT_PARAMS): Candidate[] {
+export function rankQuestions(
+  g: KnowledgeGraph,
+  st: PlacementState,
+  prm: PlacementParams = PLACEMENT_PARAMS,
+  exclude?: ReadonlySet<number>,
+): Candidate[] {
   const unc = new Uint8Array(g.size);
   const inScope = new Uint8Array(g.size);
   for (const i of st.scope) {
@@ -163,7 +168,7 @@ export function rankQuestions(g: KnowledgeGraph, st: PlacementState, prm: Placem
   const lastUnits = st.asked.slice(-2).map((i) => g.unitOf[i]);
   const out: Candidate[] = [];
   for (const i of st.scope) {
-    if (asked.has(i)) continue;
+    if (asked.has(i) || exclude?.has(i)) continue;
     let up = unc[i];
     let down = unc[i];
     const a = g.ancestors(i).idx;
@@ -181,10 +186,15 @@ export function rankQuestions(g: KnowledgeGraph, st: PlacementState, prm: Placem
 }
 
 /** Siguiente tema a preguntar, o null si la evaluación ya terminó. */
-export function nextQuestion(g: KnowledgeGraph, st: PlacementState, prm: PlacementParams = PLACEMENT_PARAMS): number | null {
+export function nextQuestion(
+  g: KnowledgeGraph,
+  st: PlacementState,
+  prm: PlacementParams = PLACEMENT_PARAMS,
+  exclude?: ReadonlySet<number>,
+): number | null {
   if (st.asked.length >= prm.maxQuestions) return null;
   let best: Candidate | null = null;
-  for (const c of rankQuestions(g, st, prm)) {
+  for (const c of rankQuestions(g, st, prm, exclude)) {
     if (!best || c.value > best.value || (c.value === best.value && c.topic < best.topic)) best = c;
   }
   if (!best) return null;
@@ -192,20 +202,28 @@ export function nextQuestion(g: KnowledgeGraph, st: PlacementState, prm: Placeme
   return best.topic;
 }
 
-/** Cierre consistente: dominado = p ≥ umbral y todos los prerrequisitos dominados. */
-export function finalizePlacement(g: KnowledgeGraph, st: PlacementState, prm: PlacementParams = PLACEMENT_PARAMS): Set<number> {
+/**
+ * Cierre consistente: dominado = p ≥ umbral y todos los prerrequisitos dominados.
+ * `effPrereqs` son los prerrequisitos efectivos (los temas sin contenido son transparentes).
+ */
+export function finalizePlacement(
+  g: KnowledgeGraph,
+  st: PlacementState,
+  prm: PlacementParams = PLACEMENT_PARAMS,
+  effPrereqs: readonly (readonly number[])[] = g.prereqs,
+): Set<number> {
   const inScope = new Set(st.scope);
   // Reparación hacia arriba: lo avanzado dominado implica dominados sus ancestros.
   const eff = st.p.slice();
   for (let k = g.topo.length - 1; k >= 0; k--) {
     const i = g.topo[k];
     if (!inScope.has(i)) continue;
-    for (const d of g.dependents[i]) if (inScope.has(d)) eff[i] = Math.max(eff[i], eff[d] * prm.lift);
+    for (const p of effPrereqs[i]) if (inScope.has(p)) eff[p] = Math.max(eff[p], eff[i] * prm.lift);
   }
   const mastered = new Set<number>();
   for (const i of g.topo) {
     if (!inScope.has(i)) continue;
-    if (eff[i] >= prm.threshold && g.prereqs[i].every((p) => mastered.has(p))) mastered.add(i);
+    if (eff[i] >= prm.threshold && effPrereqs[i].every((p) => mastered.has(p))) mastered.add(i);
   }
   return mastered;
 }

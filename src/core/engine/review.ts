@@ -109,7 +109,7 @@ export class ReviewSessionImpl implements ReviewSession {
     const r = core.recW(id);
     const t = core.time();
     let res: SubmitResult;
-    if (check.verdict === 'correct' || check.verdict === 'almost') {
+    if (check.verdict === 'correct') {
       core.recordExercise(true, elapsed);
       r.attempts += 1;
       r.correct += 1;

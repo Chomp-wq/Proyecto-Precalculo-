@@ -59,8 +59,6 @@ export class TopicSessionImpl implements TopicSession {
   private verification: Verification | null = null;
   private log: ExerciseLog[] = [];
   private finished = false;
-  private firstOkDone = false;
-  private firstOk = false;
   private exercisesToMaster = 0;
   private everFailed = false;
 
@@ -182,7 +180,7 @@ export class TopicSessionImpl implements TopicSession {
       this.core.commit();
       return this.remember({ ...base, outcome: 'almost', check, message: check.message });
     }
-    if (check.verdict === 'correct' || check.verdict === 'almost') return this.remember(this.onCorrect(elapsed, check));
+    if (check.verdict === 'correct') return this.remember(this.onCorrect(elapsed, check));
     // incorrecto (o segundo «casi»)
     this.registerFailure(elapsed, 'wrong');
     this.phase = 'feedback';
@@ -261,10 +259,6 @@ export class TopicSessionImpl implements TopicSession {
     rec.streak = this.streak;
     rec.recentFails = Math.max(0, rec.recentFails - 0.5);
     if (res) res.credited = true;
-    if (!this.firstOkDone) {
-      this.firstOkDone = true;
-      this.firstOk = this.log[this.log.length - 1]?.clean ?? false;
-    }
     if (this.mastered) return;
     this.baseLevel = this.baseLevel < 2 ? 2 : this.baseLevel;
     const isReview = rec.s === 'review';
@@ -463,9 +457,10 @@ export class TopicSessionImpl implements TopicSession {
   private recordOutcome(): void {
     const core = this.core;
     const failed = !this.mastered && this.everFailed;
+    const firstOk = this.log[0]?.clean ?? false; // primer ejercicio correcto a la primera
     core.setOutcome(this.topicId, {
-      score: 0.5 * (this.firstOk ? 1 : 0) + 0.5 * (this.mastered && this.exercisesToMaster <= 4 ? 1 : 0),
-      firstOk: this.firstOk,
+      score: 0.5 * (firstOk ? 1 : 0) + 0.5 * (this.mastered && this.exercisesToMaster <= 4 ? 1 : 0),
+      firstOk,
       fast: this.mastered && this.exercisesToMaster <= 4,
       exercises: this.exerciseNumber,
       failed,
