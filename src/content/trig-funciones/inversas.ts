@@ -76,11 +76,11 @@ function evaluar(rng: Rng, level: Level): Problem {
           r`\theta = \pi - ${fmt.pi(alpha)} = ${fmt.pi(theta)}`,
         )
       : step(
-          r`Como $a < 0$, el ángulo está en el cuarto cuadrante, que sí pertenece al rango de ${INV_TEX[inv]}: es $-\alpha$.`,
+          r`Como $a < 0$, el ángulo está en el cuarto cuadrante, que sí pertenece al rango de $${INV_TEX[inv]}$: es $-\alpha$.`,
           r`\theta = -${fmt.pi(alpha)} = ${fmt.pi(theta)}`,
         )
     : step(
-        r`Como $a \geq 0$, el ángulo $\alpha$ ya está dentro del rango de ${INV_TEX[inv]}, así que $\theta = \alpha$.`,
+        r`Como $a \geq 0$, el ángulo $\alpha$ ya está dentro del rango de $${INV_TEX[inv]}$, así que $\theta = \alpha$.`,
         r`\theta = ${fmt.pi(theta)}`,
       );
 
@@ -91,22 +91,22 @@ function evaluar(rng: Rng, level: Level): Problem {
     oracle: { kind: 'value', expr: `${inv}(${a.expr})` },
     seconds: level === 1 ? 45 : 70,
     hints: [
-      r`${INV_TEX[inv]}$(a)$ es el ángulo $\theta$ con ${BASE_TEX[inv]}$\,\theta = a$ que está en el rango $${RANGE_SHORT[inv]}$.`,
+      r`$${INV_TEX[inv]}(a)$ es el ángulo $\theta$ con $${BASE_TEX[inv]}\,\theta = a$ que está en el rango $${RANGE_SHORT[inv]}$.`,
       r`Busca primero el ángulo agudo $\alpha$ cuyo ${inv === 'asin' ? 'seno' : inv === 'acos' ? 'coseno' : 'tangente'} vale $${absArg}$ y después ubícalo dentro del rango según el signo de $a$.`,
     ],
     solution: [
       step(
-        r`${INV_TEX[inv]}$(a)$ no pide cualquier ángulo con ${BASE_TEX[inv]}$\,\theta = a$, sino **el único que está en su rango**. Plantea qué ángulo buscas.`,
+        r`$${INV_TEX[inv]}(a)$ no pide cualquier ángulo con $${BASE_TEX[inv]}\,\theta = a$, sino **el único que está en su rango**. Plantea qué ángulo buscas.`,
         r`\theta = ${argText} \iff ${BASE_TEX[inv]}\,\theta = ${a.latex}, \quad ${RANGE_TEX[inv]}`,
       ),
       step(
         r`Busca el ángulo agudo $\alpha$ (entre $0$ y $\frac{\pi}{2}$) cuyo ${inv === 'asin' ? 'seno' : inv === 'acos' ? 'coseno' : 'tangente'} es el valor absoluto $|a|$, que viene de la tabla de valores exactos.`,
         r`${BASE_TEX[inv]}\,\alpha = ${absArg} \;\Rightarrow\; \alpha = ${fmt.pi(alpha)}`,
-        { prompt: r`¿Qué ángulo $\alpha$ entre $0$ y $\frac{\pi}{2}$ cumple ${BASE_TEX[inv]}$\,\alpha = ${absArg}$?`, answer: ans.exact(ex.pi(alpha)) },
+        { prompt: r`¿Qué ángulo $\alpha$ entre $0$ y $\frac{\pi}{2}$ cumple $${BASE_TEX[inv]}\,\alpha = ${absArg}$?`, answer: ans.exact(ex.pi(alpha)) },
       ),
       placeStep,
       step(
-        r`Comprueba: el ángulo está en el rango $${RANGE_SHORT[inv]}$ y ${BASE_TEX[inv]}$\,\theta$ vale $a$.`,
+        r`Comprueba: el ángulo está en el rango $${RANGE_SHORT[inv]}$ y $${BASE_TEX[inv]}\,\theta$ vale $a$.`,
         r`${BASE_TEX[inv]}\left(${fmt.pi(theta)}\right) = ${a.latex}`,
       ),
     ],
@@ -147,18 +147,18 @@ function puntoInversa(rng: Rng, level: Level): Problem {
       answer: ans.tuple([a.expr, ex.pi(theta)]),
       seconds: 90,
       hints: [
-        r`En la gráfica de ${INV_TEX[inv]}, la ordenada es el ángulo que ${INV_TEX[inv]} devuelve: debe estar en $${RANGE_SHORT[inv]}$. Intercambiar las coordenadas del punto dado no basta si ese ángulo queda fuera del rango.`,
+        r`En la gráfica de $${INV_TEX[inv]}$, la ordenada es el ángulo que $${INV_TEX[inv]}$ devuelve: debe estar en $${RANGE_SHORT[inv]}$. Intercambiar las coordenadas del punto dado no basta si ese ángulo queda fuera del rango.`,
       ],
       solution: [
         step(
-          r`Intercambiar las coordenadas daría $${pt(a.latex, fmt.pi(phi))}$, pero ${INV_TEX[inv]} solo devuelve ángulos del rango $${RANGE_SHORT[inv]}$, y $${fmt.pi(phi)}$ no está ahí. Hay que buscar el ángulo **del rango** con el mismo valor ${BASE_TEX[inv]}.`,
+          r`Intercambiar las coordenadas daría $${pt(a.latex, fmt.pi(phi))}$, pero $${INV_TEX[inv]}$ solo devuelve ángulos del rango $${RANGE_SHORT[inv]}$, y $${fmt.pi(phi)}$ no está ahí. Hay que buscar el ángulo **del rango** con el mismo valor de $${BASE_TEX[inv]}$.`,
         ),
         step(
           r`Calcula $${INV_TEX[inv]}\left(${a.latex}\right)$: el ángulo de $${RANGE_SHORT[inv]}$ cuyo ${inv === 'asin' ? 'seno' : inv === 'acos' ? 'coseno' : 'tangente'} es $${a.latex}$.`,
           r`${INV_TEX[inv]}\left(${a.latex}\right) = ${thetaTex}`,
           { prompt: r`¿Cuánto vale $${INV_TEX[inv]}\left(${a.latex}\right)$?`, answer: ans.exact(ex.pi(theta)) },
         ),
-        step(r`El punto de la gráfica de ${INV_TEX[inv]} con abscisa $${a.latex}$ es $${pt(a.latex, thetaTex)}$.`),
+        step(r`El punto de la gráfica de $${INV_TEX[inv]}$ con abscisa $${a.latex}$ es $${pt(a.latex, thetaTex)}$.`),
       ],
     };
   }
@@ -176,7 +176,7 @@ function puntoInversa(rng: Rng, level: Level): Problem {
     hints: [r`Una función y su inversa se reflejan en la recta $y = x$: a cada punto $(p, q)$ de una le corresponde el punto $(q, p)$ de la otra.`],
     solution: [
       step(
-        r`${INV_TEX[inv]} es la inversa de ${BASE_TEX[inv]} (restringida), así que sus gráficas son reflejos una de la otra en la recta $y = x$: se **intercambian** las coordenadas.`,
+        r`$${INV_TEX[inv]}$ es la inversa de $${BASE_TEX[inv]}$ (restringida), así que sus gráficas son reflejos una de la otra en la recta $y = x$: se **intercambian** las coordenadas.`,
         r`(p, q) \;\longleftrightarrow\; (q, p)`,
       ),
       step(
@@ -185,7 +185,7 @@ function puntoInversa(rng: Rng, level: Level): Problem {
         { prompt: r`¿Cuál es la **primera** coordenada del punto buscado?`, answer: direct ? ans.exact(a.expr) : ans.exact(ex.pi(theta)) },
       ),
       step(
-        r`Comprueba que el ángulo $${thetaTex}$ está en $${RANGE_SHORT[inv]}$, el rango de ${INV_TEX[inv]} (y el dominio restringido de ${BASE_TEX[inv]}). El punto buscado es $${asked}$.`,
+        r`Comprueba que el ángulo $${thetaTex}$ está en $${RANGE_SHORT[inv]}$, el rango de $${INV_TEX[inv]}$ (y el dominio restringido de $${BASE_TEX[inv]}$). El punto buscado es $${asked}$.`,
       ),
     ],
   };
@@ -310,7 +310,7 @@ function combinar(rng: Rng, level: Level): Problem {
     oracle: { kind: 'value', expr: `${inv1}(${a1.expr}) ${op} ${inv2}(${a2.expr})` },
     seconds: 100,
     hints: [
-      r`Evalúa cada inversa por separado, cuidando que cada resultado esté en el rango de su función: $${RANGE_SHORT[inv1]}$ para ${INV_TEX[inv1]} y $${RANGE_SHORT[inv2]}$ para ${INV_TEX[inv2]}.`,
+      r`Evalúa cada inversa por separado, cuidando que cada resultado esté en el rango de su función: $${RANGE_SHORT[inv1]}$ para $${INV_TEX[inv1]}$ y $${RANGE_SHORT[inv2]}$ para $${INV_TEX[inv2]}$.`,
       r`Después ${plus ? 'suma' : 'resta'} los dos ángulos como fracciones de $\pi$.`,
     ],
     solution: [
