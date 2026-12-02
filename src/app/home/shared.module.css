@@ -1,0 +1,20 @@
+/* Piezas compartidas por Inicio, Mapa y Unidad. */
+.icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; border: 2px solid transparent; }
+.mastered { background: var(--success); color: var(--surface); }
+.learned { background: var(--success-soft); color: var(--success); border-color: var(--success); }
+.learning { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+.ready { background: var(--surface); color: var(--primary); border-color: var(--primary); }
+.review { background: var(--warning-soft); color: var(--warning); border-color: var(--warning); }
+.locked { background: var(--surface-2); color: var(--text-2); border-color: var(--border); }
+.unavailable { background: transparent; color: var(--text-2); border: 2px dashed var(--border); }
+
+.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; background: var(--surface); border: 0; border-bottom: 1px solid var(--border); text-align: left; color: var(--text); font: inherit; }
+.row:last-child { border-bottom: 0; }
+button.row:hover { background: var(--primary-soft); }
+.row:focus-visible { box-shadow: inset var(--focus); outline: none; }
+.rowDim .rowTitle { color: var(--text-2); }
+.rowBody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rowTitle { font-weight: 600; font-size: 16px; line-height: 1.3; }
+.rowSub { font-size: 13px; color: var(--text-2); line-height: 1.3; }
+.rowTrail { flex: none; color: var(--text-2); display: flex; }
+.list { padding: 0; overflow: hidden; }
