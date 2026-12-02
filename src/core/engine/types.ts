@@ -1,0 +1,470 @@
+/**
+ * TIPOS PÚBLICOS DEL MOTOR DE APRENDIZAJE
+ * ---------------------------------------------------------------------------
+ * Contrato entre el motor (`core/engine`) y la interfaz. Lo externo (almacenamiento,
+ * contenido, verificación de respuestas, RNG, relojes) se inyecta con `EngineDeps`.
+ */
+import type {
+  AnswerSpec,
+  CheckResult,
+  CourseId,
+  Level,
+  Modality,
+  ModalityWeights,
+  Problem,
+  Rng,
+  SimpleAnswer,
+  SolutionStep,
+  StudentAnswer,
+  TopicContent,
+  LearningProfile,
+} from '@/core/types';
+import type { StyleResult } from '@/curriculum/styleTest';
+
+/* ------------------------------ dependencias ------------------------------ */
+
+export interface StorageAdapter {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string): Promise<void>;
+  remove(key: string): Promise<void>;
+}
+
+export interface ContentProvider {
+  loadTopic(id: string): Promise<TopicContent>;
+}
+
+export interface EngineDeps {
+  storage: StorageAdapter;
+  content: ContentProvider;
+  /** Verificador de respuestas (motor matemático). */
+  check: (spec: AnswerSpec, answer: StudentAnswer) => CheckResult;
+  /** Generador con semilla (kit de generadores). */
+  createRng: (seed: number) => Rng;
+  /** Reloj de pared (ms). */
+  now: () => number;
+  /** Reloj monótono (ms) para medir duraciones. */
+  uptime: () => number;
+  /** [0,1) para sembrar semillas nuevas. */
+  entropy: () => number;
+}
+
+/* --------------------------------- estados -------------------------------- */
+
+export type TopicStatus = 'locked' | 'ready' | 'learning' | 'learned' | 'mastered' | 'review';
+export type TrustLevel = 'normal' | 'watch' | 'strict';
+export type Approach = LearningProfile['approach'];
+export type Pacing = LearningProfile['pacing'];
+
+export interface TopicInfo {
+  id: string;
+  status: TopicStatus;
+  /** Probabilidad de conocimiento estimada (0–1). */
+  p: number;
+  streak: number;
+  attempts: number;
+  correct: number;
+  learnedAt: number | null;
+  lastPracticed: number | null;
+  /** Fecha (ms) del próximo repaso; null si aún no aplica. */
+  due: number | null;
+  /** Intervalo actual de repaso, en días. */
+  stability: number;
+  reviews: number;
+  lapses: number;
+  /** Hay dudas sobre este tema: la próxima comprobación lo incluirá. */
+  suspect: boolean;
+  /** Pertenece a la meta (o es prerrequisito de ella). */
+  inGoal: boolean;
+}
+
+export interface StatusCounts {
+  locked: number;
+  ready: number;
+  learning: number;
+  learned: number;
+  mastered: number;
+  review: number;
+  total: number;
+  /** % de avance: (aprendidos + dominados) / total, 0–100. */
+  pct: number;
+}
+
+export interface UnitSummary {
+  unit: string;
+  counts: StatusCounts;
+}
+
+export interface CourseSummary {
+  course: CourseId;
+  counts: StatusCounts;
+  units: UnitSummary[];
+}
+
+export interface IntegrityView {
+  /** 0–100. La interfaz no debería mostrarlo como acusación. */
+  trust: number;
+  level: TrustLevel;
+  /** El reloj del dispositivo retrocedió: no se concede crédito de repaso. */
+  clockAnomaly: boolean;
+}
+
+export interface KnowledgeCheckStatus {
+  due: boolean;
+  /** Mientras sea true no se pueden empezar temas nuevos. */
+  mandatory: boolean;
+  reason: 'learned-count' | 'days' | 'tamper' | null;
+  learnedSince: number;
+  daysSince: number;
+  inProgress: boolean;
+}
+
+export interface ModalityExplanation {
+  modality: Modality;
+  weight: number;
+  rank: number;
+  declared: number;
+  /** Veces que se probó (fracciones de tema) y eficacia observada (0–1) o null si no hay datos. */
+  observations: number;
+  efficacy: number | null;
+  /** Explicación en español de por qué se recomienda (o no) esta modalidad. */
+  reason: string;
+}
+
+export interface ProfileView {
+  hasStyle: boolean;
+  declared: ModalityWeights;
+  effective: ModalityWeights;
+  approach: Approach;
+  pacing: Pacing;
+  primary: Modality;
+  secondary: Modality;
+  /** Dimensiones que el estudiante fijó a mano (la adaptación no las toca). */
+  locked: { modality: boolean; approach: boolean; pacing: boolean };
+  explanations: ModalityExplanation[];
+}
+
+export interface DayStat {
+  /** Día local como entero (días desde 1970), y su fecha 'AAAA-MM-DD'. */
+  day: number;
+  date: string;
+  minutes: number;
+  exercises: number;
+  correct: number;
+}
+
+export interface StatsView {
+  /** Días consecutivos con práctica (termina hoy o ayer). */
+  streakDays: number;
+  today: DayStat;
+  /** Últimos 14 días, del más antiguo al más reciente. */
+  days: DayStat[];
+  totalExercises: number;
+  totalCorrect: number;
+  /** Precisión global 0–1 (0 si no hay ejercicios). */
+  accuracy: number;
+  totalMinutes: number;
+}
+
+export interface PlacementStatus {
+  state: 'none' | 'active' | 'suspended' | 'done' | 'skipped';
+  asked: number;
+  max: number;
+}
+
+export interface EngineSnapshot {
+  /** Aumenta con cada cambio; la identidad del objeto es estable entre cambios. */
+  version: number;
+  needsPledge: boolean;
+  needsStyleTest: boolean;
+  needsGoal: boolean;
+  needsPlacement: boolean;
+  goal: CourseId[];
+  placement: PlacementStatus;
+  courses: CourseSummary[];
+  /** Avance sobre el alcance de la meta (cursos elegidos + prerrequisitos). */
+  goalProgress: StatusCounts;
+  /** Estado de cada tema del currículo. */
+  status: Record<string, TopicStatus>;
+  /** Temas para trabajar, mejor primero: en curso, por reaprender y listos (dentro del alcance de la meta). */
+  recommended: string[];
+  next: string | null;
+  dueReviews: string[];
+  knowledgeCheck: KnowledgeCheckStatus;
+  profile: ProfileView;
+  stats: StatsView;
+  integrity: IntegrityView;
+  /** Ids de los temas aprendidos o dominados, en el orden en que se aprendieron. */
+  formulary: string[];
+  pledgeAccepted: boolean;
+}
+
+/* --------------------------------- lección -------------------------------- */
+
+export type Stage =
+  | { kind: 'intro' }
+  | { kind: 'why' }
+  | { kind: 'block'; modality: Modality; open: boolean; explore?: boolean }
+  | { kind: 'example'; mode: 'read' | 'guided' | 'narrated'; index?: number }
+  | { kind: 'formulas' }
+  | { kind: 'mistakes' }
+  | { kind: 'practice' };
+
+export interface LessonPlan {
+  topicId: string;
+  approach: Approach;
+  pacing: Pacing;
+  /** 'steps' revela por pasos (ritmo secuencial); 'overview' muestra primero el panorama. */
+  reveal: 'steps' | 'overview';
+  primary: Modality;
+  secondary: Modality;
+  stages: Stage[];
+  /** Etapas que se agregan tras el primer fallo en la práctica (enfoque equilibrado). */
+  afterFirstFailure: Stage[];
+  /** Bloques disponibles como «verlo de otra forma» (las dos modalidades restantes + las no abiertas). */
+  alternatives: Modality[];
+  /** Un bloque poco probado que conviene sugerir (aprox. 1 de cada 6 temas). */
+  explore: Modality | null;
+  /** Con enfoque 'practice-first', la teoría queda a un toque: estos bloques, en orden. */
+  theoryOnTap: Modality[];
+  shortPath: boolean;
+}
+
+export interface LessonUsage {
+  /** Milisegundos dedicados a cada bloque de modalidad. */
+  blocks: Partial<Record<Modality, number>>;
+  /** Milisegundos viendo ejemplos (opcional; solo estadística). */
+  examplesMs?: number;
+}
+
+/* --------------------------------- sesiones ------------------------------- */
+
+export type Suggestion = { kind: 'reread' } | { kind: 'prereq'; topicId: string };
+
+export type SubmitOutcome =
+  /** Acierto. `credited` indica si cuenta para el dominio. */
+  | 'correct'
+  /** Casi: se permite un reintento sobre el mismo ejercicio. */
+  | 'almost'
+  /** No se pudo interpretar: corregir la entrada. */
+  | 'invalid'
+  | 'incorrect'
+  /** El ejercicio se anuló (salida de la app); hay uno nuevo. */
+  | 'voided'
+  /** La sesión no espera una respuesta en este momento. */
+  | 'ignored';
+
+export interface SubmitResult {
+  outcome: SubmitOutcome;
+  check?: CheckResult;
+  message?: string;
+  credited: boolean;
+  /** El acierto quedó en espera hasta superar la verificación de proceso. */
+  verificationRequired: boolean;
+  /** Solución paso a paso (se ofrece tras un fallo). */
+  solution?: SolutionStep[];
+  /** El tema quedó aprendido con esta respuesta. */
+  learned: boolean;
+  fastTrack: boolean;
+  suggestion?: Suggestion;
+}
+
+export interface VerificationStep {
+  prompt: string;
+  answer: SimpleAnswer;
+}
+
+export interface VerificationView {
+  /** Ejercicio guiado (enunciado) sobre el que se piden los pasos. */
+  statement: string;
+  steps: VerificationStep[];
+  /** Paso actual (0-based). */
+  current: number;
+  /** Por qué se pide (sin acusar). */
+  reason: 'fast' | 'random' | 'mastery';
+}
+
+export interface VerifyStepResult {
+  outcome: 'correct' | 'incorrect' | 'invalid';
+  message?: string;
+  done: boolean;
+  passed?: boolean;
+  learned?: boolean;
+}
+
+export interface TopicSessionView {
+  topicId: string;
+  phase: 'answering' | 'feedback' | 'verifying';
+  /** Ejercicio actual (1 = primero), sin contar los anulados. */
+  exerciseNumber: number;
+  level: Level;
+  problem: Problem;
+  attempt: 1 | 2;
+  hintsUsed: number;
+  hintsTotal: number;
+  solutionShown: boolean;
+  /** Aciertos con crédito seguidos. */
+  streak: number;
+  /** Aciertos seguidos necesarios para aprender el tema en esta sesión. */
+  target: number;
+  mastered: boolean;
+  fastTrack: boolean;
+  challenge: boolean;
+  voided: number;
+  lastResult: SubmitResult | null;
+  suggestion: Suggestion | null;
+  verification: VerificationView | null;
+}
+
+export interface TopicSession {
+  readonly topicId: string;
+  getView(): TopicSessionView;
+  submit(answer: StudentAnswer, opts?: { elapsedMs?: number }): SubmitResult;
+  /** Siguiente pista (quita el crédito de este ejercicio). null si no hay más. */
+  hint(): string | null;
+  /** Muestra la solución completa; cuenta como fallo. */
+  showSolution(): SolutionStep[];
+  /** Pasa al siguiente ejercicio (siempre nuevo). */
+  next(): TopicSessionView;
+  /** Responde un paso de la verificación de proceso. */
+  submitVerificationStep(answer: StudentAnswer): VerifyStepResult;
+  /** Modo reto (nivel 3) opcional. */
+  setChallenge(on: boolean): void;
+  /** La interfaz perdió el foco durante el ejercicio. */
+  reportFocusLost(): void;
+  /** Cierra la sesión: registra el resultado para adaptar el perfil. */
+  finish(): void;
+}
+
+/** Evaluaciones sin retroalimentación por pregunta: colocación y comprobación. */
+export interface QuizView {
+  kind: 'placement' | 'check';
+  /** Preguntas ya respondidas. */
+  answered: number;
+  /** Total previsto (en la colocación es el máximo). */
+  total: number;
+  topicId: string | null;
+  problem: Problem | null;
+  done: boolean;
+  suspended: boolean;
+  resumeAfter: number | null;
+  voided: number;
+  summary: PlacementSummary | CheckSummary | null;
+}
+
+export interface PlacementSummary {
+  asked: number;
+  mastered: number;
+  scope: number;
+  /** Probabilidad final por tema del alcance. */
+  p: Record<string, number>;
+}
+
+export interface CheckSummary {
+  asked: number;
+  confirmed: number;
+  toReview: number;
+  discovered: number;
+  /** Ids por resultado. */
+  byTopic: Record<string, 'confirmed' | 'review' | 'discovered' | 'unchanged'>;
+}
+
+export interface AnswerOpts {
+  elapsedMs?: number;
+}
+
+export interface QuizSession {
+  getView(): QuizView;
+  /** Responde la pregunta actual (sin decir si fue correcta). `invalid` pide corregir la entrada. */
+  answer(answer: StudentAnswer, opts?: AnswerOpts): Promise<{ invalid: boolean; message?: string; view: QuizView }>;
+  /** «No lo sé todavía». */
+  skip(): Promise<QuizView>;
+  reportFocusLost(): void;
+  /** Reanuda una sesión suspendida (si ya pasó la espera). */
+  resume(): Promise<QuizView>;
+}
+
+export interface ReviewView {
+  answered: number;
+  total: number;
+  topicId: string | null;
+  problem: Problem | null;
+  phase: 'answering' | 'feedback' | 'done' | 'suspended';
+  attempt: 1 | 2;
+  lastResult: SubmitResult | null;
+  voided: number;
+  summary: ReviewSummary | null;
+}
+
+export interface ReviewSummary {
+  correct: number;
+  lapsed: number;
+  toReview: string[];
+  promoted: string[];
+}
+
+export interface ReviewSession {
+  getView(): ReviewView;
+  submit(answer: StudentAnswer, opts?: AnswerOpts): SubmitResult;
+  showSolution(): SolutionStep[];
+  next(): ReviewView;
+  reportFocusLost(): void;
+}
+
+/* ---------------------------------- motor --------------------------------- */
+
+export interface LogEntry {
+  t: number;
+  type: string;
+  topicId?: string;
+  data?: Record<string, string | number | boolean>;
+}
+
+export interface PreferenceChange {
+  modality?: Modality;
+  approach?: Approach;
+  pacing?: Pacing;
+}
+
+export interface Engine {
+  /** Para `useSyncExternalStore`. */
+  subscribe(listener: () => void): () => void;
+  getSnapshot(): EngineSnapshot;
+
+  /* arranque */
+  acceptPledge(): void;
+  setStyleResult(result: StyleResult): void;
+  setGoal(courses: CourseId[]): void;
+  startPlacement(): Promise<QuizSession>;
+  /** «Empezar desde cero». */
+  skipPlacement(): void;
+
+  /* temas */
+  getTopic(topicId: string): TopicInfo;
+  planLesson(topicId: string): LessonPlan;
+  reportLessonUsage(topicId: string, usage: LessonUsage): void;
+  rateBlock(topicId: string, modality: Modality, helpful: boolean): void;
+  startTopic(topicId: string, opts?: { challenge?: boolean }): Promise<TopicSession>;
+
+  /* repaso y comprobaciones */
+  getDueReviews(): string[];
+  startReview(): Promise<ReviewSession>;
+  startKnowledgeCheck(): Promise<QuizSession>;
+
+  /* perfil */
+  setPreference(change: PreferenceChange): void;
+  releasePreference(dimension: 'modality' | 'approach' | 'pacing'): void;
+
+  /* integridad */
+  reportFocusLost(): void;
+  reportMultiWindow(active: boolean): void;
+
+  /* datos del estudiante */
+  getNote(topicId: string): string;
+  setNote(topicId: string, text: string): void;
+  getSetting<T = unknown>(key: string): T | undefined;
+  setSetting(key: string, value: unknown): void;
+  getLog(): LogEntry[];
+  resetProgress(): void;
+  /** Espera a que terminen las escrituras pendientes. */
+  flush(): Promise<void>;
+}
