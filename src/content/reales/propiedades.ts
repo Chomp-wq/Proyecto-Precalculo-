@@ -348,7 +348,6 @@ function agrupar(rng: Rng, level: Level): Problem {
   const op = product ? '\\cdot' : '+';
   const opE = product ? '*' : '+';
   const pairs: [number, number][] = [];
-  const fillers: number[] = [];
   const usedTotals = new Set<number>();
   const nPairs = four ? 2 : 1;
   for (let i = 0; i < nPairs; i++) {
@@ -363,10 +362,6 @@ function agrupar(rng: Rng, level: Level): Problem {
       const x = rng.int(1, T - 1);
       pairs.push([x, T - x]);
     }
-  }
-  if (four) {
-    // Los «rellenos» de la suma: dos números que no se llevan bien con nada.
-    for (let i = 0; i < 0; i++) fillers.push(0);
   }
   // Orden de aparición: el compañero queda lejos.
   const fill = product ? rng.int(3, 9) : rng.int(11, 49);
@@ -411,7 +406,7 @@ function agrupar(rng: Rng, level: Level): Problem {
         { prompt: r`¿Cuánto vale $${groups[0].join(` ${op} `)}$?`, answer: ans.num(g0) },
       ),
       step(r`Termina la operación con los números ya calculados.`, r`${partial} = ${total}`),
-    ].map((s, i) => (i === 2 && groups[1].length === 1 && groups.length === 2 ? s : s)),
+    ],
   };
 }
 
@@ -527,7 +522,7 @@ function falsa(rng: Rng, level: Level): Problem {
     return `$${l1} = ${r1}$`;
   })];
   const [nl, nr] = bad.tex(vals[0].toLatex(), vals[1].toLatex(), vals[2].toLatex());
-  const numLeft = nl.replace(/\(([^()]*)\)/g, '($1)');
+  const numLeft = nl;
   return {
     variant: 'falsa',
     statement: r`Sean $${x}$, $${y}$ y $${z}$ números reales (si hay divisiones, supón que los divisores no son cero). ¿Cuál de estas igualdades **no** se cumple para todos los valores de las letras?`,
@@ -560,11 +555,10 @@ ${good.map((l) => `- $${l.tex(x, y, z).join(' = ')}$ es la propiedad ${l.name}.`
 /*  Tema                                                                       */
 /* -------------------------------------------------------------------------- */
 
-const rectGrid = (w: number, h: number, cut: number) => {
+const rectGrid = (w: number, h: number) => {
   const segs: { from: [number, number]; to: [number, number]; color: 'gris' }[] = [];
   for (let c = 0; c <= w; c++) segs.push({ from: [c, 0], to: [c, h], color: 'gris' });
   for (let q = 0; q <= h; q++) segs.push({ from: [0, q], to: [w, q], color: 'gris' });
-  void cut;
   return segs;
 };
 
@@ -591,7 +585,7 @@ Esa es la propiedad **distributiva**: el factor $3$ se reparte entre los dos té
               { expr: '3', from: 0, to: 4, color: 'azul' },
               { expr: '3', from: 4, to: 6, color: 'naranja' },
             ],
-            segments: [...rectGrid(6, 3, 4)],
+            segments: [...rectGrid(6, 3)],
             labels: [
               { x: 2, y: 3.75, text: r`\azul{4}` },
               { x: 5, y: 3.75, text: r`\naranja{2}` },

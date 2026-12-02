@@ -237,7 +237,12 @@ function ecuacionAGrafica(rng: Rng, level: Level): Problem {
     reciproca: r`tiene dos ramas, en los cuadrantes ${f.a.n > 0 ? 'I y III' : 'II y IV'}, que nunca tocan los ejes`,
   };
 
-  const test = f.fam === 'reciproca' ? Frac.of(1) : f.fam === 'raiz' ? Frac.of(4) : Frac.of(2);
+  // Un punto de comprobación que quepa en la ventana.
+  const candidates = (f.fam === 'raiz' ? [4, 1] : [2, 1, -2, -1, 3, -3]).map((v) => Frac.of(v));
+  const test = candidates.find((c) => {
+    const y = fnAt(f, c);
+    return y !== null && Math.abs(y.toNumber()) <= 4.5;
+  }) ?? Frac.of(1);
   const val = fnAt(f, test) as Frac;
   return {
     variant: 'ecuacion-a-grafica',

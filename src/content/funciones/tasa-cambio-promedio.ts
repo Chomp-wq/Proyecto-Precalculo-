@@ -401,10 +401,16 @@ function interpretar(rng: Rng, level: Level): Problem {
   const sentence = (u: boolean, val: Frac): string => r`${capitalize(c.subj)} ${verb(u)} en promedio $${fmt.num(val)}$ ${c.q} por cada ${c.t}.`;
   const inverse = Frac.of(dx, Math.abs(dy));
   const good = sentence(up, m.abs());
-  const wrongSign = sentence(!up, m.abs());
-  const noDivide = sentence(up, Frac.of(Math.abs(dy)));
-  const invert = inverse.equals(m.abs()) ? r`${capitalize(c.subj)} ${verb(up)} un total de $${Math.abs(dy)}$ ${c.q} en cada ${c.t}.` : sentence(up, inverse);
-  const options = [good, wrongSign, noDivide, invert];
+  // Distractores: signo contrario, olvidar dividir entre el cambio de x, invertir el cociente (y combinaciones).
+  const candidates = [
+    sentence(!up, m.abs()),
+    sentence(up, Frac.of(Math.abs(dy))),
+    sentence(up, inverse),
+    sentence(!up, Frac.of(Math.abs(dy))),
+    sentence(!up, inverse),
+  ];
+  const distractors = candidates.filter((s, k) => s !== good && candidates.indexOf(s) === k).slice(0, 3);
+  const options = [good, ...distractors];
   return {
     variant: 'interpretar',
     statement: r`Considera ${full(c)}. Se sabe que $${c.sym}(${a}) = ${fa}$ y que $${c.sym}(${b}) = ${fb}$. ¿Cuál de las siguientes afirmaciones describe correctamente la tasa de cambio promedio de $${c.sym}$ entre $${c.v} = ${a}$ y $${c.v} = ${b}$?`,

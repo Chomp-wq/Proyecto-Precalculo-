@@ -299,10 +299,10 @@ function completar(rng: Rng, level: Level, general: boolean): Problem {
       r`${fmt.linear(1, half)} = \pm ${radTex}`,
     ),
     step(
-      r`Resta $${fmt.num(half)}$ en ambos lados para despejar $x$.`,
+      r`${half.sign() > 0 ? 'Resta' : 'Suma'} $${fmt.num(half.abs())}$ en ambos lados para despejar $x$.`,
       r`x = ${fmt.num(half.neg())} \pm ${radTex}`,
     ),
-    step(r`Escribe las dos soluciones (combina las fracciones si hace falta).`, `x = ${roots.roots[0].latex} \\quad \\text{o} \\quad x = ${roots.roots[1].latex}`),
+    step(half.isInt() && rhs.isInt() ? r`Escribe cada solución por separado.` : r`Escribe cada solución como una sola fracción.`, `x =${roots.roots[0].latex} \\quad \\text{o} \\quad x = ${roots.roots[1].latex}`),
   );
   return { ...base, answer: ans.set(roots.roots.map((x) => x.expr), { label: 'x' }), solution: steps };
 }
