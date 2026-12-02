@@ -40,7 +40,7 @@ export const SpaceView = memo(function SpaceView({ spec }: { spec: SpaceSpec }) 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
 
-  const built = useMemo(() => {
+  const built = useMemo<{ model: SpaceModel } | { error: string }>(() => {
     try {
       return { model: buildModel(spec) };
     } catch (e) {

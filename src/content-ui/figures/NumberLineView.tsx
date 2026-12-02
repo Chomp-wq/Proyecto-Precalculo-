@@ -8,7 +8,7 @@ import s from './figures.module.css';
 /** Recta numérica con intervalos (extremos abiertos/cerrados, flechas en el infinito) y puntos. */
 export const NumberLineView = memo(function NumberLineView({ spec }: { spec: NumberLineSpec }) {
   const [ref, width] = useWidth<HTMLDivElement>();
-  const built = useMemo(() => {
+  const built = useMemo<{ scene: ReturnType<typeof buildNumberLine> } | { error: string }>(() => {
     try {
       return { scene: buildNumberLine(spec, width) };
     } catch (e) {
