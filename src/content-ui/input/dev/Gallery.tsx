@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import * as engine from '@/core/math';
+import { checkAnswer } from '@/core/math';
 import type { CheckResult, StudentAnswer } from '@/core/types';
 import { RichTextView } from '@/content-ui/richtext';
 import { Button } from '@/ui';
@@ -8,10 +8,6 @@ import { SAMPLES } from './specs';
 import s from './gallery.module.css';
 
 type Theme = 'system' | 'light' | 'dark';
-
-type CheckFn = (spec: (typeof SAMPLES)[number]['spec'], answer: StudentAnswer) => CheckResult;
-/** `checkAnswer` lo termina otro agente: se usa si ya existe. */
-const checkAnswer = (engine as unknown as { checkAnswer?: CheckFn }).checkAnswer;
 
 function Sample({ sample }: { sample: (typeof SAMPLES)[number] }) {
   const seed = sample.seed ?? 1;
@@ -23,10 +19,6 @@ function Sample({ sample }: { sample: (typeof SAMPLES)[number] }) {
     setResult(undefined);
   };
   const check = () => {
-    if (!checkAnswer) {
-      setResult({ verdict: 'invalid', message: '`checkAnswer` aún no existe en `@/core/math`.' });
-      return;
-    }
     try {
       setResult(checkAnswer(sample.spec, value));
     } catch (e) {

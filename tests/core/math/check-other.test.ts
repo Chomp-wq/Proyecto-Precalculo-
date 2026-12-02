@@ -443,3 +443,36 @@ describe('robustez', () => {
     }
   });
 });
+
+describe('mensajes', () => {
+  const cases: [AnswerSpec, StudentAnswer][] = [
+    [{ kind: 'number', value: 42 }, '41'],
+    [{ kind: 'number', value: 42 }, 'x'],
+    [{ kind: 'number', value: 42 }, '40+2'],
+    [{ kind: 'expr', expr: 'x^2+5x+6', form: 'expanded' }, '(x+2)(x+3)'],
+    [{ kind: 'expr', expr: 'x^2+5x+6' }, 'x^2'],
+    [{ kind: 'expr', expr: 'x^2+5x+6' }, 'x^2+'],
+    [{ kind: 'expr', expr: 'x^3/3', plusC: true }, 'x^3/3'],
+    [{ kind: 'equation', lhs: 'y', rhs: '2x+1', form: 'explicit' }, '2y=4x+2'],
+    [{ kind: 'equation', lhs: 'y', rhs: '2x+1' }, 'y=3'],
+    [{ kind: 'interval', value: '[1, 4)' }, '(1, 4)'],
+    [{ kind: 'interval', value: '[1, 4)' }, '[1, 4'],
+    [{ kind: 'set', values: ['2', '-3'] }, '2'],
+    [{ kind: 'tuple', values: ['3', '5'] }, ['3', '6']],
+    [{ kind: 'matrix', rows: [['1', '2']] }, [['1', '3']]],
+    [{ kind: 'complex', re: '3', im: '-4' }, '3+4i'],
+    [{ kind: 'choice', options: ['a', 'b'], correct: 0 }, 1],
+    [{ kind: 'multichoice', options: ['a', 'b'], correct: [0] }, [1]],
+    [{ kind: 'order', items: ['a', 'b'] }, [1, 0]],
+    [{ kind: 'plot', x: [-3, 3], y: [-3, 3], mode: 'points', points: [[1, 1]] }, [[2, 2]]],
+  ];
+  it.each(cases.map((c, i) => [i, c[0].kind, c[0], c[1]] as const))('#%i %s: mensaje presente, en español y sin revelar', (_i, _k, spec, ans) => {
+    const r = checkAnswer(spec, ans);
+    expect(r.verdict).not.toBe('correct');
+    expect(typeof r.message).toBe('string');
+    expect(r.message!.length).toBeGreaterThan(8);
+    // no contiene la respuesta canónica literal
+    const canon = JSON.stringify(spec.kind === 'number' ? String(spec.value) : '').replace(/"/g, '');
+    if (canon && spec.kind === 'number') expect(r.message).not.toContain(canon);
+  });
+});

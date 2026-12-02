@@ -1,6 +1,6 @@
 /* Comprobación de "forma" de las respuestas: forma cerrada de números y formas algebraicas (ExprForm). */
 import type { ExprForm } from '../types';
-import { type FnName, type Node, children, countNodes, hasVars, walk } from './ast';
+import { type FnName, type Node, countNodes, hasVars, walk } from './ast';
 import { compile, evalReal, variables } from './evaluate';
 import { samplePoints } from './equiv';
 import { toExpr } from './print';
@@ -434,4 +434,3 @@ export function exprFormViolation(form: ExprForm, student: Node, expected: Node)
   }
 }
 
-export { children };

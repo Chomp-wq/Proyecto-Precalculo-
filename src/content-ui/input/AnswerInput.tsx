@@ -11,7 +11,7 @@ import { MathField, type FieldStatus, type MathMode } from './MathField';
 import {
   choiceDisplayOrder, emptyAnswer, isPermutation, normalizeOption, partSeed, shuffledOrder,
 } from './answer';
-import { FigureBridge, PlotInputBridge } from './figuresBridge';
+import { FigureView, PlotInput } from '@/content-ui/figures';
 import s from './answer.module.css';
 
 export interface AnswerInputProps {
@@ -206,7 +206,7 @@ function OptionContent({ option }: { option: ChoiceOption }) {
       {option.text && <RichTextView text={option.text} />}
       {option.figure && (
         <span className={s.optFigure}>
-          <FigureBridge figure={option.figure} />
+          <FigureView figure={option.figure} />
         </span>
       )}
     </span>
@@ -296,7 +296,7 @@ function PlotAnswerInput({ spec, value, onChange, disabled, verdict }: PartProps
   const pts = Array.isArray(value) ? (value as [number, number][]) : [];
   return (
     <div className={cx(s.plot, verdict && s[`plot_${verdict}`])}>
-      <PlotInputBridge spec={spec} value={pts} onChange={(v) => onChange(v)} disabled={disabled} />
+      <PlotInput spec={spec} value={pts} onChange={(v) => onChange(v)} disabled={disabled} />
     </div>
   );
 }

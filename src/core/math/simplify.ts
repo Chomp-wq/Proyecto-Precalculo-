@@ -1,14 +1,4 @@
-import {
-  type Node,
-  hasVars,
-  mkBin,
-  mkCall,
-  mkConst,
-  mkNeg,
-  mkNum,
-  mkVar,
-  walk,
-} from './ast';
+import { type Node, mkBin, mkCall, mkNeg, mkNum, walk } from './ast';
 import { toNode } from './parser';
 import { toExpr } from './print';
 import { variables } from './evaluate';
@@ -38,7 +28,6 @@ const cMul = (a: Coef, b: Coef): Coef => coef(a.n * b.n, a.d * b.d);
 const cDiv = (a: Coef, b: Coef): Coef => coef(a.n * b.d, a.d * b.n);
 const cAdd = (a: Coef, b: Coef): Coef => coef(a.n * b.d + b.n * a.d, a.d * b.d);
 const cIsInt = (a: Coef): boolean => a.d === 1 && Number.isInteger(a.n);
-const cVal = (a: Coef): number => a.n / a.d;
 const ONE: Coef = { n: 1, d: 1 };
 
 /** Coeficiente de un literal numérico (num, neg, a/b de literales) o null. */
@@ -117,7 +106,7 @@ function toProd(n: Node): Prod {
       if (n.op === '/') {
         const a = toProd(n.a);
         const b = toProd(n.b);
-        if (b.c.n === 0) return { c: ONE, fs: [{ base: simp(n), e: ONE }] };
+        if (b.c.n === 0) return { c: ONE, fs: [{ base: mkBin('/', simp(n.a), simp(n.b)), e: ONE }] };
         const fs: Factor[] = [];
         for (const f of a.fs) mergeFactors(fs, f);
         for (const f of b.fs) mergeFactors(fs, { base: f.base, e: coef(-f.e.n, f.e.d) });
@@ -408,6 +397,3 @@ export function diff(expr: string | Node, variable?: string): Node {
   }
   return simp(d(node, v));
 }
-
-// Re-exportes útiles para otros módulos
-export { hasVars, mkVar, mkConst };

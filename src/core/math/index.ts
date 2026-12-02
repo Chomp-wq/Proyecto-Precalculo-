@@ -1,3 +1,18 @@
+/**
+ * MOTOR MATEMÁTICO de Dominio (fachada pública). Todo lo demás en esta carpeta es interno.
+ *
+ * Mini-CAS numérico sin dependencias: interpreta lo que teclea el estudiante, lo muestra en LaTeX,
+ * lo evalúa, decide equivalencias por muestreo determinista y califica todos los tipos de `AnswerSpec`.
+ *
+ * Archivos: `parser.ts` (lexer + parser), `print.ts` (toExpr / toLatex), `evaluate.ts` (real y complejo,
+ * compile), `simplify.ts` (simplify / diff), `numeric.ts` (nDeriv / nIntegrate / nLimit / formatNumber),
+ * `equiv.ts` (compareExpr), `intervals.ts`, `form.ts` (formas de respuesta), `scalar.ts` (números),
+ * `check.ts` (checkAnswer, canonicalAnswer, describeAnswer, isAnswerComplete).
+ *
+ * AST (`Node`, ver `ast.ts`): `{k:'num',v}` · `{k:'var',name}` · `{k:'const',name:'pi'|'e'|'inf'|'i'}` ·
+ * `{k:'neg',a}` · `{k:'bin',op:'+'|'-'|'*'|'/'|'^',a,b}` · `{k:'fact',a}` · `{k:'call',fn,args}`.
+ * Los números del AST nunca son negativos (el signo es un `neg`); la multiplicación implícita es un `*`.
+ */
 export { MathSyntaxError } from './errors';
 export type { Node } from './ast';
 export type { ParseOpts } from './parser';
