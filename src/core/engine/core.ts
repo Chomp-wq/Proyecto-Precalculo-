@@ -19,7 +19,7 @@ const LOG_LIMIT = 500;
 const MAX_EXERCISE_MS = 10 * 60_000;
 
 export interface ActiveRun {
-  focusLost(): void;
+  reportFocusLost(): void;
 }
 
 export class EngineCore {
@@ -197,6 +197,10 @@ export class EngineCore {
     const dist = goal ? this.graph.goalDistance(goal, scope) : new Map([...scope].map((i) => [i, 0]));
     this.scopeCache = { key, scope, dist };
     return this.scopeCache;
+  }
+
+  invalidateScope(): void {
+    this.scopeCache = null;
   }
 
   setGoalState(goal: CourseId[]): void {

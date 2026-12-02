@@ -32,29 +32,29 @@ function stencil(f: (x: number) => number, x: number, h: number, order: 1 | 2 | 
 /** Derivada numérica de orden 1, 2 o 3 en `x`. NaN si `f` no está definida cerca de `x`. */
 export function nDeriv(f: (x: number) => number, x: number, order: 1 | 2 | 3 = 1): number {
   if (!Number.isFinite(x)) return NaN;
-  let h0 = 0.25 * Math.max(1, Math.abs(x));
+  let h0 = 0.1 * Math.max(1, Math.abs(x));
   for (let attempt = 0; attempt < 8; attempt++, h0 /= 8) {
-    const N = 7;
+    const N = 8;
     const T: number[][] = [];
     let ok = true;
     let best = NaN;
     let bestErr = Infinity;
     let h = h0;
-    for (let i = 0; i < N && ok; i++, h /= 2) {
-      const row: number[] = [];
+    for (let i = 0; i < N; i++, h /= 2) {
       const v = stencil(f, x, h, order);
       if (!Number.isFinite(v)) { ok = false; break; }
-      row.push(v);
+      const row: number[] = [v];
       T.push(row);
       let fac = 1;
       for (let j = 1; j <= i; j++) {
         fac *= 4;
         const val = (fac * T[i]![j - 1]! - T[i - 1]![j - 1]!) / (fac - 1);
         row.push(val);
-        const err = Math.max(Math.abs(val - T[i]![j - 1]!), Math.abs(val - T[i - 1]![j - 1]!));
-        if (err <= bestErr) { bestErr = err; best = val; }
+        if (i >= 3 && j >= 2) {
+          const err = Math.max(Math.abs(val - T[i]![j - 1]!), Math.abs(val - T[i - 1]![j - 1]!));
+          if (err <= bestErr) { bestErr = err; best = val; }
+        }
       }
-      if (i >= 2 && bestErr < Infinity && Math.abs(T[i]![i]! - T[i - 1]![i - 1]!) > 2 * bestErr) break;
     }
     if (ok && Number.isFinite(best)) return best;
   }
@@ -116,19 +116,22 @@ function integrateFinite(g: (x: number) => number, a: number, b: number): number
     for (const s of segs) { v += s.val; e += s.err; }
     return { v, e };
   };
+  let converged = false;
+  let limitedByCount = false;
   for (let iter = 0; iter < 400; iter++) {
     const { v, e } = total();
-    if (e <= Math.max(1e-12, 1e-11 * Math.abs(v))) break;
+    if (e <= Math.max(1e-12, 1e-11 * Math.abs(v))) { converged = true; break; }
     let wi = 0;
     for (let i = 1; i < segs.length; i++) if (segs[i]!.err > segs[wi]!.err) wi = i;
     const s = segs[wi]!;
     const mid = (s.a + s.b) / 2;
     if (mid === s.a || mid === s.b) break;
+    if (segs.length > 380) { limitedByCount = true; break; }
     segs.splice(wi, 1, gk(s.a, mid), gk(mid, s.b));
   }
   const { v, e } = total();
   if (nanSeen) return NaN;
-  if (e > 1e-6 * Math.max(1, Math.abs(v))) return NaN;
+  if (!converged && !(limitedByCount && e <= 1e-8 * Math.max(1, Math.abs(v)))) return NaN;
   return v;
 }
 
@@ -162,18 +165,14 @@ type SideResult = { kind: 'finite'; value: number } | { kind: 'inf'; sign: 1 | -
 
 function sideLimit(g: (h: number) => number, h0: number): SideResult {
   // Zona de divergencia: h = 1e-2 … 1e-6
-  const zone: number[] = [];
-  for (let k = 2; k <= 6; k++) zone.push(g(Math.pow(10, -k)));
-  const finiteZone = zone.filter((v) => Number.isFinite(v));
-  if (finiteZone.length < 4) {
-    // Quizá diverge de forma que no se evalúa (NaN por 1/0 exacto): probar tamaños intermedios.
-    const rough = [g(1e-3), g(1e-4), g(1e-5)];
-    if (rough.some((v) => !Number.isFinite(v))) return { kind: 'none' };
-  }
-  const zs = zone;
-  const mags = zs.map((v) => Math.abs(v));
-  const sgn = Math.sign(zs[zs.length - 1]!);
-  if (zs.every((v) => Number.isFinite(v)) && sgn !== 0 && zs.every((v) => Math.sign(v) === sgn)) {
+  const zs: number[] = [];
+  for (let k = 2; k <= 6; k++) zs.push(g(Math.pow(10, -k)));
+  if (zs.some((v) => Number.isNaN(v))) return { kind: 'none' };
+  const last = zs[zs.length - 1]!;
+  const sgn = Math.sign(last);
+  if (sgn !== 0 && zs.every((v) => Math.sign(v) === sgn)) {
+    if (!Number.isFinite(last)) return { kind: 'inf', sign: sgn as 1 | -1 };
+    const mags = zs.map((v) => Math.abs(v));
     let incr = true;
     for (let i = 1; i < mags.length; i++) if (!(mags[i]! > mags[i - 1]!)) incr = false;
     const d1 = mags[1]! - mags[0]!;
@@ -182,6 +181,7 @@ function sideLimit(g: (h: number) => number, h0: number): SideResult {
       return { kind: 'inf', sign: sgn as 1 | -1 };
     }
   }
+  if (zs.some((v) => !Number.isFinite(v))) return { kind: 'none' };
   // Candidato A: Richardson en h = h0, h0/2, …
   const N = 8;
   const v: number[] = [];
@@ -208,15 +208,17 @@ function sideLimit(g: (h: number) => number, h0: number): SideResult {
       }
     }
   }
-  // Candidato B: pares consecutivos de potencias de 10
-  const raw: number[] = [];
-  for (let k = 1; k <= 14; k++) raw.push(g(Math.pow(10, -k)));
-  for (let k = 0; k + 1 < raw.length; k++) {
-    const a = raw[k]!;
-    const b = raw[k + 1]!;
-    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
-    const err = Math.abs(a - b);
-    if (err < bestErr) { bestErr = err; best = b; }
+  // Candidato B (solo si A no es convincente): pares consecutivos de potencias de 10
+  if (!(bestErr <= 1e-8 * Math.max(1, Math.abs(best)))) {
+    const raw: number[] = [];
+    for (let k = 1; k <= 14; k++) raw.push(g(Math.pow(10, -k)));
+    for (let k = 0; k + 1 < raw.length; k++) {
+      const a = raw[k]!;
+      const b = raw[k + 1]!;
+      if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+      const err = Math.abs(a - b);
+      if (err < bestErr) { bestErr = err; best = b; }
+    }
   }
   if (!Number.isFinite(best)) return { kind: 'none' };
   // Verificación: la distancia al valor candidato debe decrecer al acercarse.

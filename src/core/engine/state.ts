@@ -68,7 +68,7 @@ export interface QuizItem {
   seed: number;
   /** Origen de la pregunta en una comprobación. */
   src: 'learned' | 'mastered' | 'ready' | 'suspect' | 'due';
-  result: 'pending' | 'correct' | 'wrong' | 'skip';
+  result: 'pending' | 'correct' | 'wrong' | 'skip' | 'held';
 }
 
 export interface QuizState {

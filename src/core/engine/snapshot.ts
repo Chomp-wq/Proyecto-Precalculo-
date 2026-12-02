@@ -1,6 +1,5 @@
 /** Construcción de la instantánea observable (`getSnapshot`). */
-import { COURSES, UNITS, TOPICS, TOPIC_BY_ID } from '@/curriculum/curriculum';
-import { MODALITY_LIST } from './state';
+import { COURSES, UNITS } from '@/curriculum/curriculum';
 import { explanations, rankModalities } from './profile';
 import type { EngineCore } from './core';
 import { DAY_MS } from './srs';
@@ -14,8 +13,6 @@ import type {
   TopicInfo,
   TopicStatus,
 } from './types';
-
-const STATUSES: TopicStatus[] = ['locked', 'ready', 'learning', 'learned', 'mastered', 'review'];
 
 function countsOf(statuses: TopicStatus[], idxs: Iterable<number>): StatusCounts {
   const c: StatusCounts = { locked: 0, ready: 0, learning: 0, learned: 0, mastered: 0, review: 0, total: 0, pct: 0 };
@@ -174,10 +171,6 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
   // La instantánea queda vigente hasta el próximo vencimiento de repaso.
   let nextDue = Infinity;
   for (const r of Object.values(st.topics)) if ((r.s === 'learned' || r.s === 'mastered') && r.due !== null && r.due > t && r.due < nextDue) nextDue = r.due;
-  void TOPICS;
-  void TOPIC_BY_ID;
-  void MODALITY_LIST;
-  void STATUSES;
 
   const snap: EngineSnapshot = {
     version: core.version,

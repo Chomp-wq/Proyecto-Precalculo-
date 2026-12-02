@@ -15,7 +15,7 @@ import {
   type PlacementResult,
   type PlacementState,
 } from './placement';
-import { DAY_MS, reviewSuccess, scheduleFirst, speedFactor } from './srs';
+import { DAY_MS, reviewSuccess, scheduleFirst } from './srs';
 import { expectedMs } from './integrity';
 import type { QuizItem, QuizState } from './state';
 import type { AnswerOpts, CheckSummary, PlacementSummary, QuizSession, QuizView } from './types';
@@ -226,7 +226,6 @@ export class PlacementSession extends BaseQuiz {
       r.s = 'mastered';
       r.p = Math.max(0.85, this.st.p[i]);
       r.learnedAt = t;
-      r.masteredAtPlacement = undefined as never;
       scheduleFirst(r, t, 3);
       // Reparte los repasos iniciales a lo largo de unas semanas.
       r.due = t + (2 + ((i * 7) % 28)) * DAY_MS;
@@ -375,11 +374,10 @@ export class CheckSession extends BaseQuiz {
       core.state.integrity.fastFlags += 1;
       core.addTrust(-2, 'fast-correct', it.topic);
       core.log('fast-correct', it.topic, { where: 'check' });
-      it.src = it.src === 'ready' ? 'ready' : it.src;
-      it.result = 'skip'; // sin verificación posible: ni confirma ni castiga
+      it.result = 'held'; // sin verificación posible: ni confirma ni castiga
       core.recW(it.topic).verify = true;
     }
-    if (result !== 'skip') core.recordExercise(result === 'correct', elapsed);
+    if (result !== 'skip' && it.result !== 'held') core.recordExercise(result === 'correct', elapsed);
     q.cur += 1;
     q.voids = 0;
     if (q.cur >= q.items.length) this.finish();
@@ -431,12 +429,15 @@ export class CheckSession extends BaseQuiz {
       const r = core.recW(it.topic);
       const knownBefore = r.s === 'learned' || r.s === 'mastered';
       if (it.result === 'pending') continue;
+      if (it.result === 'held') {
+        byTopic[it.topic] = 'unchanged';
+        continue;
+      }
       if (it.result === 'correct') {
         if (knownBefore) {
           if (!core.clockAnomaly) {
-            const speed = speedFactor(60_000, 60_000);
             if (r.s === 'learned') r.s = 'mastered';
-            reviewSuccess(r, t, speed);
+            reviewSuccess(r, t, 1);
           } else if (r.s === 'learned') r.s = 'mastered';
           r.suspect = false;
           r.p = Math.max(r.p, 0.9);
@@ -448,10 +449,6 @@ export class CheckSession extends BaseQuiz {
           byTopic[it.topic] = 'discovered';
         } else byTopic[it.topic] = 'unchanged';
       } else if (it.result === 'wrong' || it.result === 'skip') {
-        if (it.result === 'skip' && core.rec(it.topic).verify) {
-          byTopic[it.topic] = 'unchanged';
-          continue;
-        }
         if (knownBefore) {
           core.toReview(it.topic, 'check-failed');
           toReview++;

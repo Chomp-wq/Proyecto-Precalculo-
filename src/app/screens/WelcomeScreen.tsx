@@ -158,11 +158,9 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
               Siguiente
             </Button>
           )}
-          {!last && (
-            <Button variant="ghost" block onClick={() => goTo(LAST)}>
-              Saltar
-            </Button>
-          )}
+          <Button variant="ghost" block onClick={() => goTo(LAST)} style={{ visibility: last ? 'hidden' : 'visible' }} tabIndex={last ? -1 : 0} aria-hidden={last}>
+            Saltar
+          </Button>
         </div>
       </div>
     </div>

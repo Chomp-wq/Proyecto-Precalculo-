@@ -1,7 +1,7 @@
 /** Plan de lección personalizado según perfil e historial del tema. */
 import type { Modality } from '@/core/types';
 import { exploreCandidate, rankModalities } from './profile';
-import type { ProfileState, type TopicRecord } from './state';
+import type { ProfileState, TopicRecord } from './state';
 import type { LessonPlan, Stage } from './types';
 
 export function exampleModeFor(m: Modality): 'read' | 'guided' | 'narrated' {

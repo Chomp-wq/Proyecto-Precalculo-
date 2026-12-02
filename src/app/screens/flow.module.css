@@ -40,7 +40,7 @@
 .option[aria-checked='true'] .radio::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
 
 /* Resultado */
-.bars { display: flex; flex-direction: column; gap: 14px; }
+.bars { margin-top: 4px; display: flex; flex-direction: column; gap: 14px; }
 .barRow { display: flex; flex-direction: column; gap: 6px; }
 .barHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; }
 .barName { display: inline-flex; align-items: center; gap: 8px; }

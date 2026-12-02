@@ -4,3 +4,7 @@ export type { ParseOpts } from './parser';
 export { parse, tryParse } from './parser';
 export { toLatex, tex, toExpr } from './print';
 export { variables, evaluate, compile, evaluateComplex } from './evaluate';
+export type { EquivOpts, EquivDetail } from './equiv';
+export { equivalent, compareExpr } from './equiv';
+export { simplify, diff } from './simplify';
+export { nDeriv, nIntegrate, nLimit, formatNumber } from './numeric';
