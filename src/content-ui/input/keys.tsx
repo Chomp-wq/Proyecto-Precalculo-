@@ -155,7 +155,7 @@ export function pageLayout(page: PageId, ctx: PageContext): PageLayout {
           k('root', <span><sup>n</sup>√</span>, 'root(', 'fn', { aria: 'raíz enésima', back: false }),
           FACT, LP, RP, COMMA, PI,
           k('dne', 'no existe', 'dne', 'sym', { aria: 'no existe', span: 2 }),
-          ...slotKeys(ctx.mode, ctx.vars, ctx.extra).slice(0, 2), POW, SQ, PLUS, MINUS, TIMES,
+          ...slotKeys(ctx.mode, ctx.vars, ctx.extra).filter((x) => x.id !== 'e').slice(0, 2), POW, SQ, PLUS, MINUS, TIMES,
         ],
       };
     case 'abc': {

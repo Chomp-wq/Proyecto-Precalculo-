@@ -1,0 +1,52 @@
+/* Piezas compartidas de ejercicios. Compatible con Chrome 90. */
+.card { display: flex; flex-direction: column; gap: 14px; }
+.statement { font-size: 18px; line-height: 1.5; }
+.figure { max-width: 100%; overflow-x: auto; }
+.answer { display: flex; flex-direction: column; gap: 10px; }
+.calcRow { display: flex; }
+
+/* Retroalimentación */
+.feedback { border-radius: var(--radius-card); border: 2px solid var(--border); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+.fbHead { display: flex; align-items: center; gap: 8px; }
+.fbBody { color: var(--text); }
+.fbNote { color: var(--text-2); font-size: 14px; }
+.fb_correct { border-color: var(--success); background: var(--success-soft); }
+.fb_correct .fbHead { color: var(--success); }
+.fb_incorrect { border-color: var(--danger); background: var(--danger-soft); }
+.fb_incorrect .fbHead { color: var(--danger); }
+.fb_almost, .fb_invalid { border-color: var(--warning); background: var(--warning-soft); }
+.fb_almost .fbHead, .fb_invalid .fbHead { color: var(--warning); }
+.fb_voided { border-color: var(--primary); background: var(--primary-soft); }
+.fb_voided .fbHead { color: var(--primary); }
+.fb_info { border-color: var(--border); background: var(--surface-2); }
+.fb_info .fbHead { color: var(--text-2); }
+
+.reveal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 17px; }
+.revealLabel { font-weight: 700; }
+
+/* Pasos de solución */
+.steps { display: flex; flex-direction: column; gap: 14px; }
+.stepList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.step { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: var(--radius-card); background: var(--surface); border: 2px solid var(--border); }
+.stepActive { border-color: var(--primary); }
+.stepSpeaking { border-color: var(--m-auditory); background: var(--m-auditory-soft); }
+.stepNum { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.stepBody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.stepMath { overflow-x: auto; padding: 4px 0; }
+.stepActions { display: flex; flex-direction: column; gap: 8px; }
+.narrBar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.narrHint { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 14px; }
+
+/* Distribución de ejercicios */
+.layout { height: 100%; display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+.scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+.content { width: 100%; max-width: var(--max-w); margin: 0 auto; padding: 16px calc(16px + var(--safe-right)) 24px calc(16px + var(--safe-left)); display: flex; flex-direction: column; gap: 16px; }
+.actions { flex: none; background: var(--surface); border-top: 1px solid var(--border); padding: 10px calc(16px + var(--safe-right)) 10px calc(16px + var(--safe-left)); }
+.actionsKbd { padding-bottom: 10px; }
+.actionsPlain { padding-bottom: calc(10px + var(--safe-bottom)); }
+.actionsInner { max-width: var(--max-w); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.actionsRow { display: flex; gap: 8px; }
+.actionsRow > * { flex: 1 1 0; min-width: 0; }
+.progressWrap { flex: none; background: var(--bg); padding: 0 calc(16px + var(--safe-right)) 8px calc(16px + var(--safe-left)); }
+.progressInner { max-width: var(--max-w); margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
+.progressText { font-size: 13px; color: var(--text-2); font-weight: 600; }

@@ -6,6 +6,7 @@
  * de potencia o de radical/fracción, y para escribir la respuesta en sintaxis del motor.
  */
 import { Frac, ex, fmt } from '@/content/kit';
+import type { Rng } from '@/core/types';
 
 export type Num = number | Frac;
 
@@ -161,3 +162,28 @@ export function derivAligned(ts: PT[], show: (t: PT) => string = termTex): strin
   });
   return lines.length === 1 ? lines[0].replace('&=', '=') : String.raw`\begin{aligned} ${lines.join(String.raw` \\ `)} \end{aligned}`;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Generación de sumas de potencias                                           */
+/* -------------------------------------------------------------------------- */
+
+/** Entero no nulo con signo al azar en [-max, max]. */
+export const randCoef = (rng: Rng, max: number): number => rng.intNZ(-max, max);
+
+/** Coeficiente fraccionario «amable» con signo al azar. */
+export function randFracCoef(rng: Rng): Frac {
+  const base = rng.pick([Frac.of(1, 2), Frac.of(3, 2), Frac.of(1, 3), Frac.of(2, 3), Frac.of(1, 4), Frac.of(3, 4), Frac.of(5, 2), Frac.of(1, 5), Frac.of(4, 3)]);
+  return rng.bool() ? base : base.neg();
+}
+
+/**
+ * Suma de potencias con los exponentes dados (se ordenan de mayor a menor).
+ * `frac`: probabilidad de que un coeficiente sea fraccionario en lugar de entero.
+ */
+export function randTerms(rng: Rng, exps: readonly Num[], max: number, frac = 0): PT[] {
+  const list = exps.map((e) => fr(e)).sort((a, b) => b.cmp(a));
+  return list.map((p) => ({ c: rng.bool(frac) ? randFracCoef(rng) : Frac.of(randCoef(rng, max)), p }));
+}
+
+/** Aplica la derivada término a término y devuelve los términos NO nulos. */
+export const derivTerms = dList;

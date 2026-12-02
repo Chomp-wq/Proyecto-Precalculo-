@@ -4,6 +4,7 @@ import { MathInputProvider } from './context';
 import { MathField } from './MathField';
 import { MathKeyboardDock } from './MathKeyboard';
 import { calculate } from './calc';
+import { glyphsOf } from './display';
 import type { KeyDef } from './keys';
 import s from './calculator.module.css';
 
@@ -17,7 +18,7 @@ interface Entry {
   result: string;
 }
 
-const ANS_KEY: KeyDef = { id: 'ans', label: 'Ans', aria: 'Última respuesta', insert: 'ans', tone: 'var' };
+const ANS_KEY: KeyDef = { id: 'ans', label: 'Ans', aria: 'Última respuesta', insert: 'ans', tone: 'sym' };
 const prevent = (e: { preventDefault(): void }) => e.preventDefault();
 
 /** Calculadora científica en una hoja inferior. */
@@ -58,6 +59,7 @@ export function Calculator({ open, onClose }: CalculatorProps) {
             onChange={change}
             onEnter={commit}
             preview={false}
+            vars={[]}
             autoFocus
             ariaLabel="Operación"
             placeholder="Escribe una operación"
@@ -78,7 +80,7 @@ export function Calculator({ open, onClose }: CalculatorProps) {
               {history.map((h, i) => (
                 <li key={`${i}-${h.expr}`}>
                   <button type="button" className={s.entry} onClick={() => change(h.expr)} aria-label={`Reutilizar ${h.expr}`}>
-                    <span className={s.expr}>{h.expr}</span>
+                    <span className={s.expr}>{glyphsOf(h.expr).map((g) => g.label).join('')}</span>
                     <span className={s.value}>= {h.result}</span>
                   </button>
                 </li>

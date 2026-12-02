@@ -248,7 +248,6 @@ export function MathField({
           onBeforeInput={stop}
         >
           <span className={s.content}>
-            {glyphs.length === 0 && placeholder && <span className={s.placeholder}>{placeholder}</span>}
             {glyphs.map((g, i) => (
               <Fragment key={g.start}>
                 {i === caretIndex && <span ref={caretRef} className={cx(s.caret, !focused && s.caretOff)} aria-hidden="true" />}
@@ -264,6 +263,7 @@ export function MathField({
               </Fragment>
             ))}
             {caretIndex >= glyphs.length && <span ref={caretRef} className={cx(s.caret, !focused && s.caretOff)} aria-hidden="true" />}
+            {glyphs.length === 0 && placeholder && <span className={s.placeholder}>{placeholder}</span>}
           </span>
         </div>
         {Icon && (

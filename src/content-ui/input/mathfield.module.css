@@ -78,7 +78,7 @@
 
 .preview { margin-top: 6px; min-width: 0; -webkit-user-select: none; user-select: none; }
 .pv {
-  min-height: 2.9rem;
+  min-height: 2.6rem;
   padding: 2px 4px;
   display: flex;
   align-items: center;
@@ -88,7 +88,8 @@
   color: var(--text);
   transition: opacity 0.12s ease;
 }
-.pv > * { flex: 0 0 auto; }
+.pv > * { flex: 0 0 auto; max-width: none !important; }
+.pv :global(.katex), .pv :global(.katex-html) { white-space: nowrap; }
 .dim { opacity: 0.45; }
-.msg { min-height: 1.2rem; padding: 0 4px; font-size: 0.875rem; line-height: 1.2rem; color: var(--text-2); }
+.msg { min-height: 1.1rem; padding: 0 4px; font-size: 0.875rem; line-height: 1.1rem; color: var(--text-2); }
 .compact .preview { display: none; }

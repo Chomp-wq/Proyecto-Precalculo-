@@ -1,0 +1,27 @@
+.intro { display: flex; flex-direction: column; gap: 16px; }
+.hero { width: 64px; height: 64px; border-radius: 20px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; }
+.title { font-size: 24px; font-weight: 800; }
+.lead { color: var(--text-2); font-size: 17px; }
+.points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.point { display: flex; gap: 12px; align-items: flex-start; }
+.pointIcon { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); color: var(--primary); display: flex; align-items: center; justify-content: center; }
+.pointTitle { font-weight: 700; display: block; }
+.pointText { color: var(--text-2); font-size: 15px; display: block; }
+.center { min-height: 50vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; color: var(--text-2); }
+.stat { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.statBig { font-size: 40px; font-weight: 800; color: var(--primary); line-height: 1; }
+.statText { color: var(--text-2); }
+.rows { display: flex; flex-direction: column; gap: 14px; }
+.row { display: flex; flex-direction: column; gap: 6px; }
+.rowHead { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.rowSub { color: var(--text-2); font-size: 14px; font-weight: 500; }
+.triple { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tile { background: var(--surface-2); border-radius: 12px; padding: 12px 8px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.tileNum { font-size: 28px; font-weight: 800; }
+.tileText { font-size: 13px; color: var(--text-2); }
+.topicList { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.sectionTitle { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+.skipHint { text-align: center; color: var(--text-2); font-size: 14px; }
+.sticky { flex: none; border-top: 1px solid var(--border); background: var(--bg); padding: 12px calc(16px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(16px + var(--safe-left)); display: flex; flex-direction: column; gap: 4px; }
+.actionsRowQ { display: flex; gap: 8px; }
+.actionsRowQ > * { flex: 1 1 0; min-width: 0; }

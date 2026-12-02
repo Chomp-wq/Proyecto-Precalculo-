@@ -183,6 +183,7 @@ function MatrixAnswerInput({ spec, value, onChange, disabled, verdict, onSubmit 
               value={v}
               onChange={(t) => onChange(grid.map((rr, i) => rr.map((x, j) => (i === r && j === c ? t : x))))}
               mode="expr"
+              vars={[]}
               disabled={disabled}
               status={statusOf(verdict)}
               onEnter={onSubmit}

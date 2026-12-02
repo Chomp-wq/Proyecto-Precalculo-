@@ -1,6 +1,6 @@
-import { Placeholder } from './Placeholder';
+import { QuizScreen } from '../quiz/QuizScreen';
 
-/** Marcador de posición: la completa el agente que conecta las pantallas con el motor. */
+/** Comprobación de conocimiento (`/comprobacion`). */
 export function CheckScreen() {
-  return <Placeholder name="Comprobación" />;
+  return <QuizScreen kind="check" />;
 }

@@ -1,6 +1,6 @@
-import { Placeholder } from './Placeholder';
+import { QuizScreen } from '../quiz/QuizScreen';
 
-/** Marcador de posición: la completa el agente que conecta las pantallas con el motor. */
+/** Evaluación inicial adaptativa (`/evaluacion`). */
 export function EvaluationScreen() {
-  return <Placeholder name="Evaluación inicial" />;
+  return <QuizScreen kind="placement" />;
 }

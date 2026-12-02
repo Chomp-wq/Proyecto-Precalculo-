@@ -1,0 +1,7 @@
+/* Sin selección de texto salvo en apuntes y campos de escritura. */
+:global(html).noSelect,
+:global(html).noSelect body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:global(html).noSelect [data-allow-select],
+:global(html).noSelect [data-allow-select] *,
+:global(html).noSelect input,
+:global(html).noSelect textarea { -webkit-user-select: text; user-select: text; }
