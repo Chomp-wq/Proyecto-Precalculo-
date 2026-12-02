@@ -8,7 +8,8 @@ const engine = await createEngine({ storage, content, check, createRng, now, upt
 ```
 
 - `storage`: `{ get, set, remove }` asíncrono (Preferences de Capacitor o localStorage).
-- `content.loadTopic(id)`: devuelve el `TopicContent` (el motor lo guarda en caché).
+- `content.loadTopic(id)`: devuelve el `TopicContent` (el motor lo guarda en caché). `content.hasTopic?(id)` (opcional, síncrono):
+  si falta, todos los temas existen. Ver «Temas sin contenido».
 - `check(spec, answer)` viene de `core/math`; `createRng(seed)` de `core/gen`.
 - `now()` reloj de pared, `uptime()` reloj monótono, `entropy()` en [0,1).
 
@@ -137,7 +138,18 @@ engine.getLog();       // bitácora (≈ 500 últimos eventos)
 engine.resetProgress();// borra avance y meta; conserva compromiso, estilo, apuntes y ajustes
 ```
 
-## 7. Limitaciones conocidas
+## 7. Temas sin contenido («Próximamente»)
+- `hasTopic(id) === false` (o `loadTopic` que rechaza en ejecución) ⇒ tema NO disponible: `snap.available[id] === false`,
+  `getTopic(id).available === false`, `status` = `'locked'`. Mostrar «Próximamente».
+- Nunca se pregunta (colocación, comprobación, repaso) y `startTopic` lanza `EngineError('unavailable')`.
+- Es transparente: no bloquea a sus dependientes (se usan los prerrequisitos disponibles más cercanos), no cuenta en `total` ni
+  `pct` (los conteos traen `unavailable`) y nunca sale en `recommended`.
+- Si una pregunta de evaluación no carga, se sustituye por otra; si falla `startTopic`, el tema pasa a no disponible.
+- `engine.tick()` vuelve a consultar `hasTopic` (útil si el contenido se descarga después).
+- `snap.continueLearning`: `[{ id, lastActivity }]` de temas en curso, el más reciente primero (máx. 5), para «Continuar».
+- `snap.status` y `snap.available` cubren los 371 temas (lectura gratuita).
+
+## 8. Limitaciones conocidas
 - Las sesiones de práctica de tema no se reanudan a medias (colocación, comprobación y repaso sí).
 - Los días se miden en hora local del dispositivo.
 - `check` debe ser síncrono y puro; `loadTopic` puede ser lento solo la primera vez por tema.

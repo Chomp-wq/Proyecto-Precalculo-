@@ -43,7 +43,31 @@ export class ReviewSessionImpl implements ReviewSession {
       rv.active.voids = 0;
     }
     core.active = s;
-    await Promise.all(rv.active.items.map(async (it) => s.contents.set(it.topic, await core.content(it.topic))));
+    for (let round = 0; round < 4; round++) {
+      const q = rv.active;
+      const ok = await Promise.all(
+        q.items.map(async (it) => {
+          if (!core.isAvailable(it.topic)) return false;
+          try {
+            s.contents.set(it.topic, await core.content(it.topic));
+            return true;
+          } catch {
+            core.markUnavailable(it.topic);
+            return false;
+          }
+        }),
+      );
+      if (ok.every(Boolean)) break;
+      // Se sustituyen por otros temas vencidos.
+      const kept = q.items.filter((_, k) => ok[k]);
+      const have = new Set(kept.map((it) => it.topic));
+      const more = dueReviews(core)
+        .filter((id) => !have.has(id))
+        .slice(0, REVIEW_MAX - kept.length)
+        .map((topic) => ({ topic, seed: core.seed(), src: 'due' as const, result: 'pending' as const }));
+      q.items = [...kept, ...more];
+    }
+    rv.active.items = rv.active.items.filter((it) => s.contents.has(it.topic));
     if (rv.active.cur >= rv.active.items.length) s.finish();
     else s.prepare();
     core.commit();

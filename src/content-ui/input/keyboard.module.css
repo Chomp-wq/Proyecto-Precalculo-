@@ -1,0 +1,125 @@
+/* Teclado matemático. Teclas ≥ 44 px, sin retraso de toque. Compatible con Chrome 90. */
+.dock {
+  flex: 0 0 auto;
+  width: 100%;
+  animation: dockRise 0.18s ease;
+}
+@keyframes dockRise {
+  from { transform: translateY(24px); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+
+.keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  height: clamp(304px, 38vh, 336px);
+  padding: 6px 6px calc(8px + var(--safe-bottom));
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 14px rgba(27, 27, 47, 0.08);
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  flex: 0 0 34px;
+}
+.tab {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: 15px;
+  touch-action: manipulation;
+}
+.tabOn { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+.hide { flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; }
+
+.grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 5px;
+}
+
+.controls {
+  flex: 0 0 48px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr 2.2fr;
+  gap: 5px;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: 0 1px 0 var(--border), var(--shadow-sm);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.04s ease, background-color 0.04s ease;
+  white-space: nowrap;
+}
+.key sup, .key sub { font-size: 0.6em; line-height: 0; }
+.key:disabled { opacity: 0.35; }
+.key.down, .key:active { transform: scale(0.94); background: var(--primary-soft); }
+
+.digit { font-size: 22px; font-weight: 600; }
+.op { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.op.down, .op:active { background: var(--border); }
+.fn { font-size: 17px; }
+.fnSmall { font-size: 14px; letter-spacing: -0.2px; }
+.sym { font-size: 19px; }
+.var {
+  font-size: 26px;
+  font-style: italic;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.var.down, .var:active { background: var(--primary); opacity: 0.8; }
+.util { background: var(--surface-2); box-shadow: 0 1px 0 var(--border); border: 1px solid var(--border); color: var(--text); }
+.util.on { background: var(--primary); color: var(--on-primary); }
+.on { background: var(--primary); color: var(--on-primary); }
+.wide { font-size: 15px; }
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 17px;
+  font-weight: 700;
+  touch-action: manipulation;
+  transition: transform 0.04s ease, opacity 0.04s ease;
+}
+.action.down, .action:active { transform: scale(0.96); opacity: 0.85; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .keyboard { box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.4); }
+}
+:root[data-theme='dark'] .keyboard { box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.4); }

@@ -67,15 +67,16 @@ export interface ClosedCtx {
   fns: Set<FnName>;
   consts: Set<string>;
   allowRatPow: boolean;
-  /** Raíz cuadrada/cúbica de literales permitida sin comprobar (si está en `exact`). */
+  /** `exact` contiene funciones o constantes: un decimal escrito sería solo una aproximación. */
+  irrational: boolean;
 }
 
 export function ctxFromExact(exact: Node | null): ClosedCtx {
-  const ctx: ClosedCtx = { fns: new Set(), consts: new Set(), allowRatPow: false };
+  const ctx: ClosedCtx = { fns: new Set(), consts: new Set(), allowRatPow: false, irrational: false };
   if (!exact) return ctx;
   walk(exact, (n) => {
-    if (n.k === 'call') ctx.fns.add(n.fn);
-    else if (n.k === 'const') ctx.consts.add(n.name);
+    if (n.k === 'call') { ctx.fns.add(n.fn); ctx.irrational = true; }
+    else if (n.k === 'const') { ctx.consts.add(n.name); ctx.irrational = true; }
     else if (n.k === 'bin' && n.op === '^' && isRatLit(n.a) && !isRatLit(n.b)) ctx.allowRatPow = true;
     else if (n.k === 'bin' && n.op === '^' && isRatLit(n.a) && isRatLit(n.b)) ctx.allowRatPow = true;
   });
@@ -182,6 +183,10 @@ export function closedFormViolation(root: Node, ctx: ClosedCtx): string | null {
       }
     }
   };
+  const bare = root.k === 'neg' ? root.a : root;
+  if (ctx.irrational && bare.k === 'num' && !Number.isInteger(bare.v)) {
+    return 'Tu respuesta es una aproximación; escribe el valor exacto';
+  }
   go(root);
   if (!msg && likeConstantTerms(root)) fail('Simplifica tu respuesta: combina los términos semejantes');
   return msg;
@@ -352,6 +357,13 @@ function literalArithmetic(root: Node): boolean {
       const fs = mulFactors(n);
       if (fs.filter(isRatLit).length >= 2) bad = true;
       if (fs.some((f) => f.k === 'num' && (f.v === 1 || f.v === 0))) bad = true;
+      // coeficiente entero contra un denominador entero dentro del mismo producto: (x/4)*2
+      const ints = fs.filter(isSignedInt);
+      for (const f of fs) {
+        if (f.k === 'bin' && f.op === '/' && isSignedInt(f.b)) {
+          for (const g of mulFactors(f.a).concat(ints)) if (isSignedInt(g) && gcd(intVal(g), intVal(f.b)) > 1) bad = true;
+        }
+      }
     } else if (n.k === 'bin' && n.op === '/') {
       if (isRatLit(n.a) && isRatLit(n.b)) {
         if (!(isSignedInt(n.a) && isSignedInt(n.b))) bad = true;
@@ -391,6 +403,11 @@ export function exprFormViolation(form: ExprForm, student: Node, expected: Node)
   switch (form) {
     case 'expanded':
       if (hasProductWithSum(student)) return 'Desarrolla los productos y las potencias de paréntesis';
+      {
+        let zero = false;
+        walk(student, (n) => { if (isSum(n) && sumTerms(n).some((t) => t.k === 'num' && t.v === 0)) zero = true; });
+        if (zero) return 'Quita los términos que valen cero';
+      }
       if (likeTermsInTree(student)) return 'Combina los términos semejantes';
       return null;
     case 'factored': {

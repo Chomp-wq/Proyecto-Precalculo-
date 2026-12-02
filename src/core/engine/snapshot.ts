@@ -15,9 +15,13 @@ import type {
   TopicStatus,
 } from './types';
 
-function countsOf(statuses: TopicStatus[], idxs: Iterable<number>): StatusCounts {
-  const c: StatusCounts = { locked: 0, ready: 0, learning: 0, learned: 0, mastered: 0, review: 0, total: 0, pct: 0 };
+function countsOf(statuses: TopicStatus[], idxs: Iterable<number>, avail: boolean[]): StatusCounts {
+  const c: StatusCounts = { locked: 0, ready: 0, learning: 0, learned: 0, mastered: 0, review: 0, unavailable: 0, total: 0, pct: 0 };
   for (const i of idxs) {
+    if (!avail[i]) {
+      c.unavailable += 1;
+      continue;
+    }
     c[statuses[i]] += 1;
     c.total += 1;
   }
@@ -44,6 +48,7 @@ export function topicInfo(core: EngineCore, id: string): TopicInfo {
     lapses: r.lapses,
     suspect: r.suspect,
     inGoal: core.scope().scope.has(i),
+    available: core.avail[i],
   };
 }
 
@@ -53,7 +58,7 @@ export function dueReviews(core: EngineCore): string[] {
   const t = core.time();
   const out: { id: string; due: number }[] = [];
   for (const [id, r] of Object.entries(core.state.topics)) {
-    if ((r.s === 'learned' || r.s === 'mastered') && r.due !== null && r.due <= t) out.push({ id, due: r.due });
+    if ((r.s === 'learned' || r.s === 'mastered') && r.due !== null && r.due <= t && core.isAvailable(id)) out.push({ id, due: r.due });
   }
   return out.sort((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1)).map((x) => x.id);
 }
@@ -125,9 +130,9 @@ function recommend(core: EngineCore, statuses: TopicStatus[]): string[] {
     else if (st === 'ready') {
       // Cuántos temas directos quedarían listos al aprender este.
       let unlocks = 0;
-      for (const d of g.dependents[i]) {
+      for (const d of core.effDependents[i]) {
         if (!scope.has(d)) continue;
-        if (g.prereqs[d].every((p) => p === i || statuses[p] === 'learned' || statuses[p] === 'mastered')) unlocks++;
+        if (core.effPrereqs[d].every((p) => p === i || statuses[p] === 'learned' || statuses[p] === 'mastered')) unlocks++;
       }
       const downstream = Math.min(1, g.descendants(i).idx.length / 30);
       const closeness = 1 / (1 + (dist.get(i) ?? 5));
@@ -147,6 +152,14 @@ function recommend(core: EngineCore, statuses: TopicStatus[]): string[] {
   return [...learning, ...review, ...ready.map((r) => r.i)].map((i) => g.ids[i]);
 }
 
+function continueList(core: EngineCore): { id: string; lastActivity: number }[] {
+  const out: { id: string; lastActivity: number }[] = [];
+  for (const [id, r] of Object.entries(core.state.topics)) {
+    if (r.s === 'learning' && core.avail[core.graph.idx(id)] && core.statusOf(id) === 'learning') out.push({ id, lastActivity: r.lastPracticed ?? 0 });
+  }
+  return out.sort((a, b) => b.lastActivity - a.lastActivity || (a.id < b.id ? -1 : 1)).slice(0, 5);
+}
+
 export function buildSnapshot(core: EngineCore): EngineSnapshot {
   const g = core.graph;
   const st = core.state;
@@ -159,8 +172,8 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     const units = UNITS.filter((u) => u.course === c.id);
     return {
       course: c.id,
-      counts: countsOf(statuses, units.flatMap((u) => u.topics.map((t) => idxOf(t.id)))),
-      units: units.map((u) => ({ unit: u.id, counts: countsOf(statuses, u.topics.map((t) => idxOf(t.id))) })),
+      counts: countsOf(statuses, units.flatMap((u) => u.topics.map((t) => idxOf(t.id))), core.avail),
+      units: units.map((u) => ({ unit: u.id, counts: countsOf(statuses, u.topics.map((t) => idxOf(t.id)), core.avail) })),
     };
   });
   const { scope } = core.scope();
@@ -191,8 +204,10 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     goal: st.goal ? [...st.goal] : [],
     placement: { state: pl.status, asked: pl.asked.length, max: 30 },
     courses,
-    goalProgress: countsOf(statuses, scope),
+    goalProgress: countsOf(statuses, scope, core.avail),
     status,
+    available: Object.fromEntries(g.ids.map((id, i) => [id, core.avail[i]])),
+    continueLearning: continueList(core),
     recommended,
     next: recommended[0] ?? null,
     dueReviews: dueReviews(core),

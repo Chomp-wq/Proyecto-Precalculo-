@@ -21,7 +21,8 @@ export interface IntervalSet {
 }
 
 const eps = (a: number, b: number): number => 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
-const same = (a: number, b: number): boolean => a === b || Math.abs(a - b) <= eps(a, b);
+const same = (a: number, b: number): boolean =>
+  a === b || (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= eps(a, b));
 
 function fail(msg: string): never {
   throw new MathSyntaxError(msg, 0);

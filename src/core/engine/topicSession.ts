@@ -342,7 +342,7 @@ export class TopicSessionImpl implements TopicSession {
     }
     // Prerrequisito más débil: menor p y, a igualdad, el más antiguo.
     const g = core.graph;
-    const pre = g.prereqs[g.idx(this.topicId)].map((i) => g.ids[i]);
+    const pre = core.effPrereqs[g.idx(this.topicId)].map((i) => g.ids[i]);
     let weakest: string | null = null;
     for (const id of pre) {
       const r = core.rec(id);

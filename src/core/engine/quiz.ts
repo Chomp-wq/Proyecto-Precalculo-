@@ -268,6 +268,7 @@ export function pickCheckItems(core: EngineCore): QuizItem[] {
   const mastered: string[] = [];
   const suspect: string[] = [];
   for (const [id, r] of Object.entries(topics)) {
+    if (!core.isAvailable(id)) continue;
     if (r.s === 'learned') (r.suspect ? suspect : learned).push(id);
     else if (r.s === 'mastered') (r.suspect ? suspect : mastered).push(id);
   }
@@ -316,10 +317,36 @@ export class CheckSession extends BaseQuiz {
       core.commit();
     }
     core.active = s;
-    await Promise.all(chk.active.items.map(async (it) => s.contents.set(it.topic, await core.content(it.topic))));
+    await s.loadAll(chk.active);
     if (chk.active.items.length === 0) s.finish();
     else s.prepare();
     return s;
+  }
+
+  /** Carga el contenido de todas las preguntas; las que fallen se sustituyen por otras. */
+  private async loadAll(q: QuizState): Promise<void> {
+    const core = this.core;
+    for (let round = 0; round < 4; round++) {
+      const results = await Promise.all(
+        q.items.map(async (it) => {
+          if (!core.isAvailable(it.topic)) return false;
+          try {
+            this.contents.set(it.topic, await core.content(it.topic));
+            return true;
+          } catch {
+            core.markUnavailable(it.topic);
+            return false;
+          }
+        }),
+      );
+      if (results.every(Boolean)) return;
+      const kept = q.items.filter((_, k) => results[k]);
+      const have = new Set(kept.map((it) => it.topic));
+      const extra = pickCheckItems(core).filter((it) => !have.has(it.topic)).slice(0, q.items.length - kept.length);
+      q.items = [...kept, ...extra];
+      q.cur = Math.min(q.cur, q.items.length);
+    }
+    q.items = q.items.filter((it) => this.contents.has(it.topic));
   }
 
   private get q(): QuizState | null {

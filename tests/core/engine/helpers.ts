@@ -160,14 +160,32 @@ export interface Rig {
 }
 
 export async function makeRig(
-  opts: { storage?: MemoryStorage; clock?: ManualClock; content?: FakeContentOpts; seed?: number } = {},
+  opts: {
+    storage?: MemoryStorage;
+    clock?: ManualClock;
+    content?: FakeContentOpts;
+    seed?: number;
+    /** Temas con contenido (hasTopic); por omisión, todos. */
+    available?: (id: string) => boolean;
+    /** Temas «disponibles» cuyo `loadTopic` rechaza en ejecución. */
+    failLoad?: Set<string>;
+    /** Registro de los temas que se pidieron cargar. */
+    loaded?: string[];
+  } = {},
 ): Promise<Rig> {
   const storage = opts.storage ?? new MemoryStorage();
   const clock = opts.clock ?? new ManualClock();
   const ent = mulberry32(opts.seed ?? 4242);
   const deps: EngineDeps = {
     storage,
-    content: { loadTopic: async (id) => fakeTopic(id, opts.content) },
+    content: {
+      loadTopic: async (id) => {
+        opts.loaded?.push(id);
+        if (opts.failLoad?.has(id) || (opts.available && !opts.available(id))) throw new Error('sin contenido');
+        return fakeTopic(id, opts.content);
+      },
+      ...(opts.available ? { hasTopic: opts.available } : {}),
+    },
     check: fakeCheck,
     createRng: makeRng,
     now: clock.now,
