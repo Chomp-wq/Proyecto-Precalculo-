@@ -200,10 +200,8 @@ function reconocerGrafica(rng: Rng, level: Level): Problem {
     piTicks: true,
     fns: [{ expr: `${sign === -1 ? '-' : ''}${fn}(${bxExpr(b)})`, color: 'azul' }],
     vlines,
-    alt: `Una curva azul con varias ramas separadas por rectas verticales punteadas grises (asíntotas), dibujada entre menos y más ${fmt.pi(2, 1).replace('\\pi', 'pi')} dividido entre ${fmt.num(b)} en el eje x.`.replace(/\\[a-z]+/g, ' ').replace(/[{}^]/g, ''),
+    alt: 'Una curva azul formada por varias ramas separadas por rectas verticales punteadas grises, que son asíntotas. La ventana cubre dos periodos de la función base a cada lado del eje vertical.',
   });
-  // Texto llano para el narrador (sin LaTeX).
-  fig.alt = `Una curva azul formada por varias ramas separadas por rectas verticales punteadas grises, que son asíntotas. La ventana cubre dos periodos de la función base a cada lado del eje vertical.`;
 
   const pair: Fn[] = fn === 'tan' || fn === 'cot' ? ['tan', 'cot'] : ['sec', 'csc'];
   let options: string[];
@@ -235,7 +233,7 @@ function reconocerGrafica(rng: Rng, level: Level): Problem {
     step(
       crosses
         ? r`Mira si la curva corta el eje $x$. Aquí **sí** lo corta, así que tiene ceros: solo la tangente y la cotangente los tienen. La secante y la cosecante nunca bajan de $y=1$ ni suben de $y=-1$.`
-        : r`Mira si la curva corta el eje $x$. Aquí **no** lo corta: todas sus ramas están en $y \geq 1$ o en $y \leq -1$. Eso solo pasa con la secante y la cosecante, que valen $\frac{1}{\cos}$ y $\frac{1}{\sen}$ (números de valor absoluto $\geq 1$).`,
+        : r`Mira si la curva corta el eje $x$. Aquí **no** lo corta: todas sus ramas están en $y \geq 1$ o en $y \leq -1$. Eso solo pasa con la secante y la cosecante: como $\cos$ y $\sen$ valen a lo más $1$ en valor absoluto, sus recíprocos $\frac{1}{\cos}$ y $\frac{1}{\sen}$ valen al menos $1$ en valor absoluto.`,
       undefined,
       { prompt: r`¿La curva corta el eje $x$?`, answer: ans.trueFalse(crosses) },
     ),
@@ -318,7 +316,7 @@ function asintotasIntervalo(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(
-        r`La ${NAME[fn]} ${usesCos(fn) ? (fn === 'tan' ? r`es $\frac{\sen}{\cos}$` : r`es $\frac{1}{\cos}$`) : fn === 'cot' ? r`es $\frac{\cos}{\sen}$` : r`es $\frac{1}{\sen}$`}, así que su gráfica tiene una asíntota vertical donde se anula el denominador. Los multiplicadores $${a === 1 ? '' : r`${a}`}$ no cambian dónde están.`.replace(/ Los multiplicadores \$\$ no cambian dónde están\./, ''),
+        r`La ${NAME[fn]} es ${usesCos(fn) ? (fn === 'tan' ? r`$\frac{\sen}{\cos}$` : r`$\frac{1}{\cos}$`) : fn === 'cot' ? r`$\frac{\cos}{\sen}$` : r`$\frac{1}{\sen}$`}, así que su gráfica tiene una asíntota vertical donde se anula el denominador.${a === 1 ? '' : r` El factor $${a}$ solo estira o refleja en vertical: no mueve las asíntotas.`}`,
         r`${denTex(fn, bx)} = 0`,
       ),
       step(
@@ -381,18 +379,17 @@ function hallarB(rng: Rng, level: Level): Problem {
     solution: [
       step(
         between === 0
-          ? r`Las asíntotas de ${NAME[fn]} se repiten cada $\frac{\pi}{b}$ (en $\tan$ y $\cot$ es también su periodo; en $\sec$ y $\csc$ el periodo es el doble, pero las asíntotas siguen estando cada $\frac{\pi}{b}$). Dos asíntotas consecutivas distan $\frac{\pi}{b}$.`
-          : r`Las asíntotas de ${NAME[fn]} se repiten cada $\frac{\pi}{b}$. Entre las dos dadas hay ${between === 1 ? 'una asíntota más' : 'dos asíntotas más'}, así que las separan ${times} tramos: $${times}\cdot\frac{\pi}{b}$.`,
+          ? r`Las asíntotas de la ${NAME[fn]} se repiten cada $\frac{\pi}{b}$ (en $\tan$ y $\cot$ es también su periodo; en $\sec$ y $\csc$ el periodo es el doble, pero las asíntotas siguen estando cada $\frac{\pi}{b}$). Dos asíntotas consecutivas distan $\frac{\pi}{b}$.`
+          : r`Las asíntotas de la ${NAME[fn]} se repiten cada $\frac{\pi}{b}$. Entre las dos dadas hay ${between === 1 ? 'una asíntota más' : 'dos asíntotas más'}, así que las separan ${times} tramos: $${times}\cdot\frac{\pi}{b}$.`,
       ),
       step(
         r`Calcula la distancia entre las dos asíntotas dadas.`,
-        r`${fmt.pi(x2)} - ${fmt.paren(x1.isZero() ? 0 : Frac.of(1))}${''}`.replace(/ - .*$/, '') +
-          r` - ${x1.isZero() ? '0' : x1.n < 0 ? `\\left(${fmt.pi(x1)}\\right)` : fmt.pi(x1)} = ${fmt.pi(dist)}`,
+        r`x_2 - x_1 = ${fmt.pi(x2)} - ${x1.n < 0 ? r`\left(${fmt.pi(x1)}\right)` : fmt.pi(x1)} = ${fmt.pi(dist)}`,
         { prompt: r`¿Cuál es la distancia entre las dos asíntotas?`, answer: ans.exact(ex.pi(dist)) },
       ),
       step(
         r`Iguala esa distancia con ${times === 1 ? r`$\frac{\pi}{b}$` : r`$${times}\cdot\frac{\pi}{b}$`} y despeja $b$.`,
-        r`${times === 1 ? r`\frac{\pi}{b}` : r`\frac{${times}\pi}{b}`} = ${fmt.pi(dist)} \;\Rightarrow\; b = \frac{${times}\pi}{${fmt.pi(dist)}} = ${fmt.num(b)}`,
+        r`${times === 1 ? r`\frac{\pi}{b}` : r`\frac{${times}\pi}{b}`} = ${fmt.pi(dist)} \;\Rightarrow\; b = \frac{${times === 1 ? '' : times}\pi}{${fmt.pi(dist)}} = ${fmt.num(b)}`,
       ),
     ],
   };

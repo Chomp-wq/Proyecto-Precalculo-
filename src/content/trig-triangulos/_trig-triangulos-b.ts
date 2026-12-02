@@ -73,9 +73,9 @@ export function fracVal(n: number, d: number): ExactVal {
 }
 
 /** Respuesta a partir de una cadena del motor que puede ser racional o llevar radicales. */
-export function answerOfExpr(expr: string, value: number): NumberAnswer {
+export function answerOfExpr(expr: string, _value?: number): NumberAnswer {
   if (!/sqrt|pi/.test(expr)) return ans.frac(Frac.from(expr.replace(/\s/g, '')));
-  return Object.assign(ans.exact(expr), { value });
+  return ans.exact(expr);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -95,6 +95,8 @@ export interface TriSpec {
   angleColors?: { A?: ColorName; B?: ColorName; C?: ColorName };
   /** Rotula los vértices A, B y C (por omisión sí). */
   vertices?: boolean;
+  /** Nombres de los vértices (por omisión A, B, C). */
+  names?: { A?: string; B?: string; C?: string };
   /** Segmento punteado de la altura desde A. */
   height?: { label?: string; color?: ColorName };
   alt: string;
@@ -150,9 +152,9 @@ export function triFigure(o: TriSpec): GraphSpec {
       o.vertices === false
         ? undefined
         : [
-            { x: A[0], y: A[1], color: 'gris', label: 'A' },
-            { x: B[0], y: B[1], color: 'gris', label: 'B' },
-            { x: C[0], y: C[1], color: 'gris', label: 'C' },
+            { x: A[0], y: A[1], color: 'gris', label: o.names?.A ?? 'A' },
+            { x: B[0], y: B[1], color: 'gris', label: o.names?.B ?? 'B' },
+            { x: C[0], y: C[1], color: 'gris', label: o.names?.C ?? 'C' },
           ],
     arcs,
     alt: o.alt,

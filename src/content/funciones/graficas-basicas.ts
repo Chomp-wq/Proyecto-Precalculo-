@@ -326,7 +326,7 @@ function dominioRango(rng: Rng, level: Level): Problem {
   if (askWhich === 'ambos') {
     return {
       ...base,
-      statement: r`Escribe el dominio y el rango de $f(x) = ${eq}$ en notación de intervalos (los números reales se escriben R). Debajo hay una tabla con algunos valores.`,
+      statement: r`Escribe el dominio y el rango de $f(x) = ${eq}$ en notación de intervalos (los números reales se escriben R). La tabla muestra algunos valores de la función.`,
       answer: ans.multi([
         [r`Dominio`, ans.interval(dr.dom)],
         [r`Rango`, ans.interval(dr.ran)],
@@ -379,7 +379,7 @@ function marcarPuntos(rng: Rng, level: Level): Problem {
 
   return {
     variant: 'marcar-puntos',
-    statement: r`Marca en la cuadrícula los puntos de la gráfica de $f(x) = ${eq}$ que corresponden a $x = $ ${listX}.`,
+    statement: r`Marca en la cuadrícula los puntos de la gráfica de $f(x) = ${eq}$ que corresponden a estos valores de $x$: ${listX}.`,
     answer: ans.plotPoints(pts, win),
     seconds: 70,
     hints: [r`Para cada valor de $x$, sustitúyelo en la regla para obtener $y$; cada pareja $(x, y)$ es un punto.`, r`Si la gráfica tiene una forma conocida, comprueba que los puntos que marcaste la siguen.`],

@@ -16,7 +16,7 @@ type Variant = (typeof VARIANTS)[number];
 const radTex = (idx: number, inner: string): string => (idx === 2 ? `\\sqrt{${inner}}` : `\\sqrt[${idx}]{${inner}}`);
 /** `sqrt(x)` o `root(n, x)` (sintaxis del motor). */
 const radEx = (idx: number, inner: string): string => (idx === 2 ? `sqrt(${inner})` : `root(${idx}, ${inner})`);
-const ordinal = (idx: number): string => (idx === 2 ? 'al cuadrado' : idx === 3 ? 'al cubo' : `a la ${idx}`);
+const ordinal = (idx: number): string => ({ 2: 'al cuadrado', 3: 'al cubo', 4: 'a la cuarta', 5: 'a la quinta', 6: 'a la sexta' })[idx] ?? `a la ${idx}`;
 const indexWord = (idx: number): string => (idx === 2 ? 'la raíz cuadrada' : idx === 3 ? 'la raíz cúbica' : `la raíz de índice ${idx}`);
 
 /* -------------------------------------------------------------------------- */
@@ -232,7 +232,6 @@ function evaluar(rng: Rng, level: Level): Problem {
       solution: [
         step(r`Empieza por la raíz de adentro.`, `${radTex(pick.inner, String(inside))} = ${mid}`, { prompt: r`¿Cuánto vale $${radTex(pick.inner, String(inside))}$?`, answer: ans.num(mid) }),
         step(r`Sustituye y calcula la raíz de afuera.`, `${radTex(pick.outer, String(mid))} = ${pick.k}`),
-        step(r`Comprueba: $${pick.k}$ elevado ${ordinal(pick.outer)} es $${mid}$.`, `${pick.k}^{${pick.outer}} = ${mid}`),
       ],
       hints: [r`Resuelve primero la raíz que está más adentro.`],
       seconds: 60,
@@ -257,7 +256,7 @@ interface Cand {
 }
 
 function realCand(rng: Rng, level: Level): Cand {
-  const kind = rng.pick(level === 1 ? ['sq', 'cubo-neg', 'cero'] : level === 2 ? ['sq', 'cubo-neg', 'cuarta', 'menos', 'quinta-neg', 'cero'] : ['cubo-neg', 'cuarta', 'menos', 'cuad-neg', 'quinta-neg', 'menos-cuarta']);
+  const kind = rng.pick(level === 1 ? ['sq', 'sq', 'cubo-neg'] : level === 2 ? ['sq', 'cubo-neg', 'cuarta', 'menos', 'quinta-neg', 'cero'] : ['cubo-neg', 'cuarta', 'menos', 'cuad-neg', 'quinta-neg', 'menos-cuarta']);
   switch (kind) {
     case 'sq': {
       const k = rng.int(2, 12);
@@ -355,7 +354,7 @@ ${lines}`,
     ),
     step(
       multi
-        ? r`Son números reales las expresiones marcadas como reales arriba.`
+        ? r`Son números reales: ${list.filter((c) => c.real).map((c) => `$${c.tex}$`).join(', ')}.`
         : r`La única que no es un número real es la que tiene índice par y radicando negativo.`,
       multi ? undefined : r`${list.find((c) => !c.real)!.tex} \notin \R`,
     ),

@@ -292,10 +292,15 @@ export function zigzag(rng: Rng, nTurns: number, bendProb: number): Curve {
       const gap = xs[i + 1] - xs[i];
       const dy = ys[i + 1] - ys[i];
       if (gap >= 2 && Math.abs(dy) >= 2 && rng.bool(bendProb)) {
-        const bx = xs[i] + rng.int(1, gap - 1);
-        const by = ys[i] + rng.int(1, Math.abs(dy) - 1) * dirs[i];
-        vs.push([bx, by]);
-        bends.push(bx);
+        // El vértice debe cambiar de verdad la inclinación (no quedar alineado con sus vecinos).
+        for (let q = 0; q < 30; q++) {
+          const bx = xs[i] + rng.int(1, gap - 1);
+          const by = ys[i] + rng.int(1, Math.abs(dy) - 1) * dirs[i];
+          if ((by - ys[i]) * (xs[i + 1] - bx) === (ys[i + 1] - by) * (bx - xs[i])) continue;
+          vs.push([bx, by]);
+          bends.push(bx);
+          break;
+        }
       }
     }
     vs.push([xs[n - 1], ys[n - 1]]);

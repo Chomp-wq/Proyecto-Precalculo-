@@ -115,7 +115,7 @@ function makeEq(g: Rng, key: Key, level: Level): Eq {
       const minus = level >= 2 && g.bool(0.4);
       const cc = minus ? c.abs() : c;
       const left = minus ? `${S(a)} \\cdot ${G(`${S(b)} - ${P(cc)}`)}` : `${S(a)} \\cdot ${G(`${S(b)} + ${P(cc)}`)}`;
-      const right = minus ? `${S(a)} \\cdot ${P(b)} - ${S(a)} \\cdot ${P(cc)}` : `${S(a)} \\cdot ${P(b)} + ${S(a)} \\cdot ${P(cc)}`;
+      const right = minus ? `${S(a)} \\cdot ${P(b)} - ${P(a)} \\cdot ${P(cc)}` : `${S(a)} \\cdot ${P(b)} + ${P(a)} \\cdot ${P(cc)}`;
       const v = minus ? a.mul(b.sub(cc)) : a.mul(b.add(cc));
       // En el nivel 3 a veces se lee al revés (factor común).
       return level === 3 && g.bool(0.5) ? { key, lhs: right, rhs: left, vL: v, vR: v } : { key, lhs: left, rhs: right, vL: v, vR: v };
@@ -153,7 +153,7 @@ function reconocer(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(r`Compara los dos lados: ${OBSERVE[key]}`),
-      step(r`Eso es la propiedad **${NAME[key].toLowerCase()}**. En general, para cualesquiera números reales:`, GENERAL[key]),
+      step(r`Esa propiedad se llama **${NAME[key].toLowerCase()}**. En general, para cualesquiera números reales:`, GENERAL[key]),
       step(
         r`Comprueba con los números de este ejercicio: los dos lados deben valer lo mismo.`,
         r`${eq.lhs} = ${fmt.num(val)} \qquad ${eq.rhs} = ${fmt.num(val)}`,
@@ -211,7 +211,7 @@ function makeGap(g: Rng, key: Key | 'dist2', level: Level): Gap {
       return {
         key,
         l: () => `${S(a)} \\cdot ${G(`${S(b)} + ${P(c)}`)}`,
-        r: (k) => `${S(a)} \\cdot ${P(b)} + ${S(a)} \\cdot ${k}`,
+        r: (k) => `${S(a)} \\cdot ${P(b)} + ${P(a)} \\cdot ${k}`,
         known: 'l',
         ans: c,
         eL: `${E(a)}*(${E(b)}+${E(c)})`,
@@ -222,7 +222,7 @@ function makeGap(g: Rng, key: Key | 'dist2', level: Level): Gap {
       return {
         key: 'dist',
         l: (k) => `${S(a)} \\cdot ${G(`${S(b)} + ${k}`)}`,
-        r: () => `${S(a)} \\cdot ${P(b)} + ${S(a)} \\cdot ${P(c)}`,
+        r: () => `${S(a)} \\cdot ${P(b)} + ${P(a)} \\cdot ${P(c)}`,
         known: 'r',
         ans: c,
         eL: `${E(a)}*(${E(b)}+k)`,
@@ -250,7 +250,7 @@ function completar(rng: Rng, level: Level): Problem {
   const other = gap.known === 'l' ? gap.r(kTex) : gap.l(kTex);
 
   const solution = [
-    step(r`Reconoce la propiedad que relaciona los dos lados: es la **${NAME[gap.key].toLowerCase()}**.`, GENERAL[gap.key]),
+    step(r`Reconoce la propiedad que relaciona los dos lados; se llama **${NAME[gap.key].toLowerCase()}**.`, GENERAL[gap.key]),
   ];
   if (inverse) {
     solution.push(
@@ -523,6 +523,10 @@ function falsa(rng: Rng, level: Level): Problem {
   })];
   const [nl, nr] = bad.tex(vals[0].toLatex(), vals[1].toLatex(), vals[2].toLatex());
   const numLeft = nl;
+  const usesZ = `${lb}${rb}`.replace(/\\[a-zA-Z]+/g, '').includes(z);
+  const assign = usesZ
+    ? `$${x} = ${vals[0].toLatex()}$, $${y} = ${vals[1].toLatex()}$ y $${z} = ${vals[2].toLatex()}$`
+    : `$${x} = ${vals[0].toLatex()}$ y $${y} = ${vals[1].toLatex()}$`;
   return {
     variant: 'falsa',
     statement: r`Sean $${x}$, $${y}$ y $${z}$ números reales (si hay divisiones, supón que los divisores no son cero). ¿Cuál de estas igualdades **no** se cumple para todos los valores de las letras?`,
@@ -542,7 +546,7 @@ function falsa(rng: Rng, level: Level): Problem {
 ${good.map((l) => `- $${l.tex(x, y, z).join(' = ')}$ es la propiedad ${l.name}.`).join('\n')}`,
       ),
       step(
-        r`La que queda es la falsa. Pruébala con $${x} = ${vals[0].toLatex()}$, $${y} = ${vals[1].toLatex()}$ y $${z} = ${vals[2].toLatex()}$:`,
+        r`La que queda es la falsa. Pruébala con ${assign}:`,
         r`${numLeft} = ${sides[0].toLatex()} \qquad \text{pero} \qquad ${nr} = ${sides[1].toLatex()}`,
         { prompt: r`¿Cuánto vale $${numLeft}$?`, answer: ansOfFrac(sides[0]) },
       ),

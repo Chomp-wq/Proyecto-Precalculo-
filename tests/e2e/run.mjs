@@ -116,7 +116,7 @@ async function onboardingUntilGoal(page) {
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   step('Meta');
-  await page.waitForSelector('text=¿Qué quieres aprender?');
+  await page.waitForSelector('text=Llega en la versión 2.0');
   assert.equal(hashOf(page), '#/meta');
 }
 
@@ -203,8 +203,6 @@ try {
   {
     const { context, page, errors } = await newPage(browser);
     await onboardingUntilGoal(page);
-    await page.getByRole('checkbox', { name: /Precálculo/ }).click();
-    await page.getByRole('checkbox', { name: /Cálculo diferencial/ }).click();
     await shot(page, 'meta');
     await page.getByRole('button', { name: 'Continuar' }).click();
     const r = await runPlacement(page);
@@ -236,7 +234,6 @@ try {
   {
     const { context, page, errors } = await newPage(browser);
     await onboardingUntilGoal(page);
-    await page.getByRole('checkbox', { name: /Precálculo/ }).click();
     await page.getByRole('radio', { name: /Empezar desde cero/ }).click();
     await shot(page, 'meta-desde-cero');
     await page.getByRole('button', { name: 'Continuar' }).click();

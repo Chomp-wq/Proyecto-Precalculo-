@@ -445,7 +445,7 @@ Es la tasa de cambio promedio de $f$ en el intervalo de $x$ a $x + h$.
           { label: r`Cambio de $f$: $f(c + h) - f(c)$`, expr: '(c + h)^2 - c^2', decimals: 2 },
           { label: r`Cociente de diferencias`, expr: '2*c + h', decimals: 2 },
         ],
-        prompt: r`Mueve $h$ hacia valores pequeños y observa cómo se acerca el cociente a $2c$. Esa pendiente límite es la de la recta tangente en el punto naranja de la izquierda.`,
+        prompt: r`Mueve $h$ hacia valores pequeños y observa cómo se acerca el cociente a $2c$. Esa pendiente límite es la de la recta tangente en el punto rojo de la izquierda.`,
       },
     },
 

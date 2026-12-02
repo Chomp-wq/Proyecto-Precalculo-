@@ -1,14 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { EngineProvider } from '@/app/engine';
 import { VOIDED_MESSAGE } from '@/app/integrity';
 import { resetTrackers } from '@/app/lesson/usage';
 import { PracticeRoute } from '@/app/practice/PracticeScreen';
 import { EngineError, type Engine } from '@/core/engine';
+import { canonicalAnswer } from '@/core/math';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { Shell, currentProblem, fillAnswer, firstReady, fractionGen, learn, learnRig, mockPerf, wrongFor, type Rig } from './helpers';
+import { Shell, currentProblem, fillAnswer, firstReady, fractionGen, learn, learnRig, mockPerf, wrongFor } from './helpers';
 
 let TOPIC = '';
 beforeAll(async () => {
@@ -63,7 +62,6 @@ const click = async (name: string | RegExp) => {
 };
 
 /** Respuesta canónica del ejercicio activo. */
-import { canonicalAnswer } from '@/core/math';
 const right = () => canonicalAnswer(currentProblem().answer);
 const fraction = () => {
   const [p, q] = String(right()).split('/');
@@ -401,6 +399,3 @@ describe('práctica: estados previos', () => {
     perf.restore();
   });
 });
-
-// Evita que TS marque MemoryRouter/Routes/EngineProvider/Rig como sin usar si se simplifican pruebas.
-void [MemoryRouter, Routes, Route, EngineProvider, null as unknown as Rig];

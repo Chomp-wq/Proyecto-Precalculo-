@@ -32,7 +32,21 @@ export function parenTex(s: string): string {
 
 /** Base de una potencia: sin paréntesis solo si es una letra o un entero positivo. */
 export function baseTex(s: string): string {
-  return /^([a-z]|\d+)$/.test(s) ? s : parenTex(s);
+  if (/^([a-z]|\d+)$/.test(s) || isGrouped(s)) return s;
+  return parenTex(s);
+}
+
+/** ¿`s` es un único grupo `\left( … \right)`? */
+export function isGrouped(s: string): boolean {
+  if (!s.startsWith('\\left(') || !s.endsWith('\\right)')) return false;
+  let depth = 0;
+  const re = /\\left\(|\\right\)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s)) !== null) {
+    depth += m[0] === '\\left(' ? 1 : -1;
+    if (depth === 0 && m.index + m[0].length < s.length) return false;
+  }
+  return depth === 0;
 }
 
 /** Envuelve en paréntesis una expresión del motor salvo que sea un átomo. */

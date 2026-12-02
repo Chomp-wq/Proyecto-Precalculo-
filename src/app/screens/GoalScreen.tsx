@@ -2,7 +2,7 @@ import { Check } from 'lucide-react';
 import { useState } from 'react';
 import type { CourseId } from '@/core/types';
 import { COURSES, topicsOfCourse } from '@/curriculum/curriculum';
-import { ENABLED_COURSES, enabledGoal, isCourseEnabled } from '@/config/release';
+import { DISABLED_COURSES, ENABLED_COURSES, enabledGoal, isCourseEnabled } from '@/config/release';
 import { Button, Screen, TopBar } from '@/ui';
 import { UpcomingCourses } from '../release/Upcoming';
 import s from './flow.module.css';
@@ -47,7 +47,7 @@ export function GoalScreen({ onSelect, onBack, initialCourses = [] }: GoalScreen
     >
       <div className={s.group} role={single ? undefined : 'group'} aria-labelledby="goal-courses">
         <h2 id="goal-courses" className={s.sectionTitle}>
-          {single ? 'Tu meta' : '¿Qué quieres aprender?'}
+          {single ? 'Tu curso' : '¿Qué quieres aprender?'}
         </h2>
         {!single && <p className={s.para}>Puedes elegir más de uno.</p>}
         {COURSES.filter((c) => isCourseEnabled(c.id)).map((c) => {
@@ -76,7 +76,6 @@ export function GoalScreen({ onSelect, onBack, initialCourses = [] }: GoalScreen
             </button>
           );
         })}
-        <UpcomingCourses />
       </div>
 
       <div className={s.group} role="radiogroup" aria-labelledby="goal-mode">
@@ -93,6 +92,13 @@ export function GoalScreen({ onSelect, onBack, initialCourses = [] }: GoalScreen
           </button>
         ))}
       </div>
+
+      {DISABLED_COURSES.length > 0 && (
+        <div className={s.group}>
+          <h2 className={s.sectionTitle}>Próximamente</h2>
+          <UpcomingCourses />
+        </div>
+      )}
     </Screen>
   );
 }

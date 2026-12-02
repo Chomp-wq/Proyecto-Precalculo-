@@ -78,7 +78,7 @@ describe('redirecciones de arranque con motor real', () => {
     engine.setStyleResult(scoreStyleTest({}));
     await mountAt(engine, '/perfil');
     await waitFor(() => expect(where()).toBe('/meta'));
-    expect(screen.getAllByRole('heading', { name: 'Tu meta' }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: 'Tu meta' })).toBeTruthy();
     cleanup();
     await mountAt(engine, '/estilo/resultado');
     expect(await screen.findByText('Tu forma principal de aprender')).toBeTruthy();

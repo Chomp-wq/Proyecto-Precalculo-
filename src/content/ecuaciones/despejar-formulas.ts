@@ -493,7 +493,7 @@ function formulaConocida(rng: Rng, level: Level): Problem {
   const p = toProblem('formula-conocida', tpl, t.v, k.vars.filter((x) => x !== t.v), level);
   return {
     ...p,
-    statement: r`En la fórmula de ${k.name}, $${k.tex}$, despeja $${t.v}$. Escribe la expresión que es igual a $${t.v}$.${t.note ? ` ${t.note}` : ''}`,
+    statement: r`En la fórmula que da ${k.name}, $${k.tex}$, despeja $${t.v}$. Escribe la expresión que es igual a $${t.v}$.${t.note ? ` ${t.note}` : ''}`,
   };
 }
 

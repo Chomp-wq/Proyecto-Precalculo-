@@ -218,6 +218,8 @@ export function randomRatio(rng: Rng, cfg: RatioCfg): Ratio {
     if (!cfg.positiveNet && cfg.allowZero && vars.filter((v) => evalRatio(numer, denom).e[v] === 0).length > 1) continue;
     if (vars.some((v) => Math.abs(evalRatio(numer, denom).e[v] ?? 0) > 14)) continue;
     if (Math.abs(res.c.n) > 400 || res.c.d > 400) continue;
+    // Coeficientes que se cancelan por completo (6 entre 6) no enseñan nada: se evitan.
+    if (denom.length > 0 && res.c.abs().equals(1) && [...numer, ...denom].some((f) => Math.abs(f.t.c.n) > 1)) continue;
     if (cfg.coefMode === 'int' && !res.c.isInt()) continue;
     if (cfg.coefMode === 'frac' && res.c.isInt()) continue;
     // Evita coeficientes que se cancelan por completo (1 entre 1…) cuando se pidió coeficiente.

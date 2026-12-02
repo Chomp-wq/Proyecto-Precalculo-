@@ -32,7 +32,7 @@ export function GoalEditor() {
       </Card>
       <div className={s.group} role="group" aria-labelledby="goal-ed">
         <h2 id="goal-ed" className={s.h2}>
-          {single ? 'Tu meta' : '¿Qué quieres aprender?'}
+          {single ? 'Tu curso' : '¿Qué quieres aprender?'}
         </h2>
         {COURSES.filter((c) => isCourseEnabled(c.id)).map((c) => {
           const on = courses.includes(c.id);

@@ -117,7 +117,7 @@ async function onboardingUntilGoal(page) {
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   step('Meta');
-  await page.waitForSelector('text=¿Qué quieres aprender?');
+  await page.waitForSelector('text=Llega en la versión 2.0');
   assert.equal(hashOf(page), '#/meta');
 }
 
@@ -205,8 +205,6 @@ try {
   await waitForServer();
   const { context, page, errors } = await newPage(browser);
   await onboardingUntilGoal(page);
-  await page.getByRole('checkbox', { name: /Precálculo/ }).click();
-  await page.getByRole('checkbox', { name: /Cálculo diferencial/ }).click();
   await page.getByRole('radio', { name: /Empezar desde cero/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.waitForSelector('text=Hola');
@@ -227,8 +225,8 @@ try {
 
   const screens = [
     ['inicio', '#/inicio', 'text=Avance de tu meta'],
-    ['mapa', '#/mapa', '[role=tab]'],
-    ['mapa-integral', '#/mapa?curso=integral', 'text=no está en tu meta'],
+    ['mapa', '#/mapa', 'text=Llega en la versión 2.0'],
+    ['mapa-integral', '#/mapa?curso=integral', 'text=Llega en la versión 2.0'],
     ['unidad', null, 'text=Leyenda'],
     ['perfil', '#/perfil', 'text=Tu forma de aprender'],
     ['formulario', '#/formulario', '.katex'],

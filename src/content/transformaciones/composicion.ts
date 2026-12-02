@@ -326,7 +326,7 @@ function formulaProblem(rng: Rng, level: Level): Problem {
   const hintsFor = (o: 'f' | 'g'): string[] => {
     const i = o === 'f' ? 'g' : 'f';
     return [
-      r`Escribe ${o}(${i}(x))$ reemplazando cada $x$ de ${o}$ por la expresión completa de ${i}(x)$, entre paréntesis.`,
+      r`Escribe $${o}(${i}(x))$ reemplazando cada $x$ de $${o}$ por la expresión completa de $${i}(x)$, entre paréntesis.`,
       r`Después desarrolla los productos y reduce términos semejantes. El resultado debe quedar como suma de términos.`,
     ];
   };
@@ -364,7 +364,7 @@ function formulaProblem(rng: Rng, level: Level): Problem {
         r`(${sym})(x) = ${comp.toLatex()}`,
         steps.length > 1
           ? undefined
-          : { prompt: r`¿Cuál es el coeficiente de $x^{${comp.degree}}$ en el resultado?`, answer: ans.num(comp.lead.toNumber()) },
+          : { prompt: r`¿Cuál es el coeficiente de $${comp.degree === 1 ? 'x' : `x^{${comp.degree}}`}$ en el resultado?`, answer: ans.num(comp.lead.toNumber()) },
       ),
     );
     return { steps, poly: comp, oracleExpr: O.ex(wrapEx(I.ex('x'))) };

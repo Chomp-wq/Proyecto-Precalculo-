@@ -37,7 +37,7 @@ if (build.status !== 0) {
 }
 
 /* -------------------------------- servidor -------------------------------- */
-const server = spawn('npx', ['vite', 'preview', '--outDir', OUT_DIR, '--port', String(PORT), '--strictPort'], {
+const server = spawn('npx', ['vite', 'preview', '--outDir', OUT_DIR, '--port', String(PORT), '--strictPort', '--bypass-lock'], {
   cwd: ROOT,
   stdio: ['ignore', 'pipe', 'pipe'],
   detached: true,
@@ -135,8 +135,10 @@ async function onboard(page) {
   }
   await page.waitForSelector('text=Tu forma principal de aprender');
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.waitForSelector('text=¿Qué quieres aprender?');
-  await page.getByRole('checkbox', { name: /Precálculo/ }).click();
+  await page.getByText(/¿Qué quieres aprender\?|^Tu meta$/).first().waitFor();
+  // Con varios cursos habilitados hay que marcar Precálculo; si solo hay uno, ya viene fijo.
+  const course = page.getByRole('checkbox', { name: /Precálculo/ });
+  if (await course.count()) await course.click();
   await page.getByRole('radio', { name: /Empezar desde cero/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.waitForSelector('text=Inicio');
@@ -180,22 +182,43 @@ async function anyText(page, re) {
   return (txt.match(re) ?? [''])[0];
 }
 
-/** Una respuesta que seguro es incorrecta para el tipo de ejercicio. */
-function wrongFor(info) {
-  const { kind, spec } = info;
+/** Respuestas completas pero incorrectas, de la más probable a la menos, según el tipo de ejercicio. */
+function wrongCandidates(info) {
+  const { kind, spec, canon } = info;
   switch (kind) {
-    case 'number': return String(spec.value + 7);
-    case 'tuple': return spec.values.map(() => '9991');
-    case 'choice': return (spec.correct + 1) % spec.options.length;
-    case 'multichoice': return [];
-    case 'order': return spec.items.map((_, i) => spec.items.length - 1 - i);
-    case 'plot': return [[spec.x[0], spec.y[0]]];
-    case 'set': return '9991';
-    case 'interval': return '(0, 0.5)';
-    case 'multi': return spec.parts.map(() => '9991');
-    default: return '9991';
+    case 'number': return [String(spec.value + 7), '9991'];
+    case 'tuple': return [spec.values.map(() => '9991')];
+    case 'matrix': return [spec.rows.map((r) => r.map(() => '9991'))];
+    case 'choice': return [(spec.correct + 1) % spec.options.length, (spec.correct + 2) % spec.options.length];
+    case 'multichoice': {
+      const all = [...Array(spec.options.length).keys()];
+      const wrong = all.filter((i) => !spec.correct.includes(i));
+      return [wrong.length ? [wrong[0]] : [all[0]], all.slice(0, 1), all];
+    }
+    case 'order': return [[...canon].reverse(), [...canon.slice(1), canon[0]]];
+    case 'plot': return [[[spec.x[0], spec.y[0]]]];
+    case 'set': return ['9991'];
+    case 'interval': return ['(0, 0.5)'];
+    case 'equation': return ['y = 9991', 'x = 9991'];
+    case 'multi': return [spec.parts.map(() => '9991')];
+    default: return ['9991', `${canon}+9991`];
   }
 }
+
+/** Envía respuestas incorrectas hasta que el panel diga «No es correcto» (puede probar varios candidatos). */
+async function submitWrong(page, info) {
+  for (const cand of [...wrongCandidates(info), '9991']) {
+    await fill(page, cand);
+    await hideKeyboard(page);
+    const btn = page.getByRole('button', { name: 'Comprobar' });
+    if (!(await btn.isEnabled())) continue;
+    await btn.click();
+    const got = await anyText(page, /No es correcto|No pudimos leer tu respuesta|Casi/);
+    if (got === 'No es correcto') return;
+  }
+  throw new Error('No se logró enviar una respuesta incorrecta');
+}
+
 
 /** Espera a que aparezca cualquiera de estos selectores. */
 async function anyOf(page, ...sels) {
@@ -378,10 +401,7 @@ try {
 
   // Respuesta incorrecta: solución paso a paso.
   let info = await currentAnswer(page);
-  await fill(page, wrongFor(info));
-  await hideKeyboard(page);
-  await clickComprobar(page);
-  await page.waitForSelector('text=No es correcto');
+  await submitWrong(page, info);
   await shot(page, 'practica-incorrecto');
   const more = page.getByRole('button', { name: /Siguiente paso/ });
   if (await more.count()) await more.click();
@@ -631,10 +651,13 @@ try {
       if (await page.locator('text=Repaso terminado').count()) break;
       info = await currentAnswer(page);
       await page.waitForTimeout(6300);
-      await fill(page, n === 0 ? wrongFor(info) : info.canon);
-      await hideKeyboard(page);
-      await clickComprobar(page);
-      await page.waitForSelector('text=/¡Correcto!|No es correcto/');
+      if (n === 0) await submitWrong(page, info);
+      else {
+        await fill(page, info.canon);
+        await hideKeyboard(page);
+        await clickComprobar(page);
+        await page.waitForSelector('text=/¡Correcto!|No es correcto/');
+      }
       if (n === 0) await shot(page, 'repaso-fallo');
       await page.getByRole('button', { name: /^(Siguiente|Ver resultado)$/ }).click();
     }
