@@ -345,9 +345,13 @@ function literalArithmetic(root: Node): boolean {
   walk(root, (n) => {
     if (bad) return;
     if (isSum(n)) {
-      if (sumTerms(n).filter(isRatLit).length >= 2) bad = true;
+      const ts = sumTerms(n);
+      if (ts.filter(isRatLit).length >= 2) bad = true;
+      if (ts.some((t) => t.k === 'num' && t.v === 0)) bad = true;
     } else if (n.k === 'bin' && n.op === '*') {
-      if (mulFactors(n).filter(isRatLit).length >= 2) bad = true;
+      const fs = mulFactors(n);
+      if (fs.filter(isRatLit).length >= 2) bad = true;
+      if (fs.some((f) => f.k === 'num' && (f.v === 1 || f.v === 0))) bad = true;
     } else if (n.k === 'bin' && n.op === '/') {
       if (isRatLit(n.a) && isRatLit(n.b)) {
         if (!(isSignedInt(n.a) && isSignedInt(n.b))) bad = true;
@@ -359,7 +363,9 @@ function literalArithmetic(root: Node): boolean {
       }
     } else if (n.k === 'bin' && n.op === '^') {
       if (isRatLit(n.a) && isRatLit(n.b)) bad = true;
+      if (n.b.k === 'num' && (n.b.v === 1 || n.b.v === 0)) bad = true;
     }
+    if (n.k === 'bin' && n.op === '/' && n.b.k === 'num' && n.b.v === 1) bad = true;
   });
   return bad;
 }

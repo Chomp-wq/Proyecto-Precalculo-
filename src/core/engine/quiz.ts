@@ -79,8 +79,6 @@ export class PlacementSession extends BaseQuiz {
     const s = new PlacementSession(core);
     const g = core.graph;
     s.st = initPlacement(g, core.scope().scope);
-    // Los temas que ya no estén disponibles no se repiten al reanudar.
-    pl.asked = pl.asked.filter((t, k) => (core.avail[t] || pl.results[k] === undefined) && true);
     // Reproduce las respuestas guardadas (la sesión es reanudable).
     pl.asked.forEach((t, k) => applyResult(g, s.st, t, pl.results[k]));
     if (pl.status === 'none') {
@@ -104,18 +102,29 @@ export class PlacementSession extends BaseQuiz {
       this.problem = null;
       return;
     }
-    if (!pl.cur) {
-      const q = nextQuestion(this.core.graph, this.st);
-      if (q === null) {
-        this.finish();
-        return;
+    // Si el tema no carga (o dejó de estar disponible) se sustituye por otro.
+    for (;;) {
+      if (pl.cur && !this.core.avail[pl.cur.topic]) pl.cur = null;
+      if (!pl.cur) {
+        const q = nextQuestion(this.core.graph, this.st, undefined, this.blocked);
+        if (q === null) {
+          this.finish();
+          return;
+        }
+        pl.cur = { topic: q, seed: this.core.seed() };
+        this.core.commit();
       }
-      pl.cur = { topic: q, seed: this.core.seed() };
-      this.core.commit();
+      const id = this.core.graph.ids[pl.cur.topic];
+      try {
+        this.content = await this.core.content(id);
+        break;
+      } catch {
+        this.blocked.add(pl.cur.topic);
+        this.core.markUnavailable(id);
+        pl.cur = null;
+      }
     }
-    const id = this.core.graph.ids[pl.cur.topic];
-    this.content = await this.core.content(id);
-    this.problem = this.core.generate(this.content, pl.cur.seed, 2);
+    this.problem = this.core.generate(this.content!, pl.cur!.seed, 2);
     this.startedAt = this.core.deps.uptime();
   }
 
@@ -215,9 +224,9 @@ export class PlacementSession extends BaseQuiz {
     const core = this.core;
     const g = core.graph;
     const t = core.time();
-    const mastered = finalizePlacement(g, this.st);
+    const mastered = finalizePlacement(g, this.st, undefined, core.effPrereqs);
     for (const i of g.topo) {
-      if (!mastered.has(i)) continue;
+      if (!mastered.has(i) || !core.avail[i]) continue;
       const id = g.ids[i];
       const r = core.recW(id);
       if (r.s === 'learned' || r.s === 'mastered') continue;
