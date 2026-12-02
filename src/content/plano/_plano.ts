@@ -83,3 +83,21 @@ export function slopeMeaning(m: Frac): string {
     ? `por cada unidad que avanzas a la derecha, la recta ${verb} ${rise}`
     : `por cada ${m.d} unidades que avanzas a la derecha, la recta ${verb} ${rise}`;
 }
+
+/** `m(x - x1)` en LaTeX sin «1(…)» ni «+ -». */
+export function slopeTimes(m: Frac, inner: string): string {
+  if (m.equals(1)) return `(${inner})`;
+  if (m.equals(-1)) return `-(${inner})`;
+  return `${fmt.num(m)}(${inner})`;
+}
+
+/** `y - y1 = m(x - x1)` en LaTeX. */
+export function pointSlopeTex(m: Frac, x1: number, y1: number): string {
+  return `${fmt.terms([[1, 'y'], [-y1, '']])} = ${slopeTimes(m, fmt.terms([[1, 'x'], [-x1, '']]))}`;
+}
+
+/** «sumando 3» / «restando 3» según el signo (en imperativo si `cmd`). */
+export function addText(v: number, cmd = false): string {
+  if (cmd) return v >= 0 ? `suma $${v}$` : `resta $${-v}$`;
+  return v >= 0 ? `sumando $${v}$` : `restando $${-v}$`;
+}

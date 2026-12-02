@@ -131,7 +131,10 @@ export function useEngine(): Engine {
 /** Estado observable del motor; el componente se vuelve a dibujar cuando algo cambia. */
 export function useSnapshot(): EngineSnapshot {
   const engine = useEngine();
-  return useSyncExternalStore(engine.subscribe, engine.getSnapshot);
+  // `subscribe`/`getSnapshot` del motor son métodos de clase que usan `this`: hay que enlazarlos.
+  const subscribe = useCallback((l: () => void) => engine.subscribe(l), [engine]);
+  const get = useCallback(() => engine.getSnapshot(), [engine]);
+  return useSyncExternalStore(subscribe, get);
 }
 
 /** Hora de confianza (ms) del motor: úsala para comparar contra `resumeAfter`, `due`, etc. */

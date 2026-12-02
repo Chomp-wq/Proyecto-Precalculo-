@@ -31,9 +31,13 @@ function bind(visibleWanted: boolean, cb: () => void): Unsub {
   document.addEventListener('visibilitychange', onVis);
   subs.push(() => document.removeEventListener('visibilitychange', onVis));
 
-  const evt = visibleWanted ? 'focus' : 'blur';
-  window.addEventListener(evt, cb);
-  subs.push(() => window.removeEventListener(evt, cb));
+  // En el dispositivo, `blur` también salta con diálogos del sistema o el panel de volumen;
+  // ahí mandan los eventos de Capacitor (y el foco de ventana nativo, con su margen de gracia).
+  if (!Capacitor.isNativePlatform()) {
+    const evt = visibleWanted ? 'focus' : 'blur';
+    window.addEventListener(evt, cb);
+    subs.push(() => window.removeEventListener(evt, cb));
+  }
 
   if (Capacitor.isNativePlatform()) {
     subs.push(

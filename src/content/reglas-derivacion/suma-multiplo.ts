@@ -135,14 +135,23 @@ function monomialQuotient(rng: Rng, level: Level): { num: PT[]; k: number; d: nu
     const d = level === 3 ? rng.pick([2, 3, 4, 5]) : 1;
     const count = rng.int(2, 3);
     // exponentes del numerador: casi siempre mayores que k; alguno puede dar exponente negativo
-    const exps = rng.pickN([1, 2, 3, 4, 5, 6, 7].filter((m) => m + 0 <= k + 5), count);
+    const exps = rng.pickN([1, 2, 3, 4, 5, 6, 7], count);
     const num = randTerms(rng, exps, 9, 0);
     const simplified = num.map((t) => ({ c: t.c.div(d), p: t.p.sub(k) }));
     if (dList(simplified).length < 2) continue;
-    if (level === 2 && simplified.every((t) => t.p.sign() > 0 || t.p.isZero()) === false && rng.bool(0.5)) continue;
     return { num, k, d, simplified };
   }
   return { num: [pt(1, 5), pt(2, 3)], k: 2, d: 1, simplified: [pt(1, 3), pt(2, 1)] };
+}
+
+/** `\frac{a x^m}{den} - \frac{b x^n}{den} + …` con los signos fuera de las fracciones. */
+function splitFractions(num: PT[], denTex: string): string {
+  return num
+    .map((t, i) => {
+      const body = r`\frac{${termTex({ c: t.c.abs(), p: t.p })}}{${denTex}}`;
+      return i === 0 ? (t.c.sign() < 0 ? `-${body}` : body) : `${t.c.sign() < 0 ? '-' : '+'} ${body}`;
+    })
+    .join(' ');
 }
 
 function reescribir(rng: Rng, level: Level): Problem {
@@ -193,9 +202,9 @@ function reescribir(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(
-        r`Reparte el denominador entre los términos del numerador y simplifica cada uno con $\frac{x^{m}}{x^{k}} = x^{m-k}$${den === 1 ? '' : r' (los coeficientes se dividen entre ' + den + ')'}.`,
-        r`f(x) = ${num.map((t) => r`\frac{${termTex(t)}}{${denTex}}`).reduce((a, b, i) => (num[i].c.sign() < 0 ? `${a} ${b}` : `${a} + ${b}`))} = ${sumTex(simplified)}`,
-        { prompt: r`¿Cuál es el exponente de $x$ en el primer término, $${termTex(first)}$... después de simplificar?`.replace(/\$\.\.\. /, '$, '), answer: ans.frac(first.p) },
+        r`Reparte el denominador entre los términos del numerador y simplifica cada uno con $\frac{x^{m}}{x^{k}} = x^{m-k}$${den === 1 ? '' : ` (los coeficientes se dividen entre ${den})`}.`,
+        r`f(x) = ${splitFractions(num, denTex)} = ${sumTex(simplified)}`,
+        { prompt: r`¿Cuál es el exponente de $x$ en el término de mayor grado después de simplificar? (si desaparece la $x$, escribe 0)`, answer: ans.frac(first.p) },
       ),
       step(r`Deriva término a término.`, derivAligned(simplified)),
       step(r`Junta los resultados.`, r`f'(x) = ${sumTex(d)}`),
@@ -252,7 +261,7 @@ function enUnPunto(rng: Rng, level: Level): Problem {
       ),
       step(
         r`Sustituye $x = ${a}$ en cada término de $f'(x)$.`,
-        r`f'(${a}) = ${d.map((t, i) => (i === 0 ? '' : (t.c.sign() < 0 ? '- ' : '+ ')) + fmt.coef(i === 0 ? t.c : t.c.abs(), powTex(t.p, `(${a})`)).replace(/\(-(\d+)\)\^\{/g, '(-$1)^{')).join(' ')}`,
+        r`f'(${a}) = ${fmt.terms(d.map((t): [Frac, string] => [t.c, t.p.isZero() ? '' : powTex(t.p, fmt.paren(a))]))}`,
       ),
       step(r`Calcula cada término${level === 3 ? ' (un exponente fraccionario es una raíz, y un exponente negativo invierte la base)' : ''} y suma.`, r`f'(${a}) = ${parts.map((v, i) => (i === 0 ? fmt.num(v) : v.sign() < 0 ? `- ${fmt.num(v.abs())}` : `+ ${fmt.num(v)}`)).join(' ')} = ${fmt.num(value)}`, {
         prompt: r`¿Cuánto vale el primer término de $f'(${a})$?`,
@@ -276,8 +285,6 @@ const CONSTS: K[] = [
   { tex: String.raw`\sqrt{3}`, ex: 'sqrt(3)' },
   { tex: String.raw`\sqrt{5}`, ex: 'sqrt(5)' },
   { tex: String.raw`\pi^{2}`, ex: 'pi^2' },
-  { tex: String.raw`2^{5}`, ex: '2^5' },
-  { tex: String.raw`3^{4}`, ex: '3^4' },
 ];
 
 /** c · K · x^p (K opcional). */
@@ -287,7 +294,7 @@ interface CT {
   p: Frac;
 }
 
-const ctBodyTex = (t: CT): string => `${t.k ? t.k.tex : ''}${powTex(t.p)}`;
+const ctBodyTex = (t: CT): string => `${t.k ? t.k.tex + (/[a-z]$/.test(t.k.tex) && !t.p.isZero() ? " " : "") : ""}${powTex(t.p)}`;
 const ctBodyEx = (t: CT): string => [t.k ? t.k.ex : '', powEx(t.p)].filter(Boolean).join('*');
 const ctTex = (ts: CT[]): string => fmt.terms(ts.map((t): [Frac, string] => [t.c, ctBodyTex(t)]));
 const ctEx = (ts: CT[]): string => ex.terms(ts.map((t): [Frac, string] => [t.c, ctBodyEx(t)]));
@@ -322,12 +329,12 @@ function constantes(rng: Rng, level: Level): Problem {
     oracle: { kind: 'derivative', f: ctEx(ts) },
     seconds: level === 1 ? 50 : 80,
     hints: [
-      r`Los números como $\pi$, $\sqrt{2}$ o $2^{5}$ son constantes: no cambian con $x$. Se comportan como cualquier otro coeficiente.`,
+      r`Los números como $\pi$, $\sqrt{2}$ o $\pi^{2}$ son constantes: no cambian con $x$. Se comportan como cualquier otro coeficiente.`,
       r`Un término que es solo una constante, como $${ctTex([{ ...constTerm }])}$, se deriva a $0$.`,
     ],
     solution: [
       step(
-        r`Reconoce qué es constante: ${noteK.length ? noteK.join(', ') : 'los números sueltos'} ${noteK.length === 1 ? 'es un número fijo' : 'son números fijos'}, no ${noteK.length ? 'variables' : 'variables'}. Cada uno se trata como un coeficiente, y un término que es solo una constante vale $0$ al derivarlo.`,
+        r`Reconoce las constantes: ${noteK.join(', ')} ${noteK.length === 1 ? 'es un número fijo' : 'son números fijos'}, no ${noteK.length === 1 ? 'una variable' : 'variables'}. Cada uno se trata como un coeficiente, y un término que es solo una constante vale $0$ al derivarlo.`,
       ),
       step(
         r`Deriva cada término con la regla de la potencia, dejando intactos los coeficientes constantes.`,
@@ -337,7 +344,7 @@ function constantes(rng: Rng, level: Level): Problem {
             return r`\left(${ctTex([t])}\right)' &= ${dd.c.isZero() ? '0' : ctTex([dd])}`;
           })
           .join(String.raw` \\ `)} \end{aligned}`,
-        { prompt: r`¿Cuál es la derivada de $${ctTex([target])}$? (escribe π como pi)`, answer: ans.expr(ctEx([dCT(target)])) },
+        { prompt: r`¿Cuál es la derivada de $${ctTex([target])}$?${target.k && target.k.ex.startsWith("pi") ? r` (escribe $\pi$ como pi)` : ""}`, answer: ans.expr(ctEx([dCT(target)])) },
       ),
       step(r`Junta los resultados, sin los términos nulos.`, r`f'(x) = ${ctTex(d)}`),
     ],
@@ -422,7 +429,7 @@ $$\frac{d}{dx}\left(a_{n}x^{n} + \cdots + a_{1}x + a_{0}\right) = n\,a_{n}x^{n-1
 
 **Notas.**
 
-- Los números como $\pi$, $\sqrt{2}$ o $2^{5}$ son constantes: se tratan como coeficientes.
+- Los números como $\pi$, $\sqrt{2}$ o $\pi^{2}$ son constantes: se tratan como coeficientes.
 - Al reescribir un cociente, la función solo coincide con la reescrita donde está definida ($x \neq 0$).`,
       terms: [
         { term: 'Derivar término a término', def: r`Derivar por separado cada sumando de una suma y sumar los resultados.` },

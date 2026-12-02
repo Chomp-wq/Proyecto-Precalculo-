@@ -50,6 +50,8 @@ export function QuizScreen({ kind }: QuizScreenProps) {
   const [notice, setNotice] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const session = useRef<QuizSession | null>(null);
+  /** true mientras se envía una respuesta: el motor ya cambió el contador pero aún no cargó la pregunta siguiente. */
+  const sending = useRef(false);
 
   const resuming = kind === 'placement' ? snap.placement.asked > 0 || snap.placement.state === 'suspended' : snap.knowledgeCheck.inProgress;
   const max = kind === 'placement' ? PLACEMENT_PARAMS.maxQuestions : CHECK_MAX;
@@ -69,7 +71,7 @@ export function QuizScreen({ kind }: QuizScreenProps) {
 
   // El motor puede cambiar la pregunta por su cuenta (anulaciones, suspensión): se vuelve a leer.
   useEffect(() => {
-    if (session.current && phase === 'run') setView(session.current.getView());
+    if (session.current && phase === 'run' && !sending.current) setView(session.current.getView());
   }, [snap.version, phase]);
 
   const active = phase === 'run' && !!view && !view.done && !view.suspended && !!view.problem;
@@ -173,6 +175,7 @@ export function QuizScreen({ kind }: QuizScreenProps) {
         notice={notice}
         onDismissNotice={() => setNotice(false)}
         session={session.current!}
+        sending={sending}
         onView={(v) => setView(v)}
         onBack={() => setConfirmExit(true)}
       />
@@ -258,11 +261,12 @@ interface QuestionProps {
   notice: boolean;
   onDismissNotice: () => void;
   session: QuizSession;
+  sending: { current: boolean };
   onView: (v: QuizView) => void;
   onBack: () => void;
 }
 
-function Question({ title, view, notice, onDismissNotice, session, onView, onBack }: QuestionProps) {
+function Question({ title, view, notice, onDismissNotice, session, sending, onView, onBack }: QuestionProps) {
   const problem = view.problem!;
   const [value, setValue] = useState<StudentAnswer | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -275,6 +279,7 @@ function Question({ title, view, notice, onDismissNotice, session, onView, onBac
   const submit = async () => {
     if (busy || !complete || value === undefined) return;
     setBusy(true);
+    sending.current = true;
     try {
       const r = await session.answer(value, { elapsedMs: stopwatch.elapsedMs() });
       if (r.invalid) setInvalid(r.message ?? 'No pudimos leer tu respuesta; revísala.');
@@ -284,6 +289,7 @@ function Question({ title, view, notice, onDismissNotice, session, onView, onBac
       }
       onView(r.view);
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   };
@@ -291,11 +297,13 @@ function Question({ title, view, notice, onDismissNotice, session, onView, onBac
   const skip = async () => {
     if (busy) return;
     setBusy(true);
+    sending.current = true;
     try {
       onDismissNotice();
       setInvalid(null);
       onView(await session.skip());
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   };

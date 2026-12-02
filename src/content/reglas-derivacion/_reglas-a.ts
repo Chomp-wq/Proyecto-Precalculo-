@@ -118,7 +118,7 @@ export function termRadEx(c: Frac, p: Frac): string {
 }
 
 /** Une piezas con sus signos: `a - b + c`. */
-function joinSigned(parts: { neg: boolean; s: string }[]): string {
+export function joinSigned(parts: { neg: boolean; s: string }[]): string {
   return parts.map((q, i) => (i === 0 ? (q.neg ? `-${q.s}` : q.s) : `${q.neg ? '-' : '+'} ${q.s}`)).join(' ');
 }
 
@@ -187,3 +187,51 @@ export function randTerms(rng: Rng, exps: readonly Num[], max: number, frac = 0)
 
 /** Aplica la derivada término a término y devuelve los términos NO nulos. */
 export const derivTerms = dList;
+
+/** Bloque alineado a partir de pares [izquierda, derecha]; con una sola fila no usa `aligned`. */
+export function alignedRows(rows: [string, string][]): string {
+  if (rows.length === 1) return `${rows[0][0]} = ${rows[0][1]}`;
+  return String.raw`\begin{aligned} ${rows.map(([l, rr]) => `${l} &= ${rr}`).join(String.raw` \\ `)} \end{aligned}`;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Álgebra de sumas de potencias (para productos)                             */
+/* -------------------------------------------------------------------------- */
+
+/** Junta términos con el mismo exponente, quita los ceros y ordena de mayor a menor exponente. */
+export function ptNorm(list: PT[]): PT[] {
+  const map = new Map<string, PT>();
+  for (const t of list) {
+    const key = t.p.toString();
+    const prev = map.get(key);
+    map.set(key, prev ? { c: prev.c.add(t.c), p: t.p } : { c: t.c, p: t.p });
+  }
+  return [...map.values()].filter((t) => !t.c.isZero()).sort((a, b) => b.p.cmp(a.p));
+}
+
+export const ptAdd = (a: PT[], b: PT[]): PT[] => ptNorm([...a, ...b]);
+export const ptMul = (a: PT[], b: PT[]): PT[] => ptNorm(a.flatMap((x) => b.map((y) => ({ c: x.c.mul(y.c), p: x.p.add(y.p) }))));
+
+/** Factor entre paréntesis si tiene varios términos o empieza con signo negativo. */
+export function parTex(list: PT[], rad = false): string {
+  const s = rad ? sumRadTex(list) : sumTex(list);
+  const multi = list.filter((t) => !t.c.isZero()).length > 1;
+  const neg = list.length > 0 && list[0].c.sign() < 0;
+  return multi || neg ? String.raw`\left(${s}\right)` : s;
+}
+
+export const ptNeg = (a: PT[]): PT[] => a.map((t) => ({ c: t.c.neg(), p: t.p }));
+
+/** Evalúa una suma de potencias enteras en un racional (si algún exponente no es entero lanza error). */
+export const ptEvalInt = (ts: PT[], a: Frac): Frac => evalList(ts, a);
+
+/** Fracción grande `\frac{num}{den}`; si el numerador es un solo término negativo, el signo va delante. */
+export function bigFracTex(num: PT[], denTex: string): string {
+  if (num.length === 1 && num[0].c.sign() < 0) return String.raw`-\frac{${sumTex(ptNeg(num))}}{${denTex}}`;
+  return String.raw`\frac{${sumTex(num)}}{${denTex}}`;
+}
+
+/** Cierra entre paréntesis (\left \right) una expresión con varios términos o signo inicial. */
+export function wrapTex(s: string): string {
+  return /^-/.test(s) || /\s[+-]\s/.test(s) ? String.raw`\left(${s}\right)` : s;
+}

@@ -47,6 +47,6 @@
 .actionsInner { max-width: var(--max-w); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
 .actionsRow { display: flex; gap: 8px; }
 .actionsRow > * { flex: 1 1 0; min-width: 0; }
-.progressWrap { flex: none; background: var(--bg); padding: 0 calc(16px + var(--safe-right)) 8px calc(16px + var(--safe-left)); }
+.progressWrap { flex: none; background: var(--bg); padding: 10px calc(16px + var(--safe-right)) 8px calc(16px + var(--safe-left)); }
 .progressInner { max-width: var(--max-w); margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
 .progressText { font-size: 13px; color: var(--text-2); font-weight: 600; }

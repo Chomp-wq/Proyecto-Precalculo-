@@ -36,13 +36,10 @@ export class EngineError extends Error {
 class EngineImpl implements Engine {
   constructor(private core: EngineCore) {}
 
-  subscribe(l: () => void): () => void {
-    return this.core.subscribe(l);
-  }
+  // Propiedades flecha: quedan enlazadas, así que pueden pasarse sueltas a `useSyncExternalStore`.
+  subscribe = (l: () => void): (() => void) => this.core.subscribe(l);
 
-  getSnapshot(): EngineSnapshot {
-    return getSnapshot(this.core);
-  }
+  getSnapshot = (): EngineSnapshot => getSnapshot(this.core);
 
   /** Revisa si el paso del tiempo cambió algo (repasos vencidos) y avisa a los suscriptores. */
   tick(): void {
