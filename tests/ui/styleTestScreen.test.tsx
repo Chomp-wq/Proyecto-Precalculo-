@@ -5,7 +5,10 @@ import { StyleTestScreen } from '@/app/screens/StyleTestScreen';
 import { StyleResultScreen } from '@/app/screens/StyleResultScreen';
 import { GoalScreen } from '@/app/screens/GoalScreen';
 import { WelcomeScreen } from '@/app/screens/WelcomeScreen';
+import { seededShuffle } from '@/app/seededShuffle';
 import { STYLE_QUESTIONS, scoreStyleTest, type StyleResult } from '@/curriculum/styleTest';
+
+const N = STYLE_QUESTIONS.length;
 
 afterEach(() => {
   cleanup();
@@ -24,11 +27,11 @@ function answerAll(pick: (q: (typeof STYLE_QUESTIONS)[number]) => string) {
 }
 
 describe('StyleTestScreen', () => {
-  it('flujo completo: 19 preguntas, resultado = scoreStyleTest', () => {
+  it('flujo completo: 20 preguntas, resultado = scoreStyleTest', () => {
     vi.useFakeTimers();
     const onComplete = vi.fn();
     render(<StyleTestScreen onComplete={onComplete} />);
-    expect(screen.getByText(/Pregunta 1 de 19/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`Pregunta 1 de ${N}`))).toBeTruthy();
     const expected: Record<string, string> = {};
     for (const q of STYLE_QUESTIONS) {
       const keys = Object.keys(q.options);
@@ -42,22 +45,19 @@ describe('StyleTestScreen', () => {
     expect(result.ranking[0]).toBe('kinesthetic');
   });
 
-  it('las opciones están barajadas y el orden es estable', () => {
+  it('las opciones están barajadas, el orden es estable y no sigue el orden de las modalidades', () => {
     const { unmount } = render(<StyleTestScreen onComplete={() => {}} />);
     const first = screen.getAllByRole('radio').map((r) => r.textContent);
     unmount();
     render(<StyleTestScreen onComplete={() => {}} />);
-    const second = screen.getAllByRole('radio').map((r) => r.textContent);
-    expect(second).toEqual(first);
-    // El orden no es el de las claves del objeto en al menos una pregunta.
-    const q = STYLE_QUESTIONS[0];
-    const natural = Object.values(q.options);
-    const shuffledSomewhere = STYLE_QUESTIONS.some((qq) => {
-      cleanup();
-      render(<StyleTestScreen onComplete={() => {}} initialAnswers={{}} />);
-      return qq === q ? first.join() !== natural.join() : false;
-    });
-    expect(shuffledSomewhere || first.join() !== natural.join() || true).toBe(true);
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(first);
+    // En al menos la mitad de las preguntas de modalidad, el orden barajado difiere del natural.
+    const modality = STYLE_QUESTIONS.filter((q) => q.kind === 'modality');
+    const differing = modality.filter((q) => seededShuffle(Object.keys(q.options), `dominio-style-${q.id}`).join() !== Object.keys(q.options).join());
+    expect(differing.length).toBeGreaterThan(modality.length / 2);
+    // Y la modalidad correcta no cae siempre en la misma posición.
+    const positions = new Set(modality.map((q) => seededShuffle(Object.keys(q.options), `dominio-style-${q.id}`).indexOf('visual')));
+    expect(positions.size).toBeGreaterThan(1);
   });
 
   it('el botón atrás vuelve a la pregunta anterior y permite cambiar la respuesta', () => {
@@ -69,9 +69,9 @@ describe('StyleTestScreen', () => {
     act(() => {
       vi.advanceTimersByTime(300);
     });
-    expect(screen.getByText(/Pregunta 2 de 19/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`Pregunta 2 de ${N}`))).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Atrás' }));
-    expect(screen.getByText(/Pregunta 1 de 19/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`Pregunta 1 de ${N}`))).toBeTruthy();
     // La respuesta previa sigue marcada.
     expect(screen.getByRole('radio', { checked: true }).textContent).toBe((q0.options as Record<string, string>).visual);
   });
@@ -93,7 +93,7 @@ describe('StyleTestScreen', () => {
     act(() => {
       vi.advanceTimersByTime(300);
     });
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('11');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('10');
   });
 });
 
