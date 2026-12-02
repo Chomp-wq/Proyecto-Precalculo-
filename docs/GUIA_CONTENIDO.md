@@ -1,0 +1,212 @@
+# Guía para escribir el contenido de un tema
+
+Cada tema del mapa curricular (`src/curriculum/curriculum.ts`) tiene un archivo
+`src/content/<unidad>/<tema>.ts` que exporta por omisión un `TopicContent`:
+**una lección** adaptada a las cuatro formas de aprender y **un generador** de ejercicios.
+
+El listón: que un estudiante que nunca vio el tema pueda aprenderlo solo con este
+archivo, y que no pueda aprobarlo sin haberlo aprendido.
+
+```ts
+import { defineTopic, r, ans, step, fmt, ex, tex, Frac, Poly } from '@/content/kit';
+
+export default defineTopic({
+  id: 'plano/pendiente',          // = ruta del archivo; debe existir en el currículo
+  lesson: { /* … */ },
+  variants: ['dos-puntos', 'desde-grafica', 'coordenada-faltante'],
+  generate(rng, { level, variant }) { /* … */ },
+});
+```
+
+Todo lo que necesitas se importa de `@/content/kit` (lee ese archivo: cada función tiene
+JSDoc con ejemplo). Lee también `src/core/types.ts`: los comentarios de `Lesson`, `Problem`,
+`AnswerSpec` y `Figure` son parte de esta guía.
+
+**Antes de escribir**, lee el tema ejemplar `src/content/plano/pendiente.ts` completo e imita
+su nivel de cuidado, y lee en el currículo la `goal` de tu tema y las de sus vecinos: la `goal`
+delimita EXACTAMENTE qué se pregunta (no invadas el tema siguiente ni repitas el anterior).
+
+---
+
+## 1. Regla de oro del LaTeX
+
+Toda cadena con LaTeX se escribe con `r` (= `String.raw`):
+
+```ts
+r`La pendiente es $m = \frac{y_2 - y_1}{x_2 - x_1}$.`      // ✔
+`La pendiente es $m = \frac{y_2 - y_1}{x_2 - x_1}$.`       // ✘  \f se vuelve un carácter de control
+```
+
+- Interpolar es normal: r`$m = \frac{${dy}}{${dx}}$`.
+- Cuidado con `$` seguido de `{`: en una plantilla eso abre una interpolación. Para empezar una
+  fórmula con un valor interpolado escribe r`$${valor}$` (primer `$` = delimitador, `${valor}` = interpolación).
+- Matemática en línea `$…$`; destacada `$$…$$` (en su propio párrafo).
+- Se muestra **sen**, no «sin»: escribe `\sen`, `\arcsen`. Límite: `\lim` (se muestra «lím»).
+- Colores (úsalos para conectar la fórmula con la figura): `\azul{…}`, `\rojo{…}`, `\verde{…}`,
+  `\naranja{…}`, `\morado{…}`.
+- Conjuntos: `\R`, `\Z`, `\N`, `\Q`. Diferencial: `\dd x`.
+- Formato: `**negrita**`, `*cursiva*`, listas con `- ` o `1. `, párrafos separados por línea en blanco.
+- Punto decimal. Miles sin separador o con `fmt.thousands`. Unidades en texto: `$5\ \text{m/s}$`.
+
+Nunca construyas a mano signos y coeficientes: `fmt.terms`, `fmt.linear`, `fmt.coef`, `fmt.signed`,
+`fmt.paren`, `Poly#toLatex` y `tex()` existen para que jamás aparezca `1x`, `+ -3`, `0x^2` o `x^1`.
+
+---
+
+## 2. La lección
+
+Escribe en español neutro de México, de **tú**, con frases cortas y tono de buen tutor: claro,
+directo y sin relleno. Nada de «¡Genial!», «En esta lección aprenderemos…» ni de repetir el título.
+Las cuatro versiones explican **la misma idea** por cuatro canales distintos: no son resúmenes unas
+de otras, y cada una debe bastar por sí sola.
+
+| Campo | Qué es | Criterio |
+| --- | --- | --- |
+| `intro` | La idea clave | 2–4 oraciones (150–600 caracteres). Qué es y para qué sirve, sin tecnicismos innecesarios. |
+| `visual` | Para quien aprende **viendo** | `text` (≥ 120 caracteres) guía la mirada: «la recta azul…», «el punto rojo…», con los mismos colores en las fórmulas. Al menos una figura que *muestre* la idea, no que la decore; `caption` dice qué observar. Si el tema no tiene gráfica natural, usa una tabla de patrones o una recta numérica. |
+| `auditory` | Para quien aprende **escuchando** | `script`: 90–180 palabras que leerá una voz sintética. Como hablaría un tutor: analogías, ritmo, repetir la idea central. **Sin símbolos ni LaTeX**: «equis al cuadrado», «efe de equis», «tres cuartos», «menor o igual que». `mnemonic` (opcional): frase para recordar. `selfTalk`: una pregunta para que el estudiante lo explique en voz alta. |
+| `reading` | Para quien aprende **leyendo** | Texto formal y completo (400–1600 caracteres): **Definición.**, **Procedimiento.** en lista numerada, **Notas.** con casos especiales. Notación precisa. `terms`: 1–4 términos de glosario. |
+| `kinesthetic` | Para quien aprende **haciendo** | `activity` (≥ 120 caracteres): una tarea concreta con pasos («mueve…», «elige dos puntos y…», «predice antes de…»), que termine en un descubrimiento. `explore`: exploración con deslizadores siempre que el tema tenga una gráfica que dependa de parámetros. |
+| `formulas` | Formulario | 1–5 fórmulas en LaTeX (sin `$`). Solo lo que vale la pena memorizar. |
+| `mistakes` | Errores comunes | 1–3 errores **reales** de estudiantes: `wrong` (lo que escriben), `right`, `why` (por qué pasa y cómo evitarlo). |
+| `realWorld` | Para qué sirve | 1–2 oraciones concretas (opcional pero recomendable). |
+
+Rigor: todo enunciado matemático debe ser correcto y con sus condiciones (p. ej. «si $x \neq 0$»).
+Si dudas de una afirmación, no la escribas.
+
+---
+
+## 3. El generador
+
+```ts
+generate(rng, { level, variant }) {
+  const v = variant ?? rng.pick(['dos-puntos', 'desde-grafica', 'coordenada-faltante']);
+  …
+  return { statement, answer, solution, hints, variant: v, seconds: 60, oracle };
+}
+```
+
+### Reglas
+
+1. **Determinista**: toda aleatoriedad sale de `rng`. Nunca `Math.random()`, fechas ni estado global.
+2. **Variantes**: 2–4 variantes de estructura distinta (no solo otros números). Respeta `opts.variant`
+   si viene. Si una variante no aplica a un nivel, usa otra, pero devuelve en `variant` la que realmente generaste.
+3. **Niveles**: 1 = aplicación directa con números amables; 2 = ejercicio estándar de libro (es el
+   que acredita el dominio); 3 = reto dentro de la misma meta (fracciones, signos, un paso extra).
+4. **Variedad**: el espacio de parámetros debe dar decenas de ejercicios distintos por variante.
+5. **Sin casos degenerados**: evita coeficientes 0, divisiones entre 0, respuestas triviales
+   repetidas (0, 1), raíces iguales cuando el tema supone distintas, datos que no cierran.
+   Si hace falta, regenera dentro de un bucle acotado (`for (let i = 0; i < 50; i++)`).
+6. **Números amables**: diseña «de atrás hacia adelante» (elige primero la respuesta y construye
+   el ejercicio) para que el resultado sea limpio, salvo que el tema trate de decimales.
+7. **Enunciado**: completo, sin ambigüedad y diciendo el formato esperado cuando no sea obvio
+   («Escribe la respuesta como fracción simplificada», «en notación de intervalos», «redondea a
+   dos decimales»). Los problemas verbales usan contextos y nombres variados (`NAMES`).
+
+### Respuestas (`ans.*`)
+
+Prefiere **respuesta abierta**. Usa opción múltiple solo para lo conceptual o para reconocer
+gráficas, con 4 opciones y distractores que salgan de errores típicos (nunca absurdos).
+
+| Constructor | Úsalo para | Notas |
+| --- | --- | --- |
+| `ans.num(v)` | Un número entero o decimal exacto | Rechaza aritmética sin evaluar (anti-eco). |
+| `ans.frac(n, d)` | Fracción exacta | Exige fracción irreducible o entero. |
+| `ans.exact('sqrt(3)/2')` | Valor exacto con radicales, π, e, ln… | El estudiante solo puede usar las funciones que aparecen en la expresión. |
+| `ans.rounded(v, 2)` | Decimal redondeado | El enunciado DEBE decir a cuántos decimales. |
+| `ans.special('inf' \| '-inf' \| 'dne')` | Límites que divergen o no existen | |
+| `ans.expr('3x^2 - 1')` | Expresión algebraica | Acepta cualquier forma equivalente. Con `{ form }` exige `'expanded'`, `'factored'`, `'simplified'`, `'single-fraction'`, `'positive-exponents'`, `'rationalized'`. **Si la tarea es simplificar, factorizar o desarrollar, `form` es obligatorio** (si no, el estudiante acertaría copiando el enunciado). |
+| `ans.antiderivative('x^3/3')` | Integral indefinida | Sin `+ C` en la expresión; el estudiante debe escribirla. |
+| `ans.eq('y', '2x + 1')` | Ecuación | `'explicit'` exige `y = …`; `'implicit'` acepta ecuaciones equivalentes. |
+| `ans.interval('(-inf, 2] U (3, inf)')` | Intervalos | También `R`, `vacio`, `{2}`. |
+| `ans.set(['2', '-3'])` / `ans.noSolution()` | Conjunto de soluciones | Sin importar el orden. `{ ordered: true }` para listas. |
+| `ans.tuple(['2', '-3'])` | Punto o vector | `'angle'` para ⟨a, b⟩. |
+| `ans.complex('3', '-2')` | Complejo a + bi | |
+| `ans.matrix([['1','2'],['3','4']])` | Matriz | |
+| `ans.choice(opciones, correcta)` | Opción múltiple | Las opciones se barajan solas. `ans.trueFalse(b)`. |
+| `ans.multichoice(opciones, correctas)` | Selecciona todas las que apliquen | |
+| `ans.order(pasos)` | Ordenar pasos | En el orden correcto; la app los baraja. |
+| `ans.plotPoints(puntos, ventana)` / `ans.plotLine(expr, ventana)` | Marcar puntos o trazar una recta | |
+| `ans.multi([['Vértice', spec], ['Eje', spec]])` | Varios campos | 2–4 partes. |
+
+Las expresiones de las respuestas van en **sintaxis del motor**: `3x^2 - sin(2x)/(x+1)`,
+`sqrt(2)/2`, `5pi/6`, `e^(2x)`, `ln(abs(x))`, `log_2(x)`, `abs(x - 1)`, `root(3, x)`.
+Constrúyelas con `ex.*`, `Poly#toExpr()`, `Frac#toExpr()`; para mostrarlas, `tex(expr)`.
+
+### Solución paso a paso (`step`)
+
+La solución es lo que más enseña: es el «ejemplo resuelto» de la lección y lo que el estudiante
+lee cuando falla. De 2 a 6 pasos; cada uno dice **qué se hace y por qué** (`text`) y muestra el
+resultado (`math`). El último paso llega a la respuesta final.
+
+```ts
+solution: [
+  step(r`Identifica las coordenadas: $(x_1, y_1) = ${fmt.point(x1, y1)}$ y $(x_2, y_2) = ${fmt.point(x2, y2)}$.`),
+  step(r`Sustituye en la fórmula de la pendiente.`, r`m = \frac{${y2} - ${fmt.paren(y1)}}{${x2} - ${fmt.paren(x1)}}`,
+       { prompt: r`¿Cuánto vale $y_2 - y_1$?`, answer: ans.num(y2 - y1) }),
+  step(r`Simplifica la fracción.`, r`m = ${fmt.frac(dy, dx)}`),
+],
+```
+
+- En ejercicios de 3 o más pasos, pon `ask` en al menos un paso intermedio: un resultado parcial
+  que el estudiante pueda calcular. Así funcionan la práctica guiada (para quien aprende haciendo)
+  y la verificación de proceso (anti-trampas).
+- `hints`: 1–2 pistas graduales que orientan sin dar la respuesta.
+- `seconds`: tiempo realista para alguien que ya domina el tema (30–240).
+- `calc: true` solo si la aritmética es pesada (decimales, problemas aplicados).
+
+### Oráculo (`oracle`) — obligatorio cuando aplique
+
+El arnés comprueba numéricamente y de forma independiente que tu respuesta es correcta:
+
+```ts
+oracle: { kind: 'derivative', f: 'x^2*sin(x)' }                    // la respuesta es f′
+oracle: { kind: 'antiderivative', f: '3x^2' }                       // la derivada de la respuesta es f
+oracle: { kind: 'integral', f: 'x^2', a: 0, b: 2 }                  // la respuesta es ∫₀² f
+oracle: { kind: 'limit', f: '(x^2-1)/(x-1)', at: 1 }                // la respuesta es el límite
+oracle: { kind: 'roots', lhs: 'x^2 - 5x + 6', rhs: '0' }            // cada solución satisface la ecuación
+oracle: { kind: 'value', expr: '3x^2 - 1', at: { x: 2 } }           // la respuesta es ese valor
+oracle: { kind: 'equiv', expr: '(x^2-1)/(x-1)' }                    // simplificar/factorizar: equivalente al original
+```
+
+Ponlo siempre que la respuesta sea una derivada, antiderivada, integral, límite, solución de una
+ecuación, valor de una expresión o una forma equivalente. En respuestas `multi`, usa `part`.
+
+---
+
+## 4. Figuras
+
+- `graph`: ventana `x`, `y` ajustada a lo que importa; `fns` con colores; `points` (con `open`
+  para huecos), `vlines`/`hlines` punteadas para asíntotas, `areas` para regiones, `segments`
+  (con `arrow` para vectores), `labels`, `arcs`. `equalAspect: true` para círculos y ángulos;
+  `piTicks: true` en trigonométricas; `axes: false` para diagramas (triángulos…).
+- `numberline`, `table`, `space` (3D). Ver `types.ts`.
+- `alt` obligatorio: descripción llana de lo que se ve (también la lee el narrador).
+- Las figuras de los ejercicios deben coincidir con los números generados (constrúyelas con las
+  mismas variables). No reveles la respuesta en la figura.
+
+---
+
+## 5. Validación (no entregues sin esto)
+
+```bash
+UNIT=<unidad> npx vitest run tests/content          # arnés: estructura, LaTeX, respuestas, oráculos, variedad
+SAMPLE=<unidad>/<tema> npx vitest run tests/content/sample.test.ts   # imprime ejercicios de muestra
+```
+
+El arnés genera cientos de ejercicios por tema y revisa, entre otras cosas, que la respuesta
+correcta sea aceptada, que respuestas equivocadas sean rechazadas, que todo el LaTeX compile,
+que no aparezcan `undefined`, `NaN`, `1x`, `+ -`, que los oráculos coincidan y que haya variedad.
+
+Además, **lee tú mismo** al menos 3 ejercicios de muestra por variante y pregúntate:
+¿el enunciado se entiende sin contexto?, ¿resolví a mano y coincide?, ¿la solución explica o solo
+calcula?, ¿algún número es feo sin necesidad?
+
+## 6. Lista final
+
+- [ ] `id` = ruta; `goal` del currículo respetada.
+- [ ] Cuatro bloques de lección genuinamente distintos; guion auditivo sin símbolos.
+- [ ] 2–4 variantes; tres niveles con sentido; sin casos degenerados.
+- [ ] `form` en tareas de simplificar/factorizar/desarrollar; `oracle` donde aplique.
+- [ ] Soluciones con el porqué de cada paso y al menos un `ask` en ejercicios largos.
+- [ ] Arnés en verde y muestras leídas.

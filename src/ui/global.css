@@ -1,0 +1,57 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4 {
+  line-height: 1.25;
+  margin: 0;
+}
+p { margin: 0; }
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+button { cursor: pointer; }
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Colores de matemáticas (macros \azul{…}, etc.) */
+.mc-azul { color: var(--c-azul); }
+.mc-rojo { color: var(--c-rojo); }
+.mc-verde { color: var(--c-verde); }
+.mc-naranja { color: var(--c-naranja); }
+.mc-morado { color: var(--c-morado); }
+.mc-rosa { color: var(--c-rosa); }
+.mc-cian { color: var(--c-cian); }
+.mc-gris { color: var(--c-gris); }

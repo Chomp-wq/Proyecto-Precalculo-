@@ -1,0 +1,15 @@
+.root {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  overflow-wrap: anywhere; line-height: 1.6; min-width: 0;
+}
+.root * { -webkit-user-select: none; user-select: none; }
+.root > :first-child { margin-top: 0; }
+.root > :last-child { margin-bottom: 0; }
+.p { margin: 0 0 12px; }
+.list { margin: 0 0 12px; padding-left: 24px; }
+.list li { margin: 4px 0; }
+.display { max-width: 100%; overflow-x: auto; overflow-y: hidden; margin: 8px 0 12px; padding: 2px 0; -webkit-overflow-scrolling: touch; }
+.display :global(.katex-display) { margin: 0; min-width: min-content; }
+.display :global(.katex-display) > :global(.katex) { white-space: nowrap; }
+.inlineTex { max-width: 100%; }
+.texError { color: var(--text-2); opacity: 0.8; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em; }

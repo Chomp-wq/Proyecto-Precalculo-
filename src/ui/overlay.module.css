@@ -1,0 +1,28 @@
+.backdrop { position: fixed; inset: 0; background: var(--overlay); z-index: 100; display: flex; animation: fade 0.18s ease; }
+.sheetBackdrop { align-items: flex-end; justify-content: center; }
+.dialogBackdrop { align-items: center; justify-content: center; padding: 24px; }
+.sheet {
+  width: 100%; max-width: var(--max-w); max-height: 85vh; overflow-y: auto; background: var(--surface);
+  border-radius: 20px 20px 0 0; padding: 12px 20px calc(20px + var(--safe-bottom)); box-shadow: var(--shadow-lg);
+  animation: rise 0.22s ease;
+}
+.grab { width: 40px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 12px; }
+.sheetTitle { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+.dialog {
+  width: 100%; max-width: 400px; background: var(--surface); border-radius: var(--radius-card);
+  padding: 24px; box-shadow: var(--shadow-lg); animation: pop 0.18s ease;
+}
+.dialogTitle { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.dialogText { color: var(--text-2); margin-bottom: 20px; }
+.dialogActions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.toasts { position: fixed; left: 0; right: 0; bottom: calc(76px + var(--safe-bottom)); z-index: 200; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; pointer-events: none; }
+.toast {
+  pointer-events: auto; max-width: 420px; width: 100%; display: flex; gap: 8px; align-items: center;
+  background: var(--text); color: var(--bg); border-radius: var(--radius-btn); padding: 12px 16px;
+  box-shadow: var(--shadow-md); font-size: 15px; animation: rise 0.2s ease;
+}
+.toast.success { border-left: 4px solid var(--success); }
+.toast.error { border-left: 4px solid var(--danger); }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pop { from { transform: scale(0.95); opacity: 0; } to { transform: none; opacity: 1; } }
