@@ -1,7 +1,7 @@
 import { Target, Volume2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { version } from '../../../package.json';
+import { APP_VERSION, isCourseEnabled } from '@/config/release';
 import { COURSE_BY_ID } from '@/curriculum/curriculum';
 import * as tts from '@/platform/tts';
 import type { ThemeMode } from '@/platform/theme';
@@ -78,7 +78,7 @@ export function SettingsScreen() {
           Tu meta
         </h2>
         <div className={s.goalList}>
-          {snap.goal.map((id) => (
+          {snap.goal.filter(isCourseEnabled).map((id) => (
             <span key={id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
               <Target size={16} aria-hidden={true} /> {COURSE_BY_ID.get(id)?.title}
             </span>
@@ -104,7 +104,7 @@ export function SettingsScreen() {
         <h2 id="set-about" className={s.h2}>
           Acerca de
         </h2>
-        <span className={s.para}>Dominio, versión {version}</span>
+        <span className={s.para}>Dominio, versión {APP_VERSION}</span>
         <p className={s.para}>Tus datos se quedan en tu dispositivo: Dominio no tiene servidor ni cuentas.</p>
         <span className={s.h3}>Bibliotecas de código abierto</span>
         <ul className={s.libs}>

@@ -21,7 +21,7 @@ export function IntegrityScreen() {
       <Card tone="soft" className={s.section}>
         <h1 className={s.h2}>Para que lo que aprendas sea real</h1>
         <p className={s.docLead}>
-          Dominio existe para que entiendas de verdad el precálculo y el cálculo. Cuando un ejercicio se hace con trampa, el tema parece aprendido, pero el conocimiento no está. Por eso cuidamos la honestidad: no para vigilarte, sino para que tu avance signifique algo.
+          Dominio existe para que entiendas de verdad el precálculo (y, más adelante, el cálculo). Cuando un ejercicio se hace con trampa, el tema parece aprendido, pero el conocimiento no está. Por eso cuidamos la honestidad: no para vigilarte, sino para que tu avance signifique algo.
         </p>
       </Card>
 

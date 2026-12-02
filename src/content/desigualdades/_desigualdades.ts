@@ -5,8 +5,8 @@
  *    intersección, LaTeX, sintaxis del motor y recta numérica.
  *  - Tabla de signos para productos y cocientes de factores lineales.
  */
-import { Frac, ex, fmt, numberline, table, r } from '@/content/kit';
-import type { ColorName, NumberLineSpec, Numeric, Rng, TableSpec } from '@/content/kit';
+import { Frac, ans, ex, fmt, numberline, step, table, r } from '@/content/kit';
+import type { ColorName, NumberLineSpec, Numeric, Rng, SolutionStep, TableSpec } from '@/content/kit';
 
 /* -------------------------------------------------------------------------- */
 /*  Relaciones                                                                 */
@@ -31,6 +31,30 @@ export const randRel = (rng: Rng): Rel => rng.pick(ALL_RELS);
 
 /** `lhs ⋚ rhs` en LaTeX. */
 export const ineq = (lhs: string, rel: Rel, rhs: string): string => `${lhs} ${REL_TEX[rel]} ${rhs}`;
+
+/** Cadena `x ⋚ y ⋚ z` en LaTeX. */
+export const chain3 = (x: string, ra: Rel, y: string, rb: Rel, z: string): string =>
+  `${x} ${REL_TEX[ra]} ${y} ${REL_TEX[rb]} ${z}`;
+
+/** «resta» / «suma» según el signo del término que se quiere eliminar. */
+export const undoWord = (v: Numeric): string => (Frac.from(v).sign() > 0 ? 'resta' : 'suma');
+
+/**
+ * Cadena de resolución de `a x + b ⋚ d` (a, b enteros): la desigualdad, el paso de la constante y
+ * la división final (con inversión si a < 0). `text` describe las operaciones en minúscula.
+ */
+export function linChain(a: number, b: number, rel: Rel, d: Numeric): { math: string; text: string; x0: Frac; rel: Rel } {
+  const sol = solveLinear(a, b, rel, d);
+  const parts = [ineq(fmt.linear(a, b), rel, fmt.num(d))];
+  if (b !== 0) parts.push(ineq(fmt.coef(a, 'x'), rel, fmt.num(sol.rhs)));
+  if (a !== 1) parts.push(ineq('x', sol.rel, fmt.num(sol.x0)));
+  const bits: string[] = [];
+  if (b !== 0) bits.push(`${undoWord(b)} $${Math.abs(b)}$`);
+  if (a !== 1) {
+    bits.push(a > 0 ? `divide entre $${a}$` : `divide entre $${a}$ e **invierte el sentido** (es negativo)`);
+  }
+  return { math: parts.join(r` \;\Rightarrow\; `), text: bits.join(' y luego '), x0: sol.x0, rel: sol.rel };
+}
 
 /** Resuelve `A x + B ⋚ D`: devuelve `x ⋚' x0` (el sentido cambia si A < 0). */
 export function solveLinear(A: Numeric, B: Numeric, rel: Rel, D: Numeric): { x0: Frac; rel: Rel; flipped: boolean; rhs: Frac } {
@@ -143,10 +167,11 @@ export function contains(ps: Piece[], x: number): boolean {
 }
 
 /** LaTeX del conjunto: `(-\infty, 2] \cup (3, \infty)`; vacío = `\varnothing`; todo = `(-\infty, \infty)`. */
-export function setTex(ps: Piece[]): string {
+export function setTex(ps: Piece[], decimal = false): string {
   if (ps.length === 0) return r`\varnothing`;
+  const e = (x: End): Numeric | '-inf' | 'inf' => (decimal && x !== '-inf' && x !== 'inf' ? x.toNumber() : x);
   return fmt.union(
-    ...ps.map((p) => (isPoint(p) ? fmt.set([p.lo as Frac]) : fmt.interval(p.lo, p.hi, p.loC, p.hiC))),
+    ...ps.map((p) => (isPoint(p) ? fmt.set([e(p.lo) as Numeric]) : fmt.interval(e(p.lo), e(p.hi), p.loC, p.hiC))),
   );
 }
 
@@ -179,9 +204,10 @@ export function describeSet(ps: Piece[]): string {
  */
 export function setLine(
   ps: Piece[],
-  opts: { color?: ColorName; extra?: number[]; labels?: boolean; alt?: string } = {},
+  opts: { color?: ColorName; extra?: number[]; labels?: boolean; decimal?: boolean; alt?: string } = {},
 ): NumberLineSpec {
   const color = opts.color ?? 'azul';
+  const lab = (f: Frac): string => (opts.decimal ? fmt.num(f.toNumber()) : fmt.num(f));
   const finite: number[] = [...(opts.extra ?? [])];
   for (const p of ps) {
     if (p.lo !== '-inf' && p.lo !== 'inf') finite.push(p.lo.toNumber());
@@ -204,7 +230,7 @@ export function setLine(
   for (const p of ps) {
     if (isPoint(p)) {
       const x = (p.lo as Frac).toNumber();
-      points.push({ x, color, label: showLabels ? fmt.num(p.lo as Frac) : undefined });
+      points.push({ x, color, label: showLabels ? lab(p.lo as Frac) : undefined });
       continue;
     }
     intervals.push({
@@ -215,8 +241,8 @@ export function setLine(
       color,
     });
     if (showLabels) {
-      if (p.lo !== '-inf') points.push({ x: (p.lo as Frac).toNumber(), open: !p.loC, color, label: fmt.num(p.lo as Frac) });
-      if (p.hi !== 'inf') points.push({ x: (p.hi as Frac).toNumber(), open: !p.hiC, color, label: fmt.num(p.hi as Frac) });
+      if (p.lo !== '-inf') points.push({ x: (p.lo as Frac).toNumber(), open: !p.loC, color, label: lab(p.lo as Frac) });
+      if (p.hi !== 'inf') points.push({ x: (p.hi as Frac).toNumber(), open: !p.hiC, color, label: lab(p.hi as Frac) });
     }
   }
   return numberline({
@@ -243,19 +269,23 @@ export interface Factor {
 export const rootOf = (f: Factor): Frac => Frac.of(-f.b, f.a);
 
 /** Texto del factor: `x`, `(x + 2)`, `(4 - x)`, `(2x - 1)^{2}`. */
-export function factorTex(f: Factor): string {
+export function factorTex(f: Factor, bare = false): string {
   const lin = f.a < 0 ? fmt.terms([[f.b, ''], [f.a, 'x']]) : fmt.linear(f.a, f.b);
   if (f.a === 1 && f.b === 0) return f.e === 1 ? 'x' : `x^{${f.e}}`;
-  return f.e === 1 ? `(${lin})` : `(${lin})^{${f.e}}`;
+  if (f.e === 1) return bare ? lin : `(${lin})`;
+  return `(${lin})^{${f.e}}`;
 }
 
 /** Producto de factores en LaTeX. */
-export const productTex = (fs: Factor[]): string => fs.map(factorTex).join('');
+export const productTex = (fs: Factor[]): string => fs.map((f) => factorTex(f)).join('');
+
+/** Producto sin paréntesis externos si hay un solo factor (para numeradores y denominadores). */
+const partTex = (fs: Factor[]): string => (fs.length === 1 ? factorTex(fs[0]!, true) : productTex(fs));
 
 /** `N/D` en LaTeX (solo el numerador si no hay denominador). */
 export function ratioTex(num: Factor[], den: Factor[]): string {
-  const n = num.length ? productTex(num) : '1';
-  return den.length ? r`\frac{${n}}{${productTex(den)}}` : n;
+  const n = num.length ? partTex(num) : '1';
+  return den.length ? r`\frac{${n}}{${partTex(den)}}` : n;
 }
 
 /** Valor de `Π num / Π den` en `t`. */
@@ -339,11 +369,11 @@ export function signChart(num: Factor[], den: Factor[], rel: Rel, resultLabel?: 
     const lo = bounds[i]!;
     const hi = bounds[i + 1]!;
     const t = testPoint(lo, hi);
-    const signs = all.map((f) => {
+    const signs: number[] = all.map((f): number => {
       const s = Frac.of(f.a).mul(t).add(f.b).sign();
       return f.e % 2 === 0 ? 1 : s;
     });
-    cols.push({ lo, hi, t, signs, sign: signs.reduce((acc, s) => acc * s, 1) });
+    cols.push({ lo, hi, t, signs, sign: signs.reduce<number>((acc, s) => acc * s, 1) });
   }
 
   const wantPositive = rel === 'gt' || rel === 'ge';
@@ -380,3 +410,45 @@ export function signChart(num: Factor[], den: Factor[], rel: Rel, resultLabel?: 
 
 /** `-3, 2 y 5` para listar puntos críticos en LaTeX. */
 export const listTex = (xs: Frac[]): string => fmt.list(xs.map((x) => fmt.num(x)));
+
+/**
+ * Pasos comunes de la solución con tabla de signos: puntos críticos, tabla con puntos de prueba y
+ * lectura de los intervalos que cumplen la desigualdad. `exprTex` es la expresión en LaTeX.
+ */
+export function signSteps(ch: Chart, num: Factor[], den: Factor[], rel: Rel, exprTex: string): SolutionStep[] {
+  const isRatio = den.length > 0;
+  const noun = isRatio ? 'el cociente' : 'el producto';
+  const hasEven = [...num, ...den].some((f) => f.e % 2 === 0);
+  const mid = ch.cols[Math.floor(ch.cols.length / 2)]!;
+  const val = evalFactors(num, den, mid.t);
+  const positive = rel === 'gt' || rel === 'ge';
+  const strict = isStrict(rel);
+
+  const closing = strict
+    ? 'Los puntos críticos no se incluyen (paréntesis).'
+    : isRatio
+      ? 'Se incluyen los ceros del numerador (corchetes); los del denominador nunca, porque ahí el cociente no existe.'
+      : 'Se incluyen los puntos críticos (corchetes), porque ahí el producto vale $0$.';
+
+  return [
+    step(
+      isRatio
+        ? r`Los **puntos críticos** son los números donde un factor del numerador o del denominador vale cero: solo ahí el cociente puede cambiar de signo.`
+        : r`Los **puntos críticos** son los números donde un factor vale cero: solo ahí el producto puede cambiar de signo.`,
+      ch.crit.map((z) => `x = ${fmt.num(z)}`).join(r`, \quad `),
+      { prompt: r`¿Cuáles son los puntos críticos?`, answer: ans.set(ch.crit, { label: 'x' }) },
+    ),
+    step(
+      r`Los puntos críticos dividen la recta en ${ch.cols.length} intervalos y en cada uno ${noun} conserva su signo. Elige un **punto de prueba** por intervalo, mira el signo de cada factor y multiplica los signos.${hasEven ? ' Un factor con exponente par nunca es negativo: no cambia de signo al pasar por su raíz.' : ''}`,
+      undefined,
+      { prompt: r`¿Cuánto vale $${exprTex}$ en $x = ${fmt.num(mid.t)}$?`, answer: ans.frac(val) },
+      ch.table,
+    ),
+    step(
+      `La desigualdad pide ${noun} ${positive ? 'positivo' : 'negativo'}${strict ? '' : ' o cero'}: toma los intervalos con signo ${positive ? '$+$' : '$-$'}. ${closing}${ch.solution.length === 0 ? ' Ningún intervalo cumple, así que no hay solución.' : ''}`,
+      r`x \in ${setTex(ch.solution)}`,
+      undefined,
+      setLine(ch.solution, { extra: ch.crit.map((z) => z.toNumber()) }),
+    ),
+  ];
+}

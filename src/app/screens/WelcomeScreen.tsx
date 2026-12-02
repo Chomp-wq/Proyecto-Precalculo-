@@ -41,8 +41,8 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
             </div>
             <h1 className={s.h1}>Bienvenido a Dominio</h1>
             <p className={s.lead}>
-              Una app para aprender precálculo y cálculo a tu manera. Funciona sin conexión, es gratuita y se adapta a cómo
-              aprendes tú: no es un curso igual para todos.
+              Una app para aprender precálculo, completo y a tu manera. Funciona sin conexión, es gratuita y se adapta a cómo
+              aprendes tú: no es un curso igual para todos. El cálculo llega en la próxima versión.
             </p>
             <p className={s.lead}>Avanzas tema por tema, y solo pasas al siguiente cuando de verdad lo dominas.</p>
           </div>

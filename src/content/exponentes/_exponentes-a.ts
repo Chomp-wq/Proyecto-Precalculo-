@@ -5,7 +5,7 @@
  * de productos de factores. Todo se puede mostrar en LaTeX y en sintaxis del motor.
  */
 import { Frac, fmt, r, ans, step, tex } from '@/content/kit';
-import type { Rng, SolutionStep } from '@/core/types';
+import type { AnswerSpec, Oracle, Rng, SolutionStep } from '@/core/types';
 
 export type Exps = Record<string, number>;
 export interface Term {
@@ -125,11 +125,20 @@ function factorTex(f: Factor, mode: 'raw' | 'pos'): string {
   return inner.includes('\\frac') ? `\\left(${inner}\\right)^{${f.n}}` : `(${inner})^{${f.n}}`;
 }
 
-/** Producto de factores: `x^{2} \cdot x^{3}` si son monomios sin coeficiente; si no, `(3x)(2y^{2})`. */
+/**
+ * Producto de factores. Los monomios de una sola variable sin coeficiente van sin paréntesis y
+ * se unen con `\cdot`; los demás factores van entre paréntesis y se pegan: `(3x^{2})(2y)`.
+ */
 export function prodTex(fs: Factor[], mode: 'raw' | 'pos' = 'raw'): string {
   if (fs.length === 1 && fs[0]!.n === 1) return termTex(fs[0]!.t, mode);
-  if (fs.every(isSimple)) return fs.map((f) => termTex(f.t, mode)).join(' \\cdot ');
-  return fs.map((f) => factorTex(f, mode)).join('');
+  let out = '';
+  fs.forEach((f, i) => {
+    const bare = isSimple(f);
+    const piece = bare ? termTex(f.t, mode) : factorTex(f, mode);
+    if (i > 0) out += bare || isSimple(fs[i - 1]!) ? ' \\cdot ' : '';
+    out += piece;
+  });
+  return out;
 }
 
 export function ratioTex(numer: Factor[], denom: Factor[], mode: 'raw' | 'pos' = 'raw'): string {
@@ -162,8 +171,10 @@ export interface RatioCfg {
   positiveNet: boolean;
   /** Si no se exige positividad: permite que alguna variable quede con exponente 0. */
   allowZero?: boolean;
-  /** Cada variable aparece, a lo más, en este número de términos (por omisión: sin límite). */
+  /** Variables distintas por término (máximo; por omisión 2). */
   maxVarsPerTerm?: number;
+  /** Exige que el enunciado tenga algún exponente negativo escrito (para que repetirlo no valga como respuesta). */
+  needNeg?: boolean;
 }
 
 export interface Ratio {
@@ -175,7 +186,7 @@ export interface Ratio {
 export function randomRatio(rng: Rng, cfg: RatioCfg): Ratio {
   const pool = rng.pickN(VAR_LETTERS, cfg.nVars);
   const maxV = cfg.maxVarsPerTerm ?? 2;
-  for (let attempt = 0; attempt < 400; attempt++) {
+  for (let attempt = 0; attempt < 3000; attempt++) {
     const makeFactor = (): Factor => {
       const k = Math.min(pool.length, rng.int(1, maxV));
       const vs = rng.pickN(pool, k);
@@ -184,16 +195,19 @@ export function randomRatio(rng: Rng, cfg: RatioCfg): Ratio {
         const mag = rng.int(1, cfg.maxExp);
         e[v] = cfg.signed ? mag * rng.sign() : mag;
       }
+      const n = cfg.powers ? rng.pick(cfg.powers) : 1;
       let c = 1;
       if (rng.bool(cfg.coefChance)) c = rng.int(2, cfg.coefMax);
       if (rng.bool(cfg.negChance)) c = -c;
-      const n = cfg.powers ? rng.pick(cfg.powers) : 1;
+      if (n < 0) c = 1; // un coeficiente con exponente negativo daría fracciones: se evita
       return fac(term(c, e), n);
     };
     const numer = Array.from({ length: cfg.numer }, makeFactor);
     const denom = Array.from({ length: cfg.denom }, makeFactor);
+    if ([...numer, ...denom].some((f) => f.n !== 1 && f.t.c.equals(1) && Object.keys(f.t.e).length === 1 && Math.abs(Object.values(f.t.e)[0]!) === 1)) continue;
     // Un factor externo >1 solo tiene sentido si lo es de verdad en alguno.
-    if (cfg.powers && cfg.powers.some((p) => p > 1) && ![...numer, ...denom].some((f) => f.n > 1)) continue;
+    if (cfg.powers && cfg.powers.some((p) => p !== 1) && ![...numer, ...denom].some((f) => f.n !== 1)) continue;
+    if (cfg.needNeg && ![...numer, ...denom].some((f) => f.n < 0 || Object.values(f.t.e).some((k) => k < 0))) continue;
     // Un coeficiente en el denominador de una potencia complica sin aportar: se evita elevar coeficientes grandes.
     const res = norm(evalRatio(numer, denom));
     const vars = sortedVars(evalRatio(numer, denom));
@@ -228,7 +242,8 @@ function expSum(items: { v: number; sub: boolean }[]): string {
 
 const coefProduct = (cs: number[]): string => {
   const f = cs.filter((c) => c !== 1);
-  return f.length === 0 ? '1' : f.map((c) => fmt.paren(c)).join(' \\cdot ');
+  if (f.length === 0) return '1';
+  return f.length === 1 ? String(f[0]) : f.map((c) => fmt.paren(c)).join(' \\cdot ');
 };
 
 const intProduct = (cs: number[]): number => cs.reduce((a, c) => a * c, 1);
@@ -329,21 +344,52 @@ export function combineSteps(numer: Term[], denom: Term[], rewrite: boolean): So
 
 /** Texto y pasos de los exponentes externos (potencias) de una lista de factores. */
 export function powerStep(factors: { f: Factor; side: 'num' | 'den' }[]): SolutionStep {
-  const raised = factors.filter((x) => x.f.n > 1);
+  const raised = factors.filter((x) => x.f.n !== 1);
   const rows = raised.map(({ f }) => {
     const base = termTex(f.t, 'raw');
     const pieces: string[] = [];
     const c = f.t.c;
     if (!c.equals(1)) pieces.push(`${fmt.paren(c.n)}^{${f.n}}`);
-    for (const v of Object.keys(f.t.e).sort()) pieces.push(`${v}^{${fmt.paren(f.t.e[v]!)} \\cdot ${f.n}}`);
+    for (const v of Object.keys(f.t.e).sort()) pieces.push(`${v}^{${fmt.paren(f.t.e[v]!)} \\cdot ${fmt.paren(f.n)}}`);
     const out = termTex(powTerm(f.t, f.n), 'raw');
     return r`(${base})^{${f.n}} = ${pieces.join(r`\,`)} = ${out}`;
   });
   const first = raised[0]!;
   const v0 = Object.keys(first.f.t.e).sort()[0]!;
   return step(
-    r`Primero resuelve cada potencia: eleva el coeficiente a ese exponente y **multiplica** el exponente de cada variable por él (potencia de una potencia).`,
+    raised.some((x) => !x.f.t.c.equals(1))
+      ? r`Primero resuelve cada potencia: eleva el coeficiente a ese exponente y **multiplica** el exponente de cada variable por él (potencia de una potencia).`
+      : r`Primero resuelve cada potencia: **multiplica** el exponente de cada variable por el exponente de afuera (potencia de una potencia).`,
     rows.join(r`, \qquad `),
     { prompt: r`En $(${termTex(first.f.t, 'raw')})^{${first.f.n}}$, ¿cuál es el nuevo exponente de $${v0}$?`, answer: ans.num(first.f.t.e[v0]! * first.f.n) },
   );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Respuesta por partes (coeficiente y exponentes)                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Respuesta de un monomio simplificado como coeficiente + un exponente por variable.
+ * Se usa en lugar de `ans.expr` porque con una expresión el estudiante podría escribir de nuevo
+ * el enunciado (o un producto sin reducir) y recibir «correcto». Las variables con exponente neto
+ * negativo quedan «en el denominador»; su exponente se pide en positivo.
+ * `orig` es la expresión original (sintaxis del motor): sirve para los oráculos.
+ */
+export function monomialAnswer(res: Term, orig: string): { answer: AnswerSpec; oracle: Oracle[] } {
+  const vars = Object.keys(res.e).sort();
+  const hasDen = vars.some((v) => res.e[v]! < 0);
+  const parts: [string, ReturnType<typeof ans.num>][] = [];
+  const oracle: Oracle[] = [];
+  const unit = Object.fromEntries(vars.map((v) => [v, 1]));
+  parts.push([r`Coeficiente (número)`, ans.frac(res.c)]);
+  oracle.push({ kind: 'value', expr: orig, at: unit, part: 0 });
+  vars.forEach((v, i) => {
+    const k = res.e[v]!;
+    const where = hasDen ? (k > 0 ? ' (arriba)' : ' (abajo)') : '';
+    parts.push([r`Exponente de $${v}$${where}`, ans.num(Math.abs(k))]);
+    const sign = k < 0 ? '-' : '';
+    oracle.push({ kind: 'value', expr: `${sign}log_2((${orig})/(${res.c.toExpr()}))`, at: { ...unit, [v]: 2 }, part: i + 1 });
+  });
+  return { answer: ans.multi(parts), oracle };
 }

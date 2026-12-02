@@ -245,8 +245,13 @@ export interface FractionAnswer {
 /** Respuesta de dos campos para N/D (se reduce primero). */
 export function fractionAnswer(nIn: Poly, dIn: Poly): FractionAnswer {
   const { n, d } = reduceFraction(nIn, dIn);
-  const fn = factorPoly(n);
-  const fd = factorPoly(d);
+  // Sin factores lineales, se muestra el polinomio tal cual (sin sacar un contenido o un signo que estorban).
+  const showFactored = (q: Poly): Prod => {
+    const f = factorPoly(q);
+    return f.fs.length === 0 && q.degree > 0 ? prod(1, [], q) : f;
+  };
+  const fn = showFactored(n);
+  const fd = showFactored(d);
   const nExpr = prodExpr(fn);
   const dExpr = prodExpr(fd);
   return {
@@ -301,4 +306,24 @@ export function rootsOf(fs: Lin[]): Frac[] {
 /** Mezcla un arreglo de forma determinista. */
 export function shuffled<T>(rng: Rng, xs: T[]): T[] {
   return rng.shuffle(xs);
+}
+
+/** Factores en el orden dado, con los de cada grupo pintados del color indicado (`verde`, `naranja`, …). */
+export function coloredFactors(k: number, order: Lin[], groups: { lins: Lin[]; color: string }[] = []): string {
+  if (order.length === 0) return `${k}`;
+  const paint = (f: Lin, t: string): string => {
+    const g = groups.find((h) => h.lins.some((l) => sameLin(l, f)));
+    return g ? `\\${g.color}{${t}}` : t;
+  };
+  if (order.length === 1 && k === 1) return paint(order[0], linTex(order[0]));
+  const parts = order.map((f) => paint(f, isX(f) ? 'x' : `(${linTex(f)})`));
+  const lead = k === 1 ? '' : k === -1 ? '-' : `${k}`;
+  return lead + parts.join('');
+}
+
+/** ¿N/D ya está reducida (sin factores comunes, ni siquiera numéricos)? Polinomios de coeficientes enteros. */
+export function isReduced(n: Poly, d: Poly): boolean {
+  if (n.isZero()) return false;
+  if (polyGcd(n, d).degree > 0) return false;
+  return gcd(n.content().n, d.content().n) === 1;
 }

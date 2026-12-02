@@ -2,6 +2,7 @@
  * Estado visible de un tema (derivado del snapshot) y utilidades de navegación compartidas
  * por Inicio, Mapa, Unidad, Perfil y Formulario.
  */
+import { isCourseEnabled } from '@/config/release';
 import type { CourseId, TopicMeta } from '@/core/types';
 import type { EngineSnapshot, TopicStatus } from '@/core/engine';
 import { TOPIC_BY_ID, TOPICS, UNIT_BY_ID } from '@/curriculum/curriculum';
@@ -65,6 +66,12 @@ export function goalScope(goal: readonly CourseId[]): Set<string> {
   return scope;
 }
 
+/** ¿El tema pertenece a un curso habilitado en esta versión? */
+export function topicEnabled(id: string): boolean {
+  const t = TOPIC_BY_ID.get(id);
+  return !!t && isCourseEnabled(unitCourse(t));
+}
+
 function unitCourse(t: TopicMeta): CourseId {
   return UNIT_BY_ID.get(t.unit)!.course;
 }
@@ -86,6 +93,7 @@ export function missingPrereqs(snap: Pick<EngineSnapshot, 'status' | 'available'
     }
   };
   visit(id);
+  for (let i = out.length - 1; i >= 0; i--) if (!topicEnabled(out[i])) out.splice(i, 1);
   // Primero lo que ya se puede estudiar.
   const rank = (s: UiState) => (isOpenable(s) ? 0 : 1);
   return out.sort((a, b) => rank(uiState(snap, a)) - rank(uiState(snap, b)));

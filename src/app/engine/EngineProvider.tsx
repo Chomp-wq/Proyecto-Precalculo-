@@ -16,6 +16,7 @@ import { hasTopicContent, loadTopic } from '@/content/registry';
 import { onAppHidden, onAppVisible } from '@/platform/lifecycle';
 import { storage } from '@/platform/storage';
 import { Button, EmptyState, Spinner } from '@/ui';
+import { restrictGoalToRelease } from './releaseGoal';
 import { exposeForE2E } from './e2eHook';
 import { createTrustedClock, type TrustedClock } from './trustedClock';
 import s from './engine.module.css';
@@ -39,6 +40,8 @@ export async function createAppEngine(): Promise<{ engine: Engine; clock: Truste
     now: clock.now,
     uptime: clock.uptime,
   });
+  // Una meta guardada con cursos que esta versión no incluye (p. ej. de una compilación de desarrollo) se recorta.
+  restrictGoalToRelease(engine);
   return { engine, clock };
 }
 

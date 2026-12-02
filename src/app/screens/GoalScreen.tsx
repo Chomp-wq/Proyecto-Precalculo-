@@ -2,7 +2,9 @@ import { Check } from 'lucide-react';
 import { useState } from 'react';
 import type { CourseId } from '@/core/types';
 import { COURSES, topicsOfCourse } from '@/curriculum/curriculum';
+import { ENABLED_COURSES, enabledGoal, isCourseEnabled } from '@/config/release';
 import { Button, Screen, TopBar } from '@/ui';
+import { UpcomingCourses } from '../release/Upcoming';
 import s from './flow.module.css';
 
 export type GoalMode = 'placement' | 'scratch';
@@ -23,11 +25,12 @@ const MODES: { id: GoalMode; title: string; text: string }[] = [
 ];
 
 export function GoalScreen({ onSelect, onBack, initialCourses = [] }: GoalScreenProps) {
-  const [courses, setCourses] = useState<CourseId[]>(initialCourses);
+  const [courses, setCourses] = useState<CourseId[]>(enabledGoal(initialCourses));
+  const single = ENABLED_COURSES.length === 1;
   const [mode, setMode] = useState<GoalMode>('placement');
 
   const toggle = (id: CourseId) => setCourses((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
-  const ordered = COURSES.map((c) => c.id).filter((id) => courses.includes(id));
+  const ordered = COURSES.map((c) => c.id).filter((id) => isCourseEnabled(id) && courses.includes(id));
 
   return (
     <Screen
@@ -42,27 +45,38 @@ export function GoalScreen({ onSelect, onBack, initialCourses = [] }: GoalScreen
         </div>
       }
     >
-      <div className={s.group} role="group" aria-labelledby="goal-courses">
+      <div className={s.group} role={single ? undefined : 'group'} aria-labelledby="goal-courses">
         <h2 id="goal-courses" className={s.sectionTitle}>
-          ¿Qué quieres aprender?
+          {single ? 'Tu meta' : '¿Qué quieres aprender?'}
         </h2>
-        <p className={s.para}>Puedes elegir más de uno.</p>
-        {COURSES.map((c) => {
+        {!single && <p className={s.para}>Puedes elegir más de uno.</p>}
+        {COURSES.filter((c) => isCourseEnabled(c.id)).map((c) => {
           const on = courses.includes(c.id);
           const n = topicsOfCourse(c.id).length;
-          return (
+          const body = (
+            <span className={s.choiceBody}>
+              <span className={s.choiceTitle}>{c.title}</span>
+              <span className={s.choiceText}>{c.description}</span>
+              <span className={s.choiceMeta}>{n} temas</span>
+            </span>
+          );
+          return single ? (
+            <div key={c.id} className={s.choice} data-fixed="">
+              <span className={s.box} data-on={true} aria-hidden="true">
+                <Check size={18} />
+              </span>
+              {body}
+            </div>
+          ) : (
             <button key={c.id} type="button" role="checkbox" aria-checked={on} className={s.choice} onClick={() => toggle(c.id)}>
               <span className={s.box} data-on={on} aria-hidden="true">
                 {on && <Check size={18} />}
               </span>
-              <span className={s.choiceBody}>
-                <span className={s.choiceTitle}>{c.title}</span>
-                <span className={s.choiceText}>{c.description}</span>
-                <span className={s.choiceMeta}>{n} temas</span>
-              </span>
+              {body}
             </button>
           );
         })}
+        <UpcomingCourses />
       </div>
 
       <div className={s.group} role="radiogroup" aria-labelledby="goal-mode">

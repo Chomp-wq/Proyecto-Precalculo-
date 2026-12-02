@@ -116,29 +116,33 @@ describe('StyleResultScreen', () => {
   });
 });
 
-describe('GoalScreen', () => {
-  it('exige elegir un curso y entrega meta y modo', () => {
+describe('GoalScreen (versión 1.0: solo Precálculo)', () => {
+  it('Precálculo es la meta fija: no hay casillas y se puede continuar de inmediato', () => {
     const onSelect = vi.fn();
     render(<GoalScreen onSelect={onSelect} />);
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     const go = screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement;
-    expect(go.disabled).toBe(true);
-    fireEvent.click(screen.getByRole('checkbox', { name: /Cálculo integral/ }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Precálculo/ }));
     expect(go.disabled).toBe(false);
     fireEvent.click(go);
-    expect(onSelect).toHaveBeenCalledWith(['precalculo', 'integral'], 'placement');
+    expect(onSelect).toHaveBeenCalledWith(['precalculo'], 'placement');
   });
   it('permite empezar desde cero', () => {
     const onSelect = vi.fn();
     render(<GoalScreen onSelect={onSelect} />);
-    fireEvent.click(screen.getByRole('checkbox', { name: /Cálculo diferencial/ }));
     fireEvent.click(screen.getByRole('radio', { name: /Empezar desde cero/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(onSelect).toHaveBeenCalledWith(['diferencial'], 'scratch');
+    expect(onSelect).toHaveBeenCalledWith(['precalculo'], 'scratch');
   });
-  it('muestra el número de temas', () => {
+  it('muestra el número de temas de Precálculo y el cálculo como «Llega en la versión 2.0»', () => {
     render(<GoalScreen onSelect={() => {}} />);
-    expect(screen.getAllByText(/\d+ temas/)).toHaveLength(4);
+    expect(screen.getAllByText(/\d+ temas/)).toHaveLength(1);
+    expect(screen.getAllByText('Llega en la versión 2.0')).toHaveLength(3);
+  });
+  it('si la meta heredada trae cálculo, entrega solo precálculo', () => {
+    const onSelect = vi.fn();
+    render(<GoalScreen onSelect={onSelect} initialCourses={['integral', 'precalculo']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(onSelect).toHaveBeenCalledWith(['precalculo'], 'placement');
   });
 });
 

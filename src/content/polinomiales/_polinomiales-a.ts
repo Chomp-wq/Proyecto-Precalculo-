@@ -82,10 +82,10 @@ export function factoredEx(a: Numeric, p: Numeric, q: Numeric): string {
 /** «hacia arriba» / «hacia abajo» según el signo de a. */
 export const opens = (a: Numeric): string => (fr(a).sign() > 0 ? 'hacia arriba' : 'hacia abajo');
 
-/** Ventana cuadrada [-M, M] (M = 6, 8, 10 o 12) que contiene todos los puntos. */
+/** Ventana cuadrada [-M, M] (M ≥ 6) que contiene todos los puntos con un margen de una unidad. */
 export function windowFor(points: readonly (readonly [number, number])[]): { x: [number, number]; y: [number, number] } {
   const big = Math.max(0, ...points.flatMap(([x, y]) => [Math.abs(x), Math.abs(y)]));
-  const M = [6, 8, 10, 12].find((m) => big <= m - 1) ?? 12;
+  const M = Math.min(12, Math.max(6, Math.ceil(big) + 1));
   return { x: [-M, M], y: [-M, M] };
 }
 

@@ -1,0 +1,90 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      DOMINIO_KEYSTORE_PASSWORD: ${{ secrets.DOMINIO_KEYSTORE_PASSWORD }}
+      DOMINIO_KEY_ALIAS: ${{ secrets.DOMINIO_KEY_ALIAS }}
+      DOMINIO_KEY_PASSWORD: ${{ secrets.DOMINIO_KEY_PASSWORD }}
+      KEYSTORE_B64: ${{ secrets.DOMINIO_KEYSTORE_BASE64 }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar que hay secretos de firma
+        run: |
+          missing=""
+          [ -n "$KEYSTORE_B64" ] || missing="$missing DOMINIO_KEYSTORE_BASE64"
+          [ -n "$DOMINIO_KEYSTORE_PASSWORD" ] || missing="$missing DOMINIO_KEYSTORE_PASSWORD"
+          [ -n "$DOMINIO_KEY_ALIAS" ] || missing="$missing DOMINIO_KEY_ALIAS"
+          [ -n "$DOMINIO_KEY_PASSWORD" ] || missing="$missing DOMINIO_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Faltan secretos de firma:$missing. Una versión pública nunca se publica sin firmar."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Versión y notas
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "::error::La etiqueta ${GITHUB_REF_NAME} no coincide con la versión de package.json (v${VERSION})."
+            exit 1
+          fi
+          awk -v v="$VERSION" '
+            /^## \[/ { if (on) exit; on = (index($0, "## [" v "]") == 1); next }
+            on { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if [ ! -s "$RUNNER_TEMP/notes.md" ] || ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md no tiene una sección '## [${VERSION}]' con contenido."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - run: npm ci
+      - run: npx vitest run
+      - run: npx vite build
+      - run: npx cap sync android
+
+      - name: Almacén de claves
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dominio.keystore"
+          echo "DOMINIO_KEYSTORE=$RUNNER_TEMP/dominio.keystore" >> "$GITHUB_ENV"
+
+      - name: Compilar APK y AAB firmados
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
+        working-directory: android
+
+      - name: Comprobar que el APK está firmado
+        run: |
+          ls android/app/build/outputs/apk/release/
+          test -f android/app/build/outputs/apk/release/app-release.apk || { echo "::error::El APK salió sin firmar."; exit 1; }
+
+      - name: Publicar en GitHub
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/dominio-${VERSION}.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/dominio-${VERSION}.aab"
+          TAG="v${VERSION}"
+          gh release create "$TAG" "$RUNNER_TEMP/dominio-${VERSION}.apk" "$RUNNER_TEMP/dominio-${VERSION}.aab" \
+            --title "Dominio ${VERSION}" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA"
+
+      - name: Borrar el almacén de claves
+        if: always()
+        run: rm -f "$RUNNER_TEMP/dominio.keystore"

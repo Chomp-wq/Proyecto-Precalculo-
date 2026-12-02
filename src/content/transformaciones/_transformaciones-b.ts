@@ -12,7 +12,8 @@ import { Frac, Poly, fmt, ex, isPerfectSquare } from '@/content/kit';
 /* -------------------------------------------------------------------------- */
 
 /** ¿Hay un `+` o `-` fuera de llaves y paréntesis (o el texto empieza con signo)? */
-export function hasTopSum(s: string): boolean {
+export function hasTopSum(raw: string): boolean {
+  const s = raw.split('\\left|').join('(').split('\\right|').join(')');
   if (s.startsWith('-')) return true;
   let depth = 0;
   for (let i = 0; i < s.length; i++) {
@@ -57,7 +58,7 @@ export function unitFracDen(s: string): string | null {
 /** `a·arg + b` en LaTeX, con los paréntesis que hagan falta. */
 export function affTex(a: number | Frac, b: number | Frac, arg: string): string {
   const aOne = a instanceof Frac ? a.equals(1) : a === 1;
-  const body = aOne ? arg : hasTopSum(arg) ? parenTex(arg) : arg;
+  const body = aOne ? arg : arg === '0' ? '(0)' : hasTopSum(arg) ? parenTex(arg) : arg;
   return fmt.terms([[a, body], [b, '']]);
 }
 
@@ -100,8 +101,8 @@ export function polyFn(p: Poly): Fn {
         const c = p.coef(k);
         if (c.isZero()) continue;
         let body = '';
-        if (k === 1) body = hasTopSum(arg) ? parenTex(arg) : arg;
-        else if (k >= 2) body = `${baseTex(arg)}^{${k}}`;
+        if (k === 1) body = arg === '0' ? '(0)' : hasTopSum(arg) ? parenTex(arg) : arg;
+        else if (k >= 2) body = `${arg === '0' ? '(0)' : baseTex(arg)}^{${k}}`;
         items.push([c, body]);
       }
       return fmt.terms(items.length ? items : [[0, '']]);
@@ -207,4 +208,16 @@ export function piecesTex(ps: Piece[]): string {
 /** ¿x está en la unión? */
 export function inPieces(ps: Piece[], x: number): boolean {
   return ps.some((p) => (x > p.lo || (p.loClosed && x === p.lo)) && (x < p.hi || (p.hiClosed && x === p.hi)));
+}
+
+/** Composición de funciones: outer(inner(x)). */
+export function compose(outer: Fn, inner: Fn): Fn {
+  return {
+    tex: (arg) => outer.tex(inner.tex(arg)),
+    ex: (arg) => outer.ex(inner.ex(arg)),
+    ev(v) {
+      const w = inner.ev(v);
+      return w === null ? null : outer.ev(w);
+    },
+  };
 }

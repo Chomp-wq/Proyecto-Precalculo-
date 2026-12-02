@@ -1,0 +1,967 @@
+[
+ {
+  "id": "reales-a",
+  "unit": "reales",
+  "course": "precalculo",
+  "title": "Números reales",
+  "slugs": [
+   "clasificacion",
+   "orden-operaciones",
+   "fracciones",
+   "propiedades",
+   "recta-intervalos"
+  ]
+ },
+ {
+  "id": "reales-b",
+  "unit": "reales",
+  "course": "precalculo",
+  "title": "Números reales",
+  "slugs": [
+   "union-interseccion",
+   "valor-absoluto",
+   "evaluar-expresiones",
+   "terminos-semejantes"
+  ]
+ },
+ {
+  "id": "exponentes-a",
+  "unit": "exponentes",
+  "course": "precalculo",
+  "title": "Exponentes y radicales",
+  "slugs": [
+   "leyes-exponentes",
+   "exponentes-cero-negativos",
+   "notacion-cientifica",
+   "raices"
+  ]
+ },
+ {
+  "id": "exponentes-b",
+  "unit": "exponentes",
+  "course": "precalculo",
+  "title": "Exponentes y radicales",
+  "slugs": [
+   "simplificar-radicales",
+   "operaciones-radicales",
+   "exponentes-racionales",
+   "racionalizar"
+  ]
+ },
+ {
+  "id": "polinomios-a",
+  "unit": "polinomios",
+  "course": "precalculo",
+  "title": "Polinomios y factorización",
+  "slugs": [
+   "suma-resta",
+   "multiplicacion",
+   "productos-notables",
+   "factor-comun",
+   "trinomios-simples"
+  ]
+ },
+ {
+  "id": "polinomios-b",
+  "unit": "polinomios",
+  "course": "precalculo",
+  "title": "Polinomios y factorización",
+  "slugs": [
+   "trinomios-generales",
+   "diferencia-cuadrados",
+   "cubos",
+   "factorizacion-completa"
+  ]
+ },
+ {
+  "id": "racionales-alg",
+  "unit": "racionales-alg",
+  "course": "precalculo",
+  "title": "Expresiones racionales",
+  "slugs": [
+   "dominio-simplificar",
+   "multiplicar-dividir",
+   "sumar-restar",
+   "fracciones-compuestas"
+  ]
+ },
+ {
+  "id": "ecuaciones-a",
+  "unit": "ecuaciones",
+  "course": "precalculo",
+  "title": "Ecuaciones",
+  "slugs": [
+   "lineales",
+   "despejar-formulas",
+   "problemas-lineales",
+   "cuadraticas-factorizacion",
+   "raiz-cuadrada-completar",
+   "formula-general"
+  ]
+ },
+ {
+  "id": "ecuaciones-b",
+  "unit": "ecuaciones",
+  "course": "precalculo",
+  "title": "Ecuaciones",
+  "slugs": [
+   "problemas-cuadraticos",
+   "racionales",
+   "radicales",
+   "tipo-cuadratico",
+   "valor-absoluto",
+   "variacion"
+  ]
+ },
+ {
+  "id": "desigualdades",
+  "unit": "desigualdades",
+  "course": "precalculo",
+  "title": "Desigualdades",
+  "slugs": [
+   "lineales",
+   "valor-absoluto",
+   "cuadraticas",
+   "racionales"
+  ]
+ },
+ {
+  "id": "funciones-a",
+  "unit": "funciones",
+  "course": "precalculo",
+  "title": "Funciones",
+  "slugs": [
+   "concepto",
+   "evaluar",
+   "por-partes",
+   "dominio",
+   "graficas-basicas"
+  ]
+ },
+ {
+  "id": "funciones-b",
+  "unit": "funciones",
+  "course": "precalculo",
+  "title": "Funciones",
+  "slugs": [
+   "leer-graficas",
+   "crecimiento-extremos",
+   "tasa-cambio-promedio",
+   "cociente-diferencias",
+   "modelado"
+  ]
+ },
+ {
+  "id": "transformaciones-a",
+  "unit": "transformaciones",
+  "course": "precalculo",
+  "title": "Transformaciones, composición e inversas",
+  "slugs": [
+   "desplazamientos",
+   "reflexiones-estiramientos",
+   "combinadas",
+   "pares-impares",
+   "algebra-funciones"
+  ]
+ },
+ {
+  "id": "transformaciones-b",
+  "unit": "transformaciones",
+  "course": "precalculo",
+  "title": "Transformaciones, composición e inversas",
+  "slugs": [
+   "composicion",
+   "descomposicion",
+   "uno-a-uno",
+   "inversa",
+   "grafica-inversa"
+  ]
+ },
+ {
+  "id": "polinomiales-a",
+  "unit": "polinomiales",
+  "course": "precalculo",
+  "title": "Funciones cuadráticas y polinomiales",
+  "slugs": [
+   "forma-vertice",
+   "vertice-extremo",
+   "graficar-parabolas",
+   "optimizacion-cuadratica",
+   "comportamiento-extremo"
+  ]
+ },
+ {
+  "id": "polinomiales-b",
+  "unit": "polinomiales",
+  "course": "precalculo",
+  "title": "Funciones cuadráticas y polinomiales",
+  "slugs": [
+   "ceros-multiplicidad",
+   "division-larga",
+   "division-sintetica",
+   "ceros-racionales",
+   "descartes-cotas"
+  ]
+ },
+ {
+  "id": "complejos",
+  "unit": "complejos",
+  "course": "precalculo",
+  "title": "Números complejos",
+  "slugs": [
+   "unidad-imaginaria",
+   "suma-producto",
+   "conjugado-division",
+   "soluciones-complejas",
+   "ceros-complejos",
+   "conjugados-polinomio"
+  ]
+ },
+ {
+  "id": "funciones-racionales",
+  "unit": "funciones-racionales",
+  "course": "precalculo",
+  "title": "Funciones racionales",
+  "slugs": [
+   "dominio-interceptos",
+   "asintotas-verticales",
+   "asintotas-horizontales",
+   "asintotas-oblicuas",
+   "graficar",
+   "aplicaciones"
+  ]
+ },
+ {
+  "id": "exponenciales-a",
+  "unit": "exponenciales",
+  "course": "precalculo",
+  "title": "Funciones exponenciales y logarítmicas",
+  "slugs": [
+   "funcion-exponencial",
+   "numero-e",
+   "logaritmo-definicion",
+   "funcion-logaritmica",
+   "leyes-logaritmos"
+  ]
+ },
+ {
+  "id": "exponenciales-b",
+  "unit": "exponenciales",
+  "course": "precalculo",
+  "title": "Funciones exponenciales y logarítmicas",
+  "slugs": [
+   "cambio-base",
+   "ecuaciones-exponenciales",
+   "ecuaciones-logaritmicas",
+   "crecimiento-decaimiento",
+   "escalas-logaritmicas"
+  ]
+ },
+ {
+  "id": "trig-triangulos-a",
+  "unit": "trig-triangulos",
+  "course": "precalculo",
+  "title": "Trigonometría del triángulo",
+  "slugs": [
+   "angulos-medidas",
+   "arco-sector",
+   "razones-trigonometricas",
+   "triangulos-especiales",
+   "resolver-rectangulos"
+  ]
+ },
+ {
+  "id": "trig-triangulos-b",
+  "unit": "trig-triangulos",
+  "course": "precalculo",
+  "title": "Trigonometría del triángulo",
+  "slugs": [
+   "angulos-cualquier",
+   "ley-senos",
+   "ley-cosenos",
+   "area-triangulo"
+  ]
+ },
+ {
+  "id": "trig-funciones-a",
+  "unit": "trig-funciones",
+  "course": "precalculo",
+  "title": "Funciones trigonométricas",
+  "slugs": [
+   "circulo-unitario",
+   "valores-exactos",
+   "identidades-basicas",
+   "grafica-seno-coseno",
+   "desfase"
+  ]
+ },
+ {
+  "id": "trig-funciones-b",
+  "unit": "trig-funciones",
+  "course": "precalculo",
+  "title": "Funciones trigonométricas",
+  "slugs": [
+   "grafica-tangente",
+   "inversas",
+   "composicion-inversas",
+   "movimiento-armonico"
+  ]
+ },
+ {
+  "id": "trig-analitica-a",
+  "unit": "trig-analitica",
+  "course": "precalculo",
+  "title": "Trigonometría analítica",
+  "slugs": [
+   "simplificar",
+   "verificar-identidades",
+   "suma-resta",
+   "angulo-doble",
+   "angulo-mitad"
+  ]
+ },
+ {
+  "id": "trig-analitica-b",
+  "unit": "trig-analitica",
+  "course": "precalculo",
+  "title": "Trigonometría analítica",
+  "slugs": [
+   "producto-suma",
+   "ecuaciones-basicas",
+   "ecuaciones-factorizacion",
+   "ecuaciones-identidades"
+  ]
+ },
+ {
+  "id": "sistemas-a",
+  "unit": "sistemas",
+  "course": "precalculo",
+  "title": "Sistemas de ecuaciones y desigualdades",
+  "slugs": [
+   "sustitucion-eliminacion",
+   "clasificar-sistemas",
+   "problemas-sistemas",
+   "sistemas-3x3"
+  ]
+ },
+ {
+  "id": "sistemas-b",
+  "unit": "sistemas",
+  "course": "precalculo",
+  "title": "Sistemas de ecuaciones y desigualdades",
+  "slugs": [
+   "no-lineales",
+   "desigualdades-dos-variables",
+   "programacion-lineal",
+   "fracciones-parciales"
+  ]
+ },
+ {
+  "id": "matrices-a",
+  "unit": "matrices",
+  "course": "precalculo",
+  "title": "Matrices y determinantes",
+  "slugs": [
+   "matriz-aumentada",
+   "gauss-jordan",
+   "operaciones",
+   "producto"
+  ]
+ },
+ {
+  "id": "matrices-b",
+  "unit": "matrices",
+  "course": "precalculo",
+  "title": "Matrices y determinantes",
+  "slugs": [
+   "determinantes",
+   "inversa",
+   "cramer"
+  ]
+ },
+ {
+  "id": "polares-parametricas-a",
+  "unit": "polares-parametricas",
+  "course": "precalculo",
+  "title": "Coordenadas polares y ecuaciones paramétricas",
+  "slugs": [
+   "coordenadas-polares",
+   "ecuaciones-polares",
+   "graficas-polares",
+   "forma-polar-complejos"
+  ]
+ },
+ {
+  "id": "polares-parametricas-b",
+  "unit": "polares-parametricas",
+  "course": "precalculo",
+  "title": "Coordenadas polares y ecuaciones paramétricas",
+  "slugs": [
+   "de-moivre",
+   "parametricas",
+   "parametrizar"
+  ]
+ },
+ {
+  "id": "vectores-a",
+  "unit": "vectores",
+  "course": "precalculo",
+  "title": "Vectores",
+  "slugs": [
+   "vectores-2d",
+   "direccion-unitarios",
+   "aplicaciones-2d",
+   "producto-punto",
+   "proyecciones"
+  ]
+ },
+ {
+  "id": "vectores-b",
+  "unit": "vectores",
+  "course": "precalculo",
+  "title": "Vectores",
+  "slugs": [
+   "espacio-3d",
+   "vectores-3d",
+   "producto-cruz",
+   "rectas-espacio",
+   "planos"
+  ]
+ },
+ {
+  "id": "conicas-a",
+  "unit": "conicas",
+  "course": "precalculo",
+  "title": "Secciones cónicas",
+  "slugs": [
+   "parabolas",
+   "elipses",
+   "hiperbolas",
+   "conicas-desplazadas"
+  ]
+ },
+ {
+  "id": "conicas-b",
+  "unit": "conicas",
+  "course": "precalculo",
+  "title": "Secciones cónicas",
+  "slugs": [
+   "clasificar-conicas",
+   "rotacion-ejes",
+   "conicas-polares"
+  ]
+ },
+ {
+  "id": "sucesiones-a",
+  "unit": "sucesiones",
+  "course": "precalculo",
+  "title": "Sucesiones y series",
+  "slugs": [
+   "sucesiones",
+   "notacion-sigma",
+   "aritmeticas",
+   "series-aritmeticas",
+   "geometricas"
+  ]
+ },
+ {
+  "id": "sucesiones-b",
+  "unit": "sucesiones",
+  "course": "precalculo",
+  "title": "Sucesiones y series",
+  "slugs": [
+   "series-geometricas",
+   "finanzas",
+   "induccion",
+   "binomio"
+  ]
+ },
+ {
+  "id": "conteo-probabilidad-a",
+  "unit": "conteo-probabilidad",
+  "course": "precalculo",
+  "title": "Conteo y probabilidad",
+  "slugs": [
+   "principio-conteo",
+   "permutaciones",
+   "combinaciones",
+   "probabilidad"
+  ]
+ },
+ {
+  "id": "conteo-probabilidad-b",
+  "unit": "conteo-probabilidad",
+  "course": "precalculo",
+  "title": "Conteo y probabilidad",
+  "slugs": [
+   "union-interseccion",
+   "binomial",
+   "valor-esperado"
+  ]
+ },
+ {
+  "id": "limites-a",
+  "unit": "limites",
+  "course": "diferencial",
+  "title": "Límites",
+  "slugs": [
+   "idea-limite",
+   "limites-graficos",
+   "leyes-limites",
+   "factorizacion",
+   "racionalizacion",
+   "laterales-partes"
+  ]
+ },
+ {
+  "id": "limites-b",
+  "unit": "limites",
+  "course": "diferencial",
+  "title": "Límites",
+  "slugs": [
+   "infinitos",
+   "al-infinito",
+   "compresion",
+   "trigonometricos",
+   "epsilon-delta"
+  ]
+ },
+ {
+  "id": "continuidad",
+  "unit": "continuidad",
+  "course": "diferencial",
+  "title": "Continuidad",
+  "slugs": [
+   "continuidad-punto",
+   "tipos-discontinuidad",
+   "continuidad-intervalos",
+   "parametros",
+   "valor-intermedio",
+   "limites-composicion"
+  ]
+ },
+ {
+  "id": "derivada-a",
+  "unit": "derivada",
+  "course": "diferencial",
+  "title": "La derivada",
+  "slugs": [
+   "pendiente-tangente",
+   "definicion",
+   "funcion-derivada",
+   "recta-tangente"
+  ]
+ },
+ {
+  "id": "derivada-b",
+  "unit": "derivada",
+  "course": "diferencial",
+  "title": "La derivada",
+  "slugs": [
+   "velocidad",
+   "grafica-derivada",
+   "derivabilidad"
+  ]
+ },
+ {
+  "id": "reglas-derivacion",
+  "unit": "reglas-derivacion",
+  "course": "diferencial",
+  "title": "Reglas de derivación",
+  "slugs": [
+   "orden-superior",
+   "tangentes-reglas",
+   "cadena-potencias",
+   "cadena-general",
+   "cadena-combinada"
+  ]
+ },
+ {
+  "id": "derivacion-avanzada-a",
+  "unit": "derivacion-avanzada",
+  "course": "diferencial",
+  "title": "Derivación implícita, logarítmica e inversas",
+  "slugs": [
+   "implicita",
+   "tangente-implicita",
+   "logaritmicas",
+   "exponenciales-base-a"
+  ]
+ },
+ {
+  "id": "derivacion-avanzada-b",
+  "unit": "derivacion-avanzada",
+  "course": "diferencial",
+  "title": "Derivación implícita, logarítmica e inversas",
+  "slugs": [
+   "derivacion-logaritmica",
+   "trig-inversas",
+   "funcion-inversa",
+   "hiperbolicas"
+  ]
+ },
+ {
+  "id": "aplicaciones-derivada",
+  "unit": "aplicaciones-derivada",
+  "course": "diferencial",
+  "title": "Razones de cambio y aproximaciones",
+  "slugs": [
+   "razones-ciencias",
+   "crecimiento-exponencial",
+   "razones-relacionadas-geometria",
+   "razones-relacionadas-triangulos",
+   "linealizacion",
+   "diferenciales"
+  ]
+ },
+ {
+  "id": "analisis-funciones-a",
+  "unit": "analisis-funciones",
+  "course": "diferencial",
+  "title": "Análisis de funciones",
+  "slugs": [
+   "puntos-criticos",
+   "extremos-absolutos",
+   "rolle-valor-medio",
+   "monotonia",
+   "primera-derivada",
+   "concavidad"
+  ]
+ },
+ {
+  "id": "analisis-funciones-b",
+  "unit": "analisis-funciones",
+  "course": "diferencial",
+  "title": "Análisis de funciones",
+  "slugs": [
+   "segunda-derivada",
+   "graficas-derivadas",
+   "lhopital",
+   "formas-indeterminadas",
+   "trazado-curvas"
+  ]
+ },
+ {
+  "id": "optimizacion",
+  "unit": "optimizacion",
+  "course": "diferencial",
+  "title": "Optimización y antiderivadas",
+  "slugs": [
+   "optimizacion-geometrica",
+   "optimizacion-aplicada",
+   "newton",
+   "antiderivadas",
+   "valor-inicial"
+  ]
+ },
+ {
+  "id": "integral-definida-a",
+  "unit": "integral-definida",
+  "course": "integral",
+  "title": "La integral",
+  "slugs": [
+   "sumatorias",
+   "area-aproximada",
+   "sumas-riemann",
+   "integral-areas",
+   "propiedades",
+   "tfc-parte1"
+  ]
+ },
+ {
+  "id": "integral-definida-b",
+  "unit": "integral-definida",
+  "course": "integral",
+  "title": "La integral",
+  "slugs": [
+   "tfc-parte2",
+   "integrales-indefinidas",
+   "cambio-neto",
+   "sustitucion",
+   "sustitucion-definidas",
+   "logaritmos-inversas"
+  ]
+ },
+ {
+  "id": "aplicaciones-integral-a",
+  "unit": "aplicaciones-integral",
+  "course": "integral",
+  "title": "Aplicaciones de la integral",
+  "slugs": [
+   "area-entre-curvas",
+   "area-respecto-y",
+   "volumen-discos",
+   "volumen-arandelas"
+  ]
+ },
+ {
+  "id": "aplicaciones-integral-b",
+  "unit": "aplicaciones-integral",
+  "course": "integral",
+  "title": "Aplicaciones de la integral",
+  "slugs": [
+   "volumen-cascarones",
+   "secciones-transversales",
+   "trabajo",
+   "valor-promedio"
+  ]
+ },
+ {
+  "id": "tecnicas-integracion-a",
+  "unit": "tecnicas-integracion",
+  "course": "integral",
+  "title": "Técnicas de integración",
+  "slugs": [
+   "por-partes",
+   "por-partes-avanzada",
+   "trig-senos-cosenos",
+   "trig-tangente-secante",
+   "sustitucion-trigonometrica",
+   "fracciones-parciales-lineales"
+  ]
+ },
+ {
+  "id": "tecnicas-integracion-b",
+  "unit": "tecnicas-integracion",
+  "course": "integral",
+  "title": "Técnicas de integración",
+  "slugs": [
+   "fracciones-parciales-cuadraticos",
+   "estrategia",
+   "numerica",
+   "impropias-infinitas",
+   "impropias-discontinuas"
+  ]
+ },
+ {
+  "id": "mas-aplicaciones-integral",
+  "unit": "mas-aplicaciones-integral",
+  "course": "integral",
+  "title": "Más aplicaciones de la integral",
+  "slugs": [
+   "longitud-arco",
+   "superficie-revolucion",
+   "presion-hidrostatica",
+   "centros-masa",
+   "economia-biologia",
+   "probabilidad"
+  ]
+ },
+ {
+  "id": "parametricas-polares-calculo",
+  "unit": "parametricas-polares-calculo",
+  "course": "integral",
+  "title": "Cálculo con curvas paramétricas y polares",
+  "slugs": [
+   "tangentes-parametricas",
+   "area-longitud-parametricas",
+   "tangentes-polares",
+   "area-polares",
+   "longitud-polares"
+  ]
+ },
+ {
+  "id": "ecuaciones-diferenciales-a",
+  "unit": "ecuaciones-diferenciales",
+  "course": "integral",
+  "title": "Ecuaciones diferenciales de primer orden",
+  "slugs": [
+   "concepto-edo",
+   "campos-direccionales",
+   "euler",
+   "separables"
+  ]
+ },
+ {
+  "id": "ecuaciones-diferenciales-b",
+  "unit": "ecuaciones-diferenciales",
+  "course": "integral",
+  "title": "Ecuaciones diferenciales de primer orden",
+  "slugs": [
+   "aplicaciones-separables",
+   "logistica",
+   "lineales-primer-orden",
+   "depredador-presa"
+  ]
+ },
+ {
+  "id": "series-a",
+  "unit": "series",
+  "course": "integral",
+  "title": "Sucesiones y series infinitas",
+  "slugs": [
+   "sucesiones-limite",
+   "monotonas-acotadas",
+   "series-concepto",
+   "series-geometricas",
+   "divergencia",
+   "integral-p"
+  ]
+ },
+ {
+  "id": "series-b",
+  "unit": "series",
+  "course": "integral",
+  "title": "Sucesiones y series infinitas",
+  "slugs": [
+   "comparacion",
+   "alternantes",
+   "absoluta-condicional",
+   "razon-raiz",
+   "estrategia"
+  ]
+ },
+ {
+  "id": "series-potencias-a",
+  "unit": "series-potencias",
+  "course": "integral",
+  "title": "Series de potencias y de Taylor",
+  "slugs": [
+   "radio-intervalo",
+   "funciones-como-series",
+   "derivar-integrar-series",
+   "taylor-maclaurin"
+  ]
+ },
+ {
+  "id": "series-potencias-b",
+  "unit": "series-potencias",
+  "course": "integral",
+  "title": "Series de potencias y de Taylor",
+  "slugs": [
+   "series-conocidas",
+   "binomial",
+   "polinomios-taylor",
+   "aplicaciones-series"
+  ]
+ },
+ {
+  "id": "edo-segundo-orden",
+  "unit": "edo-segundo-orden",
+  "course": "integral",
+  "title": "Ecuaciones diferenciales de segundo orden",
+  "slugs": [
+   "homogeneas",
+   "valor-inicial-frontera",
+   "no-homogeneas",
+   "vibraciones",
+   "soluciones-series"
+  ]
+ },
+ {
+  "id": "espacio",
+  "unit": "espacio",
+  "course": "multivariable",
+  "title": "Geometría del espacio",
+  "slugs": [
+   "interseccion-rectas-planos",
+   "distancias-espacio",
+   "cilindros-cuadricas",
+   "cilindricas-esfericas"
+  ]
+ },
+ {
+  "id": "funciones-vectoriales",
+  "unit": "funciones-vectoriales",
+  "course": "multivariable",
+  "title": "Funciones vectoriales",
+  "slugs": [
+   "curvas-espacio",
+   "derivadas-integrales",
+   "longitud-arco",
+   "curvatura",
+   "movimiento",
+   "componentes-aceleracion"
+  ]
+ },
+ {
+  "id": "derivadas-parciales-a",
+  "unit": "derivadas-parciales",
+  "course": "multivariable",
+  "title": "Derivadas parciales",
+  "slugs": [
+   "funciones-varias-variables",
+   "curvas-nivel",
+   "limites-continuidad",
+   "parciales"
+  ]
+ },
+ {
+  "id": "derivadas-parciales-b",
+  "unit": "derivadas-parciales",
+  "course": "multivariable",
+  "title": "Derivadas parciales",
+  "slugs": [
+   "parciales-orden-superior",
+   "plano-tangente",
+   "regla-cadena",
+   "implicita-multivariable"
+  ]
+ },
+ {
+  "id": "gradiente-extremos",
+  "unit": "gradiente-extremos",
+  "course": "multivariable",
+  "title": "Gradiente y optimización",
+  "slugs": [
+   "gradiente-direccional",
+   "gradiente-aplicaciones",
+   "extremos-locales",
+   "extremos-absolutos",
+   "lagrange"
+  ]
+ },
+ {
+  "id": "integrales-multiples-a",
+  "unit": "integrales-multiples",
+  "course": "multivariable",
+  "title": "Integrales múltiples",
+  "slugs": [
+   "dobles-rectangulos",
+   "regiones-generales",
+   "cambio-orden",
+   "dobles-polares",
+   "aplicaciones-dobles"
+  ]
+ },
+ {
+  "id": "integrales-multiples-b",
+  "unit": "integrales-multiples",
+  "course": "multivariable",
+  "title": "Integrales múltiples",
+  "slugs": [
+   "area-superficie",
+   "triples",
+   "triples-cilindricas",
+   "triples-esfericas",
+   "jacobiano"
+  ]
+ },
+ {
+  "id": "calculo-vectorial-a",
+  "unit": "calculo-vectorial",
+  "course": "multivariable",
+  "title": "Cálculo vectorial",
+  "slugs": [
+   "campos-vectoriales",
+   "linea-escalares",
+   "linea-vectoriales",
+   "conservativos",
+   "green",
+   "rotacional-divergencia"
+  ]
+ },
+ {
+  "id": "calculo-vectorial-b",
+  "unit": "calculo-vectorial",
+  "course": "multivariable",
+  "title": "Cálculo vectorial",
+  "slugs": [
+   "superficies-parametricas",
+   "superficie-escalares",
+   "flujo",
+   "stokes",
+   "divergencia-gauss"
+  ]
+ }
+]

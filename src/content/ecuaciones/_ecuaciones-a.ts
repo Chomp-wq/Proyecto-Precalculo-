@@ -2,7 +2,7 @@
  * Utilidades compartidas por los temas de «ecuaciones» del paquete A (no es un tema).
  * Principalmente: lados de ecuaciones lineales como listas de términos y su resolución paso a paso.
  */
-import { r, ans, step, fmt, ex, Frac } from '@/content/kit';
+import { r, ans, step, fmt, ex, Frac, lcm } from '@/content/kit';
 import type { SolutionStep } from '@/core/types';
 
 export const F = (n: number | Frac): Frac => (n instanceof Frac ? n : Frac.of(n));
@@ -13,6 +13,8 @@ export interface Item {
   a: number;
   b: number;
   g?: boolean;
+  /** Texto LaTeX alternativo para el interior del paréntesis (p. ej. `5000 - x`). */
+  inner?: string;
 }
 
 /** `c(ax + b)` con paréntesis visibles. */
@@ -24,7 +26,7 @@ export const kt = (c: number): Item => ({ c, a: 0, b: 1 });
 
 /** Lado de una ecuación tal como se escribe (con paréntesis sin distribuir). */
 export function sideTex(items: Item[]): string {
-  return fmt.terms(items.map((it): [number, string] => (it.g ? [it.c, `(${fmt.linear(it.a, it.b)})`] : it.a ? [it.c, 'x'] : [it.c, ''])));
+  return fmt.terms(items.map((it): [number, string] => (it.g ? [it.c, `(${it.inner ?? fmt.linear(it.a, it.b)})`] : it.a ? [it.c, 'x'] : [it.c, ''])));
 }
 
 /** Lo mismo en sintaxis del motor. */
@@ -96,9 +98,12 @@ export function prepSteps(
     const eL = expandedTex(L);
     const eR = expandedTex(R);
     const g = [...L, ...R].find((i) => i.g && Math.abs(i.c) > 1) ?? [...L, ...R].find((i) => i.g && i.c < 0);
+    const onlyPlus = [...L, ...R].filter((i) => i.g).every((i) => i.c === 1);
     steps.push(
       step(
-        r`Aplica la propiedad distributiva: multiplica el número de afuera por **cada** término del paréntesis, cuidando los signos.`,
+        onlyPlus
+          ? r`Quita los paréntesis: como solo hay un signo $+$ delante de ellos, cada término conserva su signo.`
+          : r`Aplica la propiedad distributiva: multiplica el número de afuera por **cada** término del paréntesis, cuidando los signos.`,
         `${eL} = ${eR}`,
         g ? { prompt: r`¿Cuánto vale $${fmt.paren(g.c)} \cdot ${fmt.paren(g.b)}$?`, answer: ans.num(g.c * g.b) } : undefined,
       ),
@@ -130,18 +135,20 @@ export function solveItems(L: Item[], R: Item[], x0: Frac): SolutionStep[] {
   const ops: string[] = [];
   if (rp.a !== 0) ops.push(opText(rp.a, 'x'));
   if (lp.b !== 0) ops.push(opText(lp.b, ''));
+  const check = r`Comprobación: con $x = ${fmt.num(x0)}$ los dos lados valen $${fmt.num(F(lp.a).mul(x0).add(lp.b))}$.`;
   if (ops.length) {
     steps.push(
       step(
-        r`Reúne las $x$ en el lado izquierdo y los números en el derecho: ${ops.join(' y ')} en ambos lados.`,
+        r`Reúne las $x$ en el lado izquierdo y los números en el derecho: ${ops.join(' y ')} en ambos lados.${c === 1 ? r` Así la incógnita queda sola. ${check}` : ''}`,
         `${fmt.coef(c, 'x')} = ${n}`,
         { prompt: r`¿Cuánto vale el número del lado derecho?`, answer: ans.num(n) },
       ),
     );
   }
 
-  const check = r`Comprobación: con $x = ${fmt.num(x0)}$ los dos lados valen $${fmt.num(F(lp.a).mul(x0).add(lp.b))}$.`;
-  if (Math.abs(c) === 1) {
+  if (c === 1 && ops.length) {
+    // Ya quedó resuelta en el paso anterior.
+  } else if (Math.abs(c) === 1) {
     steps.push(
       step(
         c === 1
@@ -158,4 +165,38 @@ export function solveItems(L: Item[], R: Item[], x0: Frac): SolutionStep[] {
     steps.push(step(r`Divide ambos lados entre el coeficiente de $x$, que es $${c}$. ${check}`, chain));
   }
   return steps;
+}
+
+/**
+ * Ecuación con fracciones: mínimo común múltiplo, multiplicar todo por él y resolver la lineal resultante.
+ * `LT/Lc` y `RT/Rc` son los lados (términos fraccionarios y constante).
+ */
+export function clearFractions(LT: FT[], Lc: number, RT: FT[], Rc: number, x0: Frac): SolutionStep[] {
+  const dens = [...new Set([...LT, ...RT].map((t) => t.d))];
+  const m = dens.reduce((acc, d) => lcm(acc, d), 1);
+  const toItems = (ts: FT[], c: number): Item[] => {
+    const items: Item[] = ts.flatMap((t): Item[] => {
+      const k = (t.s * m) / t.d;
+      if (t.b === 0) return [xt(k * t.a)];
+      return k === 1 ? [xt(t.a), kt(t.b)] : [grp(k, t.a, t.b)];
+    });
+    if (c !== 0) items.push(kt(m * c));
+    return items;
+  };
+  const Li = toItems(LT, Lc);
+  const Ri = toItems(RT, Rc);
+  return [
+    step(
+      dens.length === 1
+        ? r`El único denominador es $${m}$, así que multiplicaremos toda la ecuación por $${m}$ para eliminar las fracciones.`
+        : r`Busca el mínimo común múltiplo de los denominadores $${dens.join(r`,\ `)}$: es el número por el que multiplicarás toda la ecuación.`,
+      dens.length === 1 ? undefined : r`\text{mcm}(${dens.join(', ')}) = ${m}`,
+      dens.length === 1 ? undefined : { prompt: r`¿Cuál es el mínimo común múltiplo de $${dens.join(', ')}$?`, answer: ans.num(m) },
+    ),
+    step(
+      r`Multiplica **todos** los términos de ambos lados por $${m}$ (también los que no tienen fracción). Cada denominador se cancela con su factor.`,
+      `${sideTex(Li)} = ${sideTex(Ri)}`,
+    ),
+    ...solveItems(Li, Ri, x0),
+  ];
 }

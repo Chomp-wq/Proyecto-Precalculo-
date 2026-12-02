@@ -78,7 +78,7 @@ describe('redirecciones de arranque con motor real', () => {
     engine.setStyleResult(scoreStyleTest({}));
     await mountAt(engine, '/perfil');
     await waitFor(() => expect(where()).toBe('/meta'));
-    expect(screen.getByText('¿Qué quieres aprender?')).toBeTruthy();
+    expect(screen.getAllByRole('heading', { name: 'Tu meta' }).length).toBeGreaterThan(0);
     cleanup();
     await mountAt(engine, '/estilo/resultado');
     expect(await screen.findByText('Tu forma principal de aprender')).toBeTruthy();
@@ -150,7 +150,6 @@ describe('recorrido inicial conectado al motor', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(where()).toBe('/meta'));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Precálculo/ }));
     fireEvent.click(screen.getByRole('radio', { name: /Empezar desde cero/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(where()).toBe('/inicio'));
@@ -165,8 +164,7 @@ describe('recorrido inicial conectado al motor', () => {
     engine.acceptPledge();
     engine.setStyleResult(scoreStyleTest({}));
     await mountAt(engine, '/meta');
-    fireEvent.click(await screen.findByRole('checkbox', { name: /Precálculo/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(where()).toBe('/evaluacion'));
     expect(engine.getSnapshot().goal).toEqual(['precalculo']);
     expect(engine.getSnapshot().needsPlacement).toBe(true);

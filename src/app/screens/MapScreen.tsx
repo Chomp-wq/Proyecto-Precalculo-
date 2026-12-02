@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CourseId } from '@/core/types';
 import { COURSES, TOPICS, UNIT_BY_ID, unitsOfCourse } from '@/curriculum/curriculum';
+import { COMING_SOON_LABEL, ENABLED_COURSES, NEXT_RELEASE_SHORT, isCourseEnabled } from '@/config/release';
 import { Badge, Button, Card, EmptyState, ProgressBar, Tabs, type TabItem } from '@/ui';
 import { useSnapshot } from '../engine';
 import { TopicRow } from '../home/StateIcon';
@@ -29,7 +30,7 @@ export function MapScreen() {
 
   // Los cursos de la meta van primero.
   const order = useMemo(() => {
-    const ids = COURSES.map((c) => c.id);
+    const ids = COURSES.map((c) => c.id).filter(isCourseEnabled);
     return [...ids.filter((id) => snap.goal.includes(id)), ...ids.filter((id) => !snap.goal.includes(id))];
   }, [snap.goal]);
   const asked = params.get('curso') as CourseId | null;
@@ -44,7 +45,7 @@ export function MapScreen() {
   }));
 
   const q = norm(query);
-  const results = useMemo(() => (q ? TOPICS.filter((t) => norm(t.title).includes(q)) : []), [q]);
+  const results = useMemo(() => (q ? TOPICS.filter((t) => isCourseEnabled(UNIT_BY_ID.get(t.unit)!.course) && norm(t.title).includes(q)) : []), [q]);
 
   return (
     <>
@@ -52,7 +53,7 @@ export function MapScreen() {
 
       {q ? (
         results.length === 0 ? (
-          <EmptyState title="No encontramos ese tema" text="Prueba con otra palabra, por ejemplo «fracciones» o «derivada»." />
+          <EmptyState title="No encontramos ese tema" text="Prueba con otra palabra, por ejemplo «fracciones» o «factorizar»." />
         ) : (
           <>
             <p className={s.muted} role="status">
@@ -78,14 +79,16 @@ export function MapScreen() {
         )
       ) : (
         <>
-          <Tabs<CourseId>
-            tabs={tabs}
-            value={course}
-            onChange={(c) => setParams({ curso: c }, { replace: true })}
-            label="Cursos"
-            idPrefix="map"
-            className={s.tabs}
-          />
+          {ENABLED_COURSES.length > 1 && (
+            <Tabs<CourseId>
+              tabs={tabs}
+              value={course}
+              onChange={(c) => setParams({ curso: c }, { replace: true })}
+              label="Cursos"
+              idPrefix="map"
+              className={s.tabs}
+            />
+          )}
           <div role="tabpanel" id={`map-panel-${course}`} aria-labelledby={`map-tab-${course}`} className={s.unitStack}>
             <div>
               <h2 className={s.h2}>
@@ -140,6 +143,11 @@ export function MapScreen() {
               );
             })}
           </div>
+          <Card tone="soft" className={s.notice} data-testid="coming-soon">
+            <p className={s.noticeText}>
+              <b>{COMING_SOON_LABEL}.</b> Cálculo diferencial, integral y multivariable llegan en la versión {NEXT_RELEASE_SHORT}.
+            </p>
+          </Card>
         </>
       )}
       {opener.sheet}

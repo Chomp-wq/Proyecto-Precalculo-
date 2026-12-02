@@ -1,11 +1,13 @@
 import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
+import { dominioContent } from './build/contentPlugin';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // Rutas relativas: la app se sirve desde el WebView de Capacitor.
   base: './',
-  plugins: [react()],
+  plugins: [react(), dominioContent({ root: process.cwd(), coursesEnv: loadEnv(mode, process.cwd(), 'VITE_').VITE_DOMINIO_COURSES })],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -22,4 +24,4 @@ export default defineConfig({
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
     testTimeout: 30000,
   },
-});
+}));

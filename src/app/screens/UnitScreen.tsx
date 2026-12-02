@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { UNIT_BY_ID } from '@/curriculum/curriculum';
+import { isCourseEnabled } from '@/config/release';
 import { Badge, Card, EmptyState, ProgressBar } from '@/ui';
 import { useSnapshot } from '../engine';
 import { TopicRow } from '../home/StateIcon';
@@ -20,7 +21,7 @@ export function UnitScreen() {
   const unit = unitId ? UNIT_BY_ID.get(unitId) : undefined;
   const q = norm(query);
   const topics = useMemo(() => (unit ? unit.topics.filter((t) => !q || norm(t.title).includes(q)) : []), [unit, q]);
-  if (!unit) return <Navigate to="/mapa" replace />;
+  if (!unit || !isCourseEnabled(unit.course)) return <Navigate to="/mapa" replace />;
 
   const counts = snap.courses.find((c) => c.course === unit.course)?.units.find((u) => u.unit === unit.id)?.counts;
   const done = counts ? counts.learned + counts.mastered : 0;

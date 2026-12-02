@@ -147,15 +147,24 @@ function excluded(rng: Rng, level: Level): Problem {
         ),
       );
     }
-    const facs = den.fs.filter((f, i) => den.fs.findIndex((g) => sameLin(g, f)) === i);
-    const lines = facs.map((f) => r`${linTex(f)} = 0 \;\Rightarrow\; x = ${fmt.num(linRoot(f))}`).join(r` \qquad `);
+    const facs = den.fs
+      .filter((f, i) => den.fs.findIndex((g) => sameLin(g, f)) === i)
+      .sort((f, g) => linRoot(f).cmp(linRoot(g)));
+    const lines = facs
+      .map((f) => (isX(f) ? r`x = 0` : r`${linTex(f)} = 0 \;\Rightarrow\; x = ${fmt.num(linRoot(f))}`))
+      .join(r` \qquad `);
+    const single = facs.length === 1;
     steps.push(
       step(
-        r`Un producto vale $0$ solo si algún factor vale $0$: iguala cada factor a cero y despeja $x$.`,
+        single
+          ? r`Iguala el factor a cero y despeja $x$.`
+          : r`Un producto vale $0$ solo si algún factor vale $0$: iguala cada factor a cero y despeja $x$.`,
         lines,
-        facs.length >= 2 || needsFactoring
+        needsFactoring
           ? undefined
-          : { prompt: r`¿Qué valor de $x$ anula el denominador?`, answer: ans.frac(linRoot(facs[0])) },
+          : single
+            ? { prompt: r`¿Qué valor de $x$ anula el denominador?`, answer: ans.frac(linRoot(facs[0])) }
+            : { prompt: r`¿Qué valores de $x$ anulan el denominador? Escribe todos.`, answer: ans.set(values, { label: 'x' }) },
       ),
     );
     steps.push(
@@ -387,7 +396,7 @@ function withRestrictions(rng: Rng, level: Level): Problem {
       kind: 'multi',
       parts: [
         ...(fa.answer.kind === 'multi' ? fa.answer.parts : []),
-        { label: r`Valores excluidos: $x =$`, answer: ans.set(values) },
+        { label: r`Valores excluidos de $x$:`, answer: ans.set(values) },
       ],
     },
     answerLatex: r`${fa.latex}, \quad ${exclTex(values)}`,

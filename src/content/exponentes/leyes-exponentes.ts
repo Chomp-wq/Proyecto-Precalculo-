@@ -12,7 +12,7 @@ import {
   powTerm,
   ratioExpr,
   ratioTex,
-  termExpr,
+  monomialAnswer,
   termTex,
   randomRatio,
   combineSteps,
@@ -39,19 +39,22 @@ function simplifyProblem(
   seconds: number,
 ): Problem {
   const res = norm(evalRatio(numer, denom));
-  const answerExpr = termExpr(res, 'pos');
   const original = ratioExpr(numer, denom, 'raw');
+  const { answer, oracle } = monomialAnswer(res, original);
   return {
     variant,
-    statement: r`${statementIntro} $$${ratioTex(numer, denom, 'raw')}$$`,
-    answer: ans.expr(answerExpr, { form: 'simplified' }),
-    oracle: { kind: 'equiv', expr: original },
+    statement: r`${statementIntro} $$${ratioTex(numer, denom, 'raw')}$$ ${FORMAT}`,
+    answer,
+    answerLatex: termTex(res, 'pos'),
+    oracle,
     solution: steps,
     hints,
     seconds,
   };
 }
 
+const FORMAT = r`Escribe el resultado como un solo término: da el coeficiente y el exponente de cada variable (una variable sin exponente tiene exponente $1$).`;
+const FORMAT_FRAC = r`Escribe el resultado como una sola fracción: da el coeficiente numérico (como fracción irreducible o entero) y el exponente de cada variable, según esté arriba o abajo.`;
 const ASSUME = r`Supón que las variables son distintas de cero.`;
 
 /* -------------------------------------------------------------------------- */
@@ -156,7 +159,6 @@ function potencias(rng: Rng, level: Level): Problem {
   }
   const f = fac(t, n);
   const res = norm(powTerm(t, n));
-  const resExpr = termExpr(res, 'pos');
   const baseTex = termTex(t, fraction ? 'pos' : 'raw');
   const hasCoef = !t.c.equals(1);
   const vars = Object.keys(t.e).sort();
@@ -226,15 +228,17 @@ function potencias(rng: Rng, level: Level): Problem {
   }
   void expsTex;
 
+  const mono = monomialAnswer(res, ratioExpr([f], [], fraction ? 'pos' : 'raw'));
   const hints = [
     r`Un exponente afuera del paréntesis se aplica a cada factor de adentro, **incluido el coeficiente**.`,
     r`Para una potencia de una potencia, multiplica los exponentes: $(a^{m})^{n} = a^{mn}$.`,
   ];
   return {
     variant: 'potencias',
-    statement: r`${fraction ? `Simplifica la expresión. ${ASSUME}` : 'Simplifica la expresión.'} $$${ratioTex([f], [], fraction ? 'pos' : 'raw')}$$`,
-    answer: ans.expr(resExpr, { form: 'simplified' }),
-    oracle: { kind: 'equiv', expr: ratioExpr([f], [], fraction ? 'pos' : 'raw') },
+    statement: r`${fraction ? `Simplifica la expresión. ${ASSUME}` : 'Simplifica la expresión.'} $$${ratioTex([f], [], fraction ? 'pos' : 'raw')}$$ ${fraction ? FORMAT_FRAC : FORMAT}`,
+    answer: mono.answer,
+    answerLatex: termTex(res, 'pos'),
+    oracle: mono.oracle,
     solution: steps,
     hints,
     seconds: level === 1 ? 35 : level === 2 ? 60 : 100,

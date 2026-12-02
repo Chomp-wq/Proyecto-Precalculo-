@@ -111,7 +111,7 @@ function evaluarProblem(rng: Rng, level: Level): Problem {
         ),
         step(
           r`Usa ese resultado como entrada de la función externa, $${oN}$.`,
-          r`${oN}(${fmt.paren(iv)}) = ${O.tex(String(iv))} = ${ov}`,
+          r`${oN}(${iv}) = ${O.tex(String(iv))} = ${ov}`,
         ),
         step(r`Por lo tanto $(${symbolTex(outer)})(${av}) = ${ov}$.`),
       ],
@@ -230,7 +230,7 @@ function tablaProblem(rng: Rng, level: Level): Problem {
         ),
         step(
           r`Ahora busca en la fila de $${outerName}$ el valor que corresponde a $x = ${iv}$.`,
-          r`${outerName}(${fmt.paren(iv)}) = ${ov}`,
+          r`${outerName}(${iv}) = ${ov}`,
         ),
         step(r`Entonces $(${sym})(${x}) = ${ov}$.`),
       ],
@@ -296,7 +296,8 @@ function formulaProblem(rng: Rng, level: Level): Problem {
       f = randLinPoly(rng);
       g = randLinPoly(rng);
       const fg = f.compose(g);
-      if (fg.degree === 1 && !fg.coef(0).isZero() && Math.abs(fg.lead.n) <= 12) break;
+      const gf = g.compose(f);
+      if (fg.degree === 1 && gf.degree === 1 && !fg.coef(0).isZero() && !gf.coef(0).isZero() && Math.abs(fg.lead.n) <= 12 && Math.abs(gf.lead.n) <= 12) break;
     }
   } else {
     // Una cuadrática y una lineal (en cualquier orden).
@@ -322,10 +323,13 @@ function formulaProblem(rng: Rng, level: Level): Problem {
   const G = polyFn(g);
   const fTex = f.toLatex();
   const gTex = g.toLatex();
-  const hints = [
-    r`Escribe $f(g(x))$ reemplazando cada $x$ de $f$ por la expresión completa de $g(x)$, entre paréntesis.`,
-    r`Después desarrolla los productos y reduce términos semejantes. El resultado debe quedar como suma de términos.`,
-  ];
+  const hintsFor = (o: 'f' | 'g'): string[] => {
+    const i = o === 'f' ? 'g' : 'f';
+    return [
+      r`Escribe ${o}(${i}(x))$ reemplazando cada $x$ de ${o}$ por la expresión completa de ${i}(x)$, entre paréntesis.`,
+      r`Después desarrolla los productos y reduce términos semejantes. El resultado debe quedar como suma de términos.`,
+    ];
+  };
 
   /** Pasos para outer∘inner. */
   const stepsFor = (
@@ -349,20 +353,18 @@ function formulaProblem(rng: Rng, level: Level): Problem {
       steps.push(
         step(
           r`Desarrolla la potencia: $(${iP.toLatex()})^{2}$.`,
-          iP.degree === 1
-            ? r`(${iP.toLatex()})^{2} = ${sq.toLatex()}`
-            : r`(${iP.toLatex()})^{2} = ${sq.toLatex()}`,
+          r`(${iP.toLatex()})^{2} = ${sq.toLatex()}`,
           { prompt: r`¿Cuál es el coeficiente de $x^{${sq.degree}}$ en el desarrollo de $(${iP.toLatex()})^{2}$?`, answer: ans.num(sq.lead.toNumber()) },
         ),
       );
     }
     steps.push(
       step(
-        r`Multiplica, reduce términos semejantes y ordena de mayor a menor grado.`,
+        r`Efectúa las operaciones, reduce términos semejantes y ordena de mayor a menor grado.`,
         r`(${sym})(x) = ${comp.toLatex()}`,
         steps.length > 1
           ? undefined
-          : { prompt: r`¿Cuál es el coeficiente de $x$ en el resultado${comp.degree === 1 ? '' : ''}?`, answer: ans.num(comp.coef(1).toNumber()) },
+          : { prompt: r`¿Cuál es el coeficiente de $x^{${comp.degree}}$ en el resultado?`, answer: ans.num(comp.lead.toNumber()) },
       ),
     );
     return { steps, poly: comp, oracleExpr: O.ex(wrapEx(I.ex('x'))) };
@@ -378,7 +380,7 @@ function formulaProblem(rng: Rng, level: Level): Problem {
       answerLatex: res.poly.toLatex(),
       oracle: { kind: 'equiv', expr: res.oracleExpr },
       seconds: level === 1 ? 70 : 120,
-      hints,
+      hints: hintsFor(outer),
       solution: res.steps,
     };
   }
@@ -396,7 +398,7 @@ function formulaProblem(rng: Rng, level: Level): Problem {
       { kind: 'equiv', expr: two.oracleExpr, part: 1 },
     ],
     seconds: 200,
-    hints,
+    hints: hintsFor('f'),
     solution: [
       ...one.steps,
       ...two.steps,
@@ -616,7 +618,7 @@ function domCase(rng: Rng, level: Level): DomCase {
           },
         ],
         solve: {
-          text: r`Eleva al cuadrado $\sqrt{x ${fmt.signed(-a)}} = ${p}$ para saber qué valor hay que excluir (es una solución válida, porque ${p} es positivo).`,
+          text: r`Resuelve la ecuación $\sqrt{x ${fmt.signed(-a)}} = ${p}$ elevando al cuadrado: el valor que obtengas es el que hay que excluir.`,
           math: r`x ${fmt.signed(-a)} = ${p * p} \;\Rightarrow\; x = ${x0}`,
           ask: { prompt: r`¿Qué valor de $x$ hace cero el denominador?`, answer: ans.num(x0) },
         },

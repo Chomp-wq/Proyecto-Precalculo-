@@ -129,7 +129,7 @@ function unaDesigualdad(rng: Rng, level: Level): Problem {
   if (c !== 0) {
     steps.push(
       step(
-        r`Reúne los términos con $x$ a la izquierda: ${undo(c)} $${fmt.coef(Math.abs(c), 'x')}$ en ambos lados.`,
+        r`Reúne los términos con $x$ a la izquierda: ${undo(c).toLowerCase()} $${fmt.coef(Math.abs(c), 'x')}$ en ambos lados.`,
         ineq(fmt.linear(k, b), rel, fmt.num(d)),
       ),
     );
@@ -137,7 +137,7 @@ function unaDesigualdad(rng: Rng, level: Level): Problem {
   if (b !== 0) {
     steps.push(
       step(
-        r`Pasa el término constante a la derecha: ${undo(b)} $${Math.abs(b)}$ en ambos lados.`,
+        r`Pasa el término constante a la derecha: ${undo(b).toLowerCase()} $${Math.abs(b)}$ en ambos lados.`,
         ineq(fmt.coef(k, 'x'), rel, fmt.num(sol.rhs)),
         { prompt: r`¿Cuánto vale el lado derecho después de este paso?`, answer: ans.num(sol.rhs.toNumber()) },
       ),
@@ -379,9 +379,10 @@ function compuesta(rng: Rng, level: Level): Problem {
   const c2 = simpleChain(s2);
   const isAnd = conn === 'y';
 
+  const fmtNote = level === 3 ? ' Si no hay solución escribe «vacio»; si son todos los reales, escribe «R».' : '';
   const statement = isAnd
-    ? r`Encuentra los valores de $x$ que cumplen $${simpleTex(s1)}$ **y** también $${simpleTex(s2)}$. Escribe la solución en notación de intervalos.`
-    : r`Encuentra los valores de $x$ que cumplen $${simpleTex(s1)}$ **o** $${simpleTex(s2)}$ (basta con que se cumpla una de las dos). Escribe la solución en notación de intervalos.`;
+    ? r`Encuentra los valores de $x$ que cumplen $${simpleTex(s1)}$ **y** también $${simpleTex(s2)}$. Escribe la solución en notación de intervalos.${fmtNote}`
+    : r`Encuentra los valores de $x$ que cumplen $${simpleTex(s1)}$ **o** $${simpleTex(s2)}$ (basta con que se cumpla una de las dos). Escribe la solución en notación de intervalos.${fmtNote}`;
 
   const combine = isAnd
     ? r`${setTex(p1)} \cap ${setTex(p2)} = ${setTex(res)}`

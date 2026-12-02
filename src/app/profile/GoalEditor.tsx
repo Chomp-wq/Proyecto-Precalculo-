@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { CourseId } from '@/core/types';
 import { COURSES, topicsOfCourse } from '@/curriculum/curriculum';
+import { ENABLED_COURSES, enabledGoal, isCourseEnabled } from '@/config/release';
 import { Button, Card, useToast } from '@/ui';
+import { UpcomingCourses } from '../release/Upcoming';
 import { useEngine, useSnapshot } from '../engine';
 import s from './profile.module.css';
 
@@ -13,26 +15,29 @@ export function GoalEditor() {
   const snap = useSnapshot();
   const navigate = useNavigate();
   const toast = useToast();
-  const [courses, setCourses] = useState<CourseId[]>(snap.goal);
-  const ordered = COURSES.map((c) => c.id).filter((id) => courses.includes(id));
+  const [courses, setCourses] = useState<CourseId[]>(enabledGoal(snap.goal));
+  const single = ENABLED_COURSES.length === 1;
+  const ordered = COURSES.map((c) => c.id).filter((id) => isCourseEnabled(id) && courses.includes(id));
   const toggle = (id: CourseId) => setCourses((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
-  const same = ordered.join() === COURSES.map((c) => c.id).filter((id) => snap.goal.includes(id)).join();
+  const same = ordered.join() === COURSES.map((c) => c.id).filter((id) => isCourseEnabled(id) && snap.goal.includes(id)).join();
 
   return (
     <>
       <Card tone="soft">
         <p className={s.para} style={{ color: 'var(--text)' }}>
-          Cambiar tu meta no borra nada: lo que ya aprendiste se conserva y cuenta si vuelves a incluir ese curso. Solo cambia qué temas te recomendamos.
+          {single
+            ? 'En esta versión tu meta es el curso de Precálculo completo. Los cursos de cálculo se podrán elegir cuando lleguen; tu avance de ahora se conservará.'
+            : 'Cambiar tu meta no borra nada: lo que ya aprendiste se conserva y cuenta si vuelves a incluir ese curso. Solo cambia qué temas te recomendamos.'}
         </p>
       </Card>
       <div className={s.group} role="group" aria-labelledby="goal-ed">
         <h2 id="goal-ed" className={s.h2}>
-          ¿Qué quieres aprender?
+          {single ? 'Tu meta' : '¿Qué quieres aprender?'}
         </h2>
-        {COURSES.map((c) => {
+        {COURSES.filter((c) => isCourseEnabled(c.id)).map((c) => {
           const on = courses.includes(c.id);
           return (
-            <button key={c.id} type="button" role="checkbox" aria-checked={on} className={s.pick} onClick={() => toggle(c.id)}>
+            <button key={c.id} type="button" role="checkbox" aria-checked={on} className={s.pick} onClick={() => !single && toggle(c.id)} aria-disabled={single || undefined}>
               <span className={s.box} data-on={on} aria-hidden="true">
                 {on && <Check size={18} />}
               </span>
@@ -44,7 +49,9 @@ export function GoalEditor() {
             </button>
           );
         })}
+        <UpcomingCourses />
       </div>
+      {!single && (
       <Button
         size="lg"
         block
@@ -57,6 +64,7 @@ export function GoalEditor() {
       >
         Guardar meta
       </Button>
+      )}
     </>
   );
 }

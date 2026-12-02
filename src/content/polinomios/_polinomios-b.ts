@@ -109,7 +109,7 @@ export function pairsMath(ac: number, b: number): string {
     if (hit) break;
   }
   const shown = items.length <= 5 ? items : [...items.slice(0, 2), r`\dots`, ...items.slice(-2)];
-  return shown.join(r";\quad ");
+  return shown.join(";\\quad ");
 }
 
 /** Frase que explica los signos de los dos números del método del producto. */
@@ -159,3 +159,47 @@ export function rect(x0: number, y0: number, x1: number, y1: number, color: Col,
 }
 
 export const lab = (x: number, y: number, text: string, color?: Col): GraphLabel => ({ x, y, text, color });
+
+/* -------------------------------------------------------------------------- */
+/*  Trinomios ax² + bx + c = (px + q)(ux + w)                                  */
+/* -------------------------------------------------------------------------- */
+
+export interface Bins {
+  p: number;
+  q: number;
+  u: number;
+  w: number;
+}
+
+/**
+ * Elige (px + q)(ux + w) con a = pu ≥ 2, factores primitivos, b ≠ 0 y sin ser cuadrado perfecto.
+ * Nivel 1: todo positivo y a ∈ {2, 3}; nivel 2: signos mixtos; nivel 3: números mayores.
+ */
+export function pickBins(rng: Rng, level: Level): Bins {
+  for (let i = 0; i < 500; i++) {
+    let p: number, u: number, q: number, w: number;
+    if (level === 1) {
+      [p, u] = rng.pick([[1, 2], [2, 1], [1, 3], [3, 1]] as [number, number][]);
+      q = rng.int(1, 5);
+      w = rng.int(1, 5);
+    } else if (level === 2) {
+      p = rng.int(1, 3);
+      u = rng.int(1, 3);
+      q = rng.intNZ(-6, 6);
+      w = rng.intNZ(-6, 6);
+    } else {
+      p = rng.int(1, 4);
+      u = rng.int(1, 5);
+      q = rng.intNZ(-7, 7);
+      w = rng.intNZ(-7, 7);
+    }
+    if (p * u < 2) continue;
+    if (absGcd(p, q) !== 1 || absGcd(u, w) !== 1) continue;
+    if (p === u && q === w) continue;
+    const d = acData(p, q, u, w);
+    if (d.b === 0 || d.m === d.n) continue;
+    if (level === 2 && q > 0 && w > 0 && rng.bool(0.5)) continue; // más variedad de signos
+    return rng.bool() ? { p, q, u, w } : { p: u, q: w, u: p, w: q };
+  }
+  return { p: 2, q: 3, u: 3, w: -1 };
+}

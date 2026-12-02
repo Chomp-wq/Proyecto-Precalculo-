@@ -160,6 +160,15 @@ export interface Token {
   text: string;
 }
 
+/** Parte literal de un monomio: variables con su exponente, p. ej. `[['x', 2], ['y', 1]]`. */
+export type Mono = [string, number][];
+
+/** Parte literal en LaTeX (`x^{2}y`). */
+export const monoTex = (m: Mono): string => m.map(([v, e]) => (e === 1 ? v : `${v}^{${e}}`)).join('');
+
+/** Parte literal en sintaxis del motor (`x^2*y`). */
+export const monoEx = (m: Mono): string => m.map(([v, e]) => (e === 1 ? v : `${v}^${e}`)).join('*');
+
 /** Une términos con su signo: `a - b + c` (el primero lleva el signo pegado). */
 export function joinTokens(tokens: Token[]): string {
   return tokens

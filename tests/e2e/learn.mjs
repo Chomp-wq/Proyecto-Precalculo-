@@ -94,9 +94,28 @@ const readyTopics = (page) =>
     const s = window.__dominio.engine.getSnapshot();
     return Object.keys(s.status).filter((id) => ['ready', 'learning'].includes(s.status[id]) && s.available[id] !== false);
   });
-const pick = async (page, preferred, exclude = []) => {
-  const ready = (await readyTopics(page)).filter((id) => !exclude.includes(id));
-  return ready.includes(preferred) ? preferred : ready[0];
+/** Prueba (abre y cierra una sesión) los temas listos y devuelve los que cargan, con el tipo de su primer ejercicio. */
+const probe = (page) =>
+  page.evaluate(async () => {
+    const e = window.__dominio.engine;
+    const s = e.getSnapshot();
+    const ids = Object.keys(s.status).filter((id) => ['ready', 'learning'].includes(s.status[id]) && s.available[id] !== false).slice(0, 14);
+    const out = [];
+    for (const id of ids) {
+      try {
+        const sess = await e.startTopic(id);
+        const a = sess.getView().problem.answer;
+        out.push({ id, kind: a.kind, almost: a.kind === 'number' && !!(a.fraction || (a.exact && !Number.isInteger(a.value))) });
+        sess.finish();
+      } catch {
+        /* contenido que no carga: se salta */
+      }
+    }
+    return out;
+  });
+const pick = async (page, preferred, exclude = [], want = null) => {
+  const ok = (await probe(page)).filter((x) => !exclude.includes(x.id) && (!want || x[want] === true || x.kind === want));
+  return (ok.find((x) => x.id === preferred) ?? ok[0])?.id;
 };
 
 async function onboard(page) {
@@ -140,6 +159,26 @@ const currentAnswer = (page) => page.evaluate(() => {
   return p ? { kind: p.answer.kind, canon: window.__dominio.canonicalAnswer(p.answer), spec: p.answer } : null;
 });
 const fill = (page, a) => page.evaluate((x) => window.__dominio.fillAnswer(x), a);
+
+/** Una respuesta que el verificador debería calificar «casi» (forma sin simplificar o decimal en vez de exacto). */
+function almostFor(info) {
+  const { kind, spec, canon } = info;
+  if (kind !== 'number' || typeof canon !== 'string') return null;
+  if (spec.fraction && /^-?\d+(\/\d+)?$/.test(canon)) {
+    const [p, q = '1'] = canon.split('/');
+    return `${Number(p) * 2}/${Number(q) * 2}`;
+  }
+  if (spec.exact && !Number.isInteger(spec.value)) return String(Math.round(spec.value * 1000) / 1000);
+  return null;
+}
+
+/** Espera a que aparezca alguno de los textos y devuelve cuál. */
+async function anyText(page, re) {
+  const loc = page.getByText(re).first();
+  await loc.waitFor({ timeout: 8000 });
+  const txt = (await loc.textContent()) ?? '';
+  return (txt.match(re) ?? [''])[0];
+}
 
 /** Una respuesta que seguro es incorrecta para el tipo de ejercicio. */
 function wrongFor(info) {
@@ -275,6 +314,8 @@ try {
   await page.waitForTimeout(500);
   const ex = page.locator('[data-section="example:0"]');
   await ex.waitFor();
+  await ex.scrollIntoViewIfNeeded();
+  await shot(page, 'leccion-ejemplo-guiado-inicio');
   for (let i = 0; i < 20; i++) {
     if (await ex.getByRole('button', { name: 'Terminar' }).count()) break;
     const next = ex.getByRole('button', { name: /Siguiente paso/ });
@@ -417,7 +458,7 @@ try {
 
   /* ----------------------- Pendiente: teclado en pantalla, casi ---------------------- */
   step('Práctica: pendiente (respuesta numérica con el teclado en pantalla)');
-  const Bt = await pick(page, 'plano/pendiente', [A]);
+  const Bt = (await pick(page, 'plano/pendiente', [A], 'almost')) ?? (await pick(page, 'plano/pendiente', [A], 'number')) ?? (await pick(page, 'plano/pendiente', [A]));
   console.log(`  tema B: ${Bt}`);
   await go(page, `#/tema/${Bt}`);
   await page.waitForSelector('text=Idea clave');
@@ -442,17 +483,22 @@ try {
       }
       await fill(page, '');
     }
-    if (!sawAlmost && info.kind === 'number' && info.spec.fraction && typeof info.canon === 'string' && /^-?\d+(\/\d+)?$/.test(info.canon)) {
-      const [p, q = '1'] = info.canon.split('/');
-      await fill(page, `${Number(p) * 2}/${Number(q) * 2}`);
+    const cand = !sawAlmost ? almostFor(info) : null;
+    if (cand) {
+      await fill(page, cand);
       await hideKeyboard(page);
       await clickComprobar(page);
-      await page.waitForSelector('text=Casi');
-      sawAlmost = true;
-      await shot(page, 'practica-casi');
-      await fill(page, info.canon);
-      await hideKeyboard(page);
-      await clickComprobar(page);
+      const first = await anyText(page, /Casi|¡Correcto!|No es correcto|Tema aprendido|Ya lo sabías|Muéstranos cómo lo hiciste/);
+      if (first === 'Casi') {
+        sawAlmost = true;
+        await shot(page, 'practica-casi');
+        await fill(page, '');
+        await typeOnScreen(page, info.canon); // corrige con el teclado en pantalla
+        typedOnScreen = true;
+        await shot(page, 'practica-teclado-en-pantalla');
+        await hideKeyboard(page);
+        await clickComprobar(page);
+      }
     } else if (!typedOnScreen && info.kind === 'number' && typeof info.canon === 'string') {
       await typeOnScreen(page, info.canon);
       typedOnScreen = true;

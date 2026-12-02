@@ -102,7 +102,7 @@ function LessonLoader({ id, status }: { id: string; status: keyof typeof STATUS_
     return (
       <EmptyState
         title="No pudimos abrir la lección"
-        text="Revisa tu espacio de almacenamiento e inténtalo de nuevo."
+        text="No pudimos cargar el contenido de este tema. Inténtalo de nuevo en un momento."
         action={<Button onClick={st.retry}>Reintentar</Button>}
       />
     );

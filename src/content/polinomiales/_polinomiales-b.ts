@@ -2,7 +2,7 @@
  * Utilidades compartidas por los temas de «polinomiales» (paquete B). No es un tema.
  */
 import { Frac, Poly, fmt, r, ans, step, divisors } from '@/content/kit';
-import type { SolutionStep } from '@/core/types';
+import type { AnswerSpec, Oracle, SimpleAnswer, SolutionStep } from '@/core/types';
 
 /** Un cero con su multiplicidad. */
 export interface Zero {
@@ -121,7 +121,10 @@ export function syntheticArray(P: Poly, c: Frac, upTo?: number): string {
 /** `\frac{P}{D} = q + \frac{r}{D}` (o `= q` si el residuo es cero). */
 export function divisionIdentityTex(P: Poly, D: Poly, q: Poly, rem: Poly): string {
   const left = r`\frac{${P.toLatex()}}{${D.toLatex()}}`;
-  return rem.isZero() ? `${left} = ${q.toLatex()}` : r`${left} = ${q.toLatex()} + \frac{${rem.toLatex()}}{${D.toLatex()}}`;
+  if (rem.isZero()) return `${left} = ${q.toLatex()}`;
+  const neg = rem.lead.sign() < 0;
+  const shown = neg ? rem.neg() : rem;
+  return r`${left} = ${q.toLatex()} ${neg ? '-' : '+'} \frac{${shown.toLatex()}}{${D.toLatex()}}`;
 }
 
 /** Término monomial en LaTeX (coef·x^k) con el formato correcto. */
@@ -163,7 +166,7 @@ export function longDivisionSteps(P: Poly, D: Poly, opts: { missing?: boolean } 
           : r`Repite con lo que queda: divide su primer término entre el primer término del divisor, multiplica el resultado por el divisor y resta.`,
         r`\begin{aligned} \frac{${leadTerm}}{${dLeadTerm}} &= ${term.toLatex()} \\ (${R.toLatex()}) - (${prod.toLatex()}) &= ${next.toLatex()} \end{aligned}`,
         first
-          ? { prompt: r`¿Cuál es el primer término del cociente? (${leadTerm} entre ${dLeadTerm})`, answer: ans.expr(term.toExpr(), { form: 'simplified' }) }
+          ? { prompt: r`¿Cuál es el primer término del cociente? Divide $${leadTerm}$ entre $${dLeadTerm}$.`, answer: ans.expr(term.toExpr(), { form: 'simplified' }) }
           : undefined,
       ),
     );
@@ -231,3 +234,29 @@ export function polyTexWithK(P: Poly, hidden: number, letter = 'k'): string {
   }
   return joinTerms(parts);
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Respuestas de cociente y residuo                                           */
+/* -------------------------------------------------------------------------- */
+
+/** Respuesta con cociente (expresión) y residuo (número si es constante, expresión si no). */
+export function answerFor(q: Poly, rem: Poly): AnswerSpec {
+  const remAns: SimpleAnswer = rem.degree <= 0 ? ans.num(rem.isZero() ? 0 : rem.coef(0).toNumber()) : ans.expr(rem.toExpr(), { form: 'expanded' });
+  return ans.multi([
+    [r`Cociente $q(x)$`, ans.expr(q.toExpr(), { form: 'expanded' })],
+    [r`Residuo $R(x)$`, remAns],
+  ]);
+}
+
+/** Oráculos independientes: q = (P − R)/D y R = P − D·q (evaluados numéricamente). */
+export function oraclesFor(P: Poly, D: Poly, q: Poly, rem: Poly): Oracle[] {
+  const p = P.toExpr();
+  const d = D.toExpr();
+  return [
+    { kind: 'equiv', expr: `(${p} - (${rem.toExpr()}))/(${d})`, part: 0 },
+    rem.degree <= 0
+      ? { kind: 'value', expr: `${p} - (${d})*(${q.toExpr()})`, at: { x: 2 }, part: 1 }
+      : { kind: 'equiv', expr: `${p} - (${d})*(${q.toExpr()})`, part: 1 },
+  ];
+}
+

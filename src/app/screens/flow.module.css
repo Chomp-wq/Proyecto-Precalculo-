@@ -67,3 +67,4 @@
 .choiceMeta { font-size: 13px; font-weight: 600; color: var(--primary); }
 .group { display: flex; flex-direction: column; gap: 10px; }
 .groupTitle { font-size: 15px; font-weight: 700; color: var(--text-2); text-transform: none; }
+.choice[data-fixed] { border-color: var(--primary); background: var(--primary-soft); }

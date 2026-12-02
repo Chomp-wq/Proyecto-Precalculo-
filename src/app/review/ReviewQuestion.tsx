@@ -27,6 +27,7 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
   const [res, setRes] = useState<SubmitResult | null>(null);
   const [solution, setSolution] = useState<SolutionStep[] | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [gaveUp, setGaveUp] = useState(false);
 
   const answering = view.phase === 'answering';
   const complete = isAnswerComplete(problem.answer, value);
@@ -53,6 +54,7 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
   const showSolution = () => {
     const steps = session.showSolution();
     setSolution(steps);
+    setGaveUp(true);
     if (answering) setRes({ outcome: 'incorrect', credited: false, verificationRequired: false, learned: false, fastTrack: false, solution: steps });
     onNotice(false);
     onView(session.getView());
@@ -64,7 +66,7 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
   };
 
   const outcome = res?.outcome;
-  const solutionShownByStudent = solution !== null && res?.check === undefined;
+  const solutionShownByStudent = gaveUp;
 
   return (
     <>

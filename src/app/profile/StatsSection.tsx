@@ -1,5 +1,6 @@
 import type { StatsView, CourseSummary } from '@/core/engine';
 import { COURSE_BY_ID } from '@/curriculum/curriculum';
+import { isCourseEnabled } from '@/config/release';
 import { Card, ProgressBar } from '@/ui';
 import s from './profile.module.css';
 
@@ -41,7 +42,7 @@ export function StatsSection({ stats }: { stats: StatsView }) {
 }
 
 export function CourseProgress({ courses, goal }: { courses: CourseSummary[]; goal: string[] }) {
-  const shown = courses.filter((c) => goal.includes(c.course) || c.counts.pct > 0);
+  const shown = courses.filter((c) => isCourseEnabled(c.course) && (goal.includes(c.course) || c.counts.pct > 0));
   if (shown.length === 0) return null;
   return (
     <Card className={s.section} aria-labelledby="prof-courses">

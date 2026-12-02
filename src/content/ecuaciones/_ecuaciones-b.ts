@@ -82,7 +82,7 @@ export function quadSteps(a: number, b: number, c: number, v = 'x'): { steps: So
     steps.push(
       step(
         r`Calcula el discriminante $D = b^2 - 4ac$ con $a = ${A}$, $b = ${B}$, $c = ${C}$.`,
-        r`D = ${fmt.paren(B)}^{2} - 4(${A})${fmt.paren(C)} = ${D}`,
+        r`D = ${fmt.paren(B)}^{2} - 4 \cdot ${fmt.paren(A)} \cdot ${fmt.paren(C)} = ${D}`,
         { prompt: r`¿Cuánto vale el discriminante $b^2 - 4ac$?`, answer: ans.num(D) },
       ),
     );

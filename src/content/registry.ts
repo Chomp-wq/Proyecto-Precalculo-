@@ -1,23 +1,18 @@
 /**
  * REGISTRO DE CONTENIDO
  * ---------------------------------------------------------------------------
- * Descubre los archivos `src/content/<unidad>/<tema>.ts` y los carga bajo
- * demanda (cada tema es un fragmento aparte del paquete). Los archivos cuyo
- * nombre empieza con `_` son auxiliares compartidos de la unidad y no cuentan
- * como temas.
+ * Carga bajo demanda los archivos `src/content/<unidad>/<tema>.ts` (cada tema es
+ * un fragmento aparte del paquete). El módulo virtual los descubre y deja fuera
+ * los auxiliares `_*.ts` y las unidades de cursos no habilitados en esta versión.
  */
 import type { TopicContent } from '@/core/types';
 
+import { loaders as virtualLoaders } from 'virtual:dominio-content';
+
 type Loader = () => Promise<{ default: TopicContent }>;
 
-const modules = import.meta.glob<{ default: TopicContent }>('./*/*.ts');
-
-const loaders = new Map<string, Loader>();
-for (const [path, loader] of Object.entries(modules)) {
-  const match = /^\.\/([^/]+)\/([^/]+)\.ts$/.exec(path);
-  if (!match || match[2].startsWith('_')) continue;
-  loaders.set(`${match[1]}/${match[2]}`, loader as Loader);
-}
+// Solo las unidades de los cursos habilitados (ver `build/contentPlugin.ts`).
+const loaders = new Map<string, Loader>(Object.entries(virtualLoaders));
 
 const cache = new Map<string, Promise<TopicContent>>();
 

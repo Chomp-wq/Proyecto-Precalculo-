@@ -33,8 +33,8 @@ function ambosLados(rng: Rng, level: Level): Problem {
   for (let i = 0; i < 300; i++) {
     if (level === 1) {
       x0 = Frac.of(rng.int(1, 9));
-      a = rng.int(2, 8);
-      c = rng.int(1, a - 1);
+      a = rng.int(3, 8);
+      c = rng.int(1, a - 2);
       b = rng.int(1, 9);
       d = (a - c) * x0.n + b;
     } else if (level === 2) {
@@ -253,9 +253,10 @@ function fracciones(rng: Rng, level: Level): Problem {
   const dens = [...new Set([...LT, ...RT].map((t) => t.d))];
   const m = dens.reduce((acc, d) => lcm(acc, d), 1);
   const toItems = (ts: FT[], c: number): Item[] => {
-    const items: Item[] = ts.map((t) => {
+    const items: Item[] = ts.flatMap((t): Item[] => {
       const k = (t.s * m) / t.d;
-      return t.b === 0 ? xt(k * t.a) : grp(k, t.a, t.b);
+      if (t.b === 0) return [xt(k * t.a)];
+      return k === 1 ? [xt(t.a), kt(t.b)] : [grp(k, t.a, t.b)];
     });
     if (c !== 0) items.push(kt(m * c));
     return items;
@@ -270,7 +271,7 @@ function fracciones(rng: Rng, level: Level): Problem {
       dens.length === 1
         ? r`El único denominador es $${m}$, así que multiplicaremos toda la ecuación por $${m}$ para eliminar las fracciones.`
         : r`Busca el mínimo común múltiplo de los denominadores $${dens.join(r`,\ `)}$: es el número por el que multiplicarás toda la ecuación.`,
-      dens.length === 1 ? r`${m}` : r`\text{mcm}(${dens.join(', ')}) = ${m}`,
+      dens.length === 1 ? undefined : r`\text{mcm}(${dens.join(', ')}) = ${m}`,
       dens.length === 1 ? undefined : { prompt: r`¿Cuál es el mínimo común múltiplo de $${dens.join(', ')}$?`, answer: ans.num(m) },
     ),
     step(
