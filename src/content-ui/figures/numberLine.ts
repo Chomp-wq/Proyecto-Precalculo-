@@ -2,7 +2,7 @@
 import type { NumberLineSpec } from '@/core/types';
 import { arrowHead, colorVar, type Scene, type Shape } from './graphScene';
 import { formatTick, niceStep, ticksIn } from './ticks';
-import { placeLabels, type LabelReq } from './labels';
+import { placeSimple, type SimpleReq } from './labels';
 
 type NLScene = Pick<Scene, 'W' | 'H' | 'plot' | 'shapes' | 'labels'>;
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -18,7 +18,7 @@ export function buildNumberLine(spec: NumberLineSpec, width: number): NLScene {
   const clipBox = { l: 0, r: width, t: 0, b: H };
   const tx = (x: number) => plot.l + ((x - a) / (b - a)) * (plot.r - plot.l);
   const shapes: Shape[] = [];
-  const reqs: LabelReq[] = [];
+  const reqs: SimpleReq[] = [];
   const AXIS = 'var(--text-2)';
 
   shapes.push({ t: 'path', d: `M${padX - 8} ${yAxis}H${width - padX - 4}`, stroke: AXIS, sw: 2, cap: 'butt' });
@@ -71,6 +71,6 @@ export function buildNumberLine(spec: NumberLineSpec, width: number): NLScene {
     shapes.push({ t: 'circle', cx: r1(px), cy: yAxis, r: 6, fill: p.open ? 'var(--surface)' : col, stroke: col, sw: 2.5 });
     if (p.label) reqs.push({ id: `p${i}`, latex: p.label, ax: px, ay: yAxis - 6, prefs: [[0, -1]], gap: 6, color: col });
   });
-  const labels = placeLabels(reqs, width, H);
+  const labels = placeSimple(reqs, width, H);
   return { W: width, H, plot: clipBox, shapes, labels };
 }

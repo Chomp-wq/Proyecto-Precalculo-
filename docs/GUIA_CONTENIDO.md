@@ -129,6 +129,20 @@ gráficas, con 4 opciones y distractores que salgan de errores típicos (nunca a
 | `ans.plotPoints(puntos, ventana)` / `ans.plotLine(expr, ventana)` | Marcar puntos o trazar una recta | |
 | `ans.multi([['Vértice', spec], ['Eje', spec]])` | Varios campos | 2–4 partes. |
 
+Cómo califica el motor (tenlo presente al elegir el tipo y redactar el enunciado):
+
+- Las fracciones deben ir **reducidas**: `6/8`, `4/2` o `5/1` reciben «casi» (un reintento), también en `ans.num`.
+- Con `ans.exact` (raíces, π, e, logaritmos), un decimal recibe «casi: escribe el valor exacto».
+  Si quieres aceptar decimales, pide redondeo y usa `ans.rounded`.
+- `ans.set`: pasa `{ label: 'x' }` (o `t`, r`\theta`…) para que la respuesta se muestre como $x = 2, -3$.
+  El estudiante puede escribir `±`. «No tiene solución» es `ans.noSolution({ label: 'x' })`.
+- `ans.antiderivative`: la constante puede llamarse `C`, `c`, `K` o `k`; sin ella recibe «casi».
+- `form: 'single-fraction'` es estricta (`1 + 1/x` no pasa); `'factored'` exige al menos tantos factores
+  como tu expresión y que ninguno tenga un factor común sin extraer: escribe TU respuesta totalmente factorizada.
+- `ln|x|` se escribe `ln(abs(x))` en sintaxis del motor (y `\ln|x|` en LaTeX).
+- Una respuesta equivalente pero definida en un dominio menor (p. ej. `ln(x)` cuando la correcta es
+  `ln(abs(x))`) recibe «casi».
+
 Las expresiones de las respuestas van en **sintaxis del motor**: `3x^2 - sin(2x)/(x+1)`,
 `sqrt(2)/2`, `5pi/6`, `e^(2x)`, `ln(abs(x))`, `log_2(x)`, `abs(x - 1)`, `root(3, x)`.
 Constrúyelas con `ex.*`, `Poly#toExpr()`, `Frac#toExpr()`; para mostrarlas, `tex(expr)`.

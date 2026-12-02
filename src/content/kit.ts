@@ -224,15 +224,19 @@ export const ans = {
 
   /**
    * Conjunto de soluciones (sin importar el orden). Con `ordered: true`, lista ordenada.
-   * @example ans.set([2, -3])   ans.set(['pi/6', '5pi/6'])   ans.set([1, 4, 9], { ordered: true })
+   * `label` es el nombre de la incógnita en LaTeX: la respuesta se muestra como `x = 2, -3`.
+   * @example ans.set([2, -3], { label: 'x' })   ans.set(['pi/6', '5pi/6'], { label: r`\theta` })   ans.set([1, 4, 9], { ordered: true })
    */
-  set(values: Value[], opts: { ordered?: boolean; vars?: string[]; tol?: number } = {}): SetAnswer {
+  set(
+    values: Value[],
+    opts: { ordered?: boolean; vars?: string[]; tol?: number; label?: string } = {},
+  ): SetAnswer {
     return { kind: 'set', values: values.map(toExprString), ...opts };
   },
 
-  /** «No tiene solución». */
-  noSolution(): SetAnswer {
-    return { kind: 'set', values: [] };
+  /** «No tiene solución». @example ans.noSolution({ label: 'x' }) */
+  noSolution(opts: { label?: string } = {}): SetAnswer {
+    return { kind: 'set', values: [], ...opts };
   },
 
   /**

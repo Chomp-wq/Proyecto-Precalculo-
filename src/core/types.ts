@@ -317,6 +317,11 @@ export interface SetAnswer {
   vars?: string[];
   /** Tolerancia absoluta por elemento (si se pidió redondear). */
   tol?: number;
+  /**
+   * Nombre de la incógnita en LaTeX (`x`, `t`, `\theta`…). Si se indica, la respuesta
+   * se muestra como `x = 2, -3` y el campo lleva ese prefijo; si no, solo la lista.
+   */
+  label?: string;
 }
 
 export interface TupleAnswer {

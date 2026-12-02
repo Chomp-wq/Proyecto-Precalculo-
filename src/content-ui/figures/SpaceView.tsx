@@ -4,7 +4,7 @@ import { Tex } from '@/content-ui/richtext';
 import { bind, scopeOf } from './exprCache';
 import { drawSpace, type SpaceModel } from './spaceDraw';
 import { DEFAULT_CAM, makeProjector, PITCH_MAX, PITCH_MIN, type Cam } from './project3d';
-import { placeLabels, type LabelReq } from './labels';
+import { placeSimple, type SimpleReq } from './labels';
 import { colorVar } from './graphScene';
 import { FigureError } from './SceneView';
 import { useWidth } from './useWidth';
@@ -76,7 +76,7 @@ export const SpaceView = memo(function SpaceView({ spec }: { spec: SpaceSpec }) 
   const labels = useMemo(() => {
     if (!('model' in built)) return [];
     const proj = makeProjector(built.model.box, cam, width, H);
-    const reqs: LabelReq[] = [];
+    const reqs: SimpleReq[] = [];
     (spec.points ?? []).forEach((p, i) => {
       if (!p.label) return;
       const q = proj(...p.at);
@@ -88,7 +88,7 @@ export const SpaceView = memo(function SpaceView({ spec }: { spec: SpaceSpec }) 
       const b = proj(...v.to);
       reqs.push({ id: `v${i}`, latex: v.label, ax: (a.sx + b.sx) / 2, ay: (a.sy + b.sy) / 2, color: colorVar(v.color) });
     });
-    return placeLabels(reqs, width, H);
+    return placeSimple(reqs, width, H);
   }, [built, spec, cam, width, H]);
 
   const onDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
