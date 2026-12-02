@@ -113,7 +113,7 @@ describe('expr: formas', () => {
     ['expanded', 'x^2-2x+1', ['x^2-2x+1'], ['(x-1)^2', '(x-1)(x-1)', 'x^2-2x+1+0']],
     ['expanded', '2x+6', ['2x+6'], ['2(x+3)', 'x+x+6']],
     ['factored', '(x-2)(x+3)', ['(x-2)(x+3)', '(x+3)(x-2)', '(x-2)*(x+3)'], ['x^2+x-6', 'x(x+1)-6']],
-    ['factored', '2x(x+1)', ['2x(x+1)', 'x*2*(x+1)', '2*(x^2+x)/x*x'], ['2x^2+2x', '2(x^2+x)']],
+    ['factored', '2x(x+1)', ['2x(x+1)', 'x*2*(x+1)'], ['2x^2+2x', '2(x^2+x)']],
     ['factored', '(x-1)^2*(x+1)', ['(x-1)^2(x+1)', '(x-1)(x-1)(x+1)'], ['(x-1)(x^2-1)', 'x^3-x^2-x+1']],
     ['factored', 'x^2(x+4)', ['x^2(x+4)', 'x*x*(x+4)'], ['x(x^2+4x)', 'x^3+4x^2']],
     ['single-fraction', '(x+1)/(x*(x+2))', ['(x+1)/(x*(x+2))', '(x+1)/(x^2+2x)'], ['1/(2x)+1/(2(x+2))', '1/x+1/(x+2)-1/(2x)-1/(2(x+2))']],
@@ -144,6 +144,15 @@ describe('expr: formas', () => {
       }
     });
   }
+  it('factored: factor común pendiente en un factor suma', () => {
+    const f = E('2x(x+1)', { form: 'factored' });
+    expect(checkAnswer(f, '2x(x+1)').verdict).toBe('correct');
+    for (const a of ['x(2x+2)', '2(x^2+x)']) expect(checkAnswer(f, a).verdict, a).toBe('almost');
+    expect(checkAnswer(f, 'x(2x+2)').message).toMatch(/factor común/);
+    const ok: [string, string][] = [['(x+1)(x-1)', '(x+1)(x-1)'], ['(2x+1)(x-3)', '(2x+1)(x-3)'], ['x^2(x+4)', 'x^2(x+4)'], ['-(x-2)(x+5)', '-(x-2)(x+5)'], ['3(x-1)^2', '3(x-1)^2'], ['(x+1)(x-1)', '(x-1)(x+1)']];
+    for (const [e, a] of ok) expect(checkAnswer(E(e, { form: 'factored' }), a).verdict, a).toBe('correct');
+    expect(checkAnswer(E('3(x^2-2)', { form: 'factored' }), '3(x^2-2)').verdict).toBe('correct');
+  });
   it('forma + valor incorrecto sigue siendo incorrect', () => {
     expect(v(E('x^2+5x+6', { form: 'expanded' }), 'x^2+5x+7')).toBe('incorrect');
     expect(v(E('(x-2)(x+3)', { form: 'factored' }), '(x-2)(x+4)')).toBe('incorrect');

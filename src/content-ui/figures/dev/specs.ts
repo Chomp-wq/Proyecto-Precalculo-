@@ -338,6 +338,41 @@ export const ENTRIES: Entry[] = [
     },
   },
   {
+    id: 'dificil-cruce',
+    title: 'Difícil: curva por el centro con rótulo largo',
+    figure: {
+      type: 'graph', x: [-4, 4], y: [-4, 4], xLabel: 'x', yLabel: 'y',
+      fns: [{ expr: 'x^3/4 - x', color: 'azul', label: r`f(x)=\frac{x^3}{4}-x` }, { expr: '0.5x+1', color: 'rojo', label: 'y=0.5x+1' }],
+      hlines: [{ at: 2, dashed: true, color: 'verde', label: 'y=2' }],
+      points: [{ x: 0, y: 0, label: 'O', color: 'gris' }, { x: 2, y: 0, label: '(2,0)' }, { x: -2, y: 0, label: '(-2,0)' }],
+      alt: 'Cúbica que cruza el centro con rótulos largos',
+    },
+  },
+  {
+    id: 'dificil-puntos',
+    title: 'Difícil: cuatro puntos cercanos con rótulos',
+    figure: {
+      type: 'graph', x: [0, 6], y: [0, 6], equalAspect: true, xLabel: 'x', yLabel: 'y',
+      fns: [{ expr: 'x', color: 'gris', dashed: true }],
+      points: [
+        { x: 3, y: 3, label: 'A(3,3)', color: 'azul' }, { x: 3.4, y: 3.2, label: 'B(3.4,3.2)', color: 'rojo' },
+        { x: 3.2, y: 2.6, label: 'C(3.2,2.6)', color: 'verde' }, { x: 2.6, y: 3.3, label: 'D(2.6,3.3)', color: 'naranja' },
+      ],
+      alt: 'Cuatro puntos muy cercanos con sus rótulos',
+    },
+  },
+  {
+    id: 'dificil-campo',
+    title: 'Difícil: campo de pendientes con solución rotulada',
+    figure: {
+      type: 'graph', x: [-3, 3], y: [-3, 3], equalAspect: true, xLabel: 'x', yLabel: 'y',
+      slopeField: { expr: 'x - y', color: 'gris' },
+      fns: [{ expr: 'x - 1 + 2*e^(-x)', color: 'rojo', label: r`y=x-1+2e^{-x}` }, { expr: 'x - 1', color: 'verde', dashed: true, label: 'y=x-1' }],
+      points: [{ x: 0, y: 1, color: 'rojo', label: '(0,1)' }],
+      alt: 'Campo de pendientes con dos soluciones rotuladas',
+    },
+  },
+  {
     id: 'plot-recta',
     title: 'PlotInput: traza una recta (2 puntos)',
     plot: { kind: 'plot', x: [-5, 5], y: [-5, 5], snap: 1, mode: 'curve', expr: '2x-1', count: 2, connect: 'line' },

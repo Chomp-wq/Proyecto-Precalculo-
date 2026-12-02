@@ -40,7 +40,19 @@
   font-size: 15px;
   line-height: 1.2;
   pointer-events: none;
-  text-shadow: 0 0 2px var(--surface), 0 0 3px var(--surface), 0 0 4px var(--surface), 0 0 6px var(--surface);
+}
+/* Pastilla de legibilidad con el color de la superficie. */
+.lbl::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: -2px;
+  bottom: -2px;
+  z-index: -1;
+  border-radius: 4px;
+  background: var(--surface);
+  opacity: 0.9;
 }
 .lbl :global(.katex) {
   font-size: 1em;

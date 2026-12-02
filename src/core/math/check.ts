@@ -824,7 +824,7 @@ function describeSimple(spec: SimpleAnswer): RichText {
     case 'set': {
       if (spec.values.length === 0) return 'No tiene solución';
       const body = spec.values.map((v) => safeLatex(v)).join(r`,\; `);
-      return spec.ordered || (spec.vars && spec.vars.length > 0) ? `$${body}$` : `$x = ${body}$`;
+      return spec.label ? `$${spec.label} = ${body}$` : `$${body}$`;
     }
     case 'tuple': {
       const body = spec.values.map((v) => safeLatex(v)).join(r`,\ `);

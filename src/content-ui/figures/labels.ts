@@ -74,7 +74,7 @@ export function pointCands(ax: number, ay: number, first?: [number, number][]): 
   const out: Cand[] = [];
   const dirs = first && first.length ? [...first, ...DIRS.filter((d) => !first.some((f) => f[0] === d[0] && f[1] === d[1]))] : DIRS;
   for (const gap of [6, 14]) {
-    dirs.forEach((d, i) => out.push({ ax, ay, ux: d[0], uy: d[1], gap, bias: i * 0.02 + (gap > 6 ? 0.5 : 0) }));
+    dirs.forEach((d, i) => out.push({ ax, ay, ux: d[0], uy: d[1], gap, bias: i * 0.02 + (gap > 6 ? 2.5 : 0) }));
   }
   return out;
 }

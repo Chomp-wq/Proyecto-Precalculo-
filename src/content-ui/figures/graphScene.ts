@@ -4,7 +4,7 @@ import { bind, scalar, scopeOf } from './exprCache';
 import { clipPolyline, sampleFunction, sampleParametric, strokesToPath, type Pt, type Rect } from './sampling';
 import { chainSegments, makeGrid, marchingSegments } from './contours';
 import { formatTick, niceStep, piLabel, piStep, piTicksIn, ticksIn } from './ticks';
-import { placeLabels, squareDir, type BoxRect, type LabelReq, type PlacedLabel } from './labels';
+import { alongCands, densify, placeLabels, pointCands, squareDir, type BoxRect, type LabelReq, type PlacedLabel } from './labels';
 
 export type Shape =
   | {
@@ -109,8 +109,10 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
 
   const shapes: Shape[] = [];
   const reqs: LabelReq[] = [];
-  const obstacles: BoxRect[] = [];
-  const pointObstacle = (px: number, py: number, r = 8) => obstacles.push({ l: px - r, r: px + r, t: py - r, b: py + r });
+  const boxes: (BoxRect & { wt: number })[] = [];
+  const curvePts: Pt[] = [];
+  const tickBoxes: { sh: Shape; box: BoxRect }[] = [];
+  const pointObstacle = (px: number, py: number, r = 8) => boxes.push({ l: px - r, r: px + r, t: py - r, b: py + r, wt: 3 });
   const clipR: Rect = plot;
   const toPx = (strokes: Pt[][]): Pt[][] => {
     const out: Pt[][] = [];
@@ -120,23 +122,23 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
     }
     return out;
   };
-  /** Ancla de rótulo sobre una curva: ~85 % del trazo visible más largo, con margen. */
-  const curveAnchor = (strokes: Pt[][]): Pt | null => {
-    let best: Pt[] | null = null;
-    for (const s of strokes) if (!best || s.length > best.length) best = s;
-    if (!best || best.length < 2) return null;
-    for (let k = Math.floor(best.length * 0.85); k >= 0; k--) {
-      const p = best[k];
-      if (p[0] > plot.l + 20 && p[0] < plot.r - 20 && p[1] > plot.t + 16 && p[1] < plot.b - 16) return p;
-    }
-    return best[Math.floor(best.length / 2)];
+  /** Trazo visible más largo (para rotular una curva). */
+  const longest = (strokes: Pt[][]): Pt[] => {
+    let best: Pt[] = [];
+    for (const st of strokes) if (st.length > best.length) best = st;
+    return best;
   };
-  /** Los trazos y ejes son obstáculos: los rótulos se apartan de ellos. */
+  /** Cualquier trazo dibujado es obstáculo para los rótulos. */
   const strokeObstacles = (strokes: Pt[][]) => {
-    for (const st of strokes) {
-      const step = Math.max(1, Math.floor(st.length / 90));
-      for (let i = 0; i < st.length; i += step) pointObstacle(st[i][0], st[i][1], 4);
-    }
+    for (const st of strokes) densify(st, 4, curvePts);
+  };
+  const curveLabel = (id: string, latex: string, strokes: Pt[][], color: string) => {
+    const path = longest(strokes);
+    // solo tramos con margen respecto al borde, para que el rótulo quepa
+    const inner = path.filter((p) => p[0] > plot.l + 8 && p[0] < plot.r - 8 && p[1] > plot.t + 8 && p[1] < plot.b - 8);
+    const use = inner.length > 4 ? inner : path;
+    const cands = alongCands(use);
+    if (cands.length) reqs.push({ id, latex, color, cands, order: 5 });
   };
   const dashOf = (d?: boolean) => (d ? DASH : undefined);
 
@@ -301,7 +303,7 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
       stroke: AXIS,
       sw: 0.5,
     });
-    obstacles.push({ l: plot.l, r: plot.r, t: ay - 3, b: ay + 3 }, { l: ax - 3, r: ax + 3, t: plot.t, b: plot.b });
+    boxes.push({ l: plot.l, r: plot.r, t: ay - 3, b: ay + 3, wt: 1.5 }, { l: ax - 3, r: ax + 3, t: plot.t, b: plot.b, wt: 1.5 });
     // números
     const xBelow = !(ay > plot.b - 20 && !xAxisBottom);
     const yLeft = !(ax - plot.l < 30 && !yAxisLeft);
@@ -320,14 +322,16 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
       if (sh.t === 'text' && sh.tick) {
         const w = sh.text.length * 6.4;
         const l = sh.anchor === 'middle' ? sh.x - w / 2 : sh.anchor === 'end' ? sh.x - w : sh.x;
-        obstacles.push({ l, r: l + w, t: sh.y - 10, b: sh.y + 3 });
+        const box = { l, r: l + w, t: sh.y - 10, b: sh.y + 3 };
+        boxes.push({ ...box, wt: 2 });
+        tickBoxes.push({ sh, box });
       }
     }
     if (originInside) {
       shapes.push({ t: 'text', x: r1(yLeft ? ax - 7 : ax + 7), y: r1(xBelow ? ay + 16 : ay - 8), text: '0', anchor: yLeft ? 'end' : 'start', fill: 'var(--text-2)', tick: true });
     }
-    if (spec.xLabel) reqs.push({ id: 'xl', latex: spec.xLabel, ax: plot.r - 4, ay, prefs: [[-1, -1]], gap: 6, color: 'var(--text-2)' });
-    if (spec.yLabel) reqs.push({ id: 'yl', latex: spec.yLabel, ax: ax + 8, ay: plot.t + 4, prefs: [[1, 0], [1, 1]], gap: 4, color: 'var(--text-2)' });
+    if (spec.xLabel) reqs.push({ id: 'xl', latex: spec.xLabel, cands: [{ ax: plot.r - 4, ay, ux: -1, uy: -1, gap: 6 }], clamp: true, order: 0, color: 'var(--text-2)' });
+    if (spec.yLabel) reqs.push({ id: 'yl', latex: spec.yLabel, cands: [{ ax: ax + 8, ay: plot.t + 4, ux: 1, uy: 0, gap: 4 }], clamp: true, order: 0, color: 'var(--text-2)' });
   }
 
   // --- Curvas ---------------------------------------------------------------
@@ -337,10 +341,7 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
     const px = toPx(chainSegments(marchingSegments(g, 0)));
     shapes.push({ t: 'path', d: strokesToPath(px), stroke: colorVar(c.color), sw: 2.4, dash: dashOf(c.dashed) });
     strokeObstacles(px);
-    if (c.label) {
-      const a = curveAnchor(px);
-      if (a) reqs.push({ id: `im${i}`, latex: c.label, ax: a[0], ay: a[1], color: colorVar(c.color) });
-    }
+    if (c.label) curveLabel(`im${i}`, c.label, px, colorVar(c.color));
   });
   (spec.fns ?? []).forEach((fn, i) => {
     const g = bind(fn.expr, ['x'], scope);
@@ -355,10 +356,7 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
     const px = toPx(sampleFunction(g, a, b, ymin, ymax, n));
     shapes.push({ t: 'path', d: strokesToPath(px), stroke: colorVar(fn.color), sw: 2.4, dash: dashOf(fn.dashed) });
     strokeObstacles(px);
-    if (fn.label) {
-      const p = curveAnchor(px);
-      if (p) reqs.push({ id: `fn${i}`, latex: fn.label, ax: p[0], ay: p[1], color: colorVar(fn.color) });
-    }
+    if (fn.label) curveLabel(`fn${i}`, fn.label, px, colorVar(fn.color));
   });
   (spec.parametric ?? []).forEach((c, i) => {
     const fx = bind(c.x, ['t'], scope);
@@ -366,10 +364,7 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
     const px = toPx(sampleParametric(fx, fy, c.t[0], c.t[1], 700, { xMin: xmin, xMax: xmax, yMin: ymin, yMax: ymax }));
     shapes.push({ t: 'path', d: strokesToPath(px), stroke: colorVar(c.color), sw: 2.4, dash: dashOf(c.dashed) });
     strokeObstacles(px);
-    if (c.label) {
-      const p = curveAnchor(px);
-      if (p) reqs.push({ id: `pa${i}`, latex: c.label, ax: p[0], ay: p[1], color: colorVar(c.color) });
-    }
+    if (c.label) curveLabel(`pa${i}`, c.label, px, colorVar(c.color));
   });
   (spec.polar ?? []).forEach((c, i) => {
     const fr = bind(c.r, ['theta'], scope);
@@ -378,10 +373,7 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
     const px = toPx(sampleParametric(fx, fy, c.theta[0], c.theta[1], 900, { xMin: xmin, xMax: xmax, yMin: ymin, yMax: ymax }));
     shapes.push({ t: 'path', d: strokesToPath(px), stroke: colorVar(c.color), sw: 2.4 });
     strokeObstacles(px);
-    if (c.label) {
-      const p = curveAnchor(px);
-      if (p) reqs.push({ id: `po${i}`, latex: c.label, ax: p[0], ay: p[1], color: colorVar(c.color) });
-    }
+    if (c.label) curveLabel(`po${i}`, c.label, px, colorVar(c.color));
   });
 
   // --- Rectas verticales/horizontales ------------------------------------------
@@ -390,16 +382,18 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
     if (!Number.isFinite(x) || x < xmin || x > xmax) return;
     const px = r1(tx(x));
     shapes.push({ t: 'path', d: `M${px} ${r1(plot.t)}V${r1(plot.b)}`, stroke: colorVar(l.color), sw: 2, dash: dashOf(l.dashed), cap: 'butt' });
-    obstacles.push({ l: px - 2, r: px + 2, t: plot.t, b: plot.b });
-    if (l.label) reqs.push({ id: `vl${i}`, latex: l.label, ax: px, ay: plot.t + 8, prefs: [[1, 0], [-1, 0]], gap: 4, color: colorVar(l.color) });
+    const vline: Pt[] = [[px, plot.t], [px, plot.b]];
+    densify(vline, 4, curvePts);
+    if (l.label) reqs.push({ id: `vl${i}`, latex: l.label, color: colorVar(l.color), order: 4, cands: alongCands(vline, [[1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]], 0.06, 4) });
   });
   (spec.hlines ?? []).forEach((l, i) => {
     const y = scalar(l.at, params);
     if (!Number.isFinite(y) || y < ymin || y > ymax) return;
     const py = r1(ty(y));
     shapes.push({ t: 'path', d: `M${r1(plot.l)} ${py}H${r1(plot.r)}`, stroke: colorVar(l.color), sw: 2, dash: dashOf(l.dashed), cap: 'butt' });
-    obstacles.push({ l: plot.l, r: plot.r, t: py - 2, b: py + 2 });
-    if (l.label) reqs.push({ id: `hl${i}`, latex: l.label, ax: plot.r - 6, ay: py, prefs: [[-1, -1], [-1, 1]], gap: 4, color: colorVar(l.color) });
+    const hline: Pt[] = [[plot.l, py], [plot.r, py]];
+    densify(hline, 4, curvePts);
+    if (l.label) reqs.push({ id: `hl${i}`, latex: l.label, color: colorVar(l.color), order: 4, cands: alongCands(hline, [[0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]], 0.9, 4) });
   });
 
   // --- Segmentos y vectores --------------------------------------------------------
@@ -416,6 +410,7 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
       const uy = (y1 - y0) / len;
       const cut = s.arrow ? Math.min(7, len / 2) : 0;
       shapes.push({ t: 'path', d: `M${r1(x0)} ${r1(y0)}L${r1(x1 - ux * cut)} ${r1(y1 - uy * cut)}`, stroke: col, sw: 2.4, dash: dashOf(s.dashed), cap: s.dashed ? 'butt' : 'round' });
+      densify([[x0, y0], [x1, y1]], 4, curvePts);
       if (s.arrow) shapes.push({ t: 'path', d: arrowHead(x1, y1, ux, uy, Math.min(11, len * 0.6), 4.5), fill: col, stroke: col, sw: 0.5 });
       if (s.label) {
         let nx = -uy;
@@ -425,7 +420,13 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
           ny = -ny;
         }
         const d1 = squareDir(nx, ny);
-        reqs.push({ id: `sg${i}`, latex: s.label, ax: (x0 + x1) / 2, ay: (y0 + y1) / 2, prefs: [d1, [-d1[0], -d1[1]]], gap: 4, color: col });
+        const cands = [];
+        for (const f of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+          const ax = x0 + (x1 - x0) * f;
+          const ay = y0 + (y1 - y0) * f;
+          for (const sg of [1, -1]) cands.push({ ax, ay, ux: d1[0] * sg, uy: d1[1] * sg, gap: 4, bias: Math.abs(f - 0.5) * 2 + (sg < 0 ? 0.3 : 0) });
+        }
+        reqs.push({ id: `sg${i}`, latex: s.label, color: col, order: 3, cands });
       }
     }
   });
@@ -442,13 +443,14 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
       pts.push([tx(a.cx + a.r * Math.cos(th)), ty(a.cy + a.r * Math.sin(th))]);
     }
     shapes.push({ t: 'path', d: strokesToPath([pts]), stroke: colorVar(a.color), sw: 2 });
+    densify(pts, 4, curvePts);
     if (a.label) {
       const mid = (from + to) / 2;
       const rr = a.r * 1.0;
       const px = tx(a.cx + rr * Math.cos(mid));
       const py = ty(a.cy + rr * Math.sin(mid));
       const d1 = squareDir(Math.cos(mid), -Math.sin(mid));
-      reqs.push({ id: `ar${i}`, latex: a.label, ax: px, ay: py, prefs: [d1], gap: 3, color: colorVar(a.color) });
+      reqs.push({ id: `ar${i}`, latex: a.label, color: colorVar(a.color), order: 3, cands: pointCands(px, py, [d1]) });
     }
   });
 
@@ -463,17 +465,32 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
     const col = colorVar(p.color);
     shapes.push({ t: 'circle', cx: r1(px), cy: r1(py), r: p.open ? 4.5 : 4.8, fill: p.open ? SURFACE : col, stroke: col, sw: 2 });
     pointObstacle(px, py, 7);
-    if (p.label) reqs.push({ id: `pt${i}`, latex: p.label, ax: px, ay: py, color: col });
+    if (p.label) reqs.push({ id: `pt${i}`, latex: p.label, color: col, order: 2, cands: pointCands(px, py) });
   });
   // los puntos de segmentos con flecha no son obstáculos; los extremos sí
   (spec.labels ?? []).forEach((l, i) => {
     const x = scalar(l.x, params);
     const y = scalar(l.y, params);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-    reqs.push({ id: `lb${i}`, latex: l.text, ax: tx(x), ay: ty(y), prefs: [[0, 0]], gap: 0, color: colorVar(l.color) });
+    reqs.push({ id: `lb${i}`, latex: l.text, color: colorVar(l.color), order: 1, clamp: true, cands: [{ ax: tx(x), ay: ty(y), ux: 0, uy: 0, gap: 0 }] });
   });
 
-  const labels = placeLabels(reqs, width, H, obstacles);
+  const labels = placeLabels(reqs, width, H, { pts: curvePts, boxes });
+  // El rótulo manda: si tapa el número de una marca, se oculta ese número.
+  const hidden = new Set<Shape>();
+  for (const tb of tickBoxes) {
+    for (const l of labels) {
+      const w = Math.min(tb.box.r, l.box.r) - Math.max(tb.box.l, l.box.l);
+      const h = Math.min(tb.box.b, l.box.b) - Math.max(tb.box.t, l.box.t);
+      if (w > 2 && h > 2) {
+        hidden.add(tb.sh);
+        break;
+      }
+    }
+  }
+  if (hidden.size) {
+    for (let k = shapes.length - 1; k >= 0; k--) if (hidden.has(shapes[k])) shapes.splice(k, 1);
+  }
   return { W: width, H, plot, sx, sy, xmin, xmax, ymin, ymax, shapes, labels, tx, ty, ix, iy };
 }
 

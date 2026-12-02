@@ -61,6 +61,7 @@ export function MathField({
   const id = useId();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
   const [, bump] = useState(0);
 
@@ -140,7 +141,8 @@ export function MathField({
     if (disabled) return;
     setFocused(true);
     api.activate(id);
-    const el = scrollerRef.current;
+    // Deja a la vista el campo y su vista previa (el teclado ocupa la parte baja).
+    const el = wrapRef.current;
     setTimeout(() => el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 120);
   };
   const onBlur = (e: FocusEvent<HTMLDivElement>) => {
@@ -213,7 +215,7 @@ export function MathField({
   const describedBy = preview ? `${id}-pv` : undefined;
 
   return (
-    <div className={cx(s.wrap, compact && s.compact)}>
+    <div ref={wrapRef} className={cx(s.wrap, compact && s.compact)}>
       <div
         className={cx(s.box, focused && s.focused, disabled && s.disabled)}
         data-status={status}
@@ -253,7 +255,7 @@ export function MathField({
                 <span
                   data-s={g.start}
                   className={cx(
-                    s.g, g.sup && s.sup, g.sub && s.sub, g.named && s.named, g.op && s.op, g.comma && s.comma,
+                    s.g, g.sup && s.sup, g.label === '^' && s.hat, g.sub && s.sub, g.named && s.named, g.op && s.op, g.comma && s.comma,
                     /^[A-Za-z]$/.test(g.label) && s.v,
                   )}
                 >

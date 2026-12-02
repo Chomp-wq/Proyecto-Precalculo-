@@ -35,7 +35,7 @@ function Sample({ sample }: { sample: (typeof SAMPLES)[number] }) {
       <AnswerInput spec={sample.spec} value={value} onChange={change} seed={seed} result={result} onSubmit={check} />
       <div className={s.row}>
         <Button onClick={check}>Comprobar</Button>
-        <Button variant="secondary" onClick={() => change(emptyAnswer(sample.spec, seed))}>Borrar</Button>
+        <Button variant="secondary" onClick={() => change(emptyAnswer(sample.spec, seed))}>Reiniciar</Button>
       </div>
       {result && (
         <div className={`${s.verdict} ${s[result.verdict]}`} role="status" data-verdict={result.verdict}>

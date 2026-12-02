@@ -190,7 +190,9 @@ describe('describeAnswer', () => {
     expect(describeAnswer({ kind: 'equation', lhs: 'y', rhs: '2x+1' })).toBe('$y = 2x+1$');
   });
   it('set', () => {
-    expect(describeAnswer({ kind: 'set', values: ['2', '-3'] })).toBe(String.raw`$x = 2,\; -3$`);
+    expect(describeAnswer({ kind: 'set', values: ['2', '-3'], label: 'x' })).toBe(String.raw`$x = 2,\; -3$`);
+    expect(describeAnswer({ kind: 'set', values: ['pi/6'], label: String.raw`\theta` })).toBe(String.raw`$\theta = \frac{\pi}{6}$`);
+    expect(describeAnswer({ kind: 'set', values: ['2', '-3'] })).toBe(String.raw`$2,\; -3$`);
     expect(describeAnswer({ kind: 'set', values: [] })).toBe('No tiene solución');
     expect(describeAnswer({ kind: 'set', values: ['1', '2'], ordered: true })).toBe(String.raw`$1,\; 2$`);
   });

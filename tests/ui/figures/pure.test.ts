@@ -4,7 +4,7 @@ import { clipPolyline, sampleFunction, sampleParametric } from '@/content-ui/fig
 import { contourLines, makeGrid } from '@/content-ui/figures/contours';
 import { DEFAULT_CAM, makeProjector, projectNormalized, surfaceQuads } from '@/content-ui/figures/project3d';
 import { applyTap, snapPoint, snapValue } from '@/content-ui/figures/plotSnap';
-import { placeLabels } from '@/content-ui/figures/labels';
+import { alongCands, densify, placeLabels, placeSimple, pointCands } from '@/content-ui/figures/labels';
 import { compile } from '@/core/math';
 
 describe('marcas bonitas', () => {
@@ -171,7 +171,7 @@ describe('ajuste a la cuadrícula (PlotInput)', () => {
 
 describe('rótulos', () => {
   it('no se encima ni se sale del lienzo', () => {
-    const out = placeLabels(
+    const out = placeSimple(
       [
         { id: 'a', latex: 'P(1,2)', ax: 60, ay: 60 },
         { id: 'b', latex: 'Q(1,2)', ax: 64, ay: 62 },
@@ -184,8 +184,49 @@ describe('rótulos', () => {
       expect(l.cy).toBeGreaterThan(0);
     }
     expect(Math.abs(out[0].cx - out[1].cx) > 40 || Math.abs(out[0].cy - out[1].cy) > 20).toBe(true);
-    const edge = placeLabels([{ id: 'e', latex: 'LongLabel', ax: 2, ay: 2 }], 200, 120)[0];
+    const edge = placeSimple([{ id: 'e', latex: 'LongLabel', ax: 2, ay: 2 }], 200, 120)[0];
     expect(edge.cx).toBeGreaterThanOrEqual(30);
     expect(edge.cy).toBeGreaterThanOrEqual(11);
+  });
+});
+
+describe('selector de candidatos de rótulos', () => {
+  const inRect = (pts: [number, number][], b: { l: number; r: number; t: number; b: number }) =>
+    pts.filter((p) => p[0] >= b.l && p[0] <= b.r && p[1] >= b.t && p[1] <= b.b).length;
+  it('el rótulo de una curva elegido no cruza la polilínea si hay alternativa libre', () => {
+    // diagonal larga a través del centro de un lienzo de 360×270
+    const poly: [number, number][] = [];
+    for (let x = 20; x <= 340; x += 2) poly.push([x, 250 - (x - 20) * 0.7]);
+    const dense = densify(poly, 4);
+    const [l] = placeLabels([{ id: 'f', latex: 'f(x)=x^2-2x-3', cands: alongCands(poly), order: 5 }], 360, 270, { pts: dense });
+    expect(inRect(dense, l.box)).toBe(0);
+    expect(l.box.l).toBeGreaterThanOrEqual(2);
+    expect(l.box.r).toBeLessThanOrEqual(358);
+  });
+  it('los rótulos de puntos cercanos no se encilman ni pisan puntos ni la curva', () => {
+    const pts = [[100, 100], [112, 104], [124, 96], [118, 118]];
+    const poly: [number, number][] = [[20, 100], [340, 100]];
+    const dense = densify(poly, 4);
+    const boxes = pts.map(([x, y]) => ({ l: x - 7, r: x + 7, t: y - 7, b: y + 7, wt: 3 }));
+    const out = placeLabels(
+      pts.map(([x, y], i) => ({ id: `p${i}`, latex: `P_${i}`, cands: pointCands(x, y), order: 2 })),
+      360,
+      270,
+      { pts: dense, boxes },
+    );
+    expect(out.length).toBe(4);
+    for (let i = 0; i < out.length; i++) {
+      expect(inRect(dense, out[i].box)).toBe(0);
+      for (let j = i + 1; j < out.length; j++) {
+        const a = out[i].box;
+        const b = out[j].box;
+        expect(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t).toBe(true);
+      }
+    }
+  });
+  it('un rótulo explícito se recorta hacia dentro del lienzo', () => {
+    const [l] = placeLabels([{ id: 'e', latex: 'largo largo', clamp: true, cands: [{ ax: 355, ay: 3, ux: 0, uy: 0, gap: 0 }] }], 360, 270);
+    expect(l.box.r).toBeLessThanOrEqual(358);
+    expect(l.box.t).toBeGreaterThanOrEqual(2);
   });
 });

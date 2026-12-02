@@ -59,6 +59,7 @@
 .op { margin: 0 0.12em; }
 .comma { margin-right: 0.3em; }
 .sup { font-size: 0.7em; vertical-align: 0.65em; line-height: 0; font-style: normal; }
+.hat { font-size: 0.45em; opacity: 0.4; margin-right: 0.05em; }
 .sub { font-size: 0.7em; vertical-align: -0.35em; line-height: 0; font-style: normal; }
 .placeholder { color: var(--text-2); opacity: 0.7; font-family: var(--font); font-size: 16px; font-style: normal; }
 
@@ -77,7 +78,7 @@
 
 .preview { margin-top: 6px; min-width: 0; -webkit-user-select: none; user-select: none; }
 .pv {
-  min-height: 3.1rem;
+  min-height: 2.9rem;
   padding: 2px 4px;
   display: flex;
   align-items: center;
@@ -89,5 +90,5 @@
 }
 .pv > * { flex: 0 0 auto; }
 .dim { opacity: 0.45; }
-.msg { min-height: 1.3rem; padding: 0 4px; font-size: 0.875rem; line-height: 1.3rem; color: var(--text-2); }
+.msg { min-height: 1.2rem; padding: 0 4px; font-size: 0.875rem; line-height: 1.2rem; color: var(--text-2); }
 .compact .preview { display: none; }

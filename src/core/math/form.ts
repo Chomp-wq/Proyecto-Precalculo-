@@ -397,6 +397,41 @@ function nestedFractions(root: Node): boolean {
   return bad;
 }
 
+/** ¿Algún factor es una suma de la que aún se puede extraer un factor común (número o potencia de variable)? */
+function hasCommonFactorInSum(root: Node): boolean {
+  const parts = (t: Node): { c: number; vars: Map<string, number> } => {
+    let c = 1;
+    const vars = new Map<string, number>();
+    for (const f of mulFactors(t)) {
+      if (isInt(f)) c *= (f as { v: number }).v;
+      else if (f.k === 'var') vars.set(f.name, (vars.get(f.name) ?? 0) + 1);
+      else if (f.k === 'bin' && f.op === '^' && f.a.k === 'var' && isInt(f.b)) {
+        vars.set(f.a.name, (vars.get(f.a.name) ?? 0) + (f.b as { v: number }).v);
+      }
+    }
+    return { c, vars };
+  };
+  const bad = (sum: Node): boolean => {
+    const ts = sumTerms(sum).map(parts);
+    if (ts.length < 2) return false;
+    let g = 0;
+    for (const t of ts) g = gcd(g, t.c);
+    if (g > 1) return true;
+    for (const name of ts[0]!.vars.keys()) if (ts.every((t) => (t.vars.get(name) ?? 0) >= 1)) return true;
+    return false;
+  };
+  let found = false;
+  const visit = (n: Node): void => {
+    for (const f of mulFactors(n)) {
+      const base = f.k === 'bin' && f.op === '^' && isInt(f.b) ? f.a : f;
+      if (isSum(base)) { if (bad(base)) found = true; }
+      else if (f.k === 'bin' && f.op === '/') { visit(f.a); visit(f.b); }
+    }
+  };
+  visit(root);
+  return found;
+}
+
 /** Mensaje si la expresión (ya equivalente) no cumple la forma pedida; null si la cumple. */
 export function exprFormViolation(form: ExprForm, student: Node, expected: Node): string | null {
   if (toExpr(student) === toExpr(expected)) return null;
@@ -416,6 +451,7 @@ export function exprFormViolation(form: ExprForm, student: Node, expected: Node)
       const ec = factorCount(expected);
       if (ec >= 2 && isSum(top)) return 'Escribe la expresión como un producto de factores';
       if (sc < ec) return 'Aún se puede factorizar más';
+      if (hasCommonFactorInSum(student)) return 'Aún se puede extraer un factor común';
       return null;
     }
     case 'single-fraction':
