@@ -175,7 +175,7 @@ function asintota(rng: Rng, level: Level): Problem {
       ],
       solution: [
         step(
-          r`La asíntota vertical depende solo del argumento: ni el factor $${A}$ ni el término $${fmt.signed(k)}$ la mueven. Iguala el argumento a cero.`,
+          r`La asíntota vertical depende solo del argumento: ni el factor $${A}$ ni el término $${k}$ la mueven. Iguala el argumento a cero.`,
           r`${fmt.linear(1, -h, 'x')} = 0`,
         ),
         step(r`Despeja $x$. La asíntota vertical es la recta $x = ${h}$.`, r`x = ${h}`, { prompt: r`¿Cuánto vale $x$?`, answer: ans.num(h) }),
@@ -251,8 +251,10 @@ function desdeGrafica(rng: Rng, level: Level): Problem {
       { prompt: r`¿Cuánto vale $k$?`, answer: ans.num(k) },
     ),
     step(
-      r`El otro punto es $(${x2}, ${y2})$. El argumento ahí vale $${x2} - ${fmt.paren(h)} = ${b}$ y el logaritmo vale $${sgn}$ (la ordenada menos $k$): ${flip ? 'es negativo, así que la curva está reflejada y la fórmula lleva un signo menos' : 'es $1$, así que la base es ese argumento'}.`,
-      r`${flip ? '-' : ''}\log_{b}(${b}) = ${sgn} \;\Rightarrow\; b = ${b}`,
+      flip
+        ? r`El otro punto es $(${x2}, ${y2})$. Allí el argumento vale $${x2} - ${fmt.paren(h)} = ${b}$ y la ordenada menos $k$ es $-1$: como la fórmula lleva un signo menos, $\log_{b}(${b}) = 1$. Esto solo ocurre si la base es igual al argumento.`
+        : r`El otro punto es $(${x2}, ${y2})$. Allí el argumento vale $${x2} - ${fmt.paren(h)} = ${b}$ y la ordenada menos $k$ es $1$, así que $\log_{b}(${b}) = 1$. Esto solo ocurre si la base es igual al argumento.`,
+      r`\log_{b}(${b}) = 1 \;\Rightarrow\; b = ${b}`,
       { prompt: r`¿Cuánto vale la base $b$?`, answer: ans.num(b) },
     ),
     step(r`Escribe la función.`, r`f(x) = ${fTex}`),
@@ -335,8 +337,8 @@ function comunNatural(rng: Rng, level: Level): Problem {
   const steps = [
     step(baseNote + r` Recuerda que $${name}(x) = y$ significa $${bT}^{y} = x$.`, r`${name}(x) = y \iff ${bT}^{y} = x`),
     step(
-      r`Escribe el argumento como potencia de ${natural ? '$e$' : '$10$'}.`,
-      r`${argTex} = ${bT}^{${fmt.num(value)}}`,
+      natural && shape === 'pow' ? r`El argumento ya está escrito como potencia de $e$: fíjate en su exponente.` : r`Escribe el argumento como potencia de ${natural ? '$e$' : '$10$'}.`,
+      natural && shape === 'pow' ? undefined : r`${argTex} = ${bT}^{${fmt.num(value)}}`,
       { prompt: r`¿A qué exponente hay que elevar $${bT}$ para obtener $${argTex}$?`, answer: ans.frac(value) },
     ),
     step(r`El logaritmo es ese exponente.`, r`${name}\left(${argTex}\right) = ${fmt.num(value)}`),

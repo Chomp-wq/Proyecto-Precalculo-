@@ -93,8 +93,8 @@ function poblacion(rng: Rng, level: Level): Problem {
       seconds: 90,
       hints: [r`Plantea $P(t) = ${thou(Q)}$ y divide entre $${P0t}$ para dejar sola la exponencial.`, r`Toma $\ln$ en ambos lados: $\ln\left(e^{${fmt.num(k)}t}\right) = ${fmt.num(k)}t$.`],
       solution: [
-        step(r`Plantea que la población llegue a ${thou(Q)}.`, r`${P0t}\,e^{${fmt.num(k)}t} = ${thou(Q)}`),
-        step(r`Divide entre ${P0t} para aislar la exponencial.`, r`e^{${fmt.num(k)}t} = ${ratio}`, { prompt: r`¿A qué número queda igualada $e^{${fmt.num(k)}t}$?`, answer: ans.num(ratio) }),
+        step(r`Plantea que la población llegue a $${thou(Q)}$.`, r`${P0t}\,e^{${fmt.num(k)}t} = ${thou(Q)}`),
+        step(r`Divide entre $${P0t}$ para aislar la exponencial.`, r`e^{${fmt.num(k)}t} = ${ratio}`, { prompt: r`¿A qué número queda igualada $e^{${fmt.num(k)}t}$?`, answer: ans.num(ratio) }),
         step(r`Toma $\ln$ en ambos lados; $\ln$ y $e^{x}$ son inversas.`, r`${fmt.num(k)}\,t = \ln ${ratio} \approx ${dec(ln(ratio), 4)}`),
         step(r`Divide entre ${fmt.num(k)} y redondea.`, r`t = \frac{\ln ${ratio}}{${fmt.num(k)}} \approx ${dec(t, 1)}\ \text{${c.unit}}`),
       ],
@@ -120,7 +120,7 @@ function poblacion(rng: Rng, level: Level): Problem {
   const t2 = ln(f) / kk;
   return {
     variant: 'poblacion',
-    statement: r`${c.who} crece de forma exponencial, $P(t) = P_0 e^{kt}$. Al inicio hay ${P0t} ${c.noun} y después de $${t1}$ ${c.unit} hay ${thou(P1)}. ¿Cuántas ${c.unit} después del inicio habrá ${thou(Q)}? Redondea a un decimal.`,
+    statement: r`${c.who} crece de forma exponencial, $P(t) = P_0 e^{kt}$. Al inicio hay $${P0t}$ ${c.noun} y después de $${t1}$ ${c.unit} hay $${thou(P1)}$. ¿Cuántas ${c.unit} después del inicio habrá $${thou(Q)}$ ${c.noun}? Redondea a un decimal.`,
     answer: ans.rounded(t2, 1, { unit: c.unit }),
     oracle: { kind: 'roots', lhs: `${P0}*e^(ln(${P1}/${P0})/${t1}*t)`, rhs: `${Q}`, var: 't' },
     calc: true,
@@ -253,7 +253,10 @@ function vidaMedia(rng: Rng, level: Level): Problem {
           prompt: r`¿A qué fracción simplificada queda igualada la potencia?`,
           answer: ans.frac(A, A0),
         }),
-        step(r`Toma $\ln$ y baja el exponente; $\ln\left(\tfrac{1}{2}\right) = -\ln 2$.`, r`\frac{t}{${thou(h)}}\,(-\ln 2) = \ln\left(${fmt.frac(A, A0)}\right) \;\Longrightarrow\; \frac{t}{${thou(h)}} = \frac{\ln ${fmt.num(ratio) === `${ratio}` ? ratio : ratio}}{\ln 2}`),
+        step(
+          r`Toma $\ln$ y baja el exponente. Como $\ln\left(\tfrac{1}{2}\right) = -\ln 2$ y $\ln\left(${fmt.frac(A, A0)}\right) = -\ln\left(${fmt.frac(A0, A)}\right)$, el signo menos se cancela.`,
+          r`\frac{t}{${thou(h)}}\,\ln 2 = \ln\left(${fmt.frac(A0, A)}\right)`,
+        ),
         step(r`Despeja $t$ y calcula.`, r`t = ${thou(h)}\cdot\frac{${dec(ln(ratio), 4)}}{${dec(ln(2), 4)}} \approx ${d === 0 ? thou(Math.round(t)) : dec(t, 1)}\ \text{${c.unit}}`),
       ],
     };
@@ -315,8 +318,6 @@ function newton(rng: Rng, level: Level): Problem {
   const Ts = rng.int(c.Ts[0], c.Ts[1]);
   const D = T0 - Ts; // diferencia inicial (con signo)
   const cooling = D > 0;
-  const model = (T: number): string => `${Ts} + (${T0} - ${Ts})*e^(-k*t)`.replace('k', `${T}`);
-  void model;
   const lawTex = r`T(t) = T_s + (T_0 - T_s)\,e^{-kt}`;
   const deg = (v: number): string => r`${fmt.num(v)}^\circ\text{C}`;
   const verb = cooling ? 'se enfría' : 'se calienta';
@@ -446,14 +447,14 @@ function plantearModelo(rng: Rng, level: Level): Problem {
   const rate = rng.pick([2, 3, 4, 5, 6, 8, 12]);
   const dec2 = rate / 100;
   const unit = rng.pick(['hora', 'año', 'mes', 'día']);
-  const noun = kind === 'crece' ? 'una población de bacterias' : 'una sustancia';
+  const unitPl = unit === 'mes' ? 'meses' : `${unit}s`;
   const sgn = kind === 'crece' ? '' : '-';
   const correct = r`P(t) = P_0\,e^{${sgn}${fmt.num(dec2)}t}`;
   const wrongSign = kind === 'crece' ? r`P(t) = P_0\,e^{-${fmt.num(dec2)}t}` : r`P(t) = P_0\,e^{${fmt.num(dec2)}t}`;
   const opts = [correct, wrongSign, r`P(t) = P_0\,e^{${sgn}${rate}t}`, r`P(t) = P_0\,(${fmt.num(dec2)})^{t}`];
   return {
     variant: 'plantear-modelo',
-    statement: r`${kind === 'crece' ? 'Una población de bacterias crece' : 'La cantidad de una sustancia decae'} de forma continua a razón de $${rate}\%$ por ${unit}. Si $P_0$ es la cantidad inicial y $t$ se mide en ${unit}s, ¿cuál es el modelo?`.replace('${noun}', noun),
+    statement: r`${kind === 'crece' ? 'Una población de bacterias crece' : 'La cantidad de una sustancia decae'} de forma continua a razón de $${rate}\%$ por ${unit}. Si $P_0$ es la cantidad inicial y $t$ se mide en ${unitPl}, ¿cuál es el modelo?`,
     answer: ans.choice(opts.map((o) => `$${o}$`), 0),
     seconds: 45,
     hints: [r`En el modelo $P_0e^{kt}$, $k$ es la tasa en forma decimal: ¿cuánto es $${rate}\%$? Y el signo de $k$ indica si crece o decae.`],
