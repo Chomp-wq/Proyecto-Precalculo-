@@ -173,7 +173,7 @@ function ecuacion(rng: Rng, level: Level): Problem {
     seconds: 45,
     hints: [
       r`$f(x) = ${c}$ significa que la altura de la gráfica es ${c}. Traza (con la vista) una línea horizontal a la altura $y = ${c}$.`,
-      r`Cada punto donde esa línea toca la gráfica da una solución: lee su coordenada $x$.${level === 3 ? ' Un punto abierto no pertenece a la gráfica, así que no cuenta.' : ''}`,
+      r`Cada punto donde esa línea toca la gráfica da una solución: lee su coordenada $x$.${shape[0].openL || shape[0].openR ? ' Un punto abierto no pertenece a la gráfica, así que no cuenta.' : ''}`,
     ],
     solution: [
       step(

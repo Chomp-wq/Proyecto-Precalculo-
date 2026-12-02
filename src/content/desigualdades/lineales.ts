@@ -10,6 +10,7 @@ import {
   flipRel,
   ineq,
   intersectSets,
+  numWord,
   isAllReals,
   isLess,
   rayFor,
@@ -461,8 +462,8 @@ function leerRecta(rng: Rng, level: Level): Problem {
   const figure = setLine(set, {
     alt: `Recta numérica con resaltado ${set
       .map((p) => {
-        const lo = p.lo === '-inf' ? 'una flecha hacia la izquierda' : `un círculo ${p.loC ? 'lleno' : 'vacío'} en ${fmt.num(p.lo as Frac)}`;
-        const hi = p.hi === 'inf' ? 'una flecha hacia la derecha' : `un círculo ${p.hiC ? 'lleno' : 'vacío'} en ${fmt.num(p.hi as Frac)}`;
+        const lo = p.lo === '-inf' ? 'una flecha hacia la izquierda' : `un círculo ${p.loC ? 'lleno' : 'vacío'} en ${numWord(p.lo as Frac)}`;
+        const hi = p.hi === 'inf' ? 'una flecha hacia la derecha' : `un círculo ${p.hiC ? 'lleno' : 'vacío'} en ${numWord(p.hi as Frac)}`;
         return `un tramo que empieza en ${lo} y termina en ${hi}`;
       })
       .join(' y otro ')}.`,

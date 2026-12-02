@@ -157,7 +157,7 @@ export function setEx(ps: Piece[]): string {
   return ex.union(...ps.map((p) => (isPoint(p) ? ex.set([p.lo as Frac]) : ex.interval(p.lo, p.hi, p.loC, p.hiC))));
 }
 
-const numWord = (f: Frac): string => fmt.num(f).replace(/\\frac\{(-?\d+)\}\{(\d+)\}/, '$1/$2');
+export const numWord = (f: Frac): string => fmt.num(f).replace(/\\frac\{(-?\d+)\}\{(\d+)\}/, '$1/$2');
 
 /** Descripción en palabras (para el texto alternativo de las figuras). */
 export function describeSet(ps: Piece[]): string {
