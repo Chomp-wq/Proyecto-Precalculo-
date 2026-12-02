@@ -114,7 +114,7 @@ function trazarPuntos(rng: Rng, level: Level): Problem {
   const pts = ts.map((t) => [X(t), Y(t)] as [number, number]);
   const tList = ts.join(', ');
   const lines = ts
-    .map((t) => r`t = ${t} &: \left(${fmt.paren(X(t))},\ ${fmt.paren(Y(t))}\right)`)
+    .map((t) => r`t = ${t} &: ${fmt.point(X(t), Y(t))}`)
     .join(r` \\ `);
   const ti = ts[1];
 
@@ -188,7 +188,8 @@ function eliminarAlgebraico(rng: Rng, level: Level): Problem {
     const tNum = a > 0 ? fmt.terms([[1, 'x'], [-b, '']]) : fmt.terms([[-1, 'x'], [b, '']]);
     const tDen = Math.abs(a);
     const tSol = tDen === 1 ? tNum : r`\frac{${tNum}}{${tDen}}`;
-    const tExpr = a > 0 ? `(${ex.terms([[1, 'x'], [-b, '']])})/${a}` : `(${ex.terms([[-1, 'x'], [b, '']])})/${-a}`;
+    const tNumEx = a > 0 ? ex.terms([[1, 'x'], [-b, '']]) : ex.terms([[-1, 'x'], [b, '']]);
+    const tExpr = tDen === 1 ? tNumEx : `(${tNumEx})/${tDen}`;
     const yTex0 = fmt.terms([[c, 't'], [d, '']]);
     const xTex0 = fmt.terms([[a, 't'], [b, '']]);
     return {
@@ -209,7 +210,7 @@ function eliminarAlgebraico(rng: Rng, level: Level): Problem {
         ),
         step(
           r`Sustituye esa expresión en $y = ${yTex0}$: ya no queda $t$.`,
-          r`y = ${c === 1 ? '' : c === -1 ? '-' : c}\left(${tSol}\right) ${fmt.signed(d)}`,
+          r`y = ${c === 1 ? tSol : `${c === -1 ? '-' : c}\\left(${tSol}\\right)`} ${fmt.signed(d)}`,
         ),
         step(r`Desarrolla y simplifica.`, r`y = ${P.toLatex('x')}`),
         step(r`Es una recta de pendiente $${fmt.num(m)}$: la curva paramétrica es esa recta completa, porque $t$ toma cualquier valor real.`),
@@ -234,7 +235,8 @@ function eliminarAlgebraico(rng: Rng, level: Level): Problem {
   const tNum = a > 0 ? fmt.terms([[1, 'x'], [-b, '']]) : fmt.terms([[-1, 'x'], [b, '']]);
   const tDen = Math.abs(a);
   const tSol = tDen === 1 ? tNum : r`\frac{${tNum}}{${tDen}}`;
-  const tExpr = a > 0 ? `(${ex.terms([[1, 'x'], [-b, '']])})/${a}` : `(${ex.terms([[-1, 'x'], [b, '']])})/${-a}`;
+  const tNumEx = a > 0 ? ex.terms([[1, 'x'], [-b, '']]) : ex.terms([[-1, 'x'], [b, '']]);
+  const tExpr = tDen === 1 ? tNumEx : `(${tNumEx})/${tDen}`;
   const xTex0 = fmt.terms([[a, 't'], [b, '']]);
   const yTex0 = fmt.terms([[e, 't^{2}'], [g, 't'], [f, '']]);
   const tPow = r`\left(${tSol}\right)`;
@@ -418,11 +420,12 @@ function identidadTrig(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(r`Despeja la función trigonométrica que aparece en $x$.`, baseTrig),
-      step(r`Escribe $y$ con una identidad que use esa misma función.`, idLine, {
-        prompt: kind === 'cos-sen2' ? r`¿Cuánto vale $\sen^{2} t + \cos^{2} t$?` : r`¿Cuánto vale $\cos^{2} t + \sen^{2} t$?`,
-        answer: ans.num(1),
-      }),
-      step(r`Sustituye y simplifica.`, r`${subLine} \;\Longrightarrow\; y = ${P.toLatex('x')}`),
+      step(r`Escribe $y$ con una identidad que use esa misma función.`, idLine),
+      step(
+        r`Sustituye y simplifica.`,
+        r`${subLine} \;\Longrightarrow\; y = ${P.toLatex('x')}`,
+        { prompt: r`¿Cuál es el coeficiente de $x^{2}$ en el resultado?`, answer: ans.frac(P.coef(2)) },
+      ),
       step(r`Como $${kind === 'sen-cos2' ? r`\sen t` : r`\cos t`}$ solo toma valores entre $-1$ y $1$, la curva es solo la parte de esta parábola con $-${a} \le x \le ${a}$.`),
     ],
   };

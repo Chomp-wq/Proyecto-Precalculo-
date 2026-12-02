@@ -17,6 +17,12 @@ function L(b: Base, arg: string): string {
   return r`\log_{${b}}(${arg})`;
 }
 
+/** Factor lineal entre paréntesis, salvo que sea solo `x`. */
+const wrapLin = (lin: string): string => (lin === 'x' ? 'x' : r`\left(${lin}\right)`);
+
+/** `(x - root)` para factorizar (`x` si la raíz es 0). */
+const factorOf = (root: number): string => wrapLin(fmt.linear(1, -root));
+
 /** Igual que `L`, pero con corchetes grandes para argumentos altos (productos, cocientes). */
 function Lw(b: Base, arg: string): string {
   if (b === 'e') return r`\ln\left[${arg}\right]`;
@@ -109,7 +115,11 @@ function unaLog(rng: Rng, level: Level): Problem {
     step(
       r`Pasa a forma exponencial: $\log_b(A) = k$ equivale a $A = b^{k}$, con $A > 0$. Aquí la base es ${baseWord(b)}.`,
       r`${argTex} = ${b === 'e' ? bkPow : pwEq(b, k)}`,
-      b === 'e' || k === 1 ? undefined : { prompt: r`¿Cuánto vale $${bkPow}$?`, answer: ans.num(b ** k) },
+      b === 'e'
+        ? { prompt: r`¿A qué es igual $${argTex}$? Escríbelo con $e$.`, answer: ans.exact(eK) }
+        : k === 1
+          ? undefined
+          : { prompt: r`¿Cuánto vale $${bkPow}$?`, answer: ans.num(b ** k) },
     ),
   );
   if (p === 1) {
@@ -181,11 +191,10 @@ function suma(rng: Rng, level: Level): Problem {
   const lo = Math.max(-p, -q);
   const A1 = fmt.linear(1, p);
   const A2 = fmt.linear(1, q);
-  const wrapLin = (lin: string): string => (lin === 'x' ? 'x' : r`\left(${lin}\right)`);
   const prodTex = `${wrapLin(A1)}${wrapLin(A2)}`;
   const prodEx = `(${ex.linear(1, p)})*(${ex.linear(1, q)})`;
   const quadTex = fmt.quadratic(1, p + q, p * q - B);
-  const factorTex = r`\left(x ${fmt.signed(-roots[0])}\right)\left(x ${fmt.signed(-roots[1])}\right) = 0`;
+  const factorTex = `${factorOf(roots[0])}${factorOf(roots[1])} = 0`;
   const badArgs = [p, q].map((c) => ({ c, v: bad + c }));
   const badArg = badArgs.find((t) => t.v <= 0)!;
 
@@ -381,7 +390,7 @@ function igualarLogs(rng: Rng, level: Level): Problem {
       ),
       step(
         r`Factoriza y resuelve.`,
-        r`\left(x ${fmt.signed(-r1)}\right)\left(x ${fmt.signed(-r2)}\right) = 0 \quad\Longrightarrow\quad x = ${lo} \ \text{ o } \ x = ${hi}`,
+        r`${factorOf(r1)}${factorOf(r2)} = 0 \quad\Longrightarrow\quad x = ${lo} \ \text{ o } \ x = ${hi}`,
         { prompt: r`¿Cuáles son las soluciones de la cuadrática?`, answer: ans.set([lo, hi], { label: 'x' }) },
       ),
       ...checks,

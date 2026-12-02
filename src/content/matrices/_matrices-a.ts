@@ -177,7 +177,7 @@ export function gaussJordan(start: Mat, nCoef: number): GJResult {
       m = applyOp(m, op);
     }
     track(m);
-    steps.push({ col: c, row: pr, ops, before, after: m });
+    if (ops.length > 0) steps.push({ col: c, row: pr, ops, before, after: m });
     pivots.push(c);
     pr++;
   }

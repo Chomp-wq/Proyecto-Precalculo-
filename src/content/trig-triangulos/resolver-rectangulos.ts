@@ -21,7 +21,7 @@ function okRound(v: number, d: number): boolean {
 }
 
 const FN_FN: Record<BasicFn, (x: number) => number> = { sen: Math.sin, cos: Math.cos, tan: Math.tan };
-const FN_WORD: Record<BasicFn, string> = { sen: 'seno', cos: 'coseno', tan: 'tangente' };
+const FN_WORD: Record<BasicFn, string> = { sen: 'el seno', cos: 'el coseno', tan: 'la tangente' };
 const SIDE_WORD: Record<Side, string> = { op: 'el cateto opuesto', ad: 'el cateto adyacente', hip: 'la hipotenusa' };
 const SIDE_SHORT: Record<Side, string> = { op: 'opuesto', ad: 'adyacente', hip: 'hipotenusa' };
 const decWord = (d: number): string => (d === 1 ? 'un decimal' : 'dos decimales');
@@ -100,11 +100,13 @@ function solveSteps(o: SolveOpts): SolutionStep[] {
   const ratioMath = unkIsNum ? r`${FN_TEX[fn]}\, ${a} = \frac{x}{${gt}}` : r`${FN_TEX[fn]}\, ${a} = \frac{${gt}}{x}`;
   return [
     step(
-      r`Respecto al ángulo de $${a}$: el dato (${kw}) es ${SIDE_WORD[o.known]} y la incógnita $x$ (${uw}) es ${SIDE_WORD[o.unknown]}.`,
-      r`\text{dato: } ${SIDE_SHORT[o.known]} = ${gt}\ \text{${unit}}, \qquad \text{incógnita: } ${SIDE_SHORT[o.unknown]} = x`,
+      o.words
+        ? r`Respecto al ángulo de $${a}$: el dato (${kw}) es ${SIDE_WORD[o.known]} y la incógnita $x$ (${uw}) es ${SIDE_WORD[o.unknown]}.`
+        : r`Respecto al ángulo de $${a}$: el dato es ${SIDE_WORD[o.known]} y la incógnita $x$ es ${SIDE_WORD[o.unknown]}.`,
+      r`\text{${SIDE_SHORT[o.known]}} = ${gt}\ \text{${unit}}\ (\text{dato}), \qquad \text{${SIDE_SHORT[o.unknown]}} = x\ (\text{incógnita})`,
     ),
     step(
-      r`La razón que relaciona ${SIDE_WORD[num]} y ${SIDE_WORD[den]} es la ${FN_WORD[fn]}. Escríbela con los datos.`,
+      r`La razón que relaciona ${SIDE_WORD[num]} y ${SIDE_WORD[den]} es ${FN_WORD[fn]}. Escríbela con los datos.`,
       ratioMath,
       { prompt: r`¿Cuánto vale $${FN_TEX[fn]}\, ${a}$? (redondea a cuatro decimales)`, answer: ans.rounded(f, 4) },
     ),
@@ -232,7 +234,7 @@ function angulo(rng: Rng, level: Level): Problem {
       calc: true,
       seconds: level === 1 ? 70 : 90,
       hints: [
-        r`Desde $\theta$, ${SIDE_WORD[nR]} mide $${fmt.num(nGiven)}$ y ${SIDE_WORD[dR]} mide $${fmt.num(dGiven)}$: la razón que los relaciona es la ${FN_WORD[fn]}.`,
+        r`Desde $\theta$, ${SIDE_WORD[nR]} mide $${fmt.num(nGiven)}$ y ${SIDE_WORD[dR]} mide $${fmt.num(dGiven)}$: la razón que los relaciona es ${FN_WORD[fn]}.`,
         r`Para obtener el ángulo, usa la tecla $${INV_TEX[fn]}$ de la calculadora (modo grados) sobre el cociente.`,
       ],
       solution: [
@@ -241,7 +243,7 @@ function angulo(rng: Rng, level: Level): Problem {
           r`\text{${SIDE_SHORT[nR]}} = ${fmt.num(nGiven)}, \qquad \text{${SIDE_SHORT[dR]}} = ${fmt.num(dGiven)}`,
         ),
         step(
-          r`La razón que usa esos dos lados es la ${FN_WORD[fn]}: ${SIDE_WORD[nR]} entre ${SIDE_WORD[dR]}.`,
+          r`La razón que usa esos dos lados es ${FN_WORD[fn]}: ${SIDE_WORD[nR]} entre ${SIDE_WORD[dR]}.`,
           r`${FN_TEX[fn]}\,\theta = \frac{${fmt.num(nGiven)}}{${fmt.num(dGiven)}}`,
           { prompt: r`¿Cuánto vale $\frac{${fmt.num(nGiven)}}{${fmt.num(dGiven)}}$? (redondea a cuatro decimales)`, answer: ans.rounded(ratio, 4) },
         ),
@@ -310,7 +312,7 @@ function resolverTriangulo(rng: Rng, level: Level): Problem {
         const formula = unkIsNum ? r`${l} = ${g}\, ${FN_TEX[fn]}\, ${alpha}^\circ` : r`${l} = \frac{${g}}{${FN_TEX[fn]}\, ${alpha}^\circ}`;
         steps.push(
           step(
-            r`Para el lado $${l}$ (${SIDE_WORD[letterRole[l]]} respecto a $A$) usa la ${FN_WORD[fn]}, que relaciona ${SIDE_WORD[knownRole]} con ${SIDE_WORD[letterRole[l]]}.`,
+            r`Para el lado $${l}$ (${SIDE_WORD[letterRole[l]]} respecto a $A$) usa ${FN_WORD[fn]}, que relaciona ${SIDE_WORD[knownRole]} con ${SIDE_WORD[letterRole[l]]}.`,
             r`${formula} \approx ${fmt.dec(sideVals[l], 1)}\ ${unitTex}`,
             i === 0 ? { prompt: r`¿Cuánto vale $${FN_TEX[fn]}\, ${alpha}^\circ$? (cuatro decimales)`, answer: ans.rounded(f, 4) } : undefined,
           ),

@@ -9,7 +9,6 @@ const VARIANTS = ['convertir-seno-coseno', 'pitagorica', 'fracciones'] as const;
 type Variant = (typeof VARIANTS)[number];
 
 const ALL: readonly Fn[] = ['sin', 'cos', 'tan', 'cot', 'sec', 'csc'];
-const RECIPROCAL: Record<Fn, Fn> = { sin: 'csc', csc: 'sin', cos: 'sec', sec: 'cos', tan: 'cot', cot: 'tan' };
 
 /** `\sen x`, `\cos^{2} x`… (atajos con el argumento x). */
 const t = (f: Fn, pow = 1): string => fnTex(f, 'x', pow);
@@ -56,26 +55,24 @@ function convertir(rng: Rng, level: Level): Problem {
   for (let i = 0; i < 400; i++) {
     const fns = rng.pickN(ALL, count);
     list = fns.map((f) => ({ f, p: level === 1 ? 1 : rng.bool(level === 2 ? 0.3 : 0.4) ? 2 : 1 }));
-    // Sin parejas de recíprocas (sen·csc…): el ejercicio debe obligar a reescribir.
-    if (fns.some((f) => fns.includes(RECIPROCAL[f]))) continue;
     a = list.reduce((s, x) => s + FN_VEC[x.f][0] * x.p, 0);
     b = list.reduce((s, x) => s + FN_VEC[x.f][1] * x.p, 0);
-    target = singleFunction(a, b);
-    if (!target) continue;
-    const ansNodes = target.k === 1 ? 2 : 4;
-    if (nodesOf(list) <= 1.6 * ansNodes + 4) continue; // copiar el enunciado no debe aceptarse
-    if (level === 1 && target.k !== 1) continue;
+    const found = singleFunction(a, b);
+    if (!found) continue;
+    if (nodesOf(list) <= 1.6 * (found.k === 1 ? 2 : 4) + 4) continue; // copiar el enunciado no debe aceptarse
+    if (level === 1 && found.k !== 1) continue;
+    target = found;
     break;
   }
   if (!target) {
     list = [
-      { f: 'tan', p: 1 },
-      { f: 'csc', p: 1 },
-      { f: 'cos', p: 2 },
+      { f: 'sin', p: 1 },
+      { f: 'cos', p: 1 },
+      { f: 'sec', p: 1 },
     ];
-    a = 0;
-    b = 1;
-    target = { f: 'cos', k: 1 };
+    a = 1;
+    b = 0;
+    target = { f: 'sin', k: 1 };
   }
   const orig = list.map((x) => e(x.f, x.p)).join('*');
   const origTex = list.map((x) => t(x.f, x.p)).join(' ');
@@ -173,10 +170,11 @@ function pitagorica(rng: Rng, level: Level): Problem {
   const identity = `${t(P, 2)} + ${t(Q, 2)} = 1`;
   const pool =
     level === 1 ? ['A', 'C', 'D', 'E', 'G'] : level === 2 ? ['A', 'B', 'C', 'D', 'E', 'F', 'G'] : ['B', 'C', 'D', 'E', 'F', 'H', 'G'];
-  const tpl = rng.pick(pool);
+  let tpl = rng.pick(pool);
+  if (tpl === 'F' && k > 1) tpl = 'H'; // con coeficiente, copiar el enunciado pasaría por «simplificado»
   const kt = (body: string): string => (k === 1 ? body : `${k}${body}`);
   const kNum = (body: string): string => (k === 1 ? body : `${k}\\left(${body}\\right)`);
-  const kE = (body: string): string => (k === 1 ? body : `${k}*(${body})`);
+  const kE = (body: string): string => (k === 1 ? `(${body})` : `${k}*(${body})`);
   let b: Built;
 
   switch (tpl) {
@@ -272,7 +270,7 @@ function pitagorica(rng: Rng, level: Level): Problem {
             `${kt(t(Q))} \\cdot \\frac{1}{${t(Q, 2)}}`,
             exponentAsk(r`$${t(Q)}$ en el denominador`, 2),
           ),
-          step(r`Cancela un factor $${t(Q)}$ y reconoce la recíproca.`, `${k === 1 ? '' : `${k}`}\\frac{1}{${t(Q)}} = ${kt(t(S))}`),
+          step(r`Cancela un factor $${t(Q)}$ y reconoce la recíproca.`, `\\frac{${k}}{${t(Q)}} = ${kt(t(S))}`),
         ],
       };
       break;

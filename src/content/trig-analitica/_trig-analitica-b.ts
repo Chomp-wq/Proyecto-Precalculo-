@@ -274,14 +274,14 @@ function axisReason(fn: TFn, v: TVal, angles: Frac[], varTex: string): string {
   };
   const coord = bFn === 'sen' ? 'el seno es la altura del punto (su coordenada $y$)' : 'el coseno es la coordenada $x$ del punto';
   const only = angles.length === 1 ? 'en el punto' : 'en los puntos';
-  return `${intro ? `${intro} ` : ''}En el círculo unitario ${coord}. Vale $${bv}$ solo ${only} ${pts[`${bFn}${bv}`] ?? ''}, que corresponden a $${varTex} = ${piList(angles)}$.`;
+  return `${intro ? `${intro} ` : ''}En el círculo unitario ${coord}. Vale $${bv}$ solo ${only} ${pts[`${bFn}${bv}`] ?? ''}, ${angles.length === 1 ? 'que corresponde' : 'que corresponden'} a $${varTex} = ${piList(angles)}$.`;
 }
 
 /**
  * Pasos para resolver fn(var) = v en [0, 2π): ángulo de referencia y cuadrantes
  * (o una explicación con el círculo unitario si el valor está sobre los ejes; o el descarte si es imposible).
  */
-export function caseSteps(fn: TFn, v: TVal, varTex = 'x'): { steps: SolutionStep[]; angles: Frac[] } {
+export function caseSteps(fn: TFn, v: TVal, varTex = 'x', reuseAlpha = false): { steps: SolutionStep[]; angles: Frac[] } {
   const eq = `${fnOf(fn, varTex)} = ${v.tex}`;
   // Valor imposible: el seno y el coseno solo toman valores entre −1 y 1.
   if ((fn === 'sen' || fn === 'cos') && Math.abs(v.num) > 1 + 1e-9) {
@@ -318,6 +318,13 @@ export function caseSteps(fn: TFn, v: TVal, varTex = 'x'): { steps: SolutionStep
   });
   const art = FN_ART[fn];
   const adj = fn === 'tan' || fn === 'csc' || fn === 'sec' || fn === 'cot' ? (positive ? 'positiva' : 'negativa') : positive ? 'positivo' : 'negativo';
+  const quadStep = step(
+    reuseAlpha
+      ? r`Con el mismo ángulo de referencia $\alpha = ${P}$, ${art} es ${adj} en los cuadrantes ${quads.map(roman).join(' y ')}: hay una solución en cada uno.`
+      : r`${art[0].toUpperCase()}${art.slice(1)} es ${adj} en los cuadrantes ${quads.map(roman).join(' y ')}, así que hay una solución en cada uno. Colócalas a partir del ángulo de referencia.`,
+    lines.join(r` \qquad `),
+  );
+  if (reuseAlpha) return { steps: [quadStep], angles };
   return {
     steps: [
       step(
@@ -328,10 +335,7 @@ export function caseSteps(fn: TFn, v: TVal, varTex = 'x'): { steps: SolutionStep
           answer: ans.exact(ex.pi(alpha)),
         },
       ),
-      step(
-        r`${art[0].toUpperCase()}${art.slice(1)} es ${adj} en los cuadrantes ${quads.map(roman).join(' y ')}, así que hay una solución en cada uno. Colócalas a partir del ángulo de referencia.`,
-        lines.join(r` \qquad `),
-      ),
+      quadStep,
     ],
     angles,
   };

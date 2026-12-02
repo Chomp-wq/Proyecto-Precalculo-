@@ -180,3 +180,11 @@ export function polarGrid(R: number, stepDeg: number): Pick<GraphSpec, 'polar' |
   }
   return { polar, segments, labels };
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Utilidades de formato                                                      */
+/* -------------------------------------------------------------------------- */
+
+/** Cuadrado de un valor c·√s en LaTeX, con paréntesis cuando hace falta. */
+export const sqTex = (v: Rad): string =>
+  v.s === 1 && v.c.isInt() && v.c.sign() >= 0 ? `${radTex(v)}^{2}` : `\\left(${radTex(v)}\\right)^{2}`;

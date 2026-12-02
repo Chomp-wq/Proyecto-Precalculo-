@@ -194,7 +194,7 @@ function rectangularAPolar(rng: Rng, level: Level): Problem {
     steps.push(
       step(
         r`Calcula el ángulo de referencia $\alpha$ (el ángulo agudo que el rayo forma con el eje $x$) con $\tan\alpha = \frac{|y|}{|x|}$. Usamos valores absolutos para no perder el cuadrante todavía.`,
-        r`\tan\alpha = ${ratio} = ${tanTex} \quad\Rightarrow\quad \alpha = ${refT}`,
+        r`\tan\alpha = ${ratio === tanTex ? tanTex : `${ratio} = ${tanTex}`} \quad\Rightarrow\quad \alpha = ${refT}`,
         { prompt: r`¿Cuánto vale el ángulo de referencia $\alpha$?`, answer: ans.exact(angEx(ref)) },
       ),
     );

@@ -526,7 +526,7 @@ En la segunda figura la curva \azul{azul} es $y = \arcsen(\sen x)$ y la recta pu
 
 **Resultados algebraicos** (con el dominio indicado): $\sen(\arccos x) = \cos(\arcsen x) = \sqrt{1 - x^2}$ para $|x| \leq 1$; $\tan(\arcsen x) = \frac{x}{\sqrt{1 - x^2}}$ para $|x| < 1$; $\sen(\arctan x) = \frac{x}{\sqrt{1 + x^2}}$ y $\cos(\arctan x) = \frac{1}{\sqrt{1 + x^2}}$ para todo real $x$.
 
-**Notas.** La raíz es siempre positiva porque el ángulo del rango tiene signos determinados; el signo de $x$ aparece solo cuando la función es negativa en ese cuadrante.`,
+**Notas.** La raíz que sale de Pitágoras es siempre la positiva, porque representa la longitud de un lado; el signo del resultado lo decide el cuadrante del ángulo (y por eso aparece $x$ con su signo cuando la función es negativa en ese cuadrante).`,
       terms: [
         { term: 'Triángulo de referencia', def: r`Triángulo rectángulo cuyos lados representan la razón trigonométrica $|a|$; permite hallar las demás razones con Pitágoras.` },
         { term: 'Rango de la inversa', def: r`Conjunto de ángulos que la función inversa puede devolver: $\left[-\frac{\pi}{2}, \frac{\pi}{2}\right]$ para $\arcsen$, $[0, \pi]$ para $\arccos$ y $\left(-\frac{\pi}{2}, \frac{\pi}{2}\right)$ para $\arctan$.` },

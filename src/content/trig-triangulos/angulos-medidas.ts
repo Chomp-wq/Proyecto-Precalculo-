@@ -213,7 +213,7 @@ function coterminales(rng: Rng, level: Level): Problem {
 /* -------------------------------------------------------------------------- */
 
 function turnsTex(t: Frac): string {
-  if ([1, 2, 4, 5, 8].includes(t.d)) return fmt.num(t.toNumber());
+  if ([1, 2, 4, 5].includes(t.d)) return fmt.num(t.toNumber());
   return fmt.frac(t.n, t.d);
 }
 

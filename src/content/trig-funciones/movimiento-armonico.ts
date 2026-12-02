@@ -292,7 +292,7 @@ function escribirModelo(rng: Rng, level: Level): Problem {
   } else {
     const freq = rng.pick([f(1, 2), f(1, 3), f(1, 4), f(1, 5), f(2, 3), f(3, 4), f(2), f(3, 2)]);
     T = freq.inv();
-    given = r`Completa $${fmt.num(freq)}$ ciclos por segundo (su frecuencia es $${fmt.num(freq)}$ Hz)`;
+    given = r`Su frecuencia es de $${fmt.num(freq)}$ Hz`;
   }
   const Bf = f(2).div(T); // B = Bf·π
   const fn = startMax ? 'cos' : 'sin';
@@ -435,7 +435,7 @@ function evaluarTiempo(rng: Rng, level: Level): Problem {
       step(
         r`Sustituye $t = ${t}$ dentro del argumento y simplifica.`,
         r`${piTex(beta)} \cdot ${t} = ${angleTex}`,
-        { prompt: r`¿Qué ángulo queda dentro de ${fn === 'sin' ? 'el seno' : 'el coseno'}? (con $\pi$)`, answer: ans.exact(piEx(angle)) },
+        { prompt: r`¿Qué ángulo queda dentro ${fn === 'sin' ? 'del seno' : 'del coseno'}? (con $\pi$)`, answer: ans.exact(piEx(angle)) },
       ),
       step(
         r`Evalúa ${fn === 'sin' ? 'el seno' : 'el coseno'} en ese ángulo con valores exactos.`,
@@ -507,7 +507,7 @@ function desdeDatos(rng: Rng, level: Level): Problem {
   const cyc = rpm ? r`En un minuto (60 s) completa $${n}$ ciclos.` : '';
   return {
     variant: 'desde-datos',
-    statement: r`${sentence} Halla su periodo (en segundos) y su frecuencia (en hercios, es decir, ciclos por segundo)${level >= 2 ? r`, y el valor de $B$ para modelar su posición con $y = A\cos(Bt)$ (escríbelo con $\pi$)` : ''}. Escribe los resultados como entero o fracción simplificada${level >= 2 ? '' : ''}.`,
+    statement: r`${sentence} Halla su periodo (en segundos) y su frecuencia (en hercios, es decir, ciclos por segundo)${level >= 2 ? r`, y el valor de $B$ para modelar su posición con $y = A\cos(Bt)$` : ''}. Escribe ${level >= 2 ? r`el periodo y la frecuencia como entero o fracción simplificada, y $B$ como múltiplo de $\pi$` : r`los resultados como entero o fracción simplificada`}.`,
     answer: ans.multi(parts),
     oracle,
     seconds: level === 1 ? 60 : 100,

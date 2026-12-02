@@ -1,21 +1,7 @@
 import { it } from 'vitest';
-import { evaluate } from '@/content/kit';
-import { sinCosDeg, tanDeg, Alg } from '@/content/trig-analitica/_trig-analitica-a';
-it('alg', () => {
+import { tex, equivalent } from '@/content/kit';
+it('x', () => {
   const o = (s: string) => process.stdout.write(s + '\n');
-  let bad = 0;
-  for (let d = -360; d <= 720; d += 15) {
-    const { sin, cos } = sinCosDeg(d);
-    const rs = Math.sin(d * Math.PI / 180), rc = Math.cos(d * Math.PI / 180);
-    if (Math.abs(sin.toNumber() - rs) > 1e-9 || Math.abs(cos.toNumber() - rc) > 1e-9) { bad++; o(`BAD ${d}`); }
-    for (const v of [sin, cos, tanDeg(d)]) if (v) {
-      const e = v.toExpr();
-      if (Math.abs(evaluate(e) - v.toNumber()) > 1e-9) { bad++; o(`EXPR ${d} ${e}`); }
-    }
-  }
-  o('bad ' + bad);
-  for (const d of [15, 75, 105, 165, 195, 255, 285, 345, 30, 150, 210, 120]) {
-    const t = tanDeg(d);
-    o(`${d}: sin ${sinCosDeg(d).sin.toLatex()} | ${sinCosDeg(d).sin.toExpr()}   cos ${sinCosDeg(d).cos.toExpr()}   tan ${t?.toLatex()} | ${t?.toExpr()}`);
-  }
+  for (const e of ['sin(theta)/cos(theta)+cos(theta)/sin(theta)', '(sin(theta)^2+cos(theta)^2)/(cos(theta)*sin(theta))', '2*sec(theta)^2', 'sin(theta)*(1+cos(theta))/((1-cos(theta))*(1+cos(theta)))', '1-2*(1-cos(x)^2)', '1 - 2 + 2cos(x)^2', '(sin(x)^2-cos(x)^2)*1', 'cos(x)*(sin(x)/cos(x)+cos(x)/sin(x))', '(1/cos(x))/(1/sin(x))', '(1/cos(x))*(sin(x)/1)', 'sin(x)/(1/sin(x))+cos(x)/(1/cos(x))', '(sin(x)^2 - cos(x)^2)(sin(x)^2 + cos(x)^2)', '2(1+sin(x))/(cos(x)(1+sin(x)))', '(cos(x)^2+(1+sin(x))^2)/(cos(x)*(1+sin(x)))', '(sin(x)^2-cos(x)^2)*1']) { o(e + '  =>  ' + tex(e)); }
+  o(String(equivalent('tan(x)+cot(x)','sec(x)*csc(x)')));
 });

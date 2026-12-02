@@ -184,3 +184,39 @@ export function sqrtNegTex(m: number): string {
   const body = radicand === 1 ? (coef === 1 ? '' : `${coef}`) : `${coef === 1 ? '' : coef}\\sqrt{${radicand}}`;
   return `${body}i`;
 }
+
+export interface NegRoots {
+  D: number;
+  /** −D */
+  m: number;
+  /** √m = k√s */
+  k: number;
+  s: number;
+  re: Frac;
+  lo: { answer: ComplexAnswer; tex: string };
+  hi: { answer: ComplexAnswer; tex: string };
+  /** `a \pm bi` compacto. */
+  pm: string;
+}
+
+/** Raíces complejas de ax² + bx + c = 0 con discriminante negativo (coeficientes enteros). */
+export function solveNeg(a: number, b: number, c: number): NegRoots {
+  const D = b * b - 4 * a * c;
+  if (D >= 0) throw new Error('solveNeg: se esperaba discriminante negativo');
+  const m = -D;
+  const { coef: k, radicand: s } = simplifySqrt(m);
+  const re = Frac.of(-b, 2 * a);
+  const im = Frac.of(k, 2 * Math.abs(a));
+  const t = radTerm(im, s);
+  const imAbs = t.abs === '1' ? 'i' : `${t.abs}i`;
+  return {
+    D,
+    m,
+    k,
+    s,
+    re,
+    lo: radComplex(re, im.neg(), s),
+    hi: radComplex(re, im, s),
+    pm: re.isZero() ? `\\pm ${imAbs}` : `${fmt.num(re)} \\pm ${imAbs}`,
+  };
+}

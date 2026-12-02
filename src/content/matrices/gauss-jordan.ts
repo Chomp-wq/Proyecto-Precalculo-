@@ -57,7 +57,8 @@ function buildT(rng: Rng, n: number, kind: Kind, f: number): { T: number[][]; so
   }
   const cols = Array.from({ length: n }, (_, i) => i).filter((i) => i !== f);
   cols.forEach((c, k) => {
-    const a = rng.intNZ(-3, 3);
+    // Una fila cuyo pivote está a la derecha de la columna libre tiene 0 en esa columna.
+    const a = c < f ? rng.intNZ(-3, 3) : 0;
     const p = rng.int(-6, 6);
     T[k]![c] = 1;
     T[k]![f] = a;
@@ -105,6 +106,7 @@ function makeSystem(rng: Rng, level: Level, kind: Kind, opts: { f?: number } = {
     if (level < 3 && gj.hasSwap) continue;
     if (level === 3 && !(gj.hasSwap || gj.hasScale || gj.maxDen > 1)) continue;
     if (level === 2 && gj.opCount < 4) continue;
+    if (level === 1 && kind === 'unique' && gj.opCount < 3) continue;
     // Autocomprobación: el motor llega a la forma reducida construida.
     if (kind !== 'none') {
       const T0 = toMat(T);

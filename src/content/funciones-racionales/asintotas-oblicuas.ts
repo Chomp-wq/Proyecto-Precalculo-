@@ -4,7 +4,7 @@
 import { defineTopic, r, ans, step, fmt, ex, graph, table, Frac, Poly, gcd } from '@/content/kit';
 import type { Level, Problem, Rng } from '@/core/types';
 import {
-  lin, prod, coprime, fracTex, factoredFracTex, randPoly, addPolyTex,
+  lin, prod, coprime, fracTex, factoredFracTex, randPoly, addPolyTex, divTex,
 } from './_funciones-racionales';
 
 const VARIANTS = ['dividir', 'factorizado', 'clasificar'] as const;
@@ -14,7 +14,9 @@ type Variant = (typeof VARIANTS)[number];
 function quotientPlusRemainder(Q: Poly, R: Poly, D: Poly): string {
   if (R.degree <= 0) {
     const neg = R.lead.sign() < 0;
-    return r`${Q.toLatex()} ${neg ? '-' : '+'} \frac{${fmt.num(R.lead.abs())}}{${D.toLatex()}}`;
+    const a = R.lead.abs();
+    const frac = a.isInt() ? r`\frac{${a.n}}{${D.toLatex()}}` : r`\frac{${a.n}}{${a.d}\left(${D.toLatex()}\right)}`;
+    return r`${Q.toLatex()} ${neg ? '-' : '+'} ${frac}`;
   }
   return r`${Q.toLatex()} + \frac{${R.toLatex()}}{${D.toLatex()}}`;
 }
@@ -159,7 +161,7 @@ function factorizado(rng: Rng, level: Level): Problem {
   const d: Division = { N, D, Q, R };
   const rest = divisionSteps(d);
   const factoredNum = nf.map((f) => `(${f.toLatex()})`).join('');
-  const kTex = k === 1 ? '' : String(k);
+  const kTex = k === 1 ? '' : k === -1 ? '-' : String(k);
 
   return {
     variant: 'factorizado',
@@ -182,66 +184,83 @@ function factorizado(rng: Rng, level: Level): Problem {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Variante 3: reconocer cuándo hay asíntota oblicua                          */
+/*  Variante 3: reconocer qué asíntota tiene según los grados                  */
 /* -------------------------------------------------------------------------- */
 
-interface Opt {
-  tex: string;
-  n: number;
-  m: number;
-}
-
-function optionFn(rng: Rng, n: number, m: number, factored: boolean): Opt {
-  for (let i = 0; i < 100; i++) {
-    if (factored && n + m >= 2) {
-      const roots = rng.distinctInts(n + m, -5, 5);
-      const nf = roots.slice(0, n).map((z) => lin(z));
-      const df = roots.slice(n).map((p) => lin(p));
-      const c = n > 0 && rng.bool(0.3) ? rng.pick([2, -1, 3]) : 1;
-      return { tex: r`\dfrac{${factoredTexOf(nf, c)}}{${factoredTexOf(df, 1)}}`, n, m };
-    }
-    const N = randPoly(rng, n, 4, 5);
-    const D = randPoly(rng, m, 4, 5);
-    if (!coprime(N, D)) continue;
-    return { tex: r`\dfrac{${N.toLatex()}}{${D.toLatex()}}`, n, m };
-  }
-  return { tex: r`\dfrac{${Poly.monomial(1, n).toLatex()}}{${Poly.of(1, 1).pow(m).toLatex()}}`, n, m };
-}
-
 const factoredTexOf = (fs: Poly[], c: number): string => {
-  const body = fs.length ? fs.map((f) => (f.toLatex() === 'x' ? 'x' : `(${f.toLatex()})`)).join('') : '1';
+  const wrapAll = fs.length > 1 || c !== 1;
+  const body = fs.length ? fs.map((f) => (f.toLatex() === 'x' || !wrapAll ? f.toLatex() : `(${f.toLatex()})`)).join('') : '1';
   return c === 1 ? body : c === -1 ? `-${body}` : `${c}${body}`;
 };
 
 function clasificar(rng: Rng, level: Level): Problem {
+  const kind = rng.pick(['menor', 'igual', 'oblicua', 'ninguna'] as const);
   const m = level === 1 ? 1 : rng.int(1, level === 2 ? 2 : 3);
-  const factored = level === 3 && rng.bool(0.6);
-  const degrees = [m + 1, m, m - 1, m + 2];
-  let opts: Opt[] = degrees.map((n) => optionFn(rng, n, m, factored));
-  for (let i = 0; i < 30 && new Set(opts.map((o) => o.tex)).size < 4; i++) {
-    opts = degrees.map((n) => optionFn(rng, n, m, factored));
+  const n = kind === 'menor' ? m - 1 : kind === 'igual' ? m : kind === 'oblicua' ? m + 1 : m + 2;
+  const factored = level === 3 && n >= 1 && rng.bool(0.6);
+
+  let N = Poly.of(1);
+  let D = Poly.of(1, 1);
+  let shown = '';
+  for (let i = 0; i < 200; i++) {
+    if (factored) {
+      const roots = rng.distinctInts(n + m, -5, 5);
+      const nf = roots.slice(0, n).map((z) => lin(z));
+      const df = roots.slice(n).map((p) => lin(p));
+      const c = rng.pick([1, 1, 2, -1, 3]);
+      N = prod(nf, c);
+      D = prod(df);
+      shown = r`\dfrac{${factoredTexOf(nf, c)}}{${factoredTexOf(df, 1)}}`;
+    } else {
+      N = randPoly(rng, n, 5, 6);
+      D = randPoly(rng, m, 5, 6);
+      shown = fracTex(N, D);
+    }
+    // Los coeficientes principales no deben coincidir en valor absoluto (para que las opciones sean distintas).
+    if (coprime(N, D) && !N.lead.abs().equals(D.lead.abs())) break;
   }
-  // El generador entrega las opciones ya en el orden [correcta, igual, menor, mayor]; la app las baraja.
-  const texts = opts.map((o) => r`$${o.tex}$`);
-  const lines = opts.map((o) => `- $${o.tex}$: grado del numerador $${o.n}$, del denominador $${o.m}$, así que $n - m = ${o.n - o.m}$.`).join('\n');
+  const ratio = N.lead.div(D.lead);
+  const optZero = r`Asíntota horizontal $y = 0$`;
+  const optRatio = r`Asíntota horizontal $y = ${fmt.num(ratio)}$`;
+  const optObl = r`Asíntota oblicua`;
+  const optNone = r`Ninguna de las dos (ni horizontal ni oblicua)`;
+  const correct = kind === 'menor' ? 0 : kind === 'igual' ? 1 : kind === 'oblicua' ? 2 : 3;
+  const diff = n - m;
 
   return {
     variant: 'clasificar',
-    statement: r`¿Cuál de las siguientes funciones tiene una asíntota oblicua (una recta inclinada, no horizontal)?`,
-    answer: ans.choice(texts, 0),
+    statement: r`¿Qué asíntota no vertical tiene la gráfica de $f(x) = ${shown}$ en los extremos (cuando $|x|$ es muy grande)?`,
+    answer: ans.choice([optZero, optRatio, optObl, optNone], correct, { fixedOrder: true }),
     seconds: 60,
     hints: [
-      r`La asíntota oblicua aparece cuando el grado del numerador es exactamente uno más que el del denominador.`,
-      r`Compara los grados de cada opción; si la función está factorizada, cuenta los factores.`,
+      r`Compara el grado del numerador ($n$) con el del denominador ($m$)${factored ? ': cuenta los factores de cada uno' : ''}.`,
+      r`$n < m$: horizontal $y = 0$. $n = m$: horizontal con el cociente de coeficientes principales. $n = m + 1$: oblicua. $n \geq m + 2$: ninguna recta.`,
     ],
     solution: [
       step(
-        r`Una función racional tiene asíntota oblicua exactamente cuando el grado del numerador supera en **uno** al del denominador ($n - m = 1$).`,
-        undefined,
-        { prompt: r`¿Cuánto debe valer $n - m$ para que haya asíntota oblicua?`, answer: ans.num(1) },
+        r`Calcula el grado del numerador, $n = ${n}$, y el del denominador, $m = ${m}$, y compáralos.`,
+        r`n - m = ${n} - ${m} = ${diff}`,
+        { prompt: r`¿Cuánto vale $n - m$?`, answer: ans.num(diff) },
       ),
-      step(`Calcula $n - m$ para cada opción:\n\n${lines}`),
-      step(r`Solo la opción con $n - m = 1$ cumple: $${opts[0].tex}$. En las demás, $n - m$ vale $0$ o $-1$ (asíntota horizontal) o $2$ (la curva se parece a una parábola, no a una recta).`),
+      step(
+        kind === 'menor'
+          ? r`Como $n < m$, el denominador manda: la fracción se acerca a $0$.`
+          : kind === 'igual'
+            ? r`Como $n = m$, hay empate: la fracción se acerca al cociente de los coeficientes principales, $${divTex(N.lead, D.lead)}$.`
+            : kind === 'oblicua'
+              ? r`Como $n = m + 1$, el numerador crece exactamente una potencia más rápido: la curva se acerca a una recta inclinada, que se halla dividiendo.`
+              : r`Como $n \geq m + 2$, el cociente de la división tiene grado $2$ o más: la curva crece como una parábola (o una curva de mayor grado), no como una recta.`,
+        kind === 'menor' ? r`y = 0` : kind === 'igual' ? r`y = ${fmt.num(ratio)}` : undefined,
+      ),
+      step(
+        kind === 'menor'
+          ? r`La respuesta es: asíntota horizontal $y = 0$.`
+          : kind === 'igual'
+            ? r`La respuesta es: asíntota horizontal $y = ${fmt.num(ratio)}$.`
+            : kind === 'oblicua'
+              ? r`La respuesta es: asíntota oblicua (no hay horizontal).`
+              : r`La respuesta es: no tiene asíntota horizontal ni oblicua.`,
+      ),
     ],
   };
 }
