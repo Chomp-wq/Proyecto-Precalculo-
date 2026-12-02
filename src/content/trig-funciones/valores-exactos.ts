@@ -12,6 +12,7 @@ import {
   QUAD_SIGNS,
   type Fn,
   type Rad,
+  rad,
   rAdd,
   rAnswer,
   rExpr,
@@ -76,14 +77,19 @@ function defMath(fn: Fn, left: string, x: Rad, y: Rad, v: Rad): string {
     case 'cos':
       return r`${left} = x = ${X}`;
     case 'tan':
-      return r`${left} = \frac{y}{x} = \frac{${Y}}{${X}} = ${rTex(v)}`;
+      return r`${left} = \frac{y}{x} = ${divTex(Y, x)} = ${rTex(v)}`;
     case 'cot':
-      return r`${left} = \frac{x}{y} = \frac{${X}}{${Y}} = ${rTex(v)}`;
+      return r`${left} = \frac{x}{y} = ${divTex(X, y)} = ${rTex(v)}`;
     case 'sec':
-      return r`${left} = \frac{1}{x} = \frac{1}{${X}} = ${rTex(v)}`;
+      return r`${left} = \frac{1}{x} = ${divTex('1', x)} = ${rTex(v)}`;
     case 'csc':
-      return r`${left} = \frac{1}{y} = \frac{1}{${Y}} = ${rTex(v)}`;
+      return r`${left} = \frac{1}{y} = ${divTex('1', y)} = ${rTex(v)}`;
   }
+}
+
+/** Cociente a/b en LaTeX; si b = 1 devuelve solo a. */
+function divTex(a: string, b: Rad): string {
+  return b.s === 1 && b.c.equals(1) ? a : r`\frac{${a}}{${rTex(b)}}`;
 }
 
 const needsRationalizing = (fn: Fn, v: Rad): boolean => v.s !== 1 && fn !== 'sin' && fn !== 'cos';
@@ -165,7 +171,7 @@ function desdePunto(rng: Rng, level: Level): Problem {
   const fns: readonly Fn[] = level === 1 ? ['sin', 'cos', 'tan'] : level === 2 ? FN_ALL : ['tan', 'cot', 'sec', 'csc'];
   let fn: Fn = 'tan';
   let t = Frac.of(1, 6);
-  let v: Rad = rad1();
+  let v: Rad = rad(1);
   for (let i = 0; i < 300; i++) {
     fn = rng.pick(fns);
     t = rng.pick(SPECIAL0);
@@ -200,16 +206,12 @@ function desdePunto(rng: Rng, level: Level): Problem {
         defMath(fn, r`${FN_TEX[fn]}\, t`, cos, sin, v),
         {
           prompt: r`¿Es positivo o negativo el valor de $${FN_TEX[fn]}\, t$ en este punto?`,
-          answer: ans.choice([r`Positivo`, r`Negativo`], positive ? 0 : 1, { fixedOrder: true }),
+          answer: ans.choice([r`Positivo`, r`Negativo`, r`Cero`], positive ? 0 : 1, { fixedOrder: true }),
         },
       ),
       step(r`Comprueba el signo: ${positive ? 'es positivo' : 'es negativo'}, como corresponde a que $x$ y $y$ tienen los signos del cuadrante ${ROMAN[q - 1]}. Entonces:`, r`${FN_TEX[fn]}\, t = ${rTex(v)}`),
     ],
   };
-}
-
-function rad1(): Rad {
-  return { c: Frac.ONE, s: 1 };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -224,7 +226,7 @@ function expresion(rng: Rng, level: Level): Problem {
     const shape: Shape = rng.pick(['prod', 'prod', 'sum', 'diff', 'sq']);
     const f1 = rng.pick(fns);
     const f2 = rng.pick(fns);
-    const pool = level === 3 ? SPECIAL0 : SPECIAL0.filter((a) => a.cmp(1) <= 0 || level === 3);
+    const pool = level === 3 ? SPECIAL0 : SPECIAL0.filter((a) => a.cmp(1) <= 0);
     const t1 = rng.pick(pool);
     const t2 = rng.pick(pool);
     if (shape === 'sq' && f1 === f2) continue;
@@ -301,112 +303,74 @@ function expresion(rng: Rng, level: Level): Problem {
 /*  Variante 4: ¿cuáles no están definidas?                                     */
 /* -------------------------------------------------------------------------- */
 
-interface Item {
-  fn: Fn;
-  t: Frac;
-}
-const key = (i: Item): string => `${i.fn}@${i.t.toExpr()}`;
-
 function noDefinidas(rng: Rng, level: Level): Problem {
-  // Múltiplos de π/2 en el rango [0, 2] (nivel 1) o [-2, 3] (resto).
-  const halves: Frac[] = [];
+  const fn = rng.pick(['tan', 'sec', 'cot', 'csc'] as const);
+  const xAxis = fn === 'tan' || fn === 'sec'; // se divide entre x
   const lo = level === 1 ? 0 : -4;
   const hi = level === 1 ? 4 : 6;
+  const halves: Frac[] = [];
   for (let k = lo; k <= hi; k++) halves.push(Frac.of(k, 2));
-  const all: Item[] = [];
-  for (const fn of FN_ALL) for (const t of halves) all.push({ fn, t });
-  const undef = all.filter((i) => trigRad(i.fn, i.t) === null);
-  const nearDef = all.filter((i) => trigRad(i.fn, i.t) !== null);
-  const otherDef: Item[] = [];
-  for (const fn of FN_ALL) for (const t of SPECIAL0) if (!isAxis(t) && trigRad(fn, t)) otherDef.push({ fn, t });
+  const undef = halves.filter((t) => trigRad(fn, t) === null);
+  // «Engañosas»: múltiplos de π/2 donde sí está definida (ahí el otro eje vale 0).
+  const near = halves.filter((t) => trigRad(fn, t) !== null);
+  const other = SPECIAL0.filter((t) => !isAxis(t));
 
   const nUndef = level === 1 ? 1 : rng.pick([1, 2, 2]);
   const total = level === 1 ? 4 : 5;
-  const chosen: Item[] = [];
-  const seen = new Set<string>();
-  const add = (i: Item): void => {
-    if (!seen.has(key(i))) {
-      seen.add(key(i));
-      chosen.push(i);
-    }
+  const chosen: Frac[] = [];
+  const add = (t: Frac): void => {
+    if (!chosen.some((c) => c.equals(t))) chosen.push(t);
   };
-  for (const i of rng.shuffle(undef)) {
-    if (chosen.length >= nUndef) break;
-    add(i);
-  }
-  const nearCount = level === 1 ? 2 : 3;
-  let nearAdded = 0;
-  for (const i of rng.shuffle(nearDef)) {
-    if (nearAdded >= nearCount || chosen.length >= total) break;
-    // El ejemplo de cada defined debe ser «engañoso»: evita ceros demasiado obvios repetidos.
-    const before = chosen.length;
-    add(i);
-    if (chosen.length > before) nearAdded++;
-  }
-  for (const i of rng.shuffle(otherDef)) {
-    if (chosen.length >= total) break;
-    add(i);
-  }
+  for (const t of rng.shuffle(undef)) if (chosen.length < nUndef) add(t);
+  const nearTarget = nUndef + (level === 1 ? 1 : 2);
+  for (const t of rng.shuffle(near)) if (chosen.length < nearTarget) add(t);
+  for (const t of rng.shuffle(other)) if (chosen.length < total) add(t);
   const options = rng.shuffle(chosen);
-  const correct = options.map((o, idx) => (trigRad(o.fn, o.t) === null ? idx : -1)).filter((i) => i >= 0);
+  const correct = options.map((t, idx) => (trigRad(fn, t) === null ? idx : -1)).filter((i) => i >= 0);
 
-  const rows = options.map((o) => {
-    const { sin, cos } = sinCos(o.t);
-    const v = fnFromPoint(o.fn, cos, sin);
-    const X = rTex(cos);
-    const Y = rTex(sin);
-    const quotient = (() => {
-      switch (o.fn) {
-        case 'tan':
-          return r`\frac{${Y}}{${X}}`;
-        case 'cot':
-          return r`\frac{${X}}{${Y}}`;
-        case 'sec':
-          return r`\frac{1}{${X}}`;
-        case 'csc':
-          return r`\frac{1}{${Y}}`;
-        case 'sin':
-          return Y;
-        default:
-          return X;
-      }
-    })();
+  const rows = options.map((t) => {
+    const { sin, cos } = sinCos(t);
+    const v = fnFromPoint(fn, cos, sin);
+    const den = xAxis ? cos : sin;
+    const num = fn === 'tan' ? sin : fn === 'cot' ? cos : rad(1);
     return [
-      `$${fnTex(o.fn, o.t)}$`,
-      `$${fmt.point(X, Y)}$`,
-      `$${quotient}$`,
+      `$${piTex(t)}$`,
+      `$${fmt.point(rTex(cos), rTex(sin))}$`,
+      `$${divTex(rTex(num), den)}$`,
       v === null ? 'No definida' : `$${rTex(v)}$`,
     ];
   });
+  const which = xAxis ? 'x' : 'y';
+  const defn = { tan: r`\frac{y}{x}`, sec: r`\frac{1}{x}`, cot: r`\frac{x}{y}`, csc: r`\frac{1}{y}` }[fn];
 
   return {
     variant: 'no-definidas',
-    statement: r`Selecciona **todas** las expresiones que **no están definidas**.`,
+    statement: r`Selecciona **todos** los valores de $t$ para los que $${FN_TEX[fn]}\, t$ **no está definida**.`,
     answer: ans.multichoice(
-      options.map((o) => `$${fnTex(o.fn, o.t)}$`),
+      options.map((t) => `$${piTex(t)}$`),
       correct,
     ),
-    seconds: 70,
+    seconds: 60,
     hints: [
-      r`Una función trigonométrica no está definida cuando su denominador es $0$: $\tan$ y $\sec$ dividen entre $x$; $\cot$ y $\csc$ dividen entre $y$.`,
-      r`Halla el punto terminal de cada ángulo y revisa si la coordenada que queda abajo vale $0$.`,
+      r`$${FN_TEX[fn]}\, t = ${defn}$: no está definida cuando $${which} = 0$.`,
+      r`Halla el punto terminal de cada valor y revisa si su coordenada $${which}$ vale $0$.`,
     ],
     solution: [
       step(
-        r`Recuerda las definiciones con $P(t) = (x, y)$: $\tan t = \frac{y}{x}$ y $\sec t = \frac{1}{x}$ fallan cuando $x = 0$; $\cot t = \frac{x}{y}$ y $\csc t = \frac{1}{y}$ fallan cuando $y = 0$. Las funciones $\sen$ y $\cos$ siempre están definidas.`,
+        r`Con $P(t) = (x, y)$, ${FN_NAME[fn]} se define como $${FN_TEX[fn]}\, t = ${defn}$, así que **no está definida** cuando el denominador, $${which}$, vale $0$.`,
       ),
       step(
-        r`Halla el punto terminal de cada ángulo, escribe el cociente y comprueba si el denominador es $0$.`,
+        r`Halla el punto terminal de cada valor de $t$ y comprueba si $${which} = 0$.`,
         undefined,
-        { prompt: r`¿Cuántas de las expresiones no están definidas?`, answer: ans.num(correct.length) },
+        { prompt: r`¿Cuántos de los valores dejan a $${FN_TEX[fn]}\, t$ sin definir?`, answer: ans.num(correct.length) },
         table({
-          headers: [r`Expresión`, r`$P(t)$`, r`Cociente`, r`Valor`],
+          headers: [r`$t$`, r`$P(t)$`, r`$${FN_TEX[fn]}\, t$ como cociente`, r`Valor`],
           rows,
-          alt: 'Tabla con cada expresión, su punto terminal, el cociente que la define y su valor, o la indicación de que no está definida.',
+          alt: 'Tabla con cada valor de t, su punto terminal, el cociente que define la función y su valor, o la indicación de que no está definida.',
         }),
       ),
       step(
-        r`Las no definidas son las que tienen denominador $0$: ${correct.map((i) => `$${fnTex(options[i]!.fn, options[i]!.t)}$`).join(', ')}.`,
+        r`No están definidos los valores donde $${which} = 0$: ${correct.map((i) => `$${piTex(options[i]!)}$`).join(', ')}. En los demás el denominador no es cero.`,
       ),
     ],
   };
@@ -487,12 +451,10 @@ $$\sen t = y, \quad \cos t = x, \quad \tan t = \frac{y}{x}, \quad \csc t = \frac
 
 donde las cuatro últimas solo están definidas si el denominador no es cero: $\tan t$ y $\sec t$ requieren $x \neq 0$ (es decir, $t \neq \frac{\pi}{2} + k\pi$); $\cot t$ y $\csc t$ requieren $y \neq 0$ (es decir, $t \neq k\pi$), con $k$ entero.
 
-**Valores en el primer cuadrante.**
+**Valores en el primer cuadrante.** Para $t = 0,\ \frac{\pi}{6},\ \frac{\pi}{4},\ \frac{\pi}{3},\ \frac{\pi}{2}$:
 
-| $t$ | $0$ | $\frac{\pi}{6}$ | $\frac{\pi}{4}$ | $\frac{\pi}{3}$ | $\frac{\pi}{2}$ |
-| --- | --- | --- | --- | --- | --- |
-| $\sen t$ | $0$ | $\frac{1}{2}$ | $\frac{\sqrt{2}}{2}$ | $\frac{\sqrt{3}}{2}$ | $1$ |
-| $\cos t$ | $1$ | $\frac{\sqrt{3}}{2}$ | $\frac{\sqrt{2}}{2}$ | $\frac{1}{2}$ | $0$ |
+- $\sen t = \frac{\sqrt{0}}{2},\ \frac{\sqrt{1}}{2},\ \frac{\sqrt{2}}{2},\ \frac{\sqrt{3}}{2},\ \frac{\sqrt{4}}{2}$, es decir, $0,\ \frac{1}{2},\ \frac{\sqrt{2}}{2},\ \frac{\sqrt{3}}{2},\ 1$.
+- $\cos t$ toma los mismos valores en orden inverso: $1,\ \frac{\sqrt{3}}{2},\ \frac{\sqrt{2}}{2},\ \frac{1}{2},\ 0$.
 
 **Procedimiento.**
 
@@ -557,9 +519,9 @@ donde las cuatro últimas solo están definidas si el denominador no es cero: $\
         why: r`Se olvidó el signo. El número de referencia es $\frac{\pi}{3}$ y su coseno es $\frac{1}{2}$, pero en el cuadrante II la coordenada $x$ es negativa.`,
       },
       {
-        wrong: r`$\sec\frac{\pi}{6} = \frac{1}{\sqrt{3}/2} = \frac{2}{\sqrt{3}}$ y se deja así`,
+        wrong: r`$\sec\frac{\pi}{6} = \frac{2}{\sqrt{3}}$ (y se deja así)`,
         right: r`$\sec\frac{\pi}{6} = \frac{2}{\sqrt{3}} = \frac{2\sqrt{3}}{3}$`,
-        why: r`El valor exacto debe tener el denominador racionalizado: multiplica arriba y abajo por $\sqrt{3}$. Además, es la secante: su recíproca es el coseno, no el seno.`,
+        why: r`El valor exacto debe tener el denominador racionalizado: multiplica arriba y abajo por $\sqrt{3}$. Recuerda además que la secante es el recíproco del *coseno*: $\sec t = \frac{1}{x}$.`,
       },
     ],
 

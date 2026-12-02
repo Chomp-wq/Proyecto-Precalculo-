@@ -126,7 +126,9 @@ function outsideAngle(inv: Inv, theta: Frac): Frac {
 
 function puntoInversa(rng: Rng, level: Level): Problem {
   const inv = rng.pick(INVS);
-  const theta = pickAngle(rng, inv, level);
+  let theta = pickAngle(rng, inv, level);
+  // En el nivel 3 el otro ángulo (fuera del rango) debe ser distinto; con arccos(-1) = π coinciden.
+  if (level === 3 && outsideAngle(inv, theta).equals(theta)) theta = POOL[inv].hard[0];
   const a = argOf(inv, theta);
   const baseName = inv === 'asin' ? r`\sen` : inv === 'acos' ? r`\cos` : r`\tan`;
   const restr =

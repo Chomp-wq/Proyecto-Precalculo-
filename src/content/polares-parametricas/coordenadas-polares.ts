@@ -27,6 +27,12 @@ import {
 const VARIANTS = ['polar-a-rectangular', 'rectangular-a-polar', 'desde-grafica', 'par-equivalente'] as const;
 type Variant = (typeof VARIANTS)[number];
 
+/** Cuadrado de un valor c·√s en LaTeX, con paréntesis cuando hace falta (`\left(3\sqrt{3}\right)^{2}`). */
+const sqTex = (v: Rad): string => (v.s === 1 && v.c.isInt() && v.c.sign() >= 0 ? `${radTex(v)}^{2}` : r`\left(${radTex(v)}\right)^{2}`);
+
+/** Argumento de una función trigonométrica: entre paréntesis si es negativo. */
+const argTex = (deg: number): string => (deg < 0 ? r`\left(${angTex(deg)}\right)` : angTex(deg));
+
 const QUAD = ['', 'primer', 'segundo', 'tercer', 'cuarto'];
 const QUAD_ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
@@ -62,6 +68,7 @@ function polarARectangular(rng: Rng, level: Level): Problem {
   const x: Rad = scaleRad(cs.cos, rho);
   const y: Rad = scaleRad(cs.sin, rho);
   const angShown = angTex(shown);
+  const argShown = argTex(shown);
   const P = `(${rho}, ${angShown})`;
 
   const notes: string[] = [];
@@ -83,12 +90,12 @@ function polarARectangular(rng: Rng, level: Level): Problem {
     solution: [
       step(
         r`Escribe las fórmulas de conversión con $r = ${rho}$ y $\theta = ${angShown}$.${rho < 0 ? r` Como $r$ es negativo, el punto queda del lado opuesto al rayo de $\theta$; las fórmulas lo toman en cuenta solas.` : ''}`,
-        r`x = ${fmt.paren(rho)}\cos ${angShown}, \qquad y = ${fmt.paren(rho)}\sen ${angShown}`,
+        r`x = ${fmt.paren(rho)}\cos ${argShown}, \qquad y = ${fmt.paren(rho)}\sen ${argShown}`,
       ),
       step(
         `${notes.length ? `${notes[0]} ` : ''}Busca el coseno y el seno exactos del ángulo en el círculo unitario.`,
-        r`\cos ${angShown} = ${radTex(cs.cos)}, \qquad \sen ${angShown} = ${radTex(cs.sin)}`,
-        { prompt: r`¿Cuánto vale $\cos ${angShown}$?`, answer: radAns(cs.cos) },
+        r`\cos ${argShown} = ${radTex(cs.cos)}, \qquad \sen ${argShown} = ${radTex(cs.sin)}`,
+        { prompt: r`¿Cuánto vale $\cos ${argShown}$?`, answer: radAns(cs.cos) },
       ),
       step(
         r`Multiplica $r$ por el coseno para obtener $x$.`,
@@ -163,7 +170,7 @@ function rectangularAPolar(rng: Rng, level: Level): Problem {
   const steps = [
     step(
       r`La distancia al origen es $r = \sqrt{x^2 + y^2}$ (siempre positiva).`,
-      r`r = \sqrt{${parRad(x)}^{2} + ${parRad(y)}^{2}} = \sqrt{${r2}} = ${rTex}`,
+      r`r = \sqrt{${sqTex(x)} + ${sqTex(y)}} = \sqrt{${r2}} = ${rTex}`,
       { prompt: r`¿Cuánto vale $r$?`, answer: rAns },
       fig,
     ),
@@ -275,7 +282,7 @@ function desdeGrafica(rng: Rng, level: Level): Problem {
   return {
     variant: 'desde-grafica',
     statement: negative
-      ? r`La figura es una cuadrícula polar: las circunferencias tienen radios $1, 2, 3, 4$ y $5$, y cada rayo está rotulado con su ángulo. Escribe unas coordenadas polares $(r, \theta)$ del punto $P$ con $r < 0$ y $0 \le \theta < 2\pi$.`
+      ? r`La figura es una cuadrícula polar: las circunferencias tienen radios $1, 2, 3, 4$ y $5$, y cada rayo está rotulado con su ángulo. Escribe las coordenadas polares $(r, \theta)$ del punto $P$ con $r < 0$ y $0 \le \theta < 2\pi$.`
       : r`La figura es una cuadrícula polar: las circunferencias tienen radios $1, 2, 3, 4$ y $5$, y cada rayo está rotulado con su ángulo. Escribe las coordenadas polares $(r, \theta)$ del punto $P$ con $r > 0$ y $0 \le \theta < 2\pi$.`,
     figure: fig,
     answer: ans.multi([

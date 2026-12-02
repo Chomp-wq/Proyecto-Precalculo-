@@ -99,3 +99,33 @@ export function divTex(n: Frac, d: Frac): string {
   const raw = String.raw`\frac{${fmt.num(n)}}{${fmt.num(d)}}`;
   return raw === fmt.num(v) ? raw : `${raw} = ${fmt.num(v)}`;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Funciones con ceros y polos enteros: f(x) = c · Π(x − z) / Π(x − p)        */
+/* -------------------------------------------------------------------------- */
+
+export interface RFSpec {
+  c: number;
+  zeros: number[];
+  poles: number[];
+}
+
+const zeroFactors = (s: RFSpec): Poly[] => s.zeros.map((z) => lin(z));
+const poleFactors = (s: RFSpec): Poly[] => s.poles.map((p) => lin(p));
+export const specNum = (s: RFSpec): Poly => prod(zeroFactors(s), s.c);
+export const specDen = (s: RFSpec): Poly => prod(poleFactors(s));
+/** Expresión del motor, factorizada (sirve para graficar). */
+export const specExpr = (s: RFSpec): string => factorsExpr(s.c, zeroFactors(s), poleFactors(s));
+/** `\frac{c(x - z)…}{(x - p)…}` factorizada. */
+export const specFactoredTex = (s: RFSpec): string => factoredFracTex(s.c, zeroFactors(s), poleFactors(s));
+/** `\frac{N}{D}` desarrollada. */
+export const specExpandedTex = (s: RFSpec): string => fracTex(specNum(s), specDen(s));
+/** Valor exacto de f en x (null si x es un polo). */
+export function specEval(s: RFSpec, x: Numeric): Frac | null {
+  const d = specDen(s).eval(x);
+  if (d.isZero()) return null;
+  return specNum(s).eval(x).div(d);
+}
+/** Ordenada de la asíntota horizontal (null si no hay). */
+export const specHA = (s: RFSpec): number | null =>
+  s.zeros.length === s.poles.length ? s.c : s.zeros.length < s.poles.length ? 0 : null;
