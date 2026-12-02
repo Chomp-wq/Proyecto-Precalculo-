@@ -40,13 +40,11 @@ const radiusTex = (n: number): string => fmt.sqrt(n);
 
 function escribirEcuacion(rng: Rng, level: Level): Problem {
   if (level < 3) {
-    let h = 0, k = 0;
     const rad = level === 1 ? rng.int(2, 7) : rng.int(2, 9);
-    do {
-      h = level === 1 && rng.bool(0.35) ? 0 : rng.intNZ(-6, 6);
-      k = level === 1 && h === 0 ? 0 : rng.intNZ(-6, 6);
-    } while (level === 1 && h === 0 && k !== 0);
-    if (level === 2 && (h === 0 || k === 0)) h = rng.intNZ(-6, 6);
+    // Nivel 1: a veces el centro es el origen; en los demás casos, ambas coordenadas son distintas de cero.
+    const atOrigin = level === 1 && rng.bool(0.35);
+    const h = atOrigin ? 0 : rng.intNZ(-6, 6);
+    const k = atOrigin ? 0 : rng.intNZ(-6, 6);
     const e = standard(h, k, rad * rad);
     return {
       variant: 'escribir-ecuacion',
@@ -62,7 +60,7 @@ function escribirEcuacion(rng: Rng, level: Level): Problem {
         step(r`Identifica el centro $(h, k) = ${fmt.point(h, k)}$ y el radio $r = ${rad}$.`),
         step(r`Calcula $r^2$.`, r`r^{2} = ${rad}^{2} = ${rad * rad}`, { prompt: r`¿Cuánto vale $r^2$?`, answer: ans.num(rad * rad) }),
         step(
-          r`Sustituye en $(x - h)^2 + (y - k)^2 = r^2$. Fíjate en que $x - ${fmt.paren(h)}$ se escribe ${h < 0 ? `$x + ${-h}$` : h === 0 ? '$x$' : `$x - ${h}$`}.`,
+          r`Sustituye en $(x - h)^2 + (y - k)^2 = r^2$. Recuerda que restar un número negativo es sumar: si $h$ o $k$ son negativos, en la ecuación aparece un signo $+$.`,
           r`${e.tex}`,
         ),
       ],

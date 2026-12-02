@@ -1,0 +1,33 @@
+.greet { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hello { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.hero { display: flex; flex-direction: column; gap: 10px; padding: 20px; }
+.eyebrow { font-size: 13px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.04em; }
+.heroTitle { font-size: 22px; font-weight: 800; line-height: 1.25; }
+.heroUnit { font-size: 14px; color: var(--text-2); font-weight: 600; }
+.heroWhy { color: var(--text); font-size: 15px; line-height: 1.5; }
+.heroBtn { margin-top: 6px; }
+
+.goal { display: flex; align-items: center; gap: 16px; }
+.goalBody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.goalTitle { font-weight: 700; font-size: 17px; }
+.counts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--text-2); }
+.counts b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.section { display: flex; flex-direction: column; gap: 8px; }
+.sectionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.h2 { font-size: 18px; font-weight: 700; }
+.link { min-height: var(--tap); display: inline-flex; align-items: center; gap: 4px; background: transparent; border: 0; color: var(--primary); font: inherit; font-weight: 700; padding: 0 4px; border-radius: 8px; }
+.link:focus-visible { box-shadow: var(--focus); outline: none; }
+
+.alert { display: flex; align-items: center; gap: 12px; }
+.alertIcon { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--warning-soft); color: var(--warning); display: flex; align-items: center; justify-content: center; }
+.alertIconPrimary { background: var(--primary-soft); color: var(--primary); }
+.alertBody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.alertTitle { font-weight: 700; }
+.alertText { font-size: 14px; color: var(--text-2); }
+
+.style { display: flex; flex-direction: column; gap: 10px; }
+.styleRow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.styleHint { font-size: 14px; color: var(--text-2); }
