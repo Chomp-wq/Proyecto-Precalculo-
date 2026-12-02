@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Dominio</string>
+    <string name="title_activity_main">Dominio</string>
+    <string name="package_name">app.dominio.calculo</string>
+    <string name="custom_url_scheme">app.dominio.calculo</string>
+</resources>
