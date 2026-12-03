@@ -109,7 +109,7 @@ export class Game {
   }
   private refresh(hl?: string) {
     const f = this.fam;
-    this.q('.eq').innerHTML = f.eq(paramValues(f, this.idx), hl);
+    this.q(".eq").innerHTML = `<span>${f.eq(paramValues(f, this.idx), hl)}</span>`;
     this.el.querySelectorAll<HTMLElement>('.prow').forEach((row, k) => {
       row.querySelector('.pval')!.textContent = valText(f, k, f.params[k].vals[this.idx[k]]);
       const bs = row.querySelectorAll<HTMLButtonElement>('.pb');
@@ -222,7 +222,7 @@ export class Game {
     if (rec) { save.best = this.points; persist(); }
     const ov = this.q('.overlay');
     ov.innerHTML = `<div class="card win"><h2>¡Se acabó el tiempo!</h2>
-      <div class="big">${this.points}</div><p>puntos · ${this.solved} nivel${this.solved === 1 ? '' : 'es'}</p>
+      <div class="score">${this.points}</div><p>puntos · ${this.solved} nivel${this.solved === 1 ? '' : 'es'}</p>
       <p class="${rec ? 'unlock' : 'dim'}">${rec ? '¡Nuevo récord!' : `Récord: ${save.best}`}</p>
       <div class="btns"><button class="btn primary" data-a="replay">Jugar otra vez</button>
       <button class="btn" data-a="exit">Menú</button></div></div>`;
@@ -251,10 +251,15 @@ export class Game {
 
   // ---------- e2e ----------
   setIdx(i: number[]) { this.idx = i.slice(); this.lit = this.lv.stars.map((s) => (passes(this.fam, this.idx, s) ? 1 : 0)); this.refresh(); }
-  nearSolution(param = 0) {
-    const i = this.lv.target.slice();
-    i[param] += i[param] > 0 ? -1 : 1;
-    this.setIdx(i);
+  nearSolution(_param = 0) {
+    let best: number[] | null = null, bl = -1;
+    this.lv.target.forEach((_, k) => [-1, 1].forEach((d) => {
+      const i = this.lv.target.slice(); i[k] += d;
+      if (i[k] < 0 || i[k] >= this.fam.params[k].vals.length) return;
+      const l = this.lv.stars.filter((st) => passes(this.fam, i, st)).length;
+      if (l < this.lv.stars.length && l > bl) { bl = l; best = i; }
+    }));
+    this.setIdx(best ?? this.lv.start);
   }
   solve() { for (const m of minimalPath(this.lv)) this.move(m.k, m.d); }
 
