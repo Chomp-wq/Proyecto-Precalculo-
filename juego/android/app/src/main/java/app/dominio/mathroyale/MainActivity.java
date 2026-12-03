@@ -1,4 +1,4 @@
-package app.dominio.duelo;
+package app.dominio.mathroyale;
 
 import com.getcapacitor.BridgeActivity;
 
