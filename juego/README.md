@@ -53,6 +53,7 @@ Cada carta explica su idea matemática en la ficha. Todo el equilibrio vive en l
 ## Mazos, colección y progresión
 
 - **Colección**: todas las cartas, bloqueadas y desbloqueadas, con ficha de detalle (estadísticas por nivel).
+- **Fichas de carta**: tocar cualquier carta (Colección, editor de mazos o elección de mazos en 2 jugadores) abre una ficha con descripción de juego, tabla de estadísticas (daño por segundo, alcance, objetivos, habilidad especial y «actual → siguiente nivel») e idea matemática; desde el editor se puede «Usar», «Cambiar» o «Mejorar».
 - **3 ranuras de mazo** guardadas. En el editor tocas una carta del mazo y otra de la colección para cambiarlas (siempre
   quedan 8 cartas válidas, sin repetir y solo desbloqueadas). El costo promedio se ve en todo momento y el mazo activo se
   elige antes de jugar.
