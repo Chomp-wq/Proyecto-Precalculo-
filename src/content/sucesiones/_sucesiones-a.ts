@@ -44,3 +44,18 @@ export const irreducible = (a: number, b: number): boolean => gcd(Math.abs(a), M
 
 /** Ordinal en texto corto para enunciados: «el término 12». */
 export const termWord = (n: number): string => `el término número ${n}`;
+
+/** Potencia en LaTeX sin exponente 1 explícito: `pw('2', '1')` → `2`. */
+export const pw = (base: string, e: string | number): string => (String(e) === '1' ? base : `${base}^{${e}}`);
+
+/** Sustituye la variable `name` de una expresión del motor por el entero `j` (entre paréntesis). */
+export function substVar(expr: string, name: string, j: number): string {
+  return expr.replace(new RegExp(`\\b${name}\\b`, 'g'), `(${j})`);
+}
+
+/** Suma en sintaxis del motor de `expr` (en `name`) desde `a` hasta `b`, sin usar sumatorias. */
+export function sumOfExpr(expr: string, name: string, a: number, b: number): string {
+  const parts: string[] = [];
+  for (let j = a; j <= b; j++) parts.push(`(${substVar(expr, name, j)})`);
+  return parts.join('+');
+}

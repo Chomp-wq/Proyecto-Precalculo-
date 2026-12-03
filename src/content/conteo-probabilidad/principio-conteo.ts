@@ -19,26 +19,26 @@ function multiplyStep(factors: number[], what: string): ReturnType<typeof step>[
     steps.push(
       step(
         r`Por cada una de las opciones de la primera etapa hay todas las de la segunda, así que se **multiplica**. Empieza con las dos primeras etapas.`,
-        r`${prodTex(factors.slice(0, k))} = ${partial}`,
+        r`${prodTex(factors.slice(0, k))} = ${fmt.thousands(partial)}`,
         { prompt: r`¿Cuánto es $${prodTex(factors.slice(0, k))}$?`, answer: ans.num(partial) },
       ),
     );
     steps.push(
       step(
         r`Sigue multiplicando por las opciones de las etapas que faltan.`,
-        r`${prodTex(factors)} = ${total}`,
+        r`${prodTex(factors)} = ${fmt.thousands(total)}`,
       ),
     );
   } else {
     steps.push(
       step(
         r`Por cada una de las opciones de la primera etapa hay todas las de la segunda, así que se **multiplica**.`,
-        r`${prodTex(factors)} = ${total}`,
+        r`${prodTex(factors)} = ${fmt.thousands(total)}`,
         { prompt: r`¿Cuánto es $${prodTex(factors)}$?`, answer: ans.num(total) },
       ),
     );
   }
-  steps.push(step(r`Hay **${fmt.thousands(total)}** ${what}.`));
+  steps.push(step(r`Hay $${fmt.thousands(total)}$ ${what}.`));
   return steps;
 }
 
@@ -350,9 +350,9 @@ function casosEtapas(rng: Rng, level: Level): Problem {
       ),
       step(
         r`Las etapas siguientes se hacen todas, una después de otra, así que se multiplican las opciones de cada etapa.`,
-        r`${prodTex(factors)}${after.length > 1 ? r` = ${sumCases * after[0]} \cdot ${after[1]}` : ''} = ${total}`,
+        r`${prodTex(factors)}${after.length > 1 ? r` = ${sumCases * after[0]} \cdot ${after[1]}` : ''} = ${fmt.thousands(total)}`,
       ),
-      step(r`Hay **${total}** ${noun} distintos. Regla: «o» entre casos exclusivos suma; «y» entre etapas multiplica.`),
+      step(r`Hay $${fmt.thousands(total)}$ ${noun} distintos. Regla: «o» entre casos exclusivos suma; «y» entre etapas multiplica.`),
     ],
   };
 }

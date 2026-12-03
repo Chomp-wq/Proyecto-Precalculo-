@@ -320,7 +320,7 @@ const BUILDERS: { id: string; steps: number; build: (rng: Rng) => Ident }[] = [
         lhs: `${top}(x)/${bot}(x)`,
         steps: [
           { e: `(1/${a})/(1/${b})`, cat: 'reciproca', d: r`Escribe $\sec$ y $\csc$ como recíprocas de $\cos$ y $\sen$.` },
-          { e: `(1/${a})*(${b}/1)`, cat: 'fracciones', d: r`Dividir entre una fracción es multiplicar por su inverso.` },
+          { e: `(1/${a})*${b}`, cat: 'fracciones', d: r`Dividir entre una fracción es multiplicar por su inverso.` },
           { e: `${b}/${a}`, cat: 'fracciones', d: r`Multiplica las fracciones.` },
           { e: `${T}(x)`, cat: 'cociente', d: r`Reconoce $\frac{${bn}}{${an}}$ como $${T === 'tan' ? r`\tan` : r`\cot`}$.` },
         ],

@@ -6,6 +6,9 @@ import { defineTopic, r, ans, step, fmt, ex, graph, table, Frac } from '@/conten
 import type { Level, Problem, Rng, SolutionStep } from '@/core/types';
 import { F, numAns, listTex, irreducible } from './_sucesiones-a';
 
+/** Potencia en LaTeX sin exponente 1 explícito. */
+const pw = (base: string, e: string): string => (e === '1' ? base : `${base}^{${e}}`);
+
 const VARIANTS = ['termino-explicito', 'primeros-terminos', 'recursiva', 'termino-general'] as const;
 type Variant = (typeof VARIANTS)[number];
 
@@ -71,7 +74,7 @@ function explicitFamily(rng: Rng, level: Level): Fam {
       const b = rng.pick([2, 3]);
       const c = rng.intNZ(-5, 5);
       return {
-        tex: (v) => fmt.terms([[1, `${b}^{${v}}`], [c, '']]),
+        tex: (v) => fmt.terms([[1, pw(String(b), v)], [c, '']]),
         expr: ex.terms([[1, `${b}^n`], [c, '']]),
         at: (n) => F(b ** n + c),
         maxK: b === 2 ? 9 : 6,
@@ -81,12 +84,12 @@ function explicitFamily(rng: Rng, level: Level): Fam {
     case 'alterna': {
       const p = rng.int(1, 3);
       return {
-        tex: (v) => r`(-1)^{${v}} \cdot ${fmt.coef(p, v)}`,
+        tex: (v) => r`${pw('(-1)', v)} \cdot ${fmt.coef(p, v)}`,
         expr: `(-1)^n*(${ex.coef(p, 'n')})`,
         at: (n) => F((-1) ** n * p * n),
         maxK: 10,
         note: (k) =>
-          `El factor $(-1)^{${k}}$ vale $${(-1) ** k}$ porque el exponente ${k % 2 === 0 ? 'es par' : 'es impar'}.`,
+          `El factor $${pw('(-1)', String(k))}$ vale $${(-1) ** k}$ porque el exponente ${k % 2 === 0 ? 'es par' : 'es impar'}.`,
       };
     }
     case 'racional': {
@@ -103,12 +106,12 @@ function explicitFamily(rng: Rng, level: Level): Fam {
       const p = rng.int(2, 4);
       const q = rng.intNZ(-3, 3);
       return {
-        tex: (v) => r`(-1)^{${v}}\left(${fmt.terms([[p, v], [q, '']])}\right)`,
+        tex: (v) => r`${pw('(-1)', v)}\left(${fmt.terms([[p, v], [q, '']])}\right)`,
         expr: `(-1)^n*(${ex.linear(p, q, 'n')})`,
         at: (n) => F((-1) ** n * (p * n + q)),
         maxK: 10,
         note: (k) =>
-          `Calcula el signo $(-1)^{${k}} = ${(-1) ** k}$ (el exponente ${k % 2 === 0 ? 'es par' : 'es impar'}) y multiplícalo por el valor del paréntesis.`,
+          `Calcula el signo $${pw('(-1)', String(k))} =${(-1) ** k}$ (el exponente ${k % 2 === 0 ? 'es par' : 'es impar'}) y multiplícalo por el valor del paréntesis.`,
       };
     }
     case 'racional-lineal': {
@@ -436,6 +439,7 @@ function terminoGeneral(rng: Rng, level: Level): Problem {
     gen((n) => F(c * b ** (n - 1)));
     const base = b < 0 ? `(${b})` : `${b}`;
     expr = c === 1 ? `${base}^(n-1)` : `${c}*${base}^(n-1)`;
+    const coefPre = c === 1 ? '' : r`${c} \cdot `;
     const geo = c === 1 ? r`${fmt.paren(b)}^{n-1}` : r`${c} \cdot ${fmt.paren(b)}^{n-1}`;
     steps = [
       step(
@@ -448,7 +452,7 @@ function terminoGeneral(rng: Rng, level: Level): Problem {
         r`a_{n} = ${geo}`,
       ),
       step(
-        r`Compruébalo: para $n = 2$ da $${geo.replace(/n-1/, '1')} = ${fmt.num(terms[1])}$ y para $n = 3$ da $${geo.replace(/n-1/, '2')} = ${fmt.num(terms[2])}$.`,
+        r`Compruébalo: para $n = 2$ da $${coefPre}${fmt.paren(b)} = ${fmt.num(terms[1])}$ y para $n = 3$ da $${coefPre}${fmt.paren(b)}^{2} = ${fmt.num(terms[2])}$.`,
       ),
     ];
   } else if (kind === 'potencias') {
