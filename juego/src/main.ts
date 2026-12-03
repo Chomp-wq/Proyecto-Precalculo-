@@ -1,58 +1,79 @@
 import { App as CapApp } from '@capacitor/app';
-import { Battle, type BattleResult } from './app/battle';
+import { Battle, type BattleOpts, type BattleResult } from './app/battle';
 import { type Dif } from './core/control';
 import { loadSave, persist, save } from './app/storage';
-import { deckScreen, difScreen, howScreen, menuScreen, resultScreen, settingsScreen, type Nav } from './app/screens';
+import { collectionScreen, decksScreen, difScreen, duoScreen, howScreen, leaguesScreen, menuScreen, resultScreen, settingsScreen, type DuoStart, type Nav, type Route } from './app/screens';
 import { reduceMotion } from './app/draw';
+import { LEAGUES, leagueAt } from './meta/leagues';
+import { activeDeck, levelsOf } from './meta/profile';
+import { applyMatch } from './meta/progress';
+import { makeRival } from './meta/rival';
 import './style.css';
 
 const app = document.getElementById('app')!;
 const bg = document.getElementById('bg') as HTMLCanvasElement;
 let stack: string[] = ['menu'];
 let battle: Battle | null = null;
-let last: { mode: 'bot' | 'duo'; dif: Dif } = { mode: 'bot', dif: 'normal' };
+let last: { mode: 'bot'; dif: Dif } | { mode: 'duo'; cfg: DuoStart } = { mode: 'bot', dif: 'normal' };
 let seedCounter = (Date.now() & 0x7fffffff) || 1;
+const nextSeed = () => (seedCounter = (seedCounter * 1103515245 + 12345) & 0x7fffffff);
 
 const nav: Nav = {
-  go(name, p) { if (p === 'reset') stack = ['menu']; else if (name === 'menu') stack = ['menu']; else stack.push(name); show(); },
+  go(name, p) { if (p === 'reset' || name === 'menu') stack = ['menu']; else stack.push(name); show(); },
   back() { if (stack.length > 1) stack.pop(); show(); },
-  start(mode, dif) { startBattle(mode, dif, (seedCounter = (seedCounter * 1103515245 + 12345) & 0x7fffffff)); },
+  startBot(dif) { startBot(dif, nextSeed()); },
+  startDuo(cfg) { startDuo(cfg, nextSeed()); },
 };
 
 function show() {
   battle?.destroy(); battle = null;
-  const name = stack[stack.length - 1];
+  const name = stack[stack.length - 1] as Route;
   document.body.classList.toggle('in-battle', false);
   app.innerHTML = '';
   bg.style.display = '';
-  const f: Record<string, () => HTMLElement> = { menu: () => menuScreen(nav), dif: () => difScreen(nav), deck: () => deckScreen(nav), how: () => howScreen(nav), settings: () => settingsScreen(nav) };
+  const f: Record<Route, () => HTMLElement> = {
+    menu: () => menuScreen(nav), dif: () => difScreen(nav), duo: () => duoScreen(nav), decks: () => decksScreen(nav),
+    collection: () => collectionScreen(nav), leagues: () => leaguesScreen(nav), how: () => howScreen(nav), settings: () => settingsScreen(nav),
+  };
   app.append((f[name] ?? f.menu)());
 }
 
-function startBattle(mode: 'bot' | 'duo', dif: Dif, seed: number) {
+let curSeed = 1;
+function launch(opts: BattleOpts) {
   battle?.destroy();
-  last = { mode, dif };
+  curSeed = opts.seed;
   stack = ['menu']; // el botón atrás desde la batalla pausa; salir vuelve al menú
   bg.style.display = 'none';
   document.body.classList.add('in-battle');
   app.innerHTML = '';
-  battle = new Battle(app, { mode, dif, seed }, onEnd, () => { battle = null; show(); });
+  battle = new Battle(app, opts, onEnd, () => { battle = null; show(); });
 }
+function startBot(dif: Dif, seed: number) {
+  last = { mode: 'bot', dif };
+  const deck = activeDeck(save), rival = makeRival(save.rank, dif, seed);
+  launch({ mode: 'bot', dif, seed, decks: [deck, rival.deck], levels: [levelsOf(save, deck), rival.levels], theme: LEAGUES[leagueAt(save.rank)].theme });
+}
+function startDuo(cfg: DuoStart, seed: number) {
+  last = { mode: 'duo', cfg };
+  launch({ mode: 'duo', dif: 'normal', seed, decks: cfg.decks, levels: cfg.levels, theme: cfg.theme });
+}
+const again = () => { if (last.mode === 'bot') startBot(last.dif, nextSeed()); else startDuo(last.cfg, nextSeed()); };
 
 function onEnd(r: BattleResult) {
-  const s = save;
-  s.stats.games++;
-  s.stats.retosOk += r.stats[0].retosOk + (r.mode === 'duo' ? r.stats[1].retosOk : 0);
-  s.stats.retosTotal += r.stats[0].retosTotal + (r.mode === 'duo' ? r.stats[1].retosTotal : 0);
-  s.stats.bestStreak = Math.max(s.stats.bestStreak, r.stats[0].bestStreak, r.mode === 'duo' ? r.stats[1].bestStreak : 0);
-  if (r.mode === 'bot') { const rec = s.rec[r.dif]; if (r.winner === 0) rec.w++; else if (r.winner === 1) rec.l++; else rec.d++; }
-  else if (r.winner === 0) s.duo.p1++; else if (r.winner === 1) s.duo.p2++; else s.duo.d++;
+  const duo = r.mode === 'duo';
+  const crowns = (r as { crowns?: [number, number] }).crowns ?? [r.stats[0].vertices, r.stats[1].vertices];
+  const human = duo ? [r.stats[0], r.stats[1]] : [r.stats[0]];
+  const out = applyMatch(save, {
+    mode: r.mode, dif: r.dif, winner: r.winner, crowns,
+    retosOk: human.reduce((a, x) => a + x.retosOk, 0), retosTotal: human.reduce((a, x) => a + x.retosTotal, 0),
+    bestStreak: Math.max(...human.map((x) => x.bestStreak)),
+  }, curSeed);
   persist();
   battle?.destroy(); battle = null;
   bg.style.display = '';
   document.body.classList.remove('in-battle');
   app.innerHTML = '';
-  app.append(resultScreen(nav, r, () => nav.start(last.mode, last.dif)));
+  app.append(resultScreen(nav, { mode: r.mode, dif: r.dif, winner: r.winner, reason: r.reason, crowns, time: r.time, stats: r.stats, out }, again));
 }
 
 // fondo animado de curvas
@@ -87,7 +108,11 @@ function animateBg() {
   if (import.meta.env.MODE === 'e2e') {
     (window as unknown as { __duelo: unknown }).__duelo = {
       go: (name: string) => { stack = ['menu']; if (name !== 'menu') stack.push(name); show(); },
-      start: (mode: 'bot' | 'duo', dif: Dif, seed: number) => startBattle(mode, dif, seed),
+      save: () => save,
+      start: (mode: 'bot' | 'duo', dif: Dif, seed: number) => {
+        if (mode === 'bot') startBot(dif, seed);
+        else { const d = activeDeck(save); startDuo({ decks: [d, d.slice()], levels: [levelsOf(save, d), levelsOf(save, d)], theme: LEAGUES[save.bestLeague].theme }, seed); }
+      },
       battle: () => battle,
       result: (r: BattleResult, again?: boolean) => { void again; onEnd(r); },
     };

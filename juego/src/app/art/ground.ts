@@ -1,5 +1,5 @@
 import { BRIDGES, H, LANE_X, MID, RIVER, W } from '../../core/sim';
-import { crownPath, glow, glowLite, hash01, TAU } from './neon';
+import { glow, glowLite, hash01, TAU } from './neon';
 import { THEMES, type Theme, type ThemeId } from './themes';
 
 /** Posiciones fijas de las estructuras (las mismas que usa la simulación). */
@@ -238,8 +238,6 @@ function paintBridge(c: CanvasRenderingContext2D, th: Theme, x: number, w: numbe
   // línea central punteada y flechas de doble sentido
   c.save(); c.setLineDash([3, 4]); c.strokeStyle = 'rgba(255,255,255,0.25)'; c.beginPath(); c.moveTo(x, y0 + 2); c.lineTo(x, y1 - 2); c.stroke(); c.restore();
   c.strokeStyle = th.accent2; c.globalAlpha = 0.55; c.lineWidth = 1.3; c.beginPath();
-  const ay = (y0 + y1) / 2;
-  for (const d of [-1, 1]) { const ax = x + d * w * 0.25; c.moveTo(ax - 3, ay - 3 * d + 0); c.lineTo(ax, ay - 7 * d * 0); }
   c.moveTo(x - w * 0.25, y0 + 6); c.lineTo(x - w * 0.25, y1 - 6); c.moveTo(x - w * 0.25 - 3, y0 + 10); c.lineTo(x - w * 0.25, y0 + 6); c.lineTo(x - w * 0.25 + 3, y0 + 10);
   c.moveTo(x + w * 0.25, y0 + 6); c.lineTo(x + w * 0.25, y1 - 6); c.moveTo(x + w * 0.25 - 3, y1 - 10); c.lineTo(x + w * 0.25, y1 - 6); c.lineTo(x + w * 0.25 + 3, y1 - 10);
   c.stroke(); c.globalAlpha = 1;
@@ -311,5 +309,4 @@ function borders(c: CanvasRenderingContext2D, th: Theme) {
   c.restore();
   // marco fino de neón alrededor de la arena
   c.save(); c.strokeStyle = th.accent; c.globalAlpha = 0.28; c.lineWidth = 1.5; c.strokeRect(1, 1, W - 2, H - 2); c.restore();
-  void crownPath;
 }

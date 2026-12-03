@@ -1,42 +1,47 @@
-import { CARDS, type CardId } from '../core/cards';
+import { CARDS, RARITY_COLOR, type CardId, type Levels } from '../core/cards';
 import { Bot, HumanController, Match, type Dif, type SideController } from '../core/control';
 import { Rng } from '../core/rng';
 import { siguienteReto, type Reto } from '../core/retos';
-import { ENERGY_MAX, H, MID, NORMAL_TIME, Sim, TICK, W, type Team } from '../core/sim';
+import { ENERGY_MAX, H, MID, Sim, TICK, W, type Team } from '../core/sim';
 import { buzz, sfx } from './audio';
+import { injectBattleCss } from './art/battleCss';
+import { THEMES, type ThemeId } from './art/themes';
 import { cardIcon, COL, drawScene, Fx, teamColor, type View } from './draw';
 
 export type Mode = 'bot' | 'duo';
 export interface SideStats { vertices: number; retosOk: number; retosTotal: number; bestStreak: number }
-export interface BattleResult { mode: Mode; dif: Dif; winner: Team | null; reason: string; stats: [SideStats, SideStats]; time: number }
-export interface BattleOpts { mode: Mode; dif: Dif; seed: number }
+export interface BattleResult { mode: Mode; dif: Dif; winner: Team | null; reason: string; stats: [SideStats, SideStats]; time: number; crowns: [number, number] }
+export interface BattleOpts { mode: Mode; dif: Dif; seed: number; decks: [CardId[], CardId[]]; levels: [Levels, Levels]; theme: ThemeId }
 
 const LOCK_SECS = 4;
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const CROWN_SVG = '<svg viewBox="0 0 16 14"><path d="M1 12 L0.5 3 L4.5 6.5 L8 1.5 L11.5 6.5 L15.5 3 L15 12 Z"/></svg>';
+const crownRow = (cls: string) => `<span class="cr ${cls}">${CROWN_SVG.repeat(3)}</span>`;
 
-/** Panel de un jugador humano: energía, mano, siguiente carta y reto. */
+/** Panel de un jugador humano: energía por segmentos, mano de 4 cartas, siguiente carta y reto. */
 class Panel {
   el: HTMLElement;
   sel = -1;
   ok = 0; total = 0; streak = 0; best = 0;
   reto!: Reto; private rng: Rng; private prevKind?: Reto['kind'];
   private lock = 0; private nextIn = 0; private marks: Array<'good' | 'bad' | ''> = ['', '', '', ''];
-  private handIds: string[] = []; private cardEls: HTMLButtonElement[] = []; private optEls: HTMLButtonElement[] = [];
-  private eFill: HTMLElement; private eTxt: HTMLElement; private nextImg: HTMLImageElement; private q: HTMLElement; private lockEl: HTMLElement; private streakEl: HTMLElement; private erow: HTMLElement;
+  private handKey = ''; private lastE = -1; private cardEls: HTMLButtonElement[] = []; private optEls: HTMLButtonElement[] = []; private segs: HTMLElement[] = [];
+  private eTxt: HTMLElement; private nextImg: HTMLImageElement; private nextCost: HTMLElement; private q: HTMLElement; private lockEl: HTMLElement; private streakEl: HTMLElement; private erow: HTMLElement;
   active = false;
 
   constructor(readonly b: Battle, readonly team: Team, seed: number, compact: boolean, rotated: boolean) {
     this.rng = new Rng(seed);
     const el = (this.el = document.createElement('div'));
-    el.className = `panel t${team} ${compact ? 'compact' : 'big'} ${rotated ? 'rot' : ''}`;
+    el.className = `mrb-panel t${team} ${compact ? 'compact' : 'big'} ${rotated ? 'rot' : ''}`;
     el.innerHTML = `
-      <div class="erow"><div class="ebar"><i></i><span class="etxt">5</span></div><div class="next"><small>Sig.</small><img alt=""></div></div>
-      <div class="hand">${[0, 1, 2, 3].map(() => `<button class="card" type="button"><img alt=""><b class="cost"></b><span class="cname"></span></button>`).join('')}</div>
-      <div class="reto"><div class="q"></div><div class="opts">${[0, 1, 2, 3].map(() => `<button type="button" class="opt"></button>`).join('')}</div><div class="lock"></div><span class="streak"></span></div>`;
-    this.cardEls = [...el.querySelectorAll<HTMLButtonElement>('.card')];
-    this.optEls = [...el.querySelectorAll<HTMLButtonElement>('.opt')];
-    this.eFill = el.querySelector('.ebar i')!; this.eTxt = el.querySelector('.etxt')!; this.nextImg = el.querySelector('.next img')!;
-    this.q = el.querySelector('.q')!; this.lockEl = el.querySelector('.lock')!; this.streakEl = el.querySelector('.streak')!; this.erow = el.querySelector('.erow')!;
+      <div class="mrb-erow"><div class="mrb-enum">5</div><div class="mrb-segs">${'<b><i></i></b>'.repeat(10)}</div><div class="mrb-next"><small>Sig.</small><img alt=""><em></em></div></div>
+      <div class="mrb-hand">${[0, 1, 2, 3].map(() => `<button class="mrb-card" type="button"><img alt=""><b class="cost"></b><span class="lv"></span><span class="nm"></span></button>`).join('')}</div>
+      <div class="mrb-reto"><div class="mrb-q"></div><div class="mrb-opts">${[0, 1, 2, 3].map(() => `<button type="button" class="mrb-opt"></button>`).join('')}</div><div class="mrb-lock"></div><span class="mrb-streak"></span></div>`;
+    this.cardEls = [...el.querySelectorAll<HTMLButtonElement>('.mrb-card')];
+    this.optEls = [...el.querySelectorAll<HTMLButtonElement>('.mrb-opt')];
+    this.segs = [...el.querySelectorAll<HTMLElement>('.mrb-segs i')];
+    this.eTxt = el.querySelector('.mrb-enum')!; this.nextImg = el.querySelector('.mrb-next img')!; this.nextCost = el.querySelector('.mrb-next em')!;
+    this.q = el.querySelector('.mrb-q')!; this.lockEl = el.querySelector('.mrb-lock')!; this.streakEl = el.querySelector('.mrb-streak')!; this.erow = el.querySelector('.mrb-erow')!;
     this.cardEls.forEach((c, i) => c.addEventListener('pointerdown', (e) => { e.preventDefault(); this.select(i); }));
     this.optEls.forEach((o, i) => o.addEventListener('pointerdown', (e) => { e.preventDefault(); this.answer(i); }));
     this.newReto();
@@ -78,7 +83,7 @@ class Panel {
     }
   }
   private popText(t: string) {
-    const s = document.createElement('span'); s.className = 'epop'; s.textContent = t + ' ⚡'; this.erow.appendChild(s);
+    const s = document.createElement('span'); s.className = 'mrb-epop'; s.textContent = t + ' ⚡'; this.erow.appendChild(s);
     setTimeout(() => s.remove(), 900);
   }
   update(dt: number) {
@@ -87,18 +92,27 @@ class Panel {
       if (this.lock > 0) { this.lock -= dt; if (this.lock <= 0) { this.lock = 0; this.newReto(); } }
       if (this.nextIn > 0) { this.nextIn -= dt; if (this.nextIn <= 0) { this.nextIn = 0; this.newReto(); } }
     }
-    this.eFill.style.width = (100 * side.energy) / ENERGY_MAX + '%';
-    this.eTxt.textContent = String(Math.floor(side.energy));
-    this.el.classList.toggle('x2', sim.energyMult === 2);
-    const ids = side.hand.join(',') + '|' + side.queue[0];
-    if (ids !== this.handIds.join(',')) {
-      this.handIds = [ids];
-      side.hand.forEach((id, i) => { const c = this.cardEls[i], d = CARDS[id]; (c.querySelector('img') as HTMLImageElement).src = cardIcon(id, 56, teamColor(this.team)); c.querySelector('.cost')!.textContent = String(d.cost); c.querySelector('.cname')!.textContent = d.nombre; });
-      this.nextImg.src = cardIcon(side.queue[0], 40, teamColor(this.team));
+    // energía: 10 segmentos que se llenan uno a uno
+    const eq = Math.round(side.energy * 10);
+    if (eq !== this.lastE) {
+      this.lastE = eq;
+      for (let k = 0; k < ENERGY_MAX; k++) this.segs[k].style.transform = `scaleX(${Math.max(0, Math.min(1, side.energy - k))})`;
+      this.eTxt.textContent = String(Math.floor(side.energy));
+    }
+    this.el.classList.toggle('x2', sim.energyMult > 1);
+    const key = side.hand.join(',') + '|' + side.next;
+    if (key !== this.handKey) {
+      this.handKey = key;
+      side.hand.forEach((id, i) => {
+        const c = this.cardEls[i], d = CARDS[id], lv = side.levels[id] ?? 1;
+        (c.querySelector('img') as HTMLImageElement).src = cardIcon(id, 56, teamColor(this.team));
+        c.querySelector('.cost')!.textContent = String(d.cost); c.querySelector('.nm')!.textContent = d.nombre;
+        c.querySelector('.lv')!.textContent = lv > 1 ? 'Nv ' + lv : ''; c.style.setProperty('--rar', RARITY_COLOR[d.rarity]);
+      });
+      this.nextImg.src = cardIcon(side.next, 40, teamColor(this.team)); this.nextCost.textContent = String(CARDS[side.next].cost);
     }
     side.hand.forEach((id, i) => { const c = this.cardEls[i]; c.classList.toggle('poor', side.energy < CARDS[id].cost); c.classList.toggle('sel', this.sel === i); });
     this.optEls.forEach((o, i) => { o.classList.toggle('good', this.marks[i] === 'good'); o.classList.toggle('bad', this.marks[i] === 'bad'); o.disabled = this.lock > 0 && this.marks[i] === ''; });
-    this.el.classList.toggle('locked', this.lock > 0);
     this.lockEl.style.transform = `scaleX(${this.lock / LOCK_SECS})`;
     this.streakEl.textContent = this.streak >= 2 ? `Racha ×${this.streak}` : '';
   }
@@ -106,16 +120,21 @@ class Panel {
   stats(): SideStats { return { vertices: this.b.sim.vertexKills(this.team), retosOk: this.ok, retosTotal: this.total, bestStreak: this.best }; }
 }
 
+interface Score { el: HTMLElement; time: HTMLElement; tag: HTMLElement; c0: SVGElement[]; c1: SVGElement[]; crowns: string }
+
 export class Battle {
   sim: Sim; match: Match; human: HumanController[] = []; panels: Panel[] = []; bot: Bot | null = null;
   paused = false; countdown = 3.2; started = false; endTimer = -1; destroyed = false;
   private root: HTMLElement; private cv!: HTMLCanvasElement; private c!: CanvasRenderingContext2D; private fx = new Fx();
   private acc = 0; private last = 0; private time = 0; private raf = 0; private scale = 1; private ox = 0; private oy = 0; private dpr = 1;
-  private timerEls: HTMLElement[] = []; private cdEls: HTMLElement[] = []; private pauseEl!: HTMLElement; private lastCd = 4; private ro?: ResizeObserver;
+  private scores: Score[] = []; private cdEls: HTMLElement[] = []; private pauseEl!: HTMLElement; private lastCd = 4; private ro?: ResizeObserver;
+  private theme: ThemeId; private view: View;
   private onVis = () => { if (document.hidden) this.pause(); };
 
   constructor(host: HTMLElement, readonly opts: BattleOpts, private onEnd: (r: BattleResult) => void, private onExit: () => void) {
-    this.sim = new Sim(opts.seed);
+    injectBattleCss();
+    this.theme = THEMES[opts.theme] ? opts.theme : 'plano';
+    this.sim = new Sim(opts.seed, opts.decks, opts.levels);
     this.sim.record = true;
     const duo = opts.mode === 'duo';
     const h0 = new HumanController(0);
@@ -123,29 +142,36 @@ export class Battle {
     let c1: SideController;
     if (duo) { const h1 = new HumanController(1); this.human[1] = h1; c1 = h1; } else { this.bot = new Bot(1, opts.dif, opts.seed ^ 0x5bd1e995); c1 = this.bot; }
     this.match = new Match(this.sim, [h0, c1]);
+    this.view = { sel: [null, null], twoPlayer: duo, theme: this.theme, px: 1 };
     this.root = host;
     host.innerHTML = '';
-    const wrap = document.createElement('div'); wrap.className = `battle ${duo ? 'duo' : 'solo'}`;
-    const arena = document.createElement('div'); arena.className = 'arena';
-    this.cv = document.createElement('canvas'); this.cv.className = 'arena-cv'; arena.appendChild(this.cv);
+    const wrap = document.createElement('div'); wrap.className = `mrb ${duo ? 'duo' : 'solo'}`;
+    const arena = document.createElement('div'); arena.className = 'mrb-arena';
+    this.cv = document.createElement('canvas'); this.cv.className = 'mrb-cv'; arena.appendChild(this.cv);
     this.c = this.cv.getContext('2d')!;
     const p0 = new Panel(this, 0, opts.seed * 31 + 7, duo, false); this.panels[0] = p0;
     if (duo) {
       const p1 = new Panel(this, 1, opts.seed * 17 + 1234567, true, true); this.panels[1] = p1; wrap.appendChild(p1.el);
     }
     wrap.appendChild(arena); wrap.appendChild(p0.el);
-    // HUD
-    const hud = document.createElement('div'); hud.className = 'hud';
-    const mkTimer = (rot: boolean) => { const t = document.createElement('div'); t.className = 'timer' + (rot ? ' rot' : ''); hud.appendChild(t); this.timerEls.push(t); };
-    mkTimer(false); if (duo) mkTimer(true);
-    const pb = document.createElement('button'); pb.className = 'pausebtn'; pb.type = 'button'; pb.setAttribute('aria-label', 'Pausa'); pb.innerHTML = '<span></span><span></span>';
+    // HUD: marcador de coronas, reloj y avisos de tiempo
+    const hud = document.createElement('div'); hud.className = 'mrb-hud';
+    const mkScore = (rot: boolean) => {
+      const el = document.createElement('div'); el.className = 'mrb-score' + (rot ? ' rot' : '');
+      el.innerHTML = `${crownRow('c0')}<span class="mrb-time"></span>${crownRow('c1')}`;
+      const tag = document.createElement('div'); tag.className = 'mrb-tag hidden' + (rot ? ' rot' : '');
+      hud.appendChild(el); hud.appendChild(tag);
+      this.scores.push({ el, time: el.querySelector('.mrb-time')!, tag, c0: [...el.querySelectorAll<SVGElement>('.c0 svg')], c1: [...el.querySelectorAll<SVGElement>('.c1 svg')], crowns: '' });
+    };
+    mkScore(false); if (duo) mkScore(true);
+    const pb = document.createElement('button'); pb.className = 'mrb-pausebtn'; pb.type = 'button'; pb.setAttribute('aria-label', 'Pausa'); pb.innerHTML = '<span></span><span></span>';
     pb.addEventListener('pointerdown', (e) => { e.preventDefault(); this.pause(); });
     hud.appendChild(pb);
     arena.appendChild(hud);
-    const mkCd = (rot: boolean) => { const d = document.createElement('div'); d.className = 'cdown' + (rot ? ' rot' : ''); arena.appendChild(d); this.cdEls.push(d); };
+    const mkCd = (rot: boolean) => { const d = document.createElement('div'); d.className = 'mrb-cd' + (rot ? ' rot' : ''); arena.appendChild(d); this.cdEls.push(d); };
     mkCd(false); if (duo) mkCd(true);
-    this.pauseEl = document.createElement('div'); this.pauseEl.className = 'pause hidden';
-    this.pauseEl.innerHTML = `<div class="box"><h2>Pausa</h2><button class="btn" data-a="resume">Continuar</button><button class="btn ghost" data-a="exit">Salir al menú</button></div>`;
+    this.pauseEl = document.createElement('div'); this.pauseEl.className = 'mrb-pause hidden';
+    this.pauseEl.innerHTML = `<div class="box"><h2>Pausa</h2><button class="mrb-btn" data-a="resume">Continuar</button><button class="mrb-btn ghost" data-a="exit">Salir al menú</button></div>`;
     this.pauseEl.addEventListener('click', (e) => { const a = (e.target as HTMLElement).dataset.a; if (a === 'resume') this.resume(); if (a === 'exit') this.exit(); });
     arena.appendChild(this.pauseEl);
     host.appendChild(wrap);
@@ -164,6 +190,7 @@ export class Battle {
     this.cv.width = Math.round(r.width * this.dpr); this.cv.height = Math.round(r.height * this.dpr);
     this.scale = Math.min(r.width / W, r.height / H);
     this.ox = (r.width - W * this.scale) / 2; this.oy = (r.height - H * this.scale) / 2;
+    this.view.px = Math.round(this.scale * this.dpr * 20) / 20;
     this.panels.forEach((p) => p.fit());
   }
 
@@ -175,13 +202,17 @@ export class Battle {
     if (x < 0 || x > W || y < 0 || y > H) return;
     const own: Team = y >= MID ? 0 : 1;
     const order: Team[] = [own, (1 - own) as Team];
+    let tried: { t: Team; id: CardId } | null = null;
     for (const t of order) {
       const p = this.panels[t]; if (!p) continue;
       const id = p.selectedCard(); if (!id) continue;
-      if (t !== own && CARDS[id].kind !== 'hechizo') continue;
-      if (this.sim.canPlay(t, p.sel, x, y)) { this.human[t].input(p.sel, x, y); p.sel = -1; buzz(10); }
-      else { sfx('nope'); const side = this.sim.sides[t]; this.fx.pop(x, y, side.energy < CARDS[id].cost ? 'Energía' : 'Tu mitad', COL.orange); }
-      return;
+      if (this.sim.canPlay(t, p.sel, x, y)) { this.human[t].input(p.sel, x, y); p.sel = -1; buzz(10); return; }
+      tried = tried ?? { t, id };
+    }
+    if (tried) {
+      sfx('nope');
+      const poor = this.sim.sides[tried.t].energy < CARDS[tried.id].cost;
+      this.fx.pop(x, y, poor ? 'Energía' : 'Zona no válida', COL.orange, true);
     }
   }
 
@@ -214,7 +245,7 @@ export class Battle {
         this.endTimer -= dt;
         if (this.endTimer < 0) this.onEnd(this.makeResult());
       }
-      this.fx.consume(this.sim.events, (n) => sfx(n));
+      this.fx.consume(this.sim.events, (n) => sfx(n === 'crown' ? 'good' : n));
       this.fx.update(dt);
       this.panels.forEach((p) => p.update(dt));
     }
@@ -237,10 +268,23 @@ export class Battle {
   private makeResult(): BattleResult {
     const r = this.sim.result!;
     const botStats: SideStats = { vertices: this.sim.vertexKills(1), retosOk: this.bot?.retosOk ?? 0, retosTotal: this.bot?.retosTotal ?? 0, bestStreak: 0 };
-    return { mode: this.opts.mode, dif: this.opts.dif, winner: r.winner, reason: r.reason, stats: [this.panels[0].stats(), this.panels[1]?.stats() ?? botStats], time: this.sim.t };
+    return { mode: this.opts.mode, dif: this.opts.dif, winner: r.winner, reason: r.reason, stats: [this.panels[0].stats(), this.panels[1]?.stats() ?? botStats], time: this.sim.t, crowns: r.crowns };
   }
   /** Para pruebas visuales: fuerza el final inmediato. */
-  forceEnd() { this.endTimer = 0.01; if (!this.sim.over) this.sim.result = { winner: 0, reason: 'origen' }; }
+  forceEnd() { this.endTimer = 0.01; if (!this.sim.over) this.sim.result = { winner: 0, reason: 'origen', crowns: this.sim.crowns }; }
+
+  /** Actualiza reloj, coronas y avisos de energía doble y tiempo extra. */
+  private updateHud() {
+    const sim = this.sim, left = Math.ceil(sim.timeLeft), txt = fmt(left), cr = sim.crowns, key = cr.join(',');
+    const extra = sim.phase === 'extra', x2 = sim.energyMult > 1;
+    const tag = extra ? 'Tiempo extra · ⚡×2' : x2 ? '¡Energía doble! ⚡×2' : '';
+    for (const s of this.scores) {
+      if (s.time.textContent !== txt) s.time.textContent = txt;
+      s.time.classList.toggle('warn', extra || x2);
+      if (s.tag.textContent !== tag) { s.tag.textContent = tag; s.tag.classList.toggle('hidden', !tag); }
+      if (s.crowns !== key) { s.crowns = key; s.c0.forEach((e, i) => e.classList.toggle('on', i < cr[0])); s.c1.forEach((e, i) => e.classList.toggle('on', i < cr[1])); }
+    }
+  }
 
   private render() {
     const c = this.c, d = this.dpr;
@@ -248,11 +292,9 @@ export class Battle {
     const sh = this.fx.shake, sx = sh ? (Math.random() - 0.5) * sh : 0, sy = sh ? (Math.random() - 0.5) * sh : 0;
     c.setTransform(this.scale * d, 0, 0, this.scale * d, (this.ox + sx) * d, (this.oy + sy) * d);
     c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
-    const view: View = { sel: [this.panels[0]?.selectedCard() ?? null, this.panels[1]?.selectedCard() ?? null], twoPlayer: this.opts.mode === 'duo' };
-    drawScene(c, this.sim, this.time, this.fx, view, this.paused ? 1 : this.acc / TICK);
+    const v = this.view; v.sel[0] = this.panels[0]?.selectedCard() ?? null; v.sel[1] = this.panels[1]?.selectedCard() ?? null;
+    drawScene(c, this.sim, this.time, this.fx, v, this.paused ? 1 : this.acc / TICK);
     c.restore();
-    const left = Math.ceil(this.sim.timeLeft), txt = fmt(left);
-    const label = this.sim.phase === 'muerte' ? 'Muerte súbita ' : '';
-    this.timerEls.forEach((t) => { const s = label + txt + (this.sim.energyMult === 2 ? ' ⚡×2' : ''); if (t.textContent !== s) t.textContent = s; t.classList.toggle('warn', this.sim.phase === 'muerte' || this.sim.t >= NORMAL_TIME - 60); });
+    this.updateHud();
   }
 }
