@@ -113,7 +113,7 @@ function boletos(rng: Rng, level: Level): Problem {
     },
     eq2: {
       text: r`Ecuación 2: cada boleto de ${t1} aporta ${monT(p1)} y cada uno de ${t2}, ${monT(p2)}; juntos recaudan ${monT(T)}.`,
-      math: `${p1}x + ${p2}y = ${T}`,
+      math: `${fmt.terms([[p1, 'x'], [p2, 'y']])} = ${T}`,
       ask: { prompt: r`¿Cuánto dinero aportan los boletos de ${t2} si vendieron $y$ de ellos?`, answer: ans.expr(ex.coef(p2, 'y'), { form: 'simplified' }) },
     },
     e1,
@@ -146,7 +146,7 @@ function mezcla(rng: Rng, level: Level): Problem {
     eq1: { text: r`Ecuación 1: entre los dos suman ${N} kg.`, math: `x + y = ${N}` },
     eq2: {
       text: r`Ecuación 2: el costo de cada producto es su precio por kilogramo multiplicado por los kilogramos, y los dos costos suman ${monT(T)}.`,
-      math: `${p1}x + ${p2}y = ${T}`,
+      math: `${fmt.terms([[p1, 'x'], [p2, 'y']])} = ${T}`,
       ask: { prompt: r`¿Cuál es el costo de los kilogramos de ${b}, en términos de $y$?`, answer: ans.expr(ex.coef(p2, 'y'), { form: 'simplified' }) },
     },
     e1,
@@ -178,7 +178,7 @@ function monedas(rng: Rng, level: Level): Problem {
     eq1: { text: r`Ecuación 1: en total hay ${N} monedas.`, math: `x + y = ${N}` },
     eq2: {
       text: r`Ecuación 2: cada moneda aporta su valor, así que el dinero total es el valor de cada moneda por su cantidad, sumado.`,
-      math: `${a}x + ${b}y = ${T}`,
+      math: `${fmt.terms([[a, 'x'], [b, 'y']])} = ${T}`,
       ask: { prompt: r`¿Cuánto dinero suman las monedas de ${monT(b)}, en términos de $y$?`, answer: ans.expr(ex.coef(b, 'y'), { form: 'simplified' }) },
     },
     e1,

@@ -118,9 +118,8 @@ function systemSteps(S: System): SolutionStep[] {
     const Dj = detF(replaceCol(S.A, S.b, j));
     const raw = r`\frac{${fmt.num(Dj)}}{${fmt.num(S.D)}}`;
     const same = S.sol[j]!.isInt() ? `${S.sol[j]!.toNumber()}` : fmt.num(s);
-    return Dj.div(S.D).equals(Dj.div(S.D)) && (S.D.equals(1) || S.D.equals(-1) || !s.isInt() || true)
-      ? `${vars[j]!} = ${raw} = ${same}`
-      : '';
+    // Con D = 1 la división no aporta nada (y \frac{…}{1} se ve raro): se escribe el valor directo.
+    return S.D.equals(1) ? `${vars[j]!} = ${same}` : `${vars[j]!} = ${raw} = ${same}`;
   });
   steps.push(
     step(
@@ -248,7 +247,6 @@ function colineales(rng: Rng, level: Level): Problem {
     q = level === 3 ? rng.pick([2, 3]) : 1;
     p = rng.intNZ(level === 1 ? -3 : -5, level === 1 ? 3 : 5);
     if (Math.abs(p) === q) continue;
-    if (level === 3 && Math.gcd?.(Math.abs(p), q) === 0) continue;
     if (gcd(Math.abs(p), q) !== 1) continue;
     break;
   }
