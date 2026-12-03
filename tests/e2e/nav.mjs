@@ -225,14 +225,14 @@ try {
 
   const screens = [
     ['inicio', '#/inicio', 'text=Avance de tu meta'],
-    ['mapa', '#/mapa', 'text=Llega en la versión 2.0'],
-    ['mapa-integral', '#/mapa?curso=integral', 'text=Llega en la versión 2.0'],
+    ['mapa', '#/mapa', 'text=llegan en la versión 2.0'],
+    ['mapa-integral', '#/mapa?curso=integral', 'text=llegan en la versión 2.0'],
     ['unidad', null, 'text=Leyenda'],
     ['perfil', '#/perfil', 'text=Tu forma de aprender'],
     ['formulario', '#/formulario', '.katex'],
     ['ajustes', '#/ajustes', 'text=Acerca de'],
     ['integridad', '#/integridad', 'text=La verdad sobre sus límites'],
-    ['meta', '#/ajustes/meta', 'text=Guardar meta'],
+    ['meta', '#/ajustes/meta', 'text=Tu curso'],
   ];
   const firstUnit = await page.evaluate((id) => id.split('/')[0], learned[0]);
   screens.find((s) => s[0] === 'unidad')[1] = `#/mapa/${firstUnit}`;
@@ -270,7 +270,7 @@ try {
   }
 
   step('Buscador del mapa');
-  await go(page, '#/mapa', '[role=tab]');
+  await go(page, '#/mapa', 'role=searchbox');
   await page.getByRole('searchbox').fill('pendiente');
   await page.waitForTimeout(300);
   await shoot(page, 'mapa-busqueda');

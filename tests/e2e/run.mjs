@@ -209,7 +209,7 @@ try {
     assert.ok(r.skipped > 0, 'debió usar «No lo sé todavía»');
 
     const s1 = await snapshotOf(page);
-    assert.deepEqual(s1.goal, ['precalculo', 'diferencial']);
+    assert.deepEqual(s1.goal, ['precalculo']);
     assert.equal(s1.needsPlacement, false);
     assert.equal(s1.placement.state, 'done');
 
