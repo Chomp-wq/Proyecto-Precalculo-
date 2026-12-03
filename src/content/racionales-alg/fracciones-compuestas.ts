@@ -2,7 +2,7 @@
  * Expresiones racionales — fracciones compuestas.
  * Método: multiplicar numerador y denominador por el MCD de las fracciones pequeñas.
  */
-import { defineTopic, r, ans, step, graph, table, Poly } from '@/content/kit';
+import { defineTopic, r, ans, step, gcd, graph, table, Poly } from '@/content/kit';
 import type { Level, Problem, Rng, SolutionStep } from '@/core/types';
 import {
   type Lin,
@@ -120,13 +120,22 @@ function monomios(rng: Rng, level: Level): Compound {
   }
   const k1 = rng.pick([1, 2, 3, 4]);
   const k2 = rng.pick([1, 2, 3, 4]);
+  // Cada fracción pequeña debe venir ya simplificada: el numerador constante no comparte factor con el coeficiente del denominador.
+  const coprime = (hi: number, k: number): Poly => {
+    for (let i = 0; i < 100; i++) {
+      const c = rng.int(1, hi);
+      if (gcd(c, k) === 1) return num(c);
+    }
+    return num(1);
+  };
+  const k3 = k1 === 1 && rng.bool() ? 1 : rng.pick([2, 3, 4]);
   return {
     top: [
-      { N: rng.bool(0.4) ? linNum(rng, 4) : num(rng.int(1, 5)), D: xPow(e1, k1), s: 1 },
-      { N: num(rng.int(1, 4)), D: k1 === 1 && rng.bool() ? ONE : prod(rng.pick([2, 3, 4])), s: sg() },
+      { N: rng.bool(0.4) ? linNum(rng, 4) : coprime(5, k1), D: xPow(e1, k1), s: 1 },
+      { N: coprime(4, k3), D: k3 === 1 ? ONE : prod(k3), s: sg() },
     ],
     bottom: [
-      { N: num(rng.int(1, 5)), D: xPow(e2, k2), s: 1 },
+      { N: coprime(5, k2), D: xPow(e2, k2), s: 1 },
       { N: num(rng.int(1, 4)), D: ONE, s: sg() },
     ],
   };
@@ -388,7 +397,7 @@ $$\dfrac{P}{Q} = \dfrac{M \cdot P}{M \cdot Q}.$$
 
     mistakes: [
       {
-        wrong: r`$\dfrac{1 + \frac{1}{x}}{1 - \frac{1}{x^2}} \to \dfrac{1 + x}{x^2 - 1}$ (multiplicar por $x^2$ solo los términos con fracción)`,
+        wrong: r`$\dfrac{1 + \frac{1}{x}}{1 - \frac{1}{x^2}} \to \dfrac{1 + x}{x^2 - 1}$ (se olvidó multiplicar el $1$ del numerador por $x^2$)`,
         right: r`$\dfrac{x^2 \cdot 1 + x^2 \cdot \frac{1}{x}}{x^2 \cdot 1 - x^2 \cdot \frac{1}{x^2}} = \dfrac{x^2 + x}{x^2 - 1}$`,
         why: r`El MCD multiplica **todos** los términos, incluidos los que no son fracciones ($x^2 \cdot 1 = x^2$). Si no, cambias el valor de la expresión.`,
       },

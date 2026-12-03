@@ -24,16 +24,18 @@ function stepped(rng: Rng, lo: number, hi: number, st: number): number {
 interface PopCtx {
   who: string;
   noun: string;
+  /** «Cuántas» o «Cuántos», según el género de `noun`. */
+  qn: string;
   unit: string;
   p0: [number, number, number];
   k: [number, number, number];
 }
 
 const POP: PopCtx[] = [
-  { who: 'Un cultivo de bacterias', noun: 'bacterias', unit: 'horas', p0: [200, 2000, 100], k: [0.1, 0.4, 0.05] },
-  { who: 'La población de un pueblo', noun: 'habitantes', unit: 'años', p0: [10000, 90000, 5000], k: [0.01, 0.05, 0.005] },
-  { who: 'Una población de peces en un lago', noun: 'peces', unit: 'meses', p0: [500, 5000, 250], k: [0.03, 0.12, 0.01] },
-  { who: 'Una colonia de levaduras', noun: 'células', unit: 'horas', p0: [1000, 9000, 500], k: [0.1, 0.35, 0.05] },
+  { who: 'Un cultivo de bacterias', noun: 'bacterias', qn: 'Cuántas', unit: 'horas', p0: [200, 2000, 100], k: [0.1, 0.4, 0.05] },
+  { who: 'La población de un pueblo', noun: 'habitantes', qn: 'Cuántos', unit: 'años', p0: [10000, 90000, 5000], k: [0.01, 0.05, 0.005] },
+  { who: 'Una población de peces en un lago', noun: 'peces', qn: 'Cuántos', unit: 'meses', p0: [500, 5000, 250], k: [0.03, 0.12, 0.01] },
+  { who: 'Una colonia de levaduras', noun: 'células', qn: 'Cuántas', unit: 'horas', p0: [1000, 9000, 500], k: [0.1, 0.35, 0.05] },
 ];
 
 function poblacion(rng: Rng, level: Level): Problem {
@@ -47,14 +49,14 @@ function poblacion(rng: Rng, level: Level): Problem {
     let t = 5;
     for (let i = 0; i < 100; i++) {
       t = rng.int(2, 12);
-      if (k * t >= 0.5 && k * t <= 2.5) break;
+      if (k * t >= 0.5 && k * t <= 2.5 && Math.abs(roundTo(k * t, 6) - 1) > 1e-9) break;
     }
     const kt = roundTo(k * t, 6);
     const E = Math.exp(kt);
     const P = P0 * E;
     return {
       variant: 'poblacion',
-      statement: r`${c.who} crece según el modelo $P(t) = ${P0t}\,e^{${fmt.num(k)}t}$, donde $t$ se mide en ${c.unit}. ¿Cuántos ${c.noun} habrá después de $${t}$ ${c.unit}? Redondea al entero más cercano.`,
+      statement: r`${c.who} crece según el modelo $P(t) = ${P0t}\,e^{${fmt.num(k)}t}$, donde $t$ se mide en ${c.unit}. ¿${c.qn} ${c.noun} habrá después de $${t}$ ${c.unit}? Redondea al entero más cercano.`,
       answer: ans.rounded(P, 0),
       oracle: { kind: 'value', expr: `${P0}*e^(${k}*${t})` },
       calc: true,
@@ -86,7 +88,7 @@ function poblacion(rng: Rng, level: Level): Problem {
     const ratio = Q / P0;
     return {
       variant: 'poblacion',
-      statement: r`${c.who} crece según $P(t) = ${P0t}\,e^{${fmt.num(k)}t}$, con $t$ en ${c.unit}. ¿Cuántas ${c.unit} deben pasar para que la población ${word}? Redondea a un decimal.`,
+      statement: r`${c.who} crece según $P(t) = ${P0t}\,e^{${fmt.num(k)}t}$, con $t$ en ${c.unit}. ¿${c.unit === 'horas' ? 'Cuántas' : 'Cuántos'} ${c.unit} deben pasar para que la población ${word}? Redondea a un decimal.`,
       answer: ans.rounded(t, 1, { unit: c.unit }),
       oracle: { kind: 'roots', lhs: `${P0}*e^(${k}*t)`, rhs: `${Q}`, var: 't' },
       calc: true,
@@ -120,7 +122,7 @@ function poblacion(rng: Rng, level: Level): Problem {
   const t2 = ln(f) / kk;
   return {
     variant: 'poblacion',
-    statement: r`${c.who} crece de forma exponencial, $P(t) = P_0 e^{kt}$. Al inicio hay $${P0t}$ ${c.noun} y después de $${t1}$ ${c.unit} hay $${thou(P1)}$. ¿Cuántas ${c.unit} después del inicio habrá $${thou(Q)}$ ${c.noun}? Redondea a un decimal.`,
+    statement: r`${c.who} crece de forma exponencial, $P(t) = P_0 e^{kt}$. Al inicio hay $${P0t}$ ${c.noun} y después de $${t1}$ ${c.unit} hay $${thou(P1)}$. ¿${c.unit === 'horas' ? 'Cuántas' : 'Cuántos'} ${c.unit} después del inicio habrá $${thou(Q)}$ ${c.noun}? Redondea a un decimal.`,
     answer: ans.rounded(t2, 1, { unit: c.unit }),
     oracle: { kind: 'roots', lhs: `${P0}*e^(ln(${P1}/${P0})/${t1}*t)`, rhs: `${Q}`, var: 't' },
     calc: true,
@@ -178,7 +180,7 @@ function vidaMedia(rng: Rng, level: Level): Problem {
     for (let i = 0; i < n; i++) chain.push(chain[i] / 2);
     return {
       variant: 'vida-media',
-      statement: r`${subject.charAt(0).toUpperCase() + subject.slice(1)} tiene una vida media de ${hTxt}. Si una muestra tiene $${A0}$ g, ¿cuántos gramos quedan después de $${thou(t)}$ ${c.unit}?`,
+      statement: r`${subject.charAt(0).toUpperCase() + subject.slice(1)} tiene una vida media de ${hTxt}. Si la muestra inicial es de $${A0}$ g, ¿cuántos gramos quedan después de $${thou(t)}$ ${c.unit}?`,
       answer: ans.num(A, { unit: 'g' }),
       oracle: { kind: 'value', expr: `${A0}*(1/2)^(${t}/${h})` },
       seconds: 60,
@@ -208,7 +210,7 @@ function vidaMedia(rng: Rng, level: Level): Problem {
     const A = A0 * 0.5 ** e;
     return {
       variant: 'vida-media',
-      statement: r`${subject.charAt(0).toUpperCase() + subject.slice(1)} tiene una vida media de ${hTxt}. Una muestra tiene $${A0}$ mg. ¿Cuántos miligramos quedan después de $${thou(t)}$ ${c.unit}? Redondea a dos decimales.`,
+      statement: r`${subject.charAt(0).toUpperCase() + subject.slice(1)} tiene una vida media de ${hTxt}. La muestra inicial es de $${A0}$ mg. ¿Cuántos miligramos quedan después de $${thou(t)}$ ${c.unit}? Redondea a dos decimales.`,
       answer: ans.rounded(A, 2, { unit: 'mg' }),
       oracle: { kind: 'value', expr: `${A0}*(1/2)^(${t}/${h})` },
       calc: true,
@@ -327,7 +329,7 @@ function newton(rng: Rng, level: Level): Problem {
     let t = 10;
     for (let i = 0; i < 100; i++) {
       t = rng.int(5, 40);
-      if (k * t >= 0.4 && k * t <= 2.5) break;
+      if (k * t >= 0.4 && k * t <= 2.5 && Math.abs(roundTo(k * t, 6) - 1) > 1e-9) break;
     }
     const kt = roundTo(k * t, 6);
     const E = Math.exp(-kt);
@@ -372,7 +374,7 @@ function newton(rng: Rng, level: Level): Problem {
       hints: [r`Plantea $T(t) = ${Tg}$ y resta $T_s$ en ambos lados para aislar la exponencial.`, r`Después divide entre $T_0 - T_s$, toma $\ln$ y despeja $t$.`],
       solution: [
         step(r`Sustituye en la ley de Newton e iguala a la temperatura buscada.`, r`${Ts} + ${fmt.paren(D)}\,e^{-${fmt.num(k)}t} = ${Tg}`),
-        step(r`Resta la temperatura ambiente y divide entre $${D}$ para aislar la exponencial.`, r`e^{-${fmt.num(k)}t} = \frac{${Tg - Ts}}{${D}} = ${fmt.frac(Tg - Ts, D)}`, {
+        step(r`Resta la temperatura ambiente y divide entre $${D}$ para aislar la exponencial.`, r`e^{-${fmt.num(k)}t} = \frac{${Math.abs(Tg - Ts)}}{${Math.abs(D)}} = ${fmt.frac(Tg - Ts, D)}`, {
           prompt: r`¿A qué fracción simplificada queda igualada la exponencial?`,
           answer: ans.frac(Tg - Ts, D),
         }),
@@ -410,9 +412,9 @@ function newton(rng: Rng, level: Level): Problem {
     hints: [r`Primero halla $k$ con el dato $T(${t1}) = ${T1}$: aísla $e^{-${t1}k}$ y toma $\ln$.`, r`Con $k$ sin redondear, resuelve $T(t) = ${T2}$ de la misma manera.`],
     solution: [
       step(r`Usa el dato $T(${t1}) = ${T1}$ en la ley de Newton para hallar $k$.`, r`${Ts} + ${fmt.paren(D)}\,e^{-${t1}k} = ${T1}`),
-      step(r`Aísla la exponencial.`, r`e^{-${t1}k} = \frac{${T1 - Ts}}{${D}} = ${fmt.frac(T1 - Ts, D)}`, { prompt: r`¿A qué fracción simplificada queda igualada la exponencial?`, answer: ans.frac(T1 - Ts, D) }),
+      step(r`Aísla la exponencial.`, r`e^{-${t1}k} = \frac{${Math.abs(T1 - Ts)}}{${Math.abs(D)}} = ${fmt.frac(T1 - Ts, D)}`, { prompt: r`¿A qué fracción simplificada queda igualada la exponencial?`, answer: ans.frac(T1 - Ts, D) }),
       step(r`Toma $\ln$ y despeja $k$ (guárdalo sin redondear).`, r`k = \frac{\ln\left(${fmt.frac(D, T1 - Ts)}\right)}{${t1}} \approx ${dec(kk, 4)}`),
-      step(r`Ahora plantea $T(t) = ${T2}$ y aísla la exponencial.`, r`e^{-kt} = \frac{${T2 - Ts}}{${D}} = ${fmt.frac(T2 - Ts, D)}`),
+      step(r`Ahora plantea $T(t) = ${T2}$ y aísla la exponencial.`, r`e^{-kt} = \frac{${Math.abs(T2 - Ts)}}{${Math.abs(D)}} = ${fmt.frac(T2 - Ts, D)}`),
       step(r`Toma $\ln$ y despeja $t$.`, r`t = \frac{\ln\left(${fmt.frac(D, T2 - Ts)}\right)}{k} \approx \frac{${dec(ln(D / (T2 - Ts)), 4)}}{${dec(kk, 4)}} \approx ${dec(t2, 1)}\ \text{min}`),
     ],
   };
@@ -438,7 +440,7 @@ function plantearModelo(rng: Rng, level: Level): Problem {
       hints: [r`La vida media es el tiempo en que la cantidad se reduce a la mitad: cada $${h}$ ${unit} se multiplica por $\tfrac{1}{2}$.`],
       solution: [
         step(r`Cada vez que pasan $${h}$ ${unit}, la cantidad se multiplica por $\tfrac{1}{2}$. El número de periodos de $${h}$ ${unit} que han pasado es $\frac{t}{${h}}$.`, r`\left(\tfrac{1}{2}\right)^{t/${h}}`),
-        step(r`Por tanto el modelo es el cuadro de abajo. Prueba con $t = ${h}$: da $A_0\cdot\tfrac{1}{2}$, la mitad, como debe ser.`, correct),
+        step(r`Por tanto el modelo es el siguiente. Compruébalo con $t = ${h}$: da $A_0\cdot\tfrac{1}{2}$, la mitad, como debe ser.`, correct),
         step(r`Las otras opciones no cumplen esa prueba: con $t = ${h}$ dan $A_0\left(\tfrac{1}{2}\right)^{${h * h}}$, $A_0\,e^{-${h * h}}$ y $A_0\,e^{-1}$, que no valen $\tfrac{A_0}{2}$.`),
       ],
     };

@@ -119,7 +119,7 @@ describe('expr: formas', () => {
     ['single-fraction', '(x+1)/(x*(x+2))', ['(x+1)/(x*(x+2))', '(x+1)/(x^2+2x)'], ['1/(2x)+1/(2(x+2))', '1/x+1/(x+2)-1/(2x)-1/(2(x+2))']],
     ['single-fraction', '(2x+1)/(x(x+1))', ['(2x+1)/(x(x+1))'], ['1/x+1/(x+1)']],
     ['single-fraction', '(x^2+1)/x', ['(x^2+1)/x'], ['x+1/x']],
-    ['positive-exponents', '1/x^2', ['1/x^2', '1/(x*x)'], ['x^-2', 'x^(-2)']],
+    ['positive-exponents', '1/x^2', ['1/x^2'], ['1/(x*x)', 'x^-2', 'x^(-2)']],
     ['positive-exponents', 'y^3/x^2', ['y^3/x^2'], ['x^-2*y^3', 'y^3*x^(-2)']],
     ['rationalized', 'sqrt(2)/2', ['sqrt(2)/2', '(1/2)sqrt(2)', '0.5*sqrt(2)'], ['1/sqrt(2)', '2/(2*sqrt(2))']],
     ['rationalized', '(3-sqrt(2))/7', ['(3-sqrt(2))/7'], ['1/(3+sqrt(2))']],
@@ -205,5 +205,42 @@ describe('equation', () => {
   it('explícita con expresión a la izquierda distinta de una variable', () => {
     const f: EquationAnswer = { kind: 'equation', lhs: 'f(x)', rhs: 'x^2', form: 'explicit' };
     expect(['correct', 'almost', 'incorrect', 'invalid']).toContain(checkAnswer(f, 'f(x)=x^2').verdict);
+  });
+});
+
+describe('expr: anti-eco en simplified / positive-exponents', () => {
+  const S = (e: string) => E(e, { form: 'simplified' });
+  it('factores comunes sin cancelar', () => {
+    for (const a of ['(x+2)(x-3)/((x+4)(x-3))', '(x^2-x-6)/(x^2+x-12)']) {
+      const r = checkAnswer(S('(x+2)/(x+4)'), a);
+      expect({ a, v: r.verdict }).toEqual({ a, v: 'almost' });
+      expect(r.message).toBe('Aún hay factores comunes que se pueden cancelar');
+    }
+    expect(checkAnswer(S('(x+2)/(x+4)'), '(x+2)/(x+4)').verdict).toBe('correct');
+    expect(checkAnswer(E('(x+2)/(x+4)', { form: 'single-fraction' }), '(x^2-x-6)/(x^2+x-12)').verdict).toBe('almost');
+  });
+  it('bases repetidas', () => {
+    const r = checkAnswer(E('x^2*y', { form: 'positive-exponents' }), 'x^5*y^3/(x^3*y^2)');
+    expect(r.verdict).toBe('almost');
+    expect(r.message).toBe('Combina las potencias de la misma base');
+    expect(checkAnswer(E('x^2*y', { form: 'positive-exponents' }), 'x^2*y').verdict).toBe('correct');
+    expect(checkAnswer(S('x^2'), 'x*x').verdict).toBe('almost');
+    expect(checkAnswer(S('x'), 'sqrt(x)*sqrt(x)').verdict).toBe('almost');
+    expect(checkAnswer(S('1/sqrt(x)'), 'sqrt(x)/x').verdict).toBe('almost');
+  });
+  it('sin falsos positivos', () => {
+    const ok: [string, string][] = [
+      ['(x+1)/(x-1)', '(x+1)/(x-1)'], ['3/(x^2+1)', '3/(x^2+1)'], ['(2x-1)/(x+3)^2', '(2x-1)/(x+3)^2'],
+      ['x^2*y^3', 'x^2*y^3'], ['a^3/b^2', 'a^3/b^2'], ['1/(x^2*y)', '1/(x^2*y)'], ['(x+1)^2/(x-2)', '(x+1)^2/(x-2)'],
+      ['sin(x)/cos(x)', 'sin(x)/cos(x)'], ['x*sin(x)', 'x*sin(x)'], ['(x+1)/(x^2+2x)', '(x+1)/(x*(x+2))'],
+      ['(x-y)/(x+y)', '(x-y)/(x+y)'], ['(x^2+1)/(x+1)', '(x^2+1)/(x+1)'],
+    ];
+    for (const [e, a] of ok) for (const f of ['simplified', 'positive-exponents', 'single-fraction'] as ExprForm[]) {
+      expect(checkAnswer(E(e, { form: f }), a).verdict, `${f}: ${a}`).toBe('correct');
+    }
+  });
+  it('sqrt(x)/x pide simplificar, pero no con rationalized', () => {
+    expect(checkAnswer(S('1/sqrt(x)'), 'sqrt(x)/x').verdict).toBe('almost');
+    expect(checkAnswer(E('sqrt(x)/x', { form: 'rationalized' }), 'sqrt(x)/x').verdict).toBe('correct');
   });
 });

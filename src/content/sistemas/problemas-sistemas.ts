@@ -215,7 +215,7 @@ function compras(rng: Rng, level: Level): Problem {
       eq2: { text: r`Ecuación 2: la compra de ${n2}.`, math: `${fmt.terms([[a2, 'x'], [b2, 'y']])} = ${c2}` },
       e1: eq2(a1, b1, c1),
       e2: eq2(a2, b2, c2),
-      labels: [`Precio de un ${A}`, `Precio de un ${B}`],
+      labels: [`Precio de cada ${A}`, `Precio de cada ${B}`],
       units: ['pesos', 'pesos'],
       conclusion: r`Un ${A} cuesta ${monT(px)} y un ${B}, ${monT(py)}. Comprobación: $${tm(a1, px)} + ${tm(b1, py)} = ${c1}$ y $${tm(a2, px)} + ${tm(b2, py)} = ${c2}$.`,
       hints: [MODEL_HINT, r`Cada compra da una ecuación: (cantidad de cada artículo) por (su precio), sumado, es igual a lo que se pagó.`],
@@ -327,59 +327,71 @@ function porcentajes(rng: Rng, level: Level): Problem {
 /*  Variante 3: movimiento con corriente o viento                              */
 /* -------------------------------------------------------------------------- */
 
+interface MovCtx {
+  who: string;
+  ida: string;
+  vuelta: string;
+  medio: string;
+  medioDe: string;
+  fuerza: string;
+  fuerzaDe: string;
+  tranquilo: string;
+  xr: [number, number];
+  yr: [number, number];
+}
+
+const MOV: MovCtx[] = [
+  { who: 'un bote', ida: 'río abajo', vuelta: 'río arriba', medio: 'el bote', medioDe: 'del bote', fuerza: 'la corriente', fuerzaDe: 'de la corriente', tranquilo: 'en aguas tranquilas', xr: [10, 30], yr: [2, 6] },
+  { who: 'una avioneta', ida: 'con el viento a favor', vuelta: 'con el viento en contra', medio: 'la avioneta', medioDe: 'de la avioneta', fuerza: 'el viento', fuerzaDe: 'del viento', tranquilo: 'sin viento', xr: [120, 280], yr: [20, 60] },
+  { who: 'un ciclista', ida: 'con el viento a favor', vuelta: 'con el viento en contra', medio: 'el ciclista', medioDe: 'del ciclista', fuerza: 'el viento', fuerzaDe: 'del viento', tranquilo: 'sin viento', xr: [14, 30], yr: [2, 6] },
+];
+
 function movimiento(rng: Rng, level: Level): Problem {
-  const ctx = rng.pick<{ who: string; ida: string; vuelta: string; medio: string; helper: string; fuerza: string; tranquilo: string; unit: string }>([
-    { who: 'un bote', ida: 'río abajo', vuelta: 'río arriba', medio: 'el bote', helper: 'la corriente', fuerza: 'la corriente', tranquilo: 'en aguas tranquilas', unit: 'km' },
-    { who: 'una avioneta', ida: 'con el viento a favor', vuelta: 'con el viento en contra', medio: 'la avioneta', helper: 'el viento', fuerza: 'el viento', tranquilo: 'sin viento', unit: 'km' },
-    { who: 'un nadador', ida: 'a favor de la corriente', vuelta: 'contra la corriente', medio: 'el nadador', helper: 'la corriente', fuerza: 'la corriente', tranquilo: 'en agua quieta', unit: 'km' },
-  ]);
+  const ctx = rng.pick(MOV);
   const round = level < 3;
-  for (let i = 0; i < 500; i++) {
-    let s1: number, s2: number, t1: number, t2: number, d1: number, d2: number;
+  for (let i = 0; i < 800; i++) {
+    const x0 = rng.int(ctx.xr[0], ctx.xr[1]);
+    const y0 = rng.int(ctx.yr[0], ctx.yr[1]);
+    const s1 = x0 + y0;
+    const s2 = x0 - y0;
+    let t1: number, t2: number;
     if (round) {
-      t1 = rng.int(2, 6);
-      t2 = rng.int(t1 + 1, 8);
-      const L = (t1 * t2) / Math.abs(gcdInt(t1, t2));
-      const m = rng.int(1, level === 1 ? 2 : 4);
-      d1 = d2 = L * m * (level === 1 ? 1 : rng.int(1, 3));
-      s1 = d1 / t1;
-      s2 = d2 / t2;
+      const g = gcdInt(s1, s2);
+      const m = rng.int(1, level === 1 ? 1 : 2);
+      t1 = (s2 / g) * m;
+      t2 = (s1 / g) * m;
+      if (t1 < 2 || t2 > 9) continue;
     } else {
       t1 = rng.int(2, 6);
       t2 = rng.int(2, 6);
-      s1 = rng.int(14, 60);
-      s2 = rng.int(6, s1 - 4);
-      d1 = s1 * t1;
-      d2 = s2 * t2;
     }
-    if (s1 <= s2 || (s1 + s2) % 2 !== 0) continue;
-    const x0 = (s1 + s2) / 2;
-    const y0 = (s1 - s2) / 2;
-    if (y0 < 1 || d1 > 400 || d2 > 400) continue;
+    const d1 = s1 * t1;
+    const d2 = s2 * t2;
     const e1 = eq2(1, 1, s1);
     const e2 = eq2(1, -1, s2);
+    const horas = (n: number): string => plural(n, 'hora');
     const statement = round
-      ? r`${cap(ctx.who)} recorre ${d1} ${ctx.unit} ${ctx.ida} en ${t1} horas y el viaje de regreso, ${ctx.vuelta}, le toma ${t2} horas. Si las dos rapideces son constantes, ¿cuál es la rapidez de ${ctx.medio} ${ctx.tranquilo} y cuál la de ${ctx.fuerza}?`
-      : r`${cap(ctx.who)} recorre ${d1} ${ctx.unit} ${ctx.ida} en ${t1} horas y ${d2} ${ctx.unit} ${ctx.vuelta} en ${t2} horas. Si las dos rapideces son constantes, ¿cuál es la rapidez de ${ctx.medio} ${ctx.tranquilo} y cuál la de ${ctx.fuerza}?`;
+      ? r`${cap(ctx.who)} recorre ${d1} km ${ctx.ida} en ${horas(t1)} y el viaje de regreso, ${ctx.vuelta}, le toma ${horas(t2)}. Si las rapideces son constantes, ¿cuál es la rapidez ${ctx.medioDe} ${ctx.tranquilo} y cuál la rapidez ${ctx.fuerzaDe}?`
+      : r`${cap(ctx.who)} recorre ${d1} km ${ctx.ida} en ${horas(t1)} y ${d2} km ${ctx.vuelta} en ${horas(t2)}. Si las rapideces son constantes, ¿cuál es la rapidez ${ctx.medioDe} ${ctx.tranquilo} y cuál la rapidez ${ctx.fuerzaDe}?`;
     return build({
       variant: 'movimiento',
       statement,
-      define: r`Sea $x$ la rapidez de ${ctx.medio} ${ctx.tranquilo} y $y$ la rapidez de ${ctx.fuerza}, ambas en km/h.`,
+      define: r`Sea $x$ la rapidez ${ctx.medioDe} ${ctx.tranquilo} y $y$ la rapidez ${ctx.fuerzaDe}, ambas en km/h.`,
       eq1: {
-        text: r`Ecuación 1: ${ctx.ida}, ${ctx.helper} se suma a la rapidez de ${ctx.medio}, así que avanza a $x + y$. Como distancia = rapidez · tiempo, $(x + y)\cdot ${t1} = ${d1}$; al dividir entre $${t1}$:`,
+        text: r`Ecuación 1: ${ctx.ida}, la rapidez ${ctx.fuerzaDe} se suma a la rapidez ${ctx.medioDe}, así que avanza a $x + y$. Como distancia = rapidez · tiempo, $(x + y)\cdot ${t1} = ${d1}$; al dividir entre $${t1}$:`,
         math: r`\begin{aligned} (x + y)\cdot ${t1} &= ${d1} \\ x + y &= ${s1} \end{aligned}`,
         ask: { prompt: r`¿A cuántos km/h avanza ${ctx.ida}?`, answer: ans.num(s1, { unit: 'km/h' }) },
       },
       eq2: {
-        text: r`Ecuación 2: ${ctx.vuelta}, ${ctx.helper} se resta, así que avanza a $x - y$. Entonces $(x - y)\cdot ${t2} = ${d2}$; al dividir entre $${t2}$:`,
+        text: r`Ecuación 2: ${ctx.vuelta}, la rapidez ${ctx.fuerzaDe} se resta, así que avanza a $x - y$. Entonces $(x - y)\cdot ${t2} = ${d2}$; al dividir entre $${t2}$:`,
         math: r`\begin{aligned} (x - y)\cdot ${t2} &= ${d2} \\ x - y &= ${s2} \end{aligned}`,
       },
       e1,
       e2,
-      labels: [`Rapidez de ${ctx.medio} ${ctx.tranquilo}`, `Rapidez de ${ctx.fuerza}`],
+      labels: [`Rapidez ${ctx.medioDe} ${ctx.tranquilo}`, `Rapidez ${ctx.fuerzaDe}`],
       units: ['km/h', 'km/h'],
       conclusion: r`${cap(ctx.medio)} va a $${x0}$ km/h ${ctx.tranquilo} y ${ctx.fuerza} va a $${y0}$ km/h. Comprobación: $(${x0} + ${y0})\cdot ${t1} = ${d1}$ y $(${x0} - ${y0})\cdot ${t2} = ${d2}$.`,
-      hints: [MODEL_HINT, r`${cap(ctx.helper)} ayuda en un sentido y estorba en el otro: la rapidez resultante es $x + y$ en un sentido y $x - y$ en el otro. Recuerda que rapidez = distancia ÷ tiempo.`],
+      hints: [MODEL_HINT, r`${cap(ctx.fuerza)} ayuda en un sentido y estorba en el otro: la rapidez resultante es $x + y$ en un sentido y $x - y$ en el otro. Recuerda que rapidez = distancia ÷ tiempo.`],
       seconds: 150,
     });
   }

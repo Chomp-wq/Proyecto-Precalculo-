@@ -432,6 +432,156 @@ function hasCommonFactorInSum(root: Node): boolean {
   return found;
 }
 
+/* ------------------------------------------------------------------ */
+/*  Bases repetidas y factores comunes                                  */
+/* ------------------------------------------------------------------ */
+
+/** Hojas (con lado numerador/denominador) de una cadena de productos, cocientes y potencias numéricas. */
+function baseLeaves(root: Node): { key: string; side: 1 | -1 }[] {
+  const out: { key: string; side: 1 | -1 }[] = [];
+  const go = (n: Node, side: 1 | -1): void => {
+    if (n.k === 'neg') go(n.a, side);
+    else if (n.k === 'bin' && n.op === '*') { go(n.a, side); go(n.b, side); }
+    else if (n.k === 'bin' && n.op === '/') { go(n.a, side); go(n.b, (-side) as 1 | -1); }
+    else if (n.k === 'bin' && n.op === '^' && !hasVars(n.b) && Number.isFinite(evalReal(n.b, {}))) {
+      go(n.a, evalReal(n.b, {}) < 0 ? ((-side) as 1 | -1) : side);
+    } else if (n.k === 'call' && (n.fn === 'sqrt' || n.fn === 'cbrt')) go(n.args[0]!, side);
+    else if (n.k === 'call' && n.fn === 'root' && !hasVars(n.args[0]!)) go(n.args[1]!, side);
+    else if (hasVars(n)) out.push({ key: toExpr(n), side });
+  };
+  go(root, 1);
+  return out;
+}
+
+/** 'cancel' si una base se repite arriba y abajo; 'combine' si se repite en el mismo lado; null si no hay repetición. */
+function repeatedBase(root: Node): 'cancel' | 'combine' | null {
+  let res: 'cancel' | 'combine' | null = null;
+  walk(root, (n) => {
+    if (res === 'cancel' || !(n.k === 'bin' && (n.op === '*' || n.op === '/'))) return;
+    const leaves = baseLeaves(n);
+    const by = new Map<string, Set<number>>();
+    const cnt = new Map<string, number>();
+    for (const l of leaves) {
+      if (!by.has(l.key)) by.set(l.key, new Set());
+      by.get(l.key)!.add(l.side);
+      cnt.set(l.key, (cnt.get(l.key) ?? 0) + 1);
+    }
+    for (const [k, c] of cnt) {
+      if (c < 2) continue;
+      res = by.get(k)!.size > 1 ? 'cancel' : (res ?? 'combine');
+    }
+  });
+  return res;
+}
+
+type Q = [number, number];
+const qnorm = (n: number, d: number): Q => {
+  if (d < 0) { n = -n; d = -d; }
+  const g = gcd(n, d) || 1;
+  return [n / g, d / g];
+};
+const qsub = (a: Q, b: Q): Q => qnorm(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
+const qmul = (a: Q, b: Q): Q => qnorm(a[0] * b[0], a[1] * b[1]);
+const qdiv = (a: Q, b: Q): Q => qnorm(a[0] * b[1], a[1] * b[0]);
+
+/** Coeficientes racionales (de menor a mayor grado) de f(t) si es un polinomio de grado ≤ 12; si no, null. */
+function polyCoefs(f: (t: number) => number): Q[] | null {
+  const N = 15;
+  const v: number[] = [];
+  for (let k = 0; k < N; k++) {
+    const y = f(k);
+    if (!Number.isFinite(y)) return null;
+    v.push(y);
+  }
+  const scale = Math.max(1, ...v.map(Math.abs));
+  const diffs: number[] = [];
+  let cur = v.slice();
+  for (let j = 0; j < N; j++) {
+    diffs.push(cur[0]!);
+    cur = cur.slice(1).map((y, i) => y - cur[i]!);
+  }
+  let deg = -1;
+  for (let j = 0; j < N; j++) if (Math.abs(diffs[j]!) > 1e-7 * scale) deg = j;
+  if (deg > 12) return null;
+  if (deg < 0) return [[0, 1]];
+  // Newton → monomios: Σ Δ^j · x(x-1)…(x-j+1)/j!
+  let coefs: number[] = new Array(deg + 1).fill(0);
+  let basis: number[] = [1];
+  let fact = 1;
+  for (let j = 0; j <= deg; j++) {
+    if (j > 0) fact *= j;
+    basis.forEach((b, i) => { coefs[i] = coefs[i]! + (diffs[j]! * b) / fact; });
+    const next: number[] = new Array(basis.length + 1).fill(0);
+    basis.forEach((b, i) => { next[i + 1] = next[i + 1]! + b; next[i] = next[i]! - j * b; });
+    basis = next;
+  }
+  const out: Q[] = [];
+  for (const c of coefs) {
+    let q: Q | null = null;
+    for (let d = 1; d <= 720 && !q; d++) {
+      const n = c * d;
+      if (Math.abs(n - Math.round(n)) < 1e-6 * Math.max(1, Math.abs(n))) q = qnorm(Math.round(n), d);
+    }
+    if (!q) return null;
+    out.push(q);
+  }
+  coefs = [];
+  return out;
+}
+
+function polyTrim(p: Q[]): Q[] {
+  const r = p.slice();
+  while (r.length > 0 && r[r.length - 1]![0] === 0) r.pop();
+  return r;
+}
+
+function polyGcdDegree(a0: Q[], b0: Q[]): number {
+  let a = polyTrim(a0);
+  let b = polyTrim(b0);
+  if (a.length === 0 || b.length === 0) return 0;
+  let guard = 0;
+  while (b.length > 0 && guard++ < 40) {
+    // a mod b
+    const r = a.slice();
+    while (r.length >= b.length && r.length > 0) {
+      const f = qdiv(r[r.length - 1]!, b[b.length - 1]!);
+      const sh = r.length - b.length;
+      for (let i = 0; i < b.length; i++) r[sh + i] = qsub(r[sh + i]!, qmul(f, b[i]!));
+      r.pop();
+      while (r.length > 0 && r[r.length - 1]![0] === 0) r.pop();
+    }
+    a = b;
+    b = r;
+  }
+  return a.length - 1;
+}
+
+/** ¿Algún cociente de polinomios del árbol tiene numerador y denominador con un factor común no constante? */
+function commonPolyFactor(root: Node): boolean {
+  let found = false;
+  walk(root, (n) => {
+    if (found || !(n.k === 'bin' && n.op === '/')) return;
+    const vs = [...new Set([...variables(n.a), ...variables(n.b)])];
+    if (vs.length === 0 || vs.length > 3) return;
+    const fixes = [[3, 5, 7], [4, 6, 9]];
+    for (const v of vs) {
+      const others = vs.filter((o) => o !== v);
+      let all = true;
+      for (const fx of vs.length === 1 ? [[]] : fixes) {
+        const order = [v, ...others];
+        const vals = (t: number): number[] => [t, ...others.map((_, i) => fx[i] ?? 3)];
+        const fa = compile(n.a, order);
+        const fb = compile(n.b, order);
+        const pa = polyCoefs((t) => fa(...vals(t)));
+        const pb = polyCoefs((t) => fb(...vals(t)));
+        if (!pa || !pb || polyGcdDegree(pa, pb) < 1) { all = false; break; }
+      }
+      if (all) { found = true; return; }
+    }
+  });
+  return found;
+}
+
 /** Mensaje si la expresión (ya equivalente) no cumple la forma pedida; null si la cumple. */
 export function exprFormViolation(form: ExprForm, student: Node, expected: Node): string | null {
   if (toExpr(student) === toExpr(expected)) return null;
@@ -455,15 +605,23 @@ export function exprFormViolation(form: ExprForm, student: Node, expected: Node)
       return null;
     }
     case 'single-fraction':
-      return singleFractionViolation(student) ? 'Escribe el resultado como una sola fracción' : null;
+      if (singleFractionViolation(student)) return 'Escribe el resultado como una sola fracción';
+      return commonPolyFactor(student) ? 'Aún hay factores comunes que se pueden cancelar' : null;
     case 'positive-exponents':
-      return negativeExponent(student) ? 'Escribe la respuesta solo con exponentes positivos' : null;
+      if (negativeExponent(student)) return 'Escribe la respuesta solo con exponentes positivos';
+      return repeatedBase(student) ? 'Combina las potencias de la misma base' : null;
     case 'rationalized':
       return radicalInDenominator(student) ? 'Racionaliza el denominador: no deben quedar radicales abajo' : null;
     case 'simplified': {
       if (literalArithmetic(student)) return 'Efectúa las operaciones entre números y simplifica';
       if (likeTermsInTree(student)) return 'Combina los términos semejantes';
       if (nestedFractions(student)) return 'Simplifica las fracciones anidadas';
+      {
+        const rb = repeatedBase(student);
+        if (rb === 'cancel') return 'Aún hay factores comunes que se pueden cancelar';
+        if (rb === 'combine') return 'Combina las potencias de la misma base';
+        if (commonPolyFactor(student)) return 'Aún hay factores comunes que se pueden cancelar';
+      }
       if (countNodes(student) > 1.6 * countNodes(expected) + 4) return 'Tu respuesta es correcta, pero aún se puede simplificar más';
       return null;
     }
