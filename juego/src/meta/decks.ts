@@ -30,3 +30,25 @@ export function setSlot(deck: readonly CardId[], slot: number, id: CardId, unloc
   out[slot] = id;
   return out;
 }
+
+/** Reemplaza la carta de la ranura `slot` por `id` (flujo «Usar → elegir qué reemplazar»). El resultado siempre es un mazo válido; si no se puede, devuelve el mazo sin cambios. */
+export function replaceCard(deck: readonly CardId[], slot: number, id: CardId, unlocked: readonly CardId[]): CardId[] {
+  const out = setSlot(deck, slot, id, unlocked);
+  return isValidDeck(out, unlocked) ? out : deck.slice();
+}
+
+export interface DeckSummary { air: number; spells: number; buildings: number; antiAir: number }
+/** Resumen del mazo: unidades aéreas, hechizos, edificios y cartas que pueden atacar aire. */
+export function deckSummary(deck: readonly CardId[]): DeckSummary {
+  const s: DeckSummary = { air: 0, spells: 0, buildings: 0, antiAir: 0 };
+  for (const id of deck) {
+    const d = CARDS[id];
+    if (!d) continue;
+    if (d.kind === 'hechizo') s.spells++;
+    if (d.kind === 'edificio') s.buildings++;
+    if (d.kind === 'unidad' && d.air) s.air++;
+    const hitsAir = d.kind === 'hechizo' ? d.spell?.fx === 'dano' : d.dmg > 0 && d.hits === 'todo';
+    if (hitsAir) s.antiAir++;
+  }
+  return s;
+}

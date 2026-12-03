@@ -26,7 +26,8 @@ const DIR = path.join(__dirname, '../capturas');
   await ev(() => window.__duelo.go('collection')); await wait(300); await out('02-coleccion');
   await ev(() => window.__duelo.go('decks')); await wait(300);
   await p.locator('.tab').nth(1).click(); await wait(150);
-  await p.locator('.dk .tgrid').first().locator('.tile').nth(2).click(); await wait(250); await out('03-editor-mazo');
+  await p.locator('.dk .tgrid').first().locator('.tile').nth(5).click(); await wait(250); await out('03-editor-mazo'); // ficha de la Parábola
+  await p.locator('.overlay .btn', { hasText: 'Cerrar' }).click(); await wait(150);
   await ev(() => window.__duelo.go('leagues')); await wait(300); await out('04-ligas');
 
   // batalla contra el bot
@@ -70,6 +71,8 @@ const DIR = path.join(__dirname, '../capturas');
   });
   await wait(250); await out('09-dos-jugadores');
   await ev(() => window.__duelo.go('how')); await wait(300); await out('10-como-jugar');
+  await ev(() => window.__duelo.go('duo')); await wait(300);
+  await p.locator('.pick.p2 .tile').nth(4).click(); await wait(250); await out('11-ficha-dos-jugadores');
   await b.close();
   if (errs.length) { console.log('ERRORES', errs.join('\n')); process.exit(1); }
   console.log('capturas listas:', fs.readdirSync(DIR).join(' '));

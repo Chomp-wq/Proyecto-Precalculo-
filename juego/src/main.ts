@@ -4,6 +4,7 @@ import { type Dif } from './core/control';
 import { loadSave, persist, save } from './app/storage';
 import { collectionScreen, decksScreen, difScreen, duoScreen, howScreen, leaguesScreen, menuScreen, resultScreen, settingsScreen, type DuoStart, type Nav, type Route } from './app/screens/index';
 import { reduceMotion } from './app/draw';
+import { closeCardSheet } from './app/screens/cardinfo';
 import { LEAGUES, leagueAt } from './meta/leagues';
 import { activeDeck, levelsOf } from './meta/profile';
 import { applyMatch } from './meta/progress';
@@ -101,6 +102,7 @@ function animateBg() {
   await loadSave();
   animateBg(); show();
   CapApp.addListener('backButton', () => {
+    if (closeCardSheet()) return;
     if (battle) battle.back();
     else if (stack.length > 1) nav.back();
     else CapApp.exitApp();

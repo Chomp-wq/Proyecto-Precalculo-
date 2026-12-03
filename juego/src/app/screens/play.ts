@@ -6,7 +6,8 @@ import { LEAGUES, RANK_LOSS, RANK_WIN } from '../../meta/leagues';
 import { rivalLevel } from '../../meta/rival';
 import { THEMES, type ThemeId } from '../art/themes';
 import { persist, save } from '../storage';
-import { btn, DIF_COLOR, fmt1, h, icon, screen, top, type Nav } from './common';
+import { openCardSheet } from './cardinfo';
+import { btn, cardTile, DIF_COLOR, fmt1, h, icon, screen, top, type Nav } from './common';
 
 const miniDeck = (deck: readonly string[]) => `<span class="mini">${deck.map((id) => icon(id as never, 26)).join('')}</span>`;
 
@@ -47,7 +48,10 @@ export function duoScreen(nav: Nav): HTMLElement {
       b.addEventListener('click', () => { slots[who] = i; paint(); });
       row.append(b);
     });
-    box.append(row, h('div', 'deckline', miniDeck(save.decks[slots[who]])));
+    // las 8 cartas del mazo: al tocar una se abre su ficha (solo lectura, al nivel igualado)
+    const cards = h('div', 'tgrid four');
+    for (const id of save.decks[slots[who]]) cards.append(cardTile(id, { small: true, mark: String(level) }, () => openCardSheet(id, { level, actions: [] }, s)));
+    box.append(row, cards, h('p', 'hint tiny', 'Toca una carta para ver su ficha.'));
     return box;
   };
   const paint = () => {
