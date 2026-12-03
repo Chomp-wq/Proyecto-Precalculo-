@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Trazo</string>
-    <string name="title_activity_main">Trazo</string>
-    <string name="package_name">app.dominio.trazo</string>
-    <string name="custom_url_scheme">app.dominio.trazo</string>
+    <string name="app_name">Duelo de Funciones</string>
+    <string name="title_activity_main">Duelo de Funciones</string>
+    <string name="package_name">app.dominio.duelo</string>
+    <string name="custom_url_scheme">app.dominio.duelo</string>
 </resources>

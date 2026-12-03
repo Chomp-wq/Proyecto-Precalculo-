@@ -1,32 +1,25 @@
+// Genera el icono: vector adaptativo + PNG heredados (dos curvas que se cruzan sobre unos ejes).
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const res = path.join(__dirname, '../android/app/src/main/res');
-const P = [[30, 62], [42, 34], [62, 80], [78, 46]];
-const bez = (t) => [0, 1].map((i) => (1-t)**3*P[0][i] + 3*(1-t)**2*t*P[1][i] + 3*(1-t)*t*t*P[2][i] + t**3*P[3][i]);
-const d = `M${P[0]} C${P[1]} ${P[2]} ${P[3]}`;
-const star = (cx, cy, r) => { let s = ''; for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * .45 : r, a = -Math.PI/2 + i*Math.PI/5; s += `${i ? 'L' : 'M'}${(cx+Math.cos(a)*rr).toFixed(2)},${(cy+Math.sin(a)*rr).toFixed(2)} `; } return s + 'Z'; };
-const stars = [0.2, 0.5, 0.8].map(bez).map(([x, y]) => star(x, y, 7));
-const fg = `
-  <path d="${d}" fill="none" stroke="#6644E1FF" stroke-width="9" stroke-linecap="round"/>
-  <path d="${d}" fill="none" stroke="#4DE1FF" stroke-width="4" stroke-linecap="round"/>
-  <path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
-  ${stars.map((s) => `<path d="${s}" fill="#FFE27A" stroke="#FFFFFF" stroke-width="0.8"/>`).join('\n  ')}`;
-// vector adaptativo
-const vfg = `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-  <path android:pathData="${d}" android:strokeColor="#664DE1FF" android:strokeWidth="9" android:strokeLineCap="round"/>
-  <path android:pathData="${d}" android:strokeColor="#4DE1FF" android:strokeWidth="4" android:strokeLineCap="round"/>
-  <path android:pathData="${d}" android:strokeColor="#FFFFFF" android:strokeWidth="1.4" android:strokeLineCap="round"/>
-${stars.map((s) => `  <path android:pathData="${s}" android:fillColor="#FFE27A" android:strokeColor="#FFFFFF" android:strokeWidth="0.8"/>`).join('\n')}
-</vector>`;
-fs.writeFileSync(path.join(res, 'drawable/trazo_fg.xml'), vfg);
+const axes = 'M54,26 L54,82 M26,54 L82,54';
+const c1 = 'M29,70 C42,30 62,78 79,38';       // senoide cian
+const c2 = 'M32,36 C46,86 62,86 78,34';        // parábola magenta
+const layers = [[axes, '#8FA0D8', 1.6, 1], [c1, '#38E8FF', 4.2, 1], [c2, '#FF3D9A', 4.2, 1]];
+const svgLayers = layers.map(([d, c, w]) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`
+  + (w > 2 ? `<path d="${d}" fill="none" stroke="${c}" stroke-opacity=".28" stroke-width="${w * 2.6}" stroke-linecap="round"/>` : '')).join('\n');
+const vec = `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n`
+  + layers.map(([d, c, w]) => (w > 2 ? `  <path android:pathData="${d}" android:strokeColor="#47${c.slice(1)}" android:strokeWidth="${w * 2.6}" android:strokeLineCap="round"/>\n` : '')
+    + `  <path android:pathData="${d}" android:strokeColor="${c}" android:strokeWidth="${w}" android:strokeLineCap="round"/>\n`).join('') + `</vector>\n`;
+fs.writeFileSync(path.join(res, 'drawable/duelo_fg.xml'), vec);
 fs.writeFileSync(path.join(res, 'values/ic_launcher_background.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0A1034</color>\n</resources>\n');
 for (const n of ['ic_launcher', 'ic_launcher_round'])
-  fs.writeFileSync(path.join(res, `mipmap-anydpi-v26/${n}.xml`), `<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@drawable/trazo_fg"/>\n</adaptive-icon>\n`);
+  fs.writeFileSync(path.join(res, `mipmap-anydpi-v26/${n}.xml`), `<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@drawable/duelo_fg"/>\n</adaptive-icon>\n`);
 for (const f of fs.readdirSync(res)) if (f.startsWith('mipmap-') && !f.includes('anydpi')) fs.rmSync(path.join(res, f, 'ic_launcher_foreground.png'), { force: true });
-const fgv24 = path.join(res, 'drawable-v24/ic_launcher_foreground.xml'); fs.rmSync(fgv24, { force: true });
+fs.rmSync(path.join(res, 'drawable-v24/ic_launcher_foreground.xml'), { force: true });
 fs.rmSync(path.join(res, 'drawable/ic_launcher_background.xml'), { force: true });
-const svg = (round) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 14 80 80" width="192" height="192"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a4a"/><stop offset="1" stop-color="#050818"/></linearGradient></defs>
-<${round ? 'circle cx="54" cy="54" r="40"' : 'rect x="14" y="14" width="80" height="80" rx="16"'} fill="url(#g)"/>${fg}</svg>`;
+const svg = (round) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 14 80 80" width="192" height="192"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14205a"/><stop offset="1" stop-color="#050818"/></linearGradient></defs>
+<${round ? 'circle cx="54" cy="54" r="40"' : 'rect x="14" y="14" width="80" height="80" rx="16"'} fill="url(#g)"/>${svgLayers}</svg>`;
 fs.writeFileSync(path.join(__dirname, 'icono.svg'), svg(false));
 (async () => {
   const b = await chromium.launch(); const pg = await b.newPage();
