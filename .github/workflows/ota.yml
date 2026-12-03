@@ -1,0 +1,82 @@
+name: OTA (actualización web)
+
+# Publica el código web de una app como paquete de actualización en vivo, sin APK ni secretos de firma.
+#   - Etiqueta `dominio-web-v<versión>`      -> release fija `dominio-ota`
+#   - Etiqueta `mathroyale-web-v<versión>`   -> release fija `mathroyale-ota`
+# La versión de la etiqueta debe coincidir con la de package.json de esa app.
+on:
+  push:
+    tags: ['dominio-web-v*', 'mathroyale-web-v*']
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App a publicar
+        type: choice
+        options: [dominio, mathroyale]
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ota-${{ github.ref_name }}-${{ inputs.app }}
+  cancel-in-progress: false
+
+jobs:
+  ota:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Elegir la app y comprobar la versión
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            case "${GITHUB_REF_NAME}" in
+              dominio-web-v*) APP=dominio ;;
+              mathroyale-web-v*) APP=mathroyale ;;
+              *) echo "::error::Etiqueta no reconocida: ${GITHUB_REF_NAME}"; exit 1 ;;
+            esac
+          else
+            APP="${{ inputs.app }}"
+          fi
+          if [ "$APP" = "dominio" ]; then DIR=.; else DIR=juego; fi
+          VERSION=$(node -p "require('./$DIR/package.json').version")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "${APP}-web-v${VERSION}" ]; then
+            echo "::error::La etiqueta ${GITHUB_REF_NAME} no coincide con la versión de package.json (${APP}-web-v${VERSION})."
+            exit 1
+          fi
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          echo "DIR=$DIR" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ env.DIR }}/package-lock.json
+
+      - run: npm ci
+        working-directory: ${{ env.DIR }}
+      - run: npx vitest run
+        working-directory: ${{ env.DIR }}
+      - run: npx vite build
+        working-directory: ${{ env.DIR }}
+
+      - name: Armar el paquete y el manifiesto
+        run: |
+          node tools/ota/bundle.mjs "$APP" --out "$RUNNER_TEMP/ota"
+          node tools/ota/bundle.mjs --verify "$RUNNER_TEMP/ota" "$APP"
+
+      - name: Publicar en la release fija
+        run: |
+          TAG="${APP}-ota"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title "Actualizaciones web de ${APP}" \
+              --notes "Release fija con el paquete de actualización en vivo de ${APP}. No es un APK: se reescribe en cada versión web."
+          fi
+          # Primero el paquete y al final el manifiesto: nadie ve un manifiesto sin su paquete.
+          gh release upload "$TAG" "$RUNNER_TEMP/ota/bundle-${VERSION}.zip" --clobber
+          gh release upload "$TAG" "$RUNNER_TEMP/ota/manifest.json" --clobber

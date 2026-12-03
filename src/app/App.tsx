@@ -5,6 +5,7 @@ import { EngineProvider, useSnapshot } from './engine';
 import { Gate } from './Gate';
 import { guardGeneral, guardGoal, guardPlacement, guardStyle, guardStyleResult, guardWelcome, startRoute } from './guards';
 import { GlobalGuards } from './integrity';
+import { LiveUpdateHost } from './LiveUpdateHost';
 import { GoalEditor } from './profile/GoalEditor';
 import { IntegrityScreen } from './profile/IntegrityScreen';
 import { GoalRoute, StyleResultRoute, StyleRoute, WelcomeRoute } from './OnboardingRoutes';
@@ -91,6 +92,7 @@ export function App() {
       <ToastProvider>
         <EngineProvider>
           <GlobalGuards />
+          <LiveUpdateHost />
           <HashRouter>
             <AppRoutes />
           </HashRouter>

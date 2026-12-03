@@ -92,4 +92,40 @@ cp app/build/outputs/apk/debug/app-debug.apk ../math-royale-debug.apk
 sobre `npx vite build --mode e2e --outDir dist-e2e` y `npx vite preview --mode e2e --outDir dist-e2e --port 4331 --strictPort`
 (el gancho `window.__duelo` solo existe en modo `e2e`). El icono se regenera con `scripts/icons.cjs`.
 
+## Actualizaciones automáticas
+
+Math Royale se actualiza sola: el estudiante instala el APK una vez y cada versión nueva del código web (JS, CSS,
+contenido) llega cuando hay internet, sin reinstalar. Sin conexión no pasa nada: se usa lo ya instalado.
+Nunca se recarga la pantalla en uso: el paquete se descarga, se verifica y se estrena la **próxima vez que se abra
+la app** (aviso: «Actualización lista: se aplicará la próxima vez que abras la app»). En Ajustes hay «Buscar
+actualizaciones» y el interruptor «Actualizar automáticamente» (activado por omisión). Se busca al abrir y al volver,
+como máximo cada 6 h.
+Nunca se actualiza en medio de una batalla (el aviso no sale mientras haya una).
+
+**Publicar una actualización web** (no necesita APK ni secretos de firma):
+
+1. Sube `version` en `juego/package.json` (semver) y haz *commit*.
+2. Crea y sube la etiqueta: `git tag mathroyale-web-v<versión> && git push origin mathroyale-web-v<versión>`.
+   El flujo `.github/workflows/ota.yml` prueba, compila, arma `bundle-<versión>.zip` + `manifest.json` y los sube con
+   `gh release upload --clobber` a la release fija `mathroyale-ota` (prerelease, se crea sola la primera vez). La etiqueta
+   debe coincidir con la versión de `package.json` o el flujo falla. También se puede lanzar a mano (*Run workflow*).
+3. Probar el paquete en local: `npx vite build && node tools/ota/bundle.mjs mathroyale` (deja la salida en `ota-out/mathroyale/`).
+
+**Cuándo hace falta un APK nuevo:** cuando cambia el código nativo (plugins, permisos, `AndroidManifest`, `MainActivity`,
+versión de Capacitor). Entonces sube `nativeMin` en `juego/ota.json` al `versionCode` del APK nuevo
+(mayor·10000 + menor·100 + parche). Los teléfonos con un APK más viejo no descargan ese paquete: muestran «Hay una
+versión nueva que requiere instalar la app» con el enlace a la release. Un APK nuevo siempre descarta lo descargado y
+vuelve a su web integrada.
+
+**Seguridad y límites**
+- Solo HTTPS y solo `github.com` / `objects.githubusercontent.com` (redirecciones solo entre esos dos); el manifiesto debe
+  venir de las releases de este repo. El nativo repite estas comprobaciones, no solo el JavaScript.
+- Se verifican `app`, `sha256` y tamaño; el zip debe traer `index.html` en la raíz y no puede tener rutas con `..`,
+  absolutas ni fuera de su carpeta (zip slip), ni pasar de 150 MB (400 MB descomprimido).
+- **Reversión automática:** si la versión nueva no llama a `ready()` en 15 s, el siguiente arranque vuelve a la anterior
+  que funcionaba (o a la integrada) y marca la mala para no volver a bajarla. Se conservan como máximo 2 versiones.
+- **Límite conocido:** la confianza es la de TLS + la cuenta de GitHub del repo (sin firma propia del paquete); quien pueda
+  escribir en las releases puede publicar código. Protege esa cuenta con verificación en dos pasos.
+- El progreso del estudiante vive en el almacenamiento del dispositivo y la actualización no lo toca.
+
 Siguiente paso (fuera de alcance): partida en línea entre dos teléfonos, que requiere un servidor.

@@ -26,3 +26,4 @@ android/.idea/
 # Paquetes compilados (se publican como Release, no en git)
 *.apk
 *.aab
+ota-out/

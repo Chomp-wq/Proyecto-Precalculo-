@@ -85,6 +85,19 @@ jobs:
           gh release create "$TAG" "$RUNNER_TEMP/dominio-${VERSION}.apk" "$RUNNER_TEMP/dominio-${VERSION}.aab" \
             --title "Dominio ${VERSION}" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA"
 
+      - name: Publicar también el paquete OTA (actualización web)
+        run: |
+          node tools/ota/bundle.mjs dominio --out "$RUNNER_TEMP/ota"
+          node tools/ota/bundle.mjs --verify "$RUNNER_TEMP/ota" dominio
+          TAG=dominio-ota
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title "Actualizaciones web de dominio" \
+              --notes "Release fija con el paquete de actualización en vivo de dominio. No es un APK: se reescribe en cada versión web."
+          fi
+          gh release upload "$TAG" "$RUNNER_TEMP/ota/bundle-${VERSION}.zip" --clobber
+          gh release upload "$TAG" "$RUNNER_TEMP/ota/manifest.json" --clobber
+
       - name: Borrar el almacén de claves
         if: always()
         run: rm -f "$RUNNER_TEMP/dominio.keystore"

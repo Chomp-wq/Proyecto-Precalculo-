@@ -4,6 +4,7 @@ import { type Dif } from './core/control';
 import { loadSave, persist, save } from './app/storage';
 import { collectionScreen, decksScreen, difScreen, duoScreen, howScreen, leaguesScreen, menuScreen, resultScreen, settingsScreen, type DuoStart, type Nav, type Route } from './app/screens/index';
 import { reduceMotion } from './app/draw';
+import { liveUpdate, READY_TEXT } from './app/liveUpdate';
 import { closeCardSheet } from './app/screens/cardinfo';
 import { LEAGUES, leagueAt } from './meta/leagues';
 import { activeDeck, levelsOf } from './meta/profile';
@@ -98,9 +99,30 @@ function animateBg() {
   requestAnimationFrame(loop);
 }
 
+/** Actualizaciones web: confirma el arranque, busca al abrir y al volver, y avisa sin interrumpir (nunca en batalla). */
+function startLiveUpdate() {
+  void liveUpdate.init();
+  // Dos cuadros después de la primera pantalla = ya se pintó.
+  requestAnimationFrame(() => requestAnimationFrame(() => void liveUpdate.markReady()));
+  setTimeout(() => void liveUpdate.autoCheck(), 3000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void liveUpdate.autoCheck(); });
+  CapApp.addListener('resume', () => void liveUpdate.autoCheck()).catch(() => {});
+  let announced = '';
+  const tryAnnounce = () => {
+    const st = liveUpdate.getState().status;
+    if (st.kind !== 'ready' || announced === st.version || battle || document.body.classList.contains('in-battle')) return;
+    announced = st.version;
+    const t = document.createElement('div'); t.className = 'ota-toast'; t.setAttribute('role', 'status'); t.textContent = READY_TEXT;
+    document.body.append(t); setTimeout(() => t.remove(), 6000);
+  };
+  liveUpdate.subscribe(tryAnnounce);
+  setInterval(tryAnnounce, 8000);
+}
+
 (async () => {
   await loadSave();
   animateBg(); show();
+  startLiveUpdate();
   CapApp.addListener('backButton', () => {
     if (closeCardSheet()) return;
     if (battle) battle.back();

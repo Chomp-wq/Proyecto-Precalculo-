@@ -22,6 +22,10 @@ Primera versión pública. Incluye el curso completo de **Precálculo**; el cál
 - Mapa de conocimiento con prerrequisitos: solo se ofrecen los temas para los que ya hay bases.
 - Dominio por rachas de aciertos, repaso espaciado y comprobaciones periódicas de conocimiento.
 
+### Actualizaciones
+- Actualizaciones automáticas por internet (OTA): el código web nuevo se descarga solo, se verifica (sha256, tamaño, zip seguro,
+  solo GitHub por HTTPS) y se estrena la próxima vez que se abre la app, sin APK nuevo; con reversión automática si falla.
+
 ### Contra las trampas
 - Ejercicios distintos cada vez y respuestas abiertas con teclado matemático propio (sin pegar texto).
 - Salir de la app, la multiventana o un intento de captura anulan el ejercicio en curso.

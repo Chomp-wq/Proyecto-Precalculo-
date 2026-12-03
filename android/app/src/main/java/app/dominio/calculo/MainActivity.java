@@ -25,6 +25,9 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         registerPlugin(IntegrityPlugin.class);
+        registerPlugin(LiveUpdatePlugin.class);
+        // Antes de que Capacitor lea la ruta web guardada: reversión automática y limpieza por APK nuevo.
+        LiveUpdatePlugin.prepareBoot(this);
         try {
             // Antes de mostrar contenido: sin capturas, grabación ni vista previa en recientes.
             getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
