@@ -244,3 +244,20 @@ describe('expr: anti-eco en simplified / positive-exponents', () => {
     expect(checkAnswer(E('sqrt(x)/x', { form: 'rationalized' }), 'sqrt(x)/x').verdict).toBe('correct');
   });
 });
+
+describe('simplified: sin fracciones con variables cuando el resultado no las tiene', () => {
+  const spec = (expr: string) => ({ kind: 'expr', expr, form: 'simplified' }) as const;
+  it('rechaza la copia de enunciados trigonométricos', () => {
+    expect(checkAnswer(spec('2*tan(3x)'), '2(1-cos(6x))/sin(6x)').verdict).toBe('almost');
+    expect(checkAnswer(spec('3*cos(2x)'), '3sin(4x)/(2sin(2x))').verdict).toBe('almost');
+    expect(checkAnswer(spec('5(cos(3x)+sin(3x))'), '5cos(6x)/(cos(3x)-sin(3x))').verdict).toBe('almost');
+    expect(checkAnswer(spec('tan(x)'), 'sin(x)/cos(x)').verdict).toBe('almost');
+  });
+  it('no penaliza respuestas correctas', () => {
+    expect(checkAnswer(spec('2*tan(3x)'), '2tan(3x)').verdict).toBe('correct');
+    expect(checkAnswer(spec('1/(x+1)'), '1/(x+1)').verdict).toBe('correct');
+    expect(checkAnswer(spec('(x+2)/(x+4)'), '(x+2)/(x+4)').verdict).toBe('correct');
+    expect(checkAnswer(spec('sec(x)'), '1/cos(x)').verdict).toBe('almost');
+    expect(checkAnswer(spec('x/2'), 'x/2').verdict).toBe('correct');
+  });
+});

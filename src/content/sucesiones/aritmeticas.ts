@@ -301,7 +301,6 @@ function numeroTerminos(rng: Rng, level: Level): Problem {
   } else {
     statement = r`¿Cuántos términos tiene la sucesión aritmética $${listTex(terms)}, \ldots, ${fmt.num(last)}$?`;
   }
-  void ctx;
 
   return {
     variant: 'numero-terminos',
@@ -315,7 +314,9 @@ function numeroTerminos(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(
-        r`Identifica $a_1 = ${fmt.num(a1)}$ y la diferencia común $d = ${fmt.num(terms[1])} - ${fmt.paren(terms[0])} = ${fmt.num(d)}$. El último término es $${fmt.num(last)}$.`,
+        ctx
+          ? r`Los datos forman una sucesión aritmética: el primer término es $a_1 = ${fmt.num(a1)}$, la diferencia común es $d = ${fmt.num(d)}$ (${d.sign() > 0 ? 'lo que aumenta en cada paso' : 'negativa, porque cada paso disminuye'}) y el último término es $${fmt.num(last)}$.`
+          : r`Identifica $a_1 = ${fmt.num(a1)}$ y la diferencia común $d = ${fmt.num(terms[1])} - ${fmt.paren(terms[0])} = ${fmt.num(d)}$. El último término es $${fmt.num(last)}$.`,
         undefined,
         level === 2 && ctx ? undefined : { prompt: r`¿Cuál es la diferencia común?`, answer: numAns(d) },
       ),
@@ -329,7 +330,9 @@ function numeroTerminos(rng: Rng, level: Level): Problem {
         { prompt: r`¿Cuánto vale $n - 1$?`, answer: numAns(quot) },
       ),
       step(r`Suma $1$: el primer término también cuenta.`, r`n = ${fmt.num(quot)} + 1 = ${n}`),
-      step(r`Hay $${n}$ términos. Comprobación: $a_{${n}} = ${fmt.num(a1)} + ${n - 1} ${DOT} ${fmt.paren(d)} = ${fmt.num(last)}$.`),
+      step(
+        r`${ctx === 'semanas' ? `Será en la semana $${n}$` : ctx === 'filas' ? `Hay $${n}$ filas` : ctx === 'pilas' ? `Hay $${n}$ pilas` : `Hay $${n}$ términos`}. Comprobación: $a_{${n}} = ${fmt.num(a1)} + ${n - 1} ${DOT} ${fmt.paren(d)} = ${fmt.num(last)}$.`,
+      ),
     ],
   };
 }
@@ -354,7 +357,10 @@ En la tabla, el primer término \azul{$a_1$} aparece en todas las filas y la can
             x: [0, 6],
             y: [0, 18],
             points: [1, 2, 3, 4, 5].map((n) => ({ x: n, y: 3 * n + 2, color: 'azul' as const, label: String(3 * n + 2) })),
-            segments: [1, 2, 3, 4].map((n) => ({ from: [n, 3 * n + 2] as [number, number], to: [n + 1, 3 * n + 2] as [number, number], color: 'naranja' as const })).concat([1, 2, 3, 4].map((n) => ({ from: [n + 1, 3 * n + 2] as [number, number], to: [n + 1, 3 * n + 5] as [number, number], color: 'verde' as const }))),
+            segments: [1, 2, 3, 4].flatMap((n) => [
+              { from: [n, 3 * n + 2] as [number, number], to: [n + 1, 3 * n + 2] as [number, number], color: 'naranja' as const },
+              { from: [n + 1, 3 * n + 2] as [number, number], to: [n + 1, 3 * n + 5] as [number, number], color: 'verde' as const },
+            ]),
             xLabel: 'n',
             yLabel: 'a_n',
             alt: 'Cinco puntos azules con alturas cinco, ocho, once, catorce y diecisiete sobre las posiciones uno a cinco. Entre cada par de puntos hay un escalón: un tramo horizontal naranja de longitud uno y uno vertical verde de longitud tres. Los puntos quedan sobre una recta.',

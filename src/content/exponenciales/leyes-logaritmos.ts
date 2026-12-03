@@ -199,7 +199,7 @@ function combinar(rng: Rng, level: Level): Problem {
   const expr = denF.length === 0 ? numE : denF.length === 1 ? `(${numE})/${denE}` : `(${numE})/(${denE})`;
   const domain: Record<string, [number, number]> = {};
   for (const t of terms) domain[t.v] = [0.5, 5];
-  const sumEx = terms.map((t, i) => `${i === 0 ? '' : t.c.sign() > 0 ? '+' : '-'}${t.c.abs().equals(1) ? '' : `(${t.c.abs().toExpr()})*`}${lg.ex(t.v)}`).join('');
+  const sumEx = terms.map((t, i) => `${i === 0 ? (t.c.sign() < 0 ? '-' : '') : t.c.sign() > 0 ? '+' : '-'}${t.c.abs().equals(1) ? '' : `(${t.c.abs().toExpr()})*`}${lg.ex(t.v)}`).join('');
 
   const hasPow = terms.some((t) => !t.c.abs().equals(1));
   const powStepTerms = terms.map((t) => (t.c.abs().equals(1) ? L(t.v) : L(powTexFrac(t.v, t.c.abs()))));

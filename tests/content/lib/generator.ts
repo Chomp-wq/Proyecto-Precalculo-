@@ -144,6 +144,16 @@ function checkProblem(r: Reporter, p: Problem, topic: TopicContent, stats: GenSt
   }
 }
 
+/**
+ * Clave de variedad: enunciado + figura + opciones (en opción múltiple y ordenar, lo que varía
+ * suele estar en las opciones, no en el enunciado).
+ */
+const varietyKey = (p: Problem): string => {
+  const a = p.answer;
+  const opts = a.kind === 'choice' || a.kind === 'multichoice' ? a.options : a.kind === 'order' ? a.items : null;
+  return `${p.statement}\u0000${stable(p.figure ?? null)}\u0000${stable(opts)}`;
+};
+
 const tagOf = (level: Level, seed: number, forced?: string): string =>
   `nivel ${level}, semilla ${seed}${forced ? `, variante forzada «${forced}»` : ''}`;
 
@@ -211,7 +221,7 @@ export function validateGenerator(topic: TopicContent, opts: GenOptions = {}): s
       stats.variants[p.variant] = (stats.variants[p.variant] ?? 0) + 1;
       unforcedVariants.add(p.variant);
       if (level === 2) {
-        level2Keys.push(`${p.statement}\u0000${stable(p.figure ?? null)}`);
+        level2Keys.push(varietyKey(p));
       }
       const set = Array.isArray(p.solution) ? p.solution : [];
       if (set.length >= 3 && p.answer && !CHOICE_LIKE.has(p.answer.kind)) {
@@ -232,7 +242,7 @@ export function validateGenerator(topic: TopicContent, opts: GenOptions = {}): s
         if (!p) continue;
         returned.add(String(p.variant));
         if (p.variant === v) honored.add(v);
-        if (level === 2) statements.add(`${p.statement}\u0000${stable(p.figure ?? null)}`);
+        if (level === 2) statements.add(varietyKey(p));
         const set = Array.isArray(p.solution) ? p.solution : [];
         if (set.length >= 3 && p.answer && !CHOICE_LIKE.has(p.answer.kind)) {
           guided.total++;

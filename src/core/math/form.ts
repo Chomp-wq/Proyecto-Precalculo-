@@ -582,6 +582,15 @@ function commonPolyFactor(root: Node): boolean {
   return found;
 }
 
+/** ¿Hay alguna división entre una expresión con variables? */
+function hasVariableDenominator(root: Node): boolean {
+  let found = false;
+  walk(root, (n) => {
+    if (n.k === 'bin' && n.op === '/' && hasVars(n.b)) found = true;
+  });
+  return found;
+}
+
 /** Mensaje si la expresión (ya equivalente) no cumple la forma pedida; null si la cumple. */
 export function exprFormViolation(form: ExprForm, student: Node, expected: Node): string | null {
   if (toExpr(student) === toExpr(expected)) return null;
@@ -616,6 +625,11 @@ export function exprFormViolation(form: ExprForm, student: Node, expected: Node)
       if (literalArithmetic(student)) return 'Efectúa las operaciones entre números y simplifica';
       if (likeTermsInTree(student)) return 'Combina los términos semejantes';
       if (nestedFractions(student)) return 'Simplifica las fracciones anidadas';
+      // Si el resultado simplificado no lleva fracciones con variables abajo, la respuesta tampoco
+      // (evita aceptar la copia del enunciado, p. ej. (1 - cos 6x)/sen 6x en vez de tan 3x).
+      if (hasVariableDenominator(student) && !hasVariableDenominator(expected)) {
+        return 'Aún se puede simplificar: el resultado no lleva fracciones con variables en el denominador';
+      }
       {
         const rb = repeatedBase(student);
         if (rb === 'cancel') return 'Aún hay factores comunes que se pueden cancelar';
