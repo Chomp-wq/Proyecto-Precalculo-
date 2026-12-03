@@ -22,6 +22,12 @@ en sistemas de aprendizaje adaptativo como ALEKS pero pensada para mejorarlos:
 
 Detalle en [CHANGELOG.md](CHANGELOG.md).
 
+## Proyecto hermano: Trazo
+
+En [`juego/`](juego/README.md) está **Trazo**, un videojuego Android de precálculo: ajustas los
+parámetros de una función para que su gráfica pase por todas las estrellas (rectas, parábolas, valor
+absoluto, raíz, senoidales y exponenciales). Es un proyecto independiente con su propio APK.
+
 ## Instalar
 
 Descarga el APK de la página de *Releases* del repositorio e instálalo en Android 7.0 o superior
