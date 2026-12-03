@@ -42,7 +42,7 @@ class Panel {
     this.segs = [...el.querySelectorAll<HTMLElement>('.mrb-segs i')];
     this.eTxt = el.querySelector('.mrb-enum')!; this.nextImg = el.querySelector('.mrb-next img')!; this.nextCost = el.querySelector('.mrb-next em')!;
     this.q = el.querySelector('.mrb-q')!; this.lockEl = el.querySelector('.mrb-lock')!; this.streakEl = el.querySelector('.mrb-streak')!; this.erow = el.querySelector('.mrb-erow')!;
-    this.cardEls.forEach((c, i) => c.addEventListener('pointerdown', (e) => { e.preventDefault(); this.select(i); }));
+    this.cardEls.forEach((c, i) => c.addEventListener('pointerdown', (e) => { e.preventDefault(); this.select(i); this.b.beginDrag(this.team, i, e); }));
     this.optEls.forEach((o, i) => o.addEventListener('pointerdown', (e) => { e.preventDefault(); this.answer(i); }));
     this.newReto();
   }
@@ -194,6 +194,33 @@ export class Battle {
     this.panels.forEach((p) => p.fit());
   }
 
+  /** Arrastrar una carta de la mano hasta la arena: al soltar se juega (si el punto es válido). Tocar y luego tocar la arena sigue funcionando. */
+  beginDrag(team: Team, slot: number, e: PointerEvent) {
+    if (this.paused || !this.started || this.sim.over) return;
+    this.endDrag?.();
+    const sx = e.clientX, sy = e.clientY, pid = e.pointerId; let moved = false;
+    const toArena = (cx: number, cy: number) => { const r = this.cv.getBoundingClientRect(); return { x: (cx - r.left - this.ox) / this.scale, y: (cy - r.top - this.oy) / this.scale }; };
+    const move = (m: PointerEvent) => {
+      if (m.pointerId !== pid) return;
+      if (!moved && Math.hypot(m.clientX - sx, m.clientY - sy) < 12) return;
+      moved = true;
+      const p = this.panels[team]; p.sel = slot;
+      const a = toArena(m.clientX, m.clientY), id = this.sim.sides[team].hand[slot];
+      this.view.ghost = { team, card: id, x: a.x, y: a.y, ok: this.sim.canPlay(team, slot, a.x, a.y) };
+    };
+    const up = (m: PointerEvent) => {
+      if (m.pointerId !== pid) return;
+      this.endDrag?.();
+      if (!moved) return;
+      const a = toArena(m.clientX, m.clientY);
+      if (this.sim.canPlay(team, slot, a.x, a.y)) { this.human[team].input(slot, a.x, a.y); this.panels[team].sel = -1; buzz(10); }
+      else if (a.x >= 0 && a.x <= W && a.y >= 0 && a.y <= H) { sfx('nope'); this.fx.pop(a.x, a.y, this.sim.sides[team].energy < CARDS[this.sim.sides[team].hand[slot]].cost ? 'Energía' : 'Zona no válida', COL.orange, true); }
+    };
+    this.endDrag = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); this.view.ghost = null; this.endDrag = null; };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
+  private endDrag: (() => void) | null = null;
+
   /** Un toque en la arena: se atiende por separado, así dos jugadores pueden tocar a la vez. */
   private tap(e: PointerEvent) {
     if (this.paused || !this.started || this.sim.over) return;
@@ -221,7 +248,7 @@ export class Battle {
   /** Botón atrás de Android. */
   back() { if (this.paused) this.resume(); else this.pause(); }
   exit() { this.destroy(); this.onExit(); }
-  destroy() { this.destroyed = true; cancelAnimationFrame(this.raf); this.ro?.disconnect(); document.removeEventListener('visibilitychange', this.onVis); }
+  destroy() { this.endDrag?.(); this.destroyed = true; cancelAnimationFrame(this.raf); this.ro?.disconnect(); document.removeEventListener('visibilitychange', this.onVis); }
 
   /** Avanza la simulación `sec` segundos (ganchos de e2e y pruebas visuales). */
   advance(sec: number) {
@@ -241,7 +268,9 @@ export class Battle {
         this.acc += dt;
         while (this.acc >= TICK && !this.sim.over) { this.match.step(); this.acc -= TICK; }
         if (this.sim.over) this.finish();
-      } else if (this.endTimer >= 0) {
+      } else if (this.endTimer < 0) {
+        this.finish(); // la partida terminó fuera del bucle normal (ganchos de prueba)
+      } else {
         this.endTimer -= dt;
         if (this.endTimer < 0) this.onEnd(this.makeResult());
       }

@@ -2,7 +2,7 @@ import { App as CapApp } from '@capacitor/app';
 import { Battle, type BattleOpts, type BattleResult } from './app/battle';
 import { type Dif } from './core/control';
 import { loadSave, persist, save } from './app/storage';
-import { collectionScreen, decksScreen, difScreen, duoScreen, howScreen, leaguesScreen, menuScreen, resultScreen, settingsScreen, type DuoStart, type Nav, type Route } from './app/screens';
+import { collectionScreen, decksScreen, difScreen, duoScreen, howScreen, leaguesScreen, menuScreen, resultScreen, settingsScreen, type DuoStart, type Nav, type Route } from './app/screens/index';
 import { reduceMotion } from './app/draw';
 import { LEAGUES, leagueAt } from './meta/leagues';
 import { activeDeck, levelsOf } from './meta/profile';
@@ -50,7 +50,7 @@ function launch(opts: BattleOpts) {
 }
 function startBot(dif: Dif, seed: number) {
   last = { mode: 'bot', dif };
-  const deck = activeDeck(save), rival = makeRival(save.rank, dif, seed);
+  const deck = activeDeck(save), rival = makeRival(save.rank, dif, seed, deck.reduce((a, id) => a + levelsOf(save, deck)[id]!, 0) / deck.length);
   launch({ mode: 'bot', dif, seed, decks: [deck, rival.deck], levels: [levelsOf(save, deck), rival.levels], theme: LEAGUES[leagueAt(save.rank)].theme });
 }
 function startDuo(cfg: DuoStart, seed: number) {
@@ -61,7 +61,7 @@ const again = () => { if (last.mode === 'bot') startBot(last.dif, nextSeed()); e
 
 function onEnd(r: BattleResult) {
   const duo = r.mode === 'duo';
-  const crowns = (r as { crowns?: [number, number] }).crowns ?? [r.stats[0].vertices, r.stats[1].vertices];
+  const crowns = r.crowns;
   const human = duo ? [r.stats[0], r.stats[1]] : [r.stats[0]];
   const out = applyMatch(save, {
     mode: r.mode, dif: r.dif, winner: r.winner, crowns,

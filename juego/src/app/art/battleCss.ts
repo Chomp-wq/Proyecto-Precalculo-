@@ -49,7 +49,7 @@ const CSS = `
 .mrb-epop{position:absolute;right:70px;top:-6px;font-weight:900;color:var(--ok);text-shadow:0 0 8px #000;animation:mrbpop .9s ease-out forwards;pointer-events:none}
 @keyframes mrbpop{to{transform:translateY(-22px);opacity:0}}
 .mrb-hand{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:5px}
-.mrb-card{position:relative;border:1.5px solid var(--ac);border-radius:12px;background:rgba(20,32,90,.7);padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;transition:transform .12s,opacity .12s}
+.mrb-card{position:relative;border:1.5px solid var(--ac);border-radius:12px;background:rgba(20,32,90,.7);padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;transition:transform .12s,opacity .12s}
 .mrb-card::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:2px;background:var(--rar,#8fb4ff)}
 .mrb-card img{display:block}
 .mrb-card .cost{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--or);color:#1a1000;font-size:12px;font-weight:800;display:grid;place-items:center}

@@ -15,7 +15,7 @@ export function rivalLevel(rank: number, dif: Dif): number {
 
 export interface Rival { deck: CardId[]; levels: Levels; level: number; league: number }
 /** Mazo y niveles del bot según el rango del jugador. Determinista con la semilla. */
-export function makeRival(rank: number, dif: Dif, seed: number): Rival {
+export function makeRival(rank: number, dif: Dif, seed: number, playerAvg?: number): Rival {
   const rng = new Rng(seed ^ 0x5bd1e995);
   const league = leagueAt(rank);
   const pool = unlockedCards(league);
@@ -27,7 +27,9 @@ export function makeRival(rank: number, dif: Dif, seed: number): Rival {
     if (score < bestScore) { bestScore = score; best = deck; }
     if (score < 0.35) break;
   }
-  const level = rivalLevel(rank, dif);
+  // el nivel sigue al rango y se acerca al promedio del mazo del jugador
+  const byRank = rivalLevel(rank, dif);
+  const level = playerAvg === undefined ? byRank : clampLevel(Math.round((byRank + playerAvg + DIF_OFFSET[dif]) / 2));
   const levels: Levels = {};
   for (const id of best) levels[id] = clampLevel(level + (rng.chance(0.25) ? (rng.chance(0.5) ? 1 : -1) : 0));
   return { deck: best, levels, level, league };

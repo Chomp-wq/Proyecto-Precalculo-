@@ -1,11 +1,7 @@
 import { CARDS, MAX_LEVEL, levelMult, type CardId, type Levels, type Rarity } from '../core/cards';
 
-/** Multiplicador de vida y daño de una carta a un nivel (tolera tanto `levelMult(nivel)` como `levelMult(id, nivel)`). */
-export function statMult(id: CardId, level: number): number {
-  const f = levelMult as unknown as (...a: unknown[]) => number;
-  const lv = clampLevel(level);
-  return f.length >= 2 ? f(id, lv) : f(lv);
-}
+/** Multiplicador de vida y daño de una carta a un nivel (+9 % por nivel). */
+export const statMult = (_id: CardId, level: number): number => levelMult(clampLevel(level));
 export const clampLevel = (n: number): number => Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number.isFinite(n) ? n : 1)));
 
 // ---------- costo de mejora ----------

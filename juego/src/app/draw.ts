@@ -4,6 +4,7 @@ import { COL, drawProj, drawSpell, drawStructs, drawUnit, teamColor } from './ar
 import { drawRiverFlow, getGround } from './art/ground';
 import { crownPath, glow, TAU } from './art/neon';
 import type { ThemeId } from './art/themes';
+import { drawGlyph } from './art/glyphs';
 import type { Unit } from '../core/sim';
 
 export { cardIcon, drawGlyph } from './art/glyphs';
@@ -93,7 +94,8 @@ export class Fx {
   }
 }
 
-export interface View { sel: [CardId | null, CardId | null]; twoPlayer: boolean; theme: ThemeId; px: number }
+export interface Ghost { team: Team; card: CardId; x: number; y: number; ok: boolean }
+export interface View { sel: [CardId | null, CardId | null]; twoPlayer: boolean; theme: ThemeId; px: number; ghost?: Ghost | null }
 
 /** Resalta las zonas de despliegue de la carta elegida y sombrea el resto. */
 function drawZones(c: CanvasRenderingContext2D, sim: Sim, time: number, view: View) {
@@ -135,5 +137,13 @@ export function drawScene(c: CanvasRenderingContext2D, sim: Sim, time: number, f
   for (let i = 0; i < order.length; i++) if (order[i].air) drawUnit(c, order[i], time, alpha);
   for (let i = 0; i < sim.projs.length; i++) drawProj(c, sim.projs[i]);
   fx.draw(c);
+  const gh = view.ghost; // vista previa de la carta que se arrastra
+  if (gh) {
+    const d = CARDS[gh.card], col = gh.ok ? teamColor(gh.team) : COL.orange;
+    c.save(); c.globalAlpha = 0.65;
+    if (d.kind === 'hechizo') { c.strokeStyle = col; c.lineWidth = 2; c.setLineDash([5, 5]); c.beginPath(); c.arc(gh.x, gh.y, d.splash, 0, TAU); c.stroke(); c.setLineDash([]); }
+    else drawGlyph(c, gh.card, gh.x, gh.y, d.r, col, 0, gh.team === 0 ? -1 : 1);
+    c.restore();
+  }
   fx.drawTop(c);
 }
