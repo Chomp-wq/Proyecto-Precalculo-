@@ -45,8 +45,13 @@ function sigmaData(c: Frac, rr: Frac, flavor: Flavor, end: number): { a1: Frac; 
 
 /** Texto que muestra cómo se obtiene el primer término a partir de la notación sigma. */
 function firstTermTex(c: Frac, rr: Frac, flavor: Flavor, a1: Frac): string {
-  if (flavor === 'k1') return r`a_1 = ${bs(c)} \cdot ${bs(rr)}^{1} = ${fmt.num(a1)}`;
+  if (flavor === 'k1') return r`a_1 = ${bs(c)} \cdot ${bs(rr)} = ${fmt.num(a1)}`;
   return r`a_1 = ${bs(c)} \cdot ${bs(rr)}^{0} = ${fmt.num(a1)}`;
+}
+
+/** Razón como cociente de dos términos (sin dividir entre 1). */
+function ratioTex(t1: Frac, t0: Frac, rr: Frac): string {
+  return t0.equals(F(1)) ? r`r = ${fmt.num(rr)}` : r`r = \frac{${fmt.num(t1)}}{${fmt.num(t0)}} = ${fmt.num(rr)}`;
 }
 
 /** Suma explícita de los N primeros términos (sintaxis del motor), para el oráculo. */
@@ -93,7 +98,7 @@ function finita(rng: Rng, level: Level): Problem {
     identify = [
       step(
         r`Identifica el primer término y la razón: cada término se obtiene dividiendo entre el anterior. Se piden los primeros $${n}$ términos, así que el número de términos es $n = ${n}$.`,
-        r`a_1 = ${fmt.num(terms[0])}, \qquad r = \frac{${fmt.num(terms[1])}}{${fmt.num(terms[0])}} = ${fmt.num(rr)}`,
+        r`a_1 = ${fmt.num(terms[0])}, \qquad ${ratioTex(terms[1], terms[0], rr)}`,
         { prompt: r`¿Cuál es la razón común $r$?`, answer: ans.frac(rr) },
       ),
     ];
@@ -188,7 +193,7 @@ function infinita(rng: Rng, level: Level): Problem {
     identify = [
       step(
         r`Halla la razón dividiendo un término entre el anterior.`,
-        r`r = \frac{${fmt.num(terms[1])}}{${fmt.num(terms[0])}} = ${fmt.num(rr)}, \qquad a_1 = ${fmt.num(a1)}`,
+        r`${ratioTex(terms[1], terms[0], rr)}, \qquad a_1 = ${fmt.num(a1)}`,
         { prompt: r`¿Cuál es la razón común $r$?`, answer: ans.frac(rr) },
       ),
     ];
@@ -278,7 +283,7 @@ function decimalPeriodico(rng: Rng, level: Level): Problem {
         ? r`${whole}.\overline{${blockStr}}`
         : r`0.\overline{${blockStr}}`;
   const pureDec = r`0.\overline{${blockStr}}`;
-  const terms = [0, 1, 2].map((i) => `0.${'0'.repeat(k * i)}${blockStr}`).join(' + ');
+  const terms = (k === 3 ? [0, 1] : [0, 1, 2]).map((i) => `0.${'0'.repeat(k * i)}${blockStr}`).join(' + ');
   const aRaw = r`\frac{${block}}{${base}}`;
   const rRaw = r`\frac{1}{${base}}`;
   const decimals = (kind === 'prefijo' ? String(prefix) : '') + blockStr.repeat(Math.ceil(16 / k));
@@ -413,7 +418,7 @@ function convergencia(rng: Rng, level: Level): Problem {
   const ratioStep = step(
     r`Halla la razón de la serie: es el número por el que se multiplica cada término para obtener el siguiente.`,
     format === 'lista'
-      ? r`r = \frac{${fmt.num(a1.mul(rr))}}{${fmt.num(a1)}} = ${fmt.num(rr)}`
+      ? ratioTex(a1.mul(rr), a1, rr)
       : r`r = ${fmt.num(rr)}`,
     { prompt: r`¿Cuál es la razón común $r$?`, answer: ans.frac(rr) },
   );

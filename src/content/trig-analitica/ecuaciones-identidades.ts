@@ -132,7 +132,7 @@ function multiple(rng: Rng, level: Level): Problem {
   const lhs = form === 'direct' ? F : fmt.terms([[A, F], [B, '']]);
   const rhs = form === 'direct' ? v.tex : fmt.terms([[Crat, ''], [Crad, rad]]);
   const lhsEx = `(${A})*${Fe}+(${B})`;
-  const rhsEx = `(${ex.num(Crat)})+(${Crad})*sqrt(${m})`;
+  const rhsEx = form === 'direct' ? `(${v.expr})` : `(${ex.num(Crat)})+(${Crad})*sqrt(${m})`;
 
   const steps: SolutionStep[] = [];
   const askV = { prompt: r`¿Cuánto vale $${F}$ una vez despejada?`, answer: valAnswer(v) };

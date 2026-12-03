@@ -212,7 +212,8 @@ function build(rng: Rng, level: Level, variant: Variant): Problem {
     steps.push(out.step);
     reduced.push({ lin: out.res, id: 'A' });
     const m = eqs[missing];
-    reduced.push({ lin: { co: [m.co[u], m.co[v]], k: m.k }, id: String(missing + 1) });
+    // Se conserva con sus tres coeficientes (el de la incógnita ausente es 0); el paso 2 toma u y v.
+    reduced.push({ lin: { co: [...m.co], k: m.k }, id: String(missing + 1) });
   } else {
     plan.pairs.forEach(([i, j], idx) => {
       const lead =
@@ -274,7 +275,7 @@ function build(rng: Rng, level: Level, variant: Variant): Problem {
   if (!evalLhs(eqs[c], found).equals(eqs[c].k)) throw new Error('sistemas-3x3: no verifica');
   steps.push(
     step(
-      r`La solución es el terna $(x, y, z) = (${fmt.num(found[0])}, ${fmt.num(found[1])}, ${fmt.num(found[2])})$. Compruébala en la ecuación ${c + 1}, que no usaste para sustituir: debe cumplirse (y debería cumplirse en las tres).`,
+      r`La solución es la terna $(x, y, z) = (${fmt.num(found[0])}, ${fmt.num(found[1])}, ${fmt.num(found[2])})$. Compruébala en la ecuación ${c + 1}, que no usaste para sustituir: debe cumplirse (y debería cumplirse en las tres).`,
       `${sumTex(eqs[c].co.map((co, i): [number, Frac] => [co, found[i]]))} = ${eqs[c].k}`,
     ),
   );

@@ -193,7 +193,8 @@ function mathHygiene(latex: string, out: Issue[]): void {
     [/-\s*-/, 'signo doble «- -»: usa fmt.paren / fmt.signed'],
     [/\+\s*\+/, 'signo doble «+ +»'],
     [/-\s*\+/, 'signo doble «- +»'],
-    [/(?<![\d.\w\\^_])1(?=[a-zA-Z]|\\(?:pi|theta|alpha|beta|sqrt|sen|cos|tan|ln|log|lim)(?![a-zA-Z]))/, 'coeficiente 1 explícito (p. ej. «1x»): usa fmt.coef / fmt.terms'],
+    // (no dentro de subíndices: `b_{1j}`, `a_{1k}` son índices, no coeficientes)
+    [/(?<![\d.\w\\^_])(?<!_\{[^{}]*)1(?=[a-zA-Z]|\\(?:pi|theta|alpha|beta|sqrt|sen|cos|tan|ln|log|lim)(?![a-zA-Z]))/, 'coeficiente 1 explícito (p. ej. «1x»): usa fmt.coef / fmt.terms'],
     [/(?<![\d.\w\\^_])0(?=[a-zA-Z])/, 'término con coeficiente 0 (p. ej. «0x»)'],
     [/(?<![\w.])-0(?![\d.])/, '«-0» suelto'],
     [/\\[dt]?frac\s*\{\s*\}/, '«\\frac{}{…}» con numerador vacío'],

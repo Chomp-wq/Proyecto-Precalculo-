@@ -213,7 +213,7 @@ function concentracion(rng: Rng, level: Level): Problem {
         setup,
         step(
           r`Sustituye $x = ${x}$: el denominador es el volumen total y el numerador, la cantidad de ${sust}.`,
-          r`C(${x}) = \dfrac{${pure ? pV : `${pV} + ${q}\cdot ${x}`}}{${V} + ${x}} = \dfrac{${pV + q * x}}{${V + x}}`,
+          r`C(${x}) = \dfrac{${pure ? pV : `${pV} + ${q}\\cdot ${x}`}}{${V} + ${x}} = \dfrac{${pV + q * x}}{${V + x}}`,
           { prompt: r`¿Cuántos litros tiene la mezcla en total?`, answer: ans.num(V + x, { unit: 'litros' }) },
         ),
         step(r`Divide.`, r`C(${x}) = ${t}`),
@@ -241,7 +241,7 @@ function concentracion(rng: Rng, level: Level): Problem {
       r`Pasa los términos con $x$ a un lado y los números al otro.`,
       r`${gather} = ${rhs}`,
     ),
-    step(r`Despeja $x$.`, r`x = \dfrac{${rhs}}{${q - t}} = ${xTarget}`),
+    step(r`Despeja $x$.`, q - t === 1 ? r`x = ${xTarget}` : r`x = \dfrac{${rhs}}{${q - t}} = ${xTarget}`),
     step(r`Hay que agregar $${xTarget}$ litros. Comprobación: $\dfrac{${pV + q * xTarget}}{${V + xTarget}} = ${t}$.`),
   ];
 
