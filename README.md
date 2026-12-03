@@ -22,9 +22,9 @@ en sistemas de aprendizaje adaptativo como ALEKS pero pensada para mejorarlos:
 
 Detalle en [CHANGELOG.md](CHANGELOG.md).
 
-## Proyecto hermano: Duelo de Funciones
+## Proyecto hermano: Math Royale
 
-En [`juego/`](juego/README.md) está **Duelo de Funciones**, un videojuego Android de estrategia en tiempo
+En [`juego/`](juego/README.md) está **Math Royale**, un videojuego Android de estrategia en tiempo
 real con cartas: armas tu mazo con cartas inspiradas en funciones y resuelves retos de precálculo para
 ganar energía. Se juega contra el bot o entre dos personas en el mismo teléfono. Es un proyecto
 independiente con su propio APK.
