@@ -1,7 +1,7 @@
 import { Rng } from './rng';
 
-export type RetoKind = 'poly' | 'slope' | 'vertex' | 'linear' | 'trig' | 'log' | 'exp' | 'domain' | 'comp' | 'inverse';
-export const RETO_KINDS: RetoKind[] = ['poly', 'slope', 'vertex', 'linear', 'trig', 'log', 'exp', 'domain', 'comp', 'inverse'];
+export type RetoKind = 'poly' | 'slope' | 'vertex' | 'linear' | 'trig' | 'log' | 'exp' | 'domain' | 'comp' | 'inverse' | 'abs' | 'vec' | 'det';
+export const RETO_KINDS: RetoKind[] = ['poly', 'slope', 'vertex', 'linear', 'trig', 'log', 'exp', 'domain', 'comp', 'inverse', 'abs', 'vec', 'det'];
 
 export interface Reto {
   kind: RetoKind;
@@ -177,6 +177,31 @@ export function generarReto(kind: RetoKind, seed: number): Reto {
       const flip = xPlus(b), orig = xPlus(-b);
       res = build(rng, I(`(${orig})/${a}`), [I(`(${flip})/${a}`), I(`${a}(${orig})`), I(`x/${a} ${b < 0 ? '+' : M} ${Math.abs(b)}`), I(`1/(${polyStr([a, b])})`)],
         () => I(`(${xPlus(rng.int(-9, 9))})/${rng.int(2, 6)}`));
+      break;
+    }
+    case 'abs': {
+      const a = nz(rng, -3, 3), b = nz(rng, -6, 6), x = nz(rng, -5, 5);
+      const v = Math.abs(a * x + b);
+      prompt = `Calcula |${polyStr([a, b])}| cuando x = ${num(x)}`;
+      params = [a, b, x];
+      res = build(rng, num(v), [num(a * x + b), num(Math.abs(a * x) + Math.abs(b)), num(Math.abs(a * x - b)), num(-v), num(Math.abs(a) * x + b)], () => num(v + nz(rng, -5, 5)));
+      break;
+    }
+    case 'vec': {
+      const T = rng.pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10], [9, 12, 15]]);
+      const a = T[0] * (rng.chance(0.5) ? 1 : -1), b = T[1] * (rng.chance(0.5) ? 1 : -1), sw = rng.chance(0.5);
+      const [p, q] = sw ? [b, a] : [a, b];
+      prompt = `¿Cuál es la magnitud del vector ⟨${num(p)}, ${num(q)}⟩?`;
+      params = [p, q];
+      res = build(rng, num(T[2]), [num(T[0] + T[1]), num(T[0] * T[0] + T[1] * T[1]), num(Math.abs(T[1] - T[0])), num(T[2] + 1), num(T[2] - 1)], () => num(T[2] + nz(rng, -4, 4)));
+      break;
+    }
+    case 'det': {
+      const a = nz(rng, -5, 5), b = nz(rng, -5, 5), c = nz(rng, -5, 5), d = nz(rng, -5, 5);
+      const v = a * d - b * c;
+      prompt = `Determinante de la matriz [${num(a)} ${num(b)}; ${num(c)} ${num(d)}]`;
+      params = [a, b, c, d];
+      res = build(rng, num(v), [num(a * d + b * c), num(a * b - c * d), num(b * c - a * d), num(a * c - b * d), num(a * d)], () => num(v + nz(rng, -6, 6)));
       break;
     }
   }

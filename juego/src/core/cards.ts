@@ -4,15 +4,15 @@ export type CardId =
 /** Qué puede golpear: 'tierra' (unidades terrestres y estructuras), 'todo' (también aire), 'estructuras' (solo estructuras y edificios). */
 export type Hits = 'tierra' | 'todo' | 'estructuras';
 export type Rarity = 'comun' | 'especial' | 'epica' | 'legendaria';
-export type CardKind = 'unidad' | 'edificio' | 'hechizo';
+export type CardKind = 'unidad' | 'muro' | 'edificio' | 'hechizo';
 /** Efecto de un hechizo: daño en área, ralentizar, acelerar aliados o empujar enemigos. */
 export type SpellFx = 'dano' | 'frenar' | 'acelerar' | 'empujar';
 
 export const RARITY_NAME: Record<Rarity, string> = { comun: 'Común', especial: 'Especial', epica: 'Épica', legendaria: 'Legendaria' };
 export const RARITY_COLOR: Record<Rarity, string> = { comun: '#8fb4ff', especial: '#3dffa0', epica: '#d46bff', legendaria: '#ffc23d' };
-/** Bono de vida y daño por nivel de carta (+8 % a +10 %). */
-export const RARITY_BONUS: Record<Rarity, number> = { comun: 0.08, especial: 0.09, epica: 0.1, legendaria: 0.1 };
-export const MAX_LEVEL = 8;
+export const MAX_LEVEL = 9;
+/** Nivel por carta (1 por omisión). */
+export type Levels = Partial<Record<CardId, number>>;
 
 export interface CardDef {
   id: CardId;
@@ -110,7 +110,7 @@ export const CARD_IDS = Object.keys(CARDS) as CardId[];
 /** Mazo inicial: las 8 cartas de la primera liga. */
 export const DEFAULT_DECK: CardId[] = ['puntos', 'recta', 'parabola', 'senoide', 'vector', 'asintota', 'exponencial', 'integral'];
 
-/** Multiplicador de vida y daño de una carta de nivel `lvl` (nivel 1 = 1.0). */
-export const levelMult = (id: CardId, lvl: number) => 1 + RARITY_BONUS[CARDS[id].rarity] * (Math.max(1, Math.min(MAX_LEVEL, lvl)) - 1);
+/** Multiplicador de vida y daño de una carta de nivel `level` (+9 % por nivel; el nivel 1 vale 1.0). */
+export const levelMult = (level: number) => 1 + 0.09 * (Math.max(1, Math.min(MAX_LEVEL, level)) - 1);
 /** Costo promedio de energía de un mazo. */
 export const avgCost = (deck: readonly CardId[]) => (deck.length ? deck.reduce((a, c) => a + CARDS[c].cost, 0) / deck.length : 0);

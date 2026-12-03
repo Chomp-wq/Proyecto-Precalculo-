@@ -27,6 +27,9 @@ function expected(r: Reto): (opt: string) => boolean {
       return (o) => { const t = unsup(o); const n = t === 'x' ? 1 : t === '1' ? 0 : Number(t.slice(1)); return n === e; }; }
     case 'domain': { const a = p[1] / p[0]; return (o) => unm(o) === `x ≥ ${unm(String(a))}`; }
     case 'comp': { const f = (t: number) => p[0] * t + p[1], g = (t: number) => p[2] * t * t + p[3]; return (o) => val(o) === f(g(p[4])); }
+    case 'abs': return (o) => val(o) === Math.abs(p[0] * p[2] + p[1]);
+    case 'vec': return (o) => val(o) === Math.hypot(p[0], p[1]);
+    case 'det': return (o) => val(o) === p[0] * p[3] - p[1] * p[2];
     case 'inverse': { const a = p[0], b = p[1]; // f⁻¹(x) = (x − b)/a: se evalúa en x = 3a + b → 3
       return (o) => { const t = unm(unsup(o)).replace(/^f-1\(x\) = /, ''); const m = t.match(/^\(x ([+-]) (\d+)\)\/(\d+)$/); if (!m) return false;
         const c = (m[1] === '+' ? 1 : -1) * Number(m[2]); return Number(m[3]) === a && c === -b; }; }

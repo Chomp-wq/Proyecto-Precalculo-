@@ -1,4 +1,4 @@
-import { CARDS, type CardId } from './cards';
+import { CARDS } from './cards';
 import { Rng } from './rng';
 import { MID, LANE_X, type Sim, type Team, TICK } from './sim';
 
@@ -29,7 +29,7 @@ export const DIFS: Record<Dif, { nombre: string; think: number; push: number; re
   dificil: { nombre: 'Difícil', think: 0.55, push: 6, retoEvery: 6.5, retoP: 0.88, mistakes: 0, desc: 'Reacciona rápido y casi nunca falla un reto.' },
 };
 
-/** Bot: defiende cuando lo atacan, empuja con energía y «resuelve retos» con cierta probabilidad. */
+/** Bot: defiende cuando lo atacan, usa edificios y hechizos con criterio, empuja con energía y «resuelve retos» con cierta probabilidad. */
 export class Bot implements SideController {
   private rng: Rng;
   private thinkCd = 1; private retoCd: number;
@@ -54,46 +54,104 @@ export class Bot implements SideController {
   }
   private decide(sim: Sim, cfg: (typeof DIFS)[Dif]) {
     const me = this.team, side = sim.sides[me], rng = this.rng;
-    const mine = (y: number) => (me === 1 ? y < MID + 15 : y > MID - 15);
-    const foes = sim.units.filter((u) => u.team !== me && u.hp > 0 && mine(u.y) && !u.wall);
+    const sgn = me === 1 ? -1 : 1;               // hacia mi base (y crece para el bando 0)
+    const onMine = (y: number) => (me === 1 ? y < MID + 15 : y > MID - 15);
+    const foes = sim.units.filter((u) => u.team !== me && u.hp > 0 && onMine(u.y) && !u.bld);
+    const mine = sim.units.filter((u) => u.team === me && u.hp > 0 && !u.bld);
     const hand = side.hand.map((id, slot) => ({ id, slot, d: CARDS[id] })).filter((c) => c.d.cost <= side.energy);
     if (!hand.length) return;
-    const vy = sim.structsOf(me).find((s) => s.kind === 'vertex')!.y;
+    const myV = sim.structsOf(me).filter((s) => s.kind === 'vertex');
+    const vy = myV[0].y;
     const back = me === 1 ? -22 : 22, fwd = me === 1 ? 38 : -38;
     const place = (slot: number, lane: number, dy: number) => sim.play(me, slot, LANE_X[lane] + rng.range(-14, 14), vy + dy + rng.range(-6, 6));
-    // hechizo sobre un grupo enemigo o un Vértice casi caído
-    const integral = hand.find((c) => c.id === 'integral');
-    if (integral && cfg.mistakes < 0.3) {
-      let best: { x: number; y: number } | null = null, bn = 2;
-      for (const f of sim.units) {
-        if (f.team === me || f.hp <= 0) continue;
-        const n = sim.units.filter((o) => o.team !== me && o.hp > 0 && Math.hypot(o.x - f.x, o.y - f.y) < 50).length;
-        if (n > bn) { bn = n; best = { x: f.x, y: f.y }; }
+    const laneOf = (x: number) => (x < 180 ? 0 : 1);
+    const careless = rng.chance(cfg.mistakes);
+
+    // 1) hechizos
+    if (!careless) {
+      for (const c of hand) {
+        if (c.d.kind !== 'hechizo') continue;
+        const fx = c.d.spell!.fx, r = c.d.splash;
+        const enemies = sim.units.filter((u) => u.team !== me && u.hp > 0);
+        const near = (p: { x: number; y: number }, set: typeof enemies) => set.filter((o) => Math.hypot(o.x - p.x, o.y - p.y) < r);
+        if (fx === 'dano') {
+          let best: { x: number; y: number } | null = null, bn = 2.5;
+          for (const f of enemies) { const g = near(f, enemies); const w = g.reduce((a, o) => a + (o.bld ? 2 : 1), 0); if (w > bn) { bn = w; best = f; } }
+          const weak = sim.structs.find((s) => s.team !== me && s.alive && s.hp <= c.d.dmg * 0.6);
+          if (best) { sim.play(me, c.slot, best.x, best.y); return; }
+          if (weak && rng.chance(0.7)) { sim.play(me, c.slot, weak.x, weak.y); return; }
+        } else if (fx === 'frenar') {
+          const g = foes.filter((f) => !f.air && Math.abs(f.y - vy) < 150);
+          let best: { x: number; y: number } | null = null, bn = 1;
+          for (const f of g) { const n = near(f, g).length; if (n > bn) { bn = n; best = f; } }
+          if (best) { sim.play(me, c.slot, best.x, best.y + sgn * -10); return; }
+        } else if (fx === 'acelerar') {
+          const adv = mine.filter((u) => (me === 1 ? u.y > MID - 40 : u.y < MID + 40));
+          let best: { x: number; y: number } | null = null, bn = 2;
+          for (const f of adv) { const n = near(f, adv).length; if (n > bn) { bn = n; best = f; } }
+          if (best) { sim.play(me, c.slot, best.x, best.y); return; }
+        } else if (fx === 'empujar') {
+          const close = foes.filter((f) => myV.some((v) => v.alive && Math.hypot(f.x - v.x, f.y - v.y) < 85));
+          let best: { x: number; y: number } | null = null, bn = 1;
+          for (const f of close) { const n = near(f, close).length; if (n > bn) { bn = n; best = f; } }
+          if (best) { sim.play(me, c.slot, best.x, best.y); return; }
+        }
       }
-      const weak = sim.structs.find((s) => s.team !== me && s.alive && s.hp <= 80 + 10);
-      if (best) { sim.play(me, integral.slot, best.x, best.y); return; }
-      if (weak && rng.chance(0.7)) { sim.play(me, integral.slot, weak.x, weak.y); return; }
     }
-    if (foes.length && !rng.chance(cfg.mistakes)) {
-      const lane = (foes.reduce((a, f) => (Math.abs(f.y - vy) < Math.abs(a.y - vy) ? f : a)).lane) as 0 | 1;
+    // 2) defensa con unidades y edificios
+    if (foes.length && !careless) {
+      const lane = laneOf(foes.reduce((a, f) => (Math.abs(f.y - vy) < Math.abs(a.y - vy) ? f : a)).x);
       const airFoe = foes.some((f) => f.air);
-      const score: Record<CardId, number> = { puntos: 2, recta: 0, parabola: 4, senoide: 3, vector: 3, asintota: 2.5, exponencial: 2, integral: -9 };
-      let best = hand[0], bs = -99;
-      for (const c of hand) { const s = score[c.id] + rng.next() * 1.2 + (airFoe && (c.id === 'parabola' || c.id === 'senoide') ? 2 : 0) - (airFoe && c.id === 'vector' ? 3 : 0); if (s > bs) { bs = s; best = c; } }
-      if (best.id === 'asintota') place(best.slot, lane, fwd * 0.7); else place(best.slot, lane, back);
-      return;
+      const tank = foes.some((f) => f.maxhp > 350);
+      let best: (typeof hand)[number] | null = null, bs = -99;
+      for (const c of hand) {
+        if (c.d.kind === 'hechizo') continue;
+        const d = c.d;
+        let sc = rng.next() * 1.2;
+        if (d.kind === 'edificio') sc += d.dmg > 0 ? (foes.length >= 1 ? 3.2 : 0) : -2;
+        else {
+          if (d.hits === 'estructuras') sc -= 9;
+          if (airFoe) sc += d.hits === 'todo' ? 2.5 : -4;
+          if (foes.length >= 2 && d.splash > 0) sc += 2;
+          if (tank) sc += (d.dmg * d.count) / d.interval / 20;
+          sc += (d.hp * d.count) / 140 + (d.dmg * d.count) / d.interval / 40 - d.cost * 0.15;
+        }
+        if (sc > bs) { bs = sc; best = c; }
+      }
+      if (best) {
+        if (best.d.kind === 'edificio') place(best.slot, lane, -sgn * 40); // entre el Vértice y el río, para atraer el combate
+        else place(best.slot, lane, back);
+        return;
+      }
     }
+    // 3) ataque
     if (side.energy >= cfg.push || side.energy >= 9.5) {
-      const pool = hand.filter((c) => c.id !== 'integral' && c.id !== 'asintota');
+      const pool = hand.filter((c) => c.d.kind !== 'hechizo');
       if (!pool.length) return;
-      const pref: Record<CardId, number> = { puntos: 1, recta: 2, parabola: 2, senoide: 2.5, vector: 3, asintota: 0, exponencial: 3.5, integral: 0 };
+      const hasTank = mine.some((u) => u.maxhp > 300 && (me === 1 ? u.y > MID - 60 : u.y < MID + 60));
       let best = pool[0], bs = -99;
-      for (const c of pool) { const s = pref[c.id] + rng.next() * 2 + (c.d.cost <= side.energy ? 0 : -9); if (s > bs) { bs = s; best = c; } }
-      const ens = sim.structsOf(1 - me as Team).filter((s) => s.kind === 'vertex');
+      for (const c of pool) {
+        const d = c.d;
+        let s = rng.next() * 2 + (d.cost <= side.energy ? 0 : -9);
+        if (d.kind === 'edificio') s += d.spawns ? 1.5 : -3;
+        else {
+          s += d.hits === 'estructuras' ? 2 : 0;
+          s += d.hp * d.count > 300 ? 1.5 : 0;
+          s += d.range > 60 && hasTank ? 3 : 0;
+          s += d.cost >= 4 ? 0.8 : 0;
+        }
+        if (s > bs) { bs = s; best = c; }
+      }
+      const ens = sim.structsOf((1 - me) as Team).filter((s) => s.kind === 'vertex');
       let lane: 0 | 1 = ens[0].hp <= ens[1].hp ? 0 : 1;
       if (!ens[lane].alive) lane = (1 - lane) as 0 | 1;
       if (rng.chance(0.25)) lane = (1 - lane) as 0 | 1;
-      place(best.slot, lane, back);
+      if (best.d.kind === 'edificio') place(best.slot, lane, -sgn * 55);
+      else {
+        // si el carril rival está abierto, se despliega más adelante (zona ampliada)
+        const open = sim.laneOpen(me, lane) && best.d.hits === 'estructuras';
+        place(best.slot, lane, open ? -sgn * 180 : back);
+      }
     }
   }
 }
