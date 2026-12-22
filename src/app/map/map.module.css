@@ -73,3 +73,4 @@ details > summary::-webkit-details-marker { display: none; }
 .haveItem { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--text-2); }
 
 .summaryCard { display: flex; flex-direction: column; gap: 12px; }
+.summaryCard button > svg { flex: none; }

@@ -295,6 +295,9 @@ function LabBody() {
     setTap(null);
     drafts.current = {};
     setState(st);
+    // Lleva la vista arriba para ver la gráfica y sus controles.
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    document.querySelector('main')?.scrollTo({ top: 0 });
     if (st.tools.area) setTool('area');
     else if (st.tools.riemann) setTool('rie');
     else if (st.tools.points) setTool('pts');
@@ -350,13 +353,15 @@ function LabBody() {
                 onSize={setPlotW}
                 alt={curves.length ? `Gráfica con ${curves.length} ${curves.length === 1 ? 'curva' : 'curvas'}` : 'Plano cartesiano vacío'}
               />
-              <div className={s.zoomBar} role="group" aria-label="Controles de la gráfica">
+            </div>
+          )}
+          {mode !== 'surface' && (
+            <div className={s.zoomBar} role="group" aria-label="Controles de la gráfica">
                 <button type="button" className={s.zoomBtn} aria-label="Acercar" onClick={() => zoom(0.7)}><Plus size={20} aria-hidden="true" /></button>
                 <button type="button" className={s.zoomBtn} aria-label="Alejar" onClick={() => zoom(1 / 0.7)}><Minus size={20} aria-hidden="true" /></button>
                 <button type="button" className={s.zoomBtn} aria-label="Encajar la gráfica" onClick={fit}><Maximize2 size={18} aria-hidden="true" /></button>
                 <button type="button" className={s.zoomBtn} aria-label="Restablecer la vista" onClick={() => setView(mode === 'fx' ? { ...defaultState().view } : equalize(MODE_DEFAULT[mode]().view, plotW, plotH))}><Undo2 size={18} aria-hidden="true" /></button>
               </div>
-            </div>
           )}
           {mode !== 'surface' && (
             <p className={s.readout} role="status" aria-live="polite" data-testid="lab-readout">{tapText}</p>

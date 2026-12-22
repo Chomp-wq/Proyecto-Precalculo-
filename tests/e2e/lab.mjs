@@ -240,6 +240,9 @@ try {
   await shot(page, 'lab-polar');
   await page.getByRole('button', { name: /silla de montar/ }).click();
   await page.waitForTimeout(500);
+  // Al elegir un ejemplo la gráfica debe quedar a la vista.
+  const canvasBox = await page.locator('canvas').first().boundingBox();
+  assert.ok(canvasBox && canvasBox.y >= 0 && canvasBox.y < 400, 'la superficie debe quedar visible tras elegir el ejemplo');
   await shot(page, 'lab-superficie');
   await scheme(page, 'dark');
   await shot(page, 'lab-superficie-oscuro');

@@ -32,6 +32,31 @@ function buildModel(spec: SpaceSpec): SpaceModel {
 }
 
 /** Escena 3D sencilla en canvas: se gira arrastrando con el dedo o el ratón. */
+const MODEL_CACHE = new Map<string, { model: SpaceModel } | { error: string }>();
+function modelFor(spec: SpaceSpec): { model: SpaceModel } | { error: string } {
+  let key: string | null = null;
+  try {
+    key = JSON.stringify(spec);
+  } catch {
+    key = null;
+  }
+  const hit = key !== null ? MODEL_CACHE.get(key) : undefined;
+  if (hit) return hit;
+  let out: { model: SpaceModel } | { error: string };
+  try {
+    out = { model: buildModel(spec) };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.warn('[SpaceView] No se pudo dibujar la figura:', msg);
+    out = { error: msg };
+  }
+  if (key !== null) {
+    if (MODEL_CACHE.size >= 20) MODEL_CACHE.delete(MODEL_CACHE.keys().next().value as string);
+    MODEL_CACHE.set(key, out);
+  }
+  return out;
+}
+
 export const SpaceView = memo(function SpaceView({ spec }: { spec: SpaceSpec }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const H = Math.round(Math.min(width * 0.92, 460));
@@ -40,15 +65,7 @@ export const SpaceView = memo(function SpaceView({ spec }: { spec: SpaceSpec }) 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
 
-  const built = useMemo<{ model: SpaceModel } | { error: string }>(() => {
-    try {
-      return { model: buildModel(spec) };
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.warn('[SpaceView] No se pudo dibujar la figura:', msg);
-      return { error: msg };
-    }
-  }, [spec]);
+  const built = useMemo(() => modelFor(spec), [spec]);
 
   // Redibuja si cambia el tema (claro/oscuro)
   useEffect(() => {

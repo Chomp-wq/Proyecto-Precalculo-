@@ -204,6 +204,7 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
     const f = bind(c.expr, ['x', 'y'], scope);
     const g = makeGrid(f, xmin, xmax, ymin, ymax, 110, 110);
     const col = colorVar(c.color);
+    const levelLabels: Pt[] = [];
     c.levels.forEach((lv, idx) => {
       const lines = chainSegments(marchingSegments(g, lv));
       const px = lines.flatMap((l) => toPx([l]));
@@ -213,7 +214,23 @@ export function buildGraph(spec: GraphSpec, params: Record<string, number> | und
       let best: Pt[] | null = null;
       for (const l of px) if (!best || l.length > best.length) best = l;
       if (best && best.length > 12) {
-        const p = best[Math.floor(best.length / 2)];
+        // Busca, desde el centro del trazo, un punto lejos de los ejes (y de sus números), de los bordes y de rótulos previos.
+        const axPx = tx(axisXval);
+        const ayPx = ty(axisYval);
+        const okAt = (q: Pt) =>
+          Math.abs(q[0] - axPx) > 22 && Math.abs(q[1] - ayPx) > 18 && q[0] > 16 && q[0] < plotW - 16 && q[1] > 12 && q[1] < plotH - 12 &&
+          !levelLabels.some((o) => Math.abs(o[0] - q[0]) < 26 && Math.abs(o[1] - q[1]) < 14);
+        const mid = Math.floor(best.length / 2);
+        let p = best[mid];
+        for (let k = 0; k < best.length; k++) {
+          const cand = best[mid + (k % 2 ? -1 : 1) * Math.ceil(k / 2)];
+          if (cand && okAt(cand)) {
+            p = cand;
+            break;
+          }
+        }
+        if (!okAt(p)) return;
+        levelLabels.push(p);
         shapes.push({ t: 'text', x: r1(p[0]), y: r1(p[1] + 4), text: formatTick(lv, 1e-6).replace(/(\.\d*?)0+$/, '$1'), anchor: 'middle', fill: col, tick: true });
       }
     });

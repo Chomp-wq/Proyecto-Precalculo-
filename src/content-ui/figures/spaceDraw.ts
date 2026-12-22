@@ -112,6 +112,8 @@ export function drawSpace(canvas: HTMLCanvasElement, W: number, H: number, spec:
   ctx.font = '11px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  // Rótulos ya puestos: los números de ejes distintos que se encimarían (esquina compartida) se omiten.
+  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
   for (const ax of axis) {
     const ca = corner(box, ax.e[0]);
     const cb = corner(box, ax.e[1]);
@@ -135,6 +137,11 @@ export function drawSpace(canvas: HTMLCanvasElement, W: number, H: number, spec:
       line(p, { sx: p.sx + ox * 4, sy: p.sy + oy * 4, depth: 0 });
       const lx = p.sx + ox * 15;
       const ly = p.sy + oy * 11;
+      const txt = fmt(val);
+      const hw = ctx.measureText(txt).width / 2 + 2;
+      const box2 = { x0: lx - hw, x1: lx + hw, y0: ly - 7, y1: ly + 7 };
+      if (placed.some((o) => box2.x0 < o.x1 && box2.x1 > o.x0 && box2.y0 < o.y1 && box2.y1 > o.y0)) continue;
+      placed.push(box2);
       ctx.lineWidth = 3;
       ctx.strokeStyle = css(bg, 0.9);
       ctx.strokeText(fmt(val), lx, ly);

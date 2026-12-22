@@ -1,6 +1,6 @@
 import 'katex/dist/katex.min.css';
 import katex from 'katex';
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { cx } from '@/ui/cx';
 import { katexOptions } from './katexConfig';
 import { parseRichText, type Block, type Inline } from './parse';
@@ -27,11 +27,71 @@ export const Tex = memo(function Tex({ latex, display = false, className }: TexP
   if ('error' in r) {
     return <code className={cx(s.texError, className)}>{r.error}</code>;
   }
-  const Wrapper = display ? 'div' : 'span';
-  return <Wrapper className={cx(display ? s.display : s.inlineTex, className)} dangerouslySetInnerHTML={{ __html: r.html }} />;
+  if (!display) return <span className={cx(s.inlineTex, className)} dangerouslySetInnerHTML={{ __html: r.html }} />;
+  return <DisplayTex html={r.html} className={className} />;
 });
 
-function renderInline(nodes: Inline[]): ReactNode {
+const MIN_SCALE = 0.75;
+
+/**
+ * Fórmula destacada: si no cabe, reduce la letra hasta un 75 %; si aún no cabe,
+ * se desliza y un degradado en el borde avisa que hay más.
+ */
+function DisplayTex({ html, className }: { html: string; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const edges = () => {
+      const more = el.scrollWidth > el.clientWidth + 1;
+      el.dataset.right = more && el.scrollLeft + el.clientWidth < el.scrollWidth - 2 ? '1' : '';
+      el.dataset.left = more && el.scrollLeft > 2 ? '1' : '';
+    };
+    const fit = () => {
+      el.style.fontSize = '';
+      const need = el.scrollWidth;
+      const avail = el.clientWidth;
+      if (avail > 0 && need > avail + 1) el.style.fontSize = `${Math.max(MIN_SCALE, avail / need) * 100}%`;
+      edges();
+    };
+    fit();
+    el.addEventListener('scroll', edges, { passive: true });
+    let ro: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => fit());
+      ro.observe(el);
+      if (el.firstElementChild) ro.observe(el.firstElementChild);
+    }
+    // Las tipografías de KaTeX pueden llegar después del primer dibujo y cambiar el ancho.
+    let alive = true;
+    void document.fonts?.ready?.then(() => alive && fit());
+    return () => {
+      alive = false;
+      el.removeEventListener('scroll', edges);
+      ro?.disconnect();
+    };
+  }, [html]);
+  return <div ref={ref} className={cx(s.display, className)} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/** Unión de palabras (U+2060): no permite salto de renglón a cada lado. */
+const WJ = '\u2060';
+const TRAILING = /^[.,;:)?!»”\]]/;
+const LEADING = /[(¿¡«“\[]$/;
+
+/** Evita que la puntuación tras una fórmula en línea (y el paréntesis previo) se separen de ella. */
+export function glueMath(nodes: Inline[]): Inline[] {
+  return nodes.map((n, i) => {
+    if (n.t !== 'text') return n;
+    let text = n.text;
+    if (nodes[i - 1]?.t === 'math' && TRAILING.test(text)) text = WJ + text;
+    if (nodes[i + 1]?.t === 'math' && LEADING.test(text)) text += WJ;
+    return text === n.text ? n : { ...n, text };
+  });
+}
+
+function renderInline(raw: Inline[]): ReactNode {
+  const nodes = glueMath(raw);
   return nodes.map((n, i) => {
     switch (n.t) {
       case 'text':

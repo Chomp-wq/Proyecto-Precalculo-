@@ -15,8 +15,9 @@
 .tapBox { fill: var(--surface); stroke: var(--text-2); stroke-width: 1; }
 .tapText { font-size: 12px; font-weight: 600; fill: var(--text); font-variant-numeric: tabular-nums; }
 
-.zoomBar { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
-.zoomBtn { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); padding: 0; opacity: 0.94; }
+.zoomBar { display: flex; justify-content: flex-end; gap: 6px; padding-top: 6px; }
+.stageKb .zoomBar { display: none; }
+.zoomBtn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); padding: 0; }
 .zoomBtn:focus-visible { box-shadow: var(--focus); outline: none; }
 .zoomBtn:active { background: var(--primary-soft); }
 

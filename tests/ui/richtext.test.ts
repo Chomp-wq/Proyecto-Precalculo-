@@ -171,3 +171,15 @@ describe('validateLatex', () => {
     expect(validateLatex('\frac{a}{b}').length).toBeGreaterThan(0);
   });
 });
+
+describe('puntuación pegada a la fórmula', () => {
+  it('une el signo posterior y el paréntesis previo con la fórmula', async () => {
+    const { glueMath } = await import('@/content-ui/richtext/RichTextView');
+    const [blk] = parseRichText('Vale (\\$2x\\$)'.replace(/\\\$/g, '$') + ' y es $2x$.');
+    expect(blk!.t).toBe('p');
+    const out = glueMath((blk as unknown as { inline: never[] }).inline);
+    const texts = out.filter((n) => n.t === 'text').map((n) => (n as { text: string }).text);
+    expect(texts.some((t) => t.endsWith('\u2060'))).toBe(true); // «(» + WJ
+    expect(texts.some((t) => t.startsWith('\u2060.'))).toBe(true); // WJ + «.»
+  });
+});

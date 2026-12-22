@@ -435,20 +435,32 @@ export const PlotView = memo(function PlotView({ view, onView, height, curves, o
         </g>
         {/* rótulos de los ejes */}
         <g className={s.ticks}>
-          {axes.xs.map((v) =>
-            Math.abs(v) < axes.xStep * 1e-6 && yLabelRight && xLabelBelow ? null : (
-              <text key={`tx${v}`} x={tx(v)} y={xLabelBelow ? axisY + 14 : axisY - 5} textAnchor="middle">
-                {formatTick(v, axes.xStep)}
+          {axes.xs.map((v) => {
+            if (Math.abs(v) < axes.xStep * 1e-6 && yLabelRight && xLabelBelow) return null;
+            const txt = formatTick(v, axes.xStep);
+            const hw = (txt.length * 7 + 4) / 2;
+            const x = tx(v);
+            // Solo se dibuja lo que cabe completo.
+            if (x - hw < 1 || x + hw > W - 1) return null;
+            return (
+              <text key={`tx${v}`} x={x} y={xLabelBelow ? axisY + 14 : axisY - 5} textAnchor="middle">
+                {txt}
               </text>
-            ),
-          )}
-          {axes.ys.map((v) =>
-            Math.abs(v) < axes.yStep * 1e-6 ? null : (
-              <text key={`ty${v}`} x={yLabelRight ? axisX + 5 : axisX - 5} y={ty(v) + 4} textAnchor={yLabelRight ? 'start' : 'end'}>
-                {formatTick(v, axes.yStep)}
+            );
+          })}
+          {axes.ys.map((v) => {
+            if (Math.abs(v) < axes.yStep * 1e-6) return null;
+            const txt = formatTick(v, axes.yStep);
+            const w = txt.length * 7 + 4;
+            const y = ty(v);
+            if (y - 7 < 1 || y + 7 > H - 1) return null;
+            if (yLabelRight ? axisX + 5 + w > W - 1 : axisX - 5 - w < 1) return null;
+            return (
+              <text key={`ty${v}`} x={yLabelRight ? axisX + 5 : axisX - 5} y={y + 4} textAnchor={yLabelRight ? 'start' : 'end'}>
+                {txt}
               </text>
-            ),
-          )}
+            );
+          })}
           {yLabelRight && xLabelBelow && view.xmin <= 0 && view.xmax >= 0 && view.ymin <= 0 && view.ymax >= 0 && (
             <text x={axisX - 5} y={axisY + 14} textAnchor="end">0</text>
           )}
