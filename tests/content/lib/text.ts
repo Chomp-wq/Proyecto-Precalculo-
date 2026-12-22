@@ -208,7 +208,7 @@ function mathHygiene(latex: string, out: Issue[]): void {
   const ex = /\^\s*(?:\{\s*1\s*\}|1(?!\d))/g;
   let em: RegExpExecArray | null;
   while ((em = ex.exec(mt)) !== null) {
-    if (/_(?:\{[^{}]*\}|[^\s{}^])\s*$/.test(mt.slice(0, em.index))) continue;
+    if (/_(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^\s{}^])\s*$/.test(mt.slice(0, em.index))) continue;
     out.push({ rule: 'exponente 1 explícito (p. ej. «x^{1}»)', at: excerpt(mt, em.index) });
     break;
   }

@@ -193,6 +193,8 @@ describe('texto: higiene', () => {
     expect(rules('$3 + 0x^{2}$')).toMatch(/coeficiente 0/);
     expect(rules('$x^{1}$')).toMatch(/exponente 1/);
     expect(rules('$x^1 + 2$')).toMatch(/exponente 1/);
+    expect(rules(r`$\int_{\frac{1}{2}}^{1} x \, dx$`)).toBe('');
+    expect(rules(r`$\left(\frac{1}{2}\right)^{1}$`)).toMatch(/exponente 1/);
     expect(rules(r`$\frac{3}{1}$`)).toMatch(/denominador 1/);
     expect(rules(r`$\frac{}{3}$`)).toMatch(/numerador vacío/);
   });
