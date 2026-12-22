@@ -22,6 +22,7 @@ import type {
   StudentAnswer,
   TupleAnswer,
 } from '@/core/types';
+import { parse, pointsOnRelation, variables } from '@/core/math';
 import { errMsg, type Engine } from './engine';
 import { validateFigure } from './figures';
 import type { Reporter } from './report';
@@ -284,6 +285,21 @@ function shapeSimple(r: Reporter, f: string, a: SimpleAnswer): boolean {
         if (vars.includes('C') || /\+\s*C\b/.test(a.expr)) {
           r.add(f, 'la función potencial lleva «+ C» en expr: escríbela SIN la constante (upToConstant ya la admite)');
           ok = false;
+        }
+      }
+      if (a.on !== undefined) {
+        const solveFor = a.on.solveFor ?? 'y';
+        parses(r, `${f}.on.relation`, a.on.relation);
+        const rel = variables(parse(a.on.relation));
+        if (!rel.includes(solveFor)) {
+          r.add(f, `on.relation no contiene la variable que se despeja («${solveFor}»): usa solveFor`);
+          ok = false;
+        } else {
+          const n = pointsOnRelation(parse(a.on.relation), [...new Set([...rel, ...vars, ...(a.vars ?? [])])].sort(), solveFor, a.domain).length;
+          if (n < 12) {
+            r.add(f, `on.relation solo da ${n} puntos de muestreo (mínimo 12): amplía domain o revisa la relación (se escribe igualada a 0)`);
+            ok = false;
+          }
         }
       }
       if (a.ode !== undefined) {

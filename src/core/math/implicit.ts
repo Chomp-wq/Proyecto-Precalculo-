@@ -1,5 +1,7 @@
 /* Equivalencia de ecuaciones implícitas por conjunto solución: raíces sobre rectas al azar. */
-import { makeRng } from './equiv';
+import type { Node } from './ast';
+import { closeEnough, makeRng, samplePoints } from './equiv';
+import { compile, variables } from './evaluate';
 
 type Fn = (...v: number[]) => number;
 
@@ -88,4 +90,69 @@ export function sameSolutionSet(fs: Fn, fc: Fn, n: number): boolean {
     if (rc.length > 0) informative++;
   }
   return informative >= 4;
+}
+
+const ENOUGH = 40;
+
+/** Agrega a `out` los puntos de `g = 0` que se obtienen al fijar las demás variables y despejar la de índice `at`. */
+function solveAlong(g: Fn, vars: string[], at: number, domain: Record<string, [number, number]>, out: number[][]): void {
+  const free = vars.filter((_, i) => i !== at);
+  const [lo, hi] = domain[vars[at]!] ?? [-SPAN, SPAN];
+  const h = (hi - lo) * 1e-6;
+  for (const row of free.length === 0 ? [[]] : samplePoints(free, { domain }, 70)) {
+    if (out.length >= ENOUGH) return;
+    const p = [...row.slice(0, at), 0, ...row.slice(at)];
+    const f = (t: number): number => {
+      p[at] = t;
+      return g(...p);
+    };
+    // Solo cruces de signo: en una raíz doble el punto no queda con precisión suficiente para comparar.
+    for (const t of scanRoots(f, lo, hi, 160, (hi - lo) * 1.3e-4).roots) {
+      if (f(t - h) * f(t + h) < 0) out.push([...p.slice(0, at), t, ...p.slice(at + 1)]);
+    }
+  }
+}
+
+/**
+ * Puntos (en el orden de `vars`) de la curva o superficie `relation = 0`. Primero despeja `solveFor` dentro de
+ * `domain`; si la curva casi no pasa por ahí, amplía el rango y despeja también las otras variables.
+ */
+export function pointsOnRelation(relation: Node, vars: string[], solveFor: string, domain: Record<string, [number, number]> = {}): number[][] {
+  const at = vars.indexOf(solveFor);
+  if (at < 0) return [];
+  const g = compile(relation, vars);
+  const out: number[][] = [];
+  solveAlong(g, vars, at, domain, out);
+  const wide = Object.fromEntries(vars.map((v) => [v, [-SPAN, SPAN] as [number, number]]));
+  for (const i of [at, ...vars.keys()].filter((k, n, a) => a.indexOf(k) === n)) {
+    if (out.length >= ENOUGH / 2) break;
+    solveAlong(g, vars, i, wide, out);
+  }
+  return out;
+}
+
+const MIN_CURVE_POINTS = 8;
+
+/** ¿Coinciden `s` y `e` en todos los puntos muestreados de `relation = 0`? Ante la duda (pocos puntos), no. */
+export function equalOnRelation(
+  s: Node,
+  e: Node,
+  relation: Node,
+  opts: { vars?: string[]; solveFor?: string; domain?: Record<string, [number, number]> } = {},
+): boolean {
+  const vars = [...new Set([...variables(relation), ...variables(e), ...(opts.vars ?? [])])].sort();
+  if (variables(s).some((v) => !vars.includes(v))) return false;
+  const fs = compile(s, vars);
+  const fe = compile(e, vars);
+  let both = 0;
+  let undef = 0;
+  for (const p of pointsOnRelation(relation, vars, opts.solveFor ?? 'y', opts.domain)) {
+    const ve = fe(...p);
+    if (!Number.isFinite(ve) || Math.abs(ve) > 1e6) continue; // casi una tangente vertical: la comparación no es fiable
+    const vs = fs(...p);
+    if (!Number.isFinite(vs)) undef++;
+    else if (closeEnough(vs, ve)) both++;
+    else return false;
+  }
+  return both >= MIN_CURVE_POINTS && undef <= 0.3 * (both + undef);
 }

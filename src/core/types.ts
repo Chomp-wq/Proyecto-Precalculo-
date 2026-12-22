@@ -304,6 +304,12 @@ export interface ExprAnswer {
     /** Variable independiente (por omisión `x`). */
     indep?: string;
   };
+  /**
+   * Derivación implícita: la respuesta solo tiene que coincidir con `expr` SOBRE la curva o superficie
+   * `relation = 0`. Así, si xy = 5, se aceptan -y/x y también -5/x^2.
+   * `solveFor` es la variable que se despeja numéricamente para muestrear (por omisión `y`).
+   */
+  on?: { relation: string; solveFor?: string };
   /** Intervalo de muestreo por variable, si la expresión no está definida en todo ℝ. */
   domain?: Record<string, [number, number]>;
 }

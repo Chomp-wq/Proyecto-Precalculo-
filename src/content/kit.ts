@@ -219,6 +219,16 @@ export const ans = {
   },
 
   /**
+   * Derivada implícita: acepta toda expresión que coincida con `expr` SOBRE la curva `relation = 0`
+   * (si xy = 5, valen -y/x y -5/x^2). `solveFor`: variable que se despeja para muestrear (`y` por omisión).
+   * @example ans.implicit('-x/y', 'x^2 + y^2 - 25')   ans.implicit('-x/z', 'x^2 + y^2 + z^2 - 9', { solveFor: 'z' })
+   */
+  implicit(expr: string, relation: string, opts: { solveFor?: string; vars?: string[]; domain?: Record<string, [number, number]> } = {}): ExprAnswer {
+    const { solveFor, ...rest } = opts;
+    return { kind: 'expr', expr, on: solveFor ? { relation, solveFor } : { relation }, ...rest };
+  },
+
+  /**
    * Solución GENERAL de una ecuación diferencial. `expr` es la solución modelo con `C` (orden 1) o
    * `C_1`, `C_2` (orden 2); se acepta cualquier expresión que satisfaga `residual = 0` y lleve
    * exactamente `order` constantes arbitrarias independientes (C, c, K, k, A, B, C_1, C_2, c_1, c_2).

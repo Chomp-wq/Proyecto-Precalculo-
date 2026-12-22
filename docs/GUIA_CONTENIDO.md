@@ -117,6 +117,7 @@ gráficas, con 4 opciones y distractores que salgan de errores típicos (nunca a
 | `ans.special('inf' \| '-inf' \| 'dne')` | Límites que divergen o no existen | |
 | `ans.expr('3x^2 - 1')` | Expresión algebraica | Acepta cualquier forma equivalente. Con `{ form }` exige `'expanded'`, `'factored'`, `'simplified'`, `'single-fraction'`, `'single-fraction-expanded'`, `'positive-exponents'`, `'rationalized'`. **Si la tarea es simplificar, factorizar o desarrollar, `form` es obligatorio** (si no, el estudiante acertaría copiando el enunciado). |
 | `ans.antiderivative('x^3/3')` | Integral indefinida | Sin `+ C` en la expresión; el estudiante debe escribirla. |
+| `ans.implicit('-x/y', 'x^2 + y^2 - 25')` | dy/dx, y″ o ∂z/∂x por derivación implícita | Acepta toda expresión que coincida con `expr` **sobre la curva** `relation = 0` (con xy = 5 valen `-y/x` y `-5/x^2`). La relación va igualada a 0. Para ∂z/∂x: `{ solveFor: 'z', vars: ['x', 'y', 'z'] }`. |
 | `ans.potential('x^2*y + sin(z)', { vars })` | Función potencial de un campo | Equivale a `expr` con `upToConstant`: se admite cualquier constante aditiva, con o sin `+ C`. Sin `+ C` en tu expresión. |
 | `ans.odeGeneral('C_1*cos(2x) + C_2*sin(2x)', 'y2 + 4y', 2)` | Solución general de una EDO | Se acepta toda expresión que cumpla la ecuación (residual `= 0`; `y1`, `y2` son y′, y″) y tenga `order` constantes independientes. Se escribe `y = …`. |
 | `ans.direction([1, -2, 3])` | Vector director (cualquier múltiplo) | `match: 'parallel'`; con `{ match: 'same-direction' }` solo múltiplos positivos. |

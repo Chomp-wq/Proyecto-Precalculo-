@@ -29,7 +29,7 @@ import { closedFormViolation, ctxFromExact, exprFormViolation, isSum, sumTerms }
 import { intervalsEqual, intervalsSameEndpoints, intervalsToLatex, parseIntervals } from './intervals';
 import { formatNumber } from './numeric';
 import { type ParseOpts, toNode, tryParse } from './parser';
-import { sameSolutionSet } from './implicit';
+import { equalOnRelation, sameSolutionSet } from './implicit';
 import { analyzeOde } from './ode';
 import { toExpr, toLatex } from './print';
 import { type Graded, MSG_WRONG, gradeScalar, specialWord, targetFromString } from './scalar';
@@ -221,6 +221,7 @@ function checkExpr(spec: ExprAnswer, answer: StudentAnswer): CheckResult {
     }
     return OK;
   }
+  if (spec.on && equalOnRelation(s, e, toNode(spec.on.relation), { vars: spec.vars, solveFor: spec.on.solveFor, domain: spec.domain })) return OK;
   if (d.agreeWhereBothDefined) return almost(DOMAIN_MSG);
   return wrong('Esa expresión no es equivalente a lo que se pide. Revisa tus pasos.');
 }

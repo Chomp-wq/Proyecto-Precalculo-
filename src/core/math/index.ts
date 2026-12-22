@@ -33,4 +33,4 @@ export { nPartial, nMultiIntegral, nSum } from './multinum';
 export type { Bound } from './multinum';
 export { analyzeOde, odeResidualNode, ODE_CONSTANTS } from './ode';
 export type { OdeReport, OdeSpec } from './ode';
-export { scanRoots } from './implicit';
+export { pointsOnRelation, scanRoots } from './implicit';
