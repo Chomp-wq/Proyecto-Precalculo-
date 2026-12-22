@@ -3,6 +3,8 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Spinner, ToastProvider } from '@/ui';
 import { AppShell } from './AppShell';
 import { EngineProvider, useSnapshot } from './engine';
+import { ExamScreen } from './exam/ExamScreen';
+import { MockScreen } from './exam/MockScreen';
 import { Gate } from './Gate';
 import { guardGeneral, guardGoal, guardPlacement, guardStyle, guardStyleResult, guardWelcome, startRoute } from './guards';
 import { GlobalGuards } from './integrity';
@@ -87,6 +89,8 @@ export function AppRoutes() {
         <Route path="/formulario" element={general(<FormulaScreen />)} />
         <Route path="/laboratorio" element={general(<Suspense fallback={<Spinner label="Abriendo el Laboratorio" />}><LabScreen /></Suspense>)} />
         <Route path="/ajustes/meta" element={general(<GoalEditor />)} />
+        <Route path="/examen" element={general(<ExamScreen />)} />
+        <Route path="/examen/simulacro" element={general(<MockScreen />)} />
         <Route path="/integridad" element={general(<IntegrityScreen />)} />
         <Route path="/dev/ui" element={<DevUiScreen />} />
         <Route path="*" element={<Navigate to={start} replace />} />

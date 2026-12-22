@@ -4,12 +4,14 @@ import { explanations, rankModalities } from './profile';
 import type { EngineCore } from './core';
 import { DAY_MS } from './srs';
 import { checkThresholds } from './integrity';
+import { examView } from './exam';
 import { activeMistakes, FIX_MAX } from './mistakes';
 import { computeStreak, dailyProgress, DAILY_GOAL_KEY, goalSuggestion, paceOf, readDailyGoal, unitStrengths, weeklyStats } from './plan';
 import { adaptView } from './notices';
 import { paceFactor } from './pace';
 import { predictor, recallOf } from './predict';
 import { questionBudget } from './placement';
+import { safetyView } from './safety';
 import type {
   CourseSummary,
   DayStat,
@@ -367,6 +369,11 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     integrity: { trust: st.integrity.trust, level: core.level(), clockAnomaly: core.clockAnomaly },
     formulary: st.learnedOrder.filter((id) => st.topics[id] && (st.topics[id].s === 'learned' || st.topics[id].s === 'mastered')),
     pledgeAccepted: st.pledgeAt !== null,
+    exam: examView(core),
+    mockInProgress: !!st.mock.active,
+    mocks: [...st.mock.history],
+    safety: safetyView(core),
+    catchUpDays: Math.max(0, Math.ceil(dueTotal / REVIEW_DAILY_CAP) - 1),
   };
   core.snapCache = { snap, validUntil: nextDue };
   return snap;

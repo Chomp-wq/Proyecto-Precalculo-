@@ -36,6 +36,8 @@ export const ROUTES: RouteMeta[] = [
   { path: '/formulario', title: 'Formulario', chrome: 'bar', nav: null, root: false },
   { path: '/laboratorio', title: 'Laboratorio', chrome: 'none', nav: null, root: false },
   { path: '/ajustes/meta', title: 'Tu meta', chrome: 'bar', nav: null, root: false },
+  { path: '/examen', title: 'Preparar un examen', chrome: 'bar', nav: null, root: false },
+  { path: '/examen/simulacro', title: 'Simulacro', chrome: 'none', nav: null, root: false },
   { path: '/integridad', title: 'Honestidad', chrome: 'bar', nav: null, root: false },
   { path: '/dev/ui', title: 'Catálogo de UI', chrome: 'none', nav: null, root: false },
 ];

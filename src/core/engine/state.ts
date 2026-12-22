@@ -1,9 +1,9 @@
 /**
  * Estado persistido del motor, valores por omisión y migraciones de esquema.
  */
-import type { CourseId, ErrorKind, Modality, ModalityWeights } from '@/core/types';
+import type { CourseId, ErrorKind, Level, Modality, ModalityWeights, StudentAnswer } from '@/core/types';
 import type { PlacementResult } from './placement';
-import type { AdaptationNotice, Approach, Area, Feel, LogEntry, Pacing } from './types';
+import type { AdaptationNotice, Approach, Area, ExamConfig, Feel, LogEntry, MockRecord, Pacing } from './types';
 
 export const SCHEMA_VERSION = 2;
 export const MODALITY_LIST: Modality[] = ['visual', 'auditory', 'reading', 'kinesthetic'];
@@ -178,6 +178,28 @@ export interface PlacementPersist {
   cur: { topic: number; seed: number } | null;
   voids: number;
   suspendedUntil: number | null;
+  /** Semilla de cada pregunta contestada (para revisarlas al final). Las evaluaciones viejas no la traen. */
+  seeds?: number[];
+}
+
+/** Simulacro a medias: se guarda completo para poder retomarlo. */
+export interface MockState {
+  units: string[];
+  items: { topic: string; seed: number; level: Level; variant?: string; answer: StudentAnswer | null }[];
+  cur: number;
+  startedAt: number;
+  /** Hora límite (hora de confianza), o null sin reloj. */
+  endsAt: number | null;
+  minutes: number | null;
+  voids: number;
+}
+
+/** Práctica de un tema a medias: sobrevive a que Android cierre la app. El ejercicio abierto se cambia por uno de la misma variante. */
+export interface PracticePersist {
+  topic: string;
+  at: number;
+  /** Lo que la sesión necesita para continuar; lo define `topicSession.ts`. */
+  data: Record<string, unknown>;
 }
 
 export interface DayRecord {
@@ -226,6 +248,10 @@ export interface EngineState {
   learnedOrder: string[];
   log: LogEntry[];
   adapt: AdaptState;
+  exam: (ExamConfig & { createdAt: number }) | null;
+  mock: { active: MockState | null; history: MockRecord[] };
+  practice: PracticePersist | null;
+  lastBackupAt: number | null;
 }
 
 export const EMPTY_WEIGHTS = (): ModalityWeights => ({ visual: 0.25, auditory: 0.25, reading: 0.25, kinesthetic: 0.25 });
@@ -306,6 +332,10 @@ export function initialState(now: number): EngineState {
     learnedOrder: [],
     log: [],
     adapt: emptyAdapt(),
+    exam: null,
+    mock: { active: null, history: [] },
+    practice: null,
+    lastBackupAt: null,
   };
 }
 

@@ -242,7 +242,7 @@ export class PlacementSession extends BaseQuiz {
     const scope = [...this.st.scope];
     const p: Record<string, number> = {};
     for (const i of scope) p[g.ids[i]] = Math.round(this.st.p[i] * 1000) / 1000;
-    this.summary = { asked: this.st.asked.length, mastered: mastered.size, scope: scope.length, p };
+    this.summary = { asked: this.st.asked.length, mastered: mastered.size, scope: scope.length, p, questions: [] };
     this.pl.status = 'done';
     this.pl.cur = null;
     this.pl.voids = 0;
@@ -501,7 +501,7 @@ export class CheckSession extends BaseQuiz {
     c.forced = false;
     c.active = null;
     core.addTrust(TRUST_DELTA.checkClean, 'check-done');
-    this.summary = { asked: q.items.length, confirmed, toReview, discovered, byTopic };
+    this.summary = { asked: q.items.length, confirmed, toReview, discovered, byTopic, questions: [] };
     this.done = true;
     this.problem = null;
     if (core.active === this) core.active = null;

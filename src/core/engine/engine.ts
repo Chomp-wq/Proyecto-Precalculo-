@@ -4,9 +4,11 @@ import { MODALITIES, type StyleResult } from '@/curriculum/styleTest';
 import { EngineCore } from './core';
 import { decodeBackup, encodeBackup, summarizeState } from './backup';
 import { areaOfTopic } from './areas';
+import { setExam } from './exam';
 import { buildPlan } from './lesson';
 import { noteProfileChanges, undoNotice } from './notices';
 import { activeMistakes } from './mistakes';
+import { openMock } from './mock';
 import { DAILY_GOAL_KEY, readDailyGoal } from './plan';
 import { applyVote, fixModality, rankModalities, recomputeEffective, resetFormats } from './profile';
 import { CheckSession, PlacementSession } from './quiz';
@@ -22,10 +24,13 @@ import type {
   Engine,
   EngineDeps,
   EngineSnapshot,
+  ExamConfig,
   Feel,
   LessonPlan,
   LessonUsage,
   LogEntry,
+  MockOptions,
+  MockSession,
   PreferenceChange,
   QuizSession,
   ReviewSession,
@@ -190,6 +195,14 @@ class EngineImpl implements Engine {
     return CheckSession.open(this.core);
   }
 
+  setExam(exam: ExamConfig | null): void {
+    setExam(this.core, exam);
+  }
+
+  startMock(opts: MockOptions): Promise<MockSession> {
+    return openMock(this.core, opts);
+  }
+
   setPreference(c: PreferenceChange): void {
     this.core.mutate((s) => {
       const p = s.profile;
@@ -261,6 +274,15 @@ class EngineImpl implements Engine {
   reportMultiWindow(active: boolean): void {
     this.core.multiWindow = active;
     if (active) this.core.active?.reportFocusLost();
+  }
+
+  // 2.2: pendiente (ver docs/PLAN_2_2.md).
+  reportAppHidden(): void {}
+
+  async fixClock(): Promise<void> {}
+
+  async undoReplace(): Promise<{ ok: true } | { ok: false; message: string }> {
+    return { ok: false, message: 'No hay nada que deshacer.' };
   }
 
   getNote(id: string): string {

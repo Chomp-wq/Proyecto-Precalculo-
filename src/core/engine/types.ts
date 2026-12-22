@@ -57,6 +57,12 @@ export interface EngineDeps {
   uptime: () => number;
   /** [0,1) para sembrar semillas nuevas. */
   entropy: () => number;
+  /**
+   * Opcional: cuánto va adelantada (ms) la hora de confianza respecto a la fecha del teléfono. Un valor grande y positivo
+   * significa que la app se abrió alguna vez con la fecha adelantada. `resync` vuelve a tomar la fecha del teléfono.
+   */
+  clockSkew?: () => number;
+  resync?: () => Promise<void>;
 }
 
 /* --------------------------------- estados -------------------------------- */
@@ -215,7 +221,9 @@ export type PlanItem =
   | { kind: 'review'; count: number; total: number; minutes: number }
   | { kind: 'fix'; count: number; minutes: number }
   /** `minutes`: duración estimada con el ritmo de la persona. */
-  | { kind: 'topic'; topicId: string; resume: boolean; minutes: number };
+  | { kind: 'topic'; topicId: string; resume: boolean; minutes: number }
+  /** Conviene hacer un simulacro del examen que se acerca. */
+  | { kind: 'mock'; name: string; daysLeft: number; minutes: number };
 
 export interface MistakeItem {
   topic: string;
@@ -294,6 +302,135 @@ export interface EngineSnapshot {
   /** Ids de los temas aprendidos o dominados, en el orden en que se aprendieron. */
   formulary: string[];
   pledgeAccepted: boolean;
+  /** Examen que se está preparando (null si no hay). */
+  exam: ExamView | null;
+  /** Hay un simulacro empezado sin terminar (se bloquea la consulta mientras tanto). */
+  mockInProgress: boolean;
+  /** Resultados de los últimos simulacros, el más reciente primero (máx. 10). */
+  mocks: MockRecord[];
+  /** Estado del guardado y del respaldo. */
+  safety: SafetyView;
+  /** Días que faltan para ponerse al corriente con los repasos vencidos (0 si caben hoy). */
+  catchUpDays: number;
+}
+
+/* -------------------------------- seguridad ------------------------------- */
+
+export interface SafetyView {
+  /** La última escritura falló: lo que se haga ahora podría perderse. Vuelve a false con la siguiente escritura correcta. */
+  storageFailing: boolean;
+  /** Días que la app va adelantada respecto a la fecha del teléfono (0 si no hay problema). Ver `engine.fixClock()`. */
+  clockAheadDays: number;
+  /** Último respaldo exportado (ms), o null. */
+  lastBackupAt: number | null;
+  /** Conviene respaldar: hay avance que perder y han pasado más de 30 días (o nunca se hizo). */
+  backupDue: boolean;
+  /** Copia automática previa a restaurar o reiniciar: se puede deshacer con `engine.undoReplace()` (7 días). */
+  undo: { kind: 'import' | 'reset'; at: number; learned: number } | null;
+}
+
+/* --------------------------------- examen --------------------------------- */
+
+export interface ExamConfig {
+  name: string;
+  /** Día del examen: entero de días locales desde 1970 (como `DayStat.day`). */
+  day: number;
+  /** Ids de unidades que entran. */
+  units: string[];
+}
+
+export interface ExamView extends ExamConfig {
+  /** 'AAAA-MM-DD'. */
+  date: string;
+  /** 0 = hoy; negativo = ya pasó. */
+  daysLeft: number;
+  /** Temas disponibles de las unidades elegidas. */
+  topics: string[];
+  /** De esos, cuántos están aprendidos o dominados. */
+  ready: number;
+  /** Lo que falta aprender, en orden de estudio; incluye prerrequisitos de fuera de esas unidades. */
+  pending: string[];
+  /** Cuántos de `pending` son prerrequisitos que no están en las unidades. */
+  extra: number;
+  /** Temas nuevos por día para llegar a tiempo, dejando libres los últimos `reviewDays` para repasar. */
+  perDay: number;
+  reviewDays: number;
+  /** 'ready': ya no falta nada; 'late': ni con mucho ritmo alcanza (se sugiere qué priorizar). */
+  status: 'ready' | 'on-track' | 'tight' | 'late' | 'past';
+  /** Temas aprendidos hoy que cuentan para el examen, y cuántos convienen hoy. */
+  today: { done: number; target: number };
+  byUnit: { unit: string; ready: number; total: number; recall: number }[];
+  /** 0–1: temas aprendidos ponderados por lo que se recuerda de ellos. */
+  readiness: number;
+}
+
+export interface MockOptions {
+  units: string[];
+  /** Número de preguntas (5–30). */
+  count: number;
+  /** Minutos disponibles, o null para hacerlo sin reloj. */
+  minutes: number | null;
+  /** Incluir también temas que todavía no se han aprendido en la app. */
+  includeNew?: boolean;
+}
+
+/** Pregunta ya contestada, para revisarla al final con su solución. */
+export interface ReviewedQuestion {
+  topicId: string;
+  problem: Problem;
+  result: 'correct' | 'wrong' | 'skip';
+  /** Lo que se contestó, si se guardó. */
+  answer: StudentAnswer | null;
+}
+
+export interface MockRecord {
+  at: number;
+  units: string[];
+  total: number;
+  correct: number;
+  /** Minutos usados y disponibles. */
+  minutes: number;
+  limit: number | null;
+  byUnit: { unit: string; correct: number; total: number }[];
+}
+
+export interface MockView {
+  total: number;
+  /** Pregunta en pantalla (0-based). */
+  current: number;
+  items: { topicId: string; answered: boolean }[];
+  topicId: string | null;
+  problem: Problem | null;
+  /** Respuesta guardada de la pregunta en pantalla (se puede cambiar hasta terminar). */
+  answer: StudentAnswer | null;
+  /** Milisegundos que quedan, o null sin reloj. */
+  leftMs: number | null;
+  /** Preguntas cambiadas por salir de la app. */
+  voided: number;
+  done: boolean;
+  /** true si terminó porque se acabó el tiempo. */
+  timeUp: boolean;
+  summary: (MockRecord & { questions: ReviewedQuestion[] }) | null;
+}
+
+/** Simulacro de examen: preguntas mezcladas, con reloj y sin retroalimentación hasta el final. */
+export interface MockSession {
+  /** Al consultar la vista se revisa el reloj: si se acabó el tiempo, el simulacro termina y se califica. */
+  getView(): MockView;
+  /** Guarda la respuesta de la pregunta actual y pasa a la siguiente sin contestar. `invalid`: no se pudo leer. */
+  answer(answer: StudentAnswer): { invalid: boolean; message?: string; view: MockView };
+  goTo(index: number): MockView;
+  /** Termina y califica; lo que quedó sin contestar cuenta como «skip». */
+  finish(): MockView;
+  reportFocusLost(): void;
+}
+
+/** Identifica un ejercicio: con esto se vuelve a generar exactamente igual (para reportar un error). */
+export interface ProblemRef {
+  topic: string;
+  level: Level;
+  seed: number;
+  variant?: string;
 }
 
 /* ------------------------------- adaptación ------------------------------- */
@@ -303,7 +440,7 @@ export type Area = 'numeros' | 'algebra' | 'funciones' | 'trigonometria' | 'geom
 
 /** Por qué se propone el siguiente tema. `why` es la frase para la pantalla. */
 export interface NextReason {
-  kind: 'continue' | 'relearn' | 'start' | 'near-goal' | 'unlocks' | 'same-unit' | 'good-fit' | 'change-of-air' | 'reinforce';
+  kind: 'continue' | 'relearn' | 'start' | 'near-goal' | 'unlocks' | 'same-unit' | 'good-fit' | 'change-of-air' | 'reinforce' | 'exam';
   why: string;
 }
 
@@ -500,6 +637,12 @@ export interface TopicSessionView {
   lastResult: SubmitResult | null;
   suggestion: Suggestion | null;
   verification: VerificationView | null;
+  /** Se retomó una práctica a medias (p. ej. Android cerró la app): la racha sigue, con un ejercicio nuevo. */
+  resumed: boolean;
+  /** Ejercicio en pantalla, para reportarlo. */
+  ref: ProblemRef;
+  /** Cuenta de la sesión, para el resumen al salir. */
+  tally: { done: number; firstTry: number; minutes: number };
 }
 
 export interface TopicSession {
@@ -548,6 +691,8 @@ export interface PlacementSummary {
   scope: number;
   /** Probabilidad final por tema del alcance. */
   p: Record<string, number>;
+  /** Preguntas contestadas en esta evaluación, para revisarlas con su solución. */
+  questions: ReviewedQuestion[];
 }
 
 export interface CheckSummary {
@@ -557,6 +702,8 @@ export interface CheckSummary {
   discovered: number;
   /** Ids por resultado. */
   byTopic: Record<string, 'confirmed' | 'review' | 'discovered' | 'unchanged'>;
+  /** Preguntas contestadas, para revisarlas con su solución. */
+  questions: ReviewedQuestion[];
 }
 
 export interface AnswerOpts {
@@ -586,6 +733,8 @@ export interface ReviewView {
   lastResult: SubmitResult | null;
   voided: number;
   summary: ReviewSummary | null;
+  /** Ejercicio en pantalla, para reportarlo. */
+  ref: ProblemRef | null;
 }
 
 export interface ReviewSummary {
@@ -669,6 +818,12 @@ export interface Engine {
   setDailyGoal(goal: DailyGoal): void;
   startKnowledgeCheck(): Promise<QuizSession>;
 
+  /* examen */
+  /** Guarda (o quita, con null) el examen que se prepara. Solo unidades con temas disponibles dentro de la meta. */
+  setExam(exam: ExamConfig | null): void;
+  /** Empieza un simulacro o retoma el que quedó a medias (entonces ignora `opts`). Lanza `EngineError('unavailable')` si no hay temas suficientes. */
+  startMock(opts: MockOptions): Promise<MockSession>;
+
   /* perfil */
   setPreference(change: PreferenceChange): void;
   releasePreference(dimension: 'modality' | 'approach' | 'pacing'): void;
@@ -684,6 +839,10 @@ export interface Engine {
   /* integridad */
   reportFocusLost(): void;
   reportMultiWindow(active: boolean): void;
+  /** La app pasó a segundo plano sin un ejercicio en pantalla: la pregunta pendiente de cualquier sesión a medias cambiará al volver. */
+  reportAppHidden(): void;
+  /** La app quedó adelantada (`safety.clockAheadDays` > 0): toma la fecha del teléfono y recorre todas las fechas guardadas. */
+  fixClock(): Promise<void>;
 
   /* datos del estudiante */
   getNote(topicId: string): string;
@@ -698,6 +857,8 @@ export interface Engine {
   previewBackup(code: string): Promise<BackupPreview>;
   /** Reemplaza el avance, los apuntes y los ajustes por los del código. Conserva el compromiso de honestidad. */
   importBackup(code: string): Promise<{ ok: true } | { ok: false; message: string }>;
+  /** Regresa a como estaba antes de restaurar un respaldo o reiniciar (`safety.undo`). */
+  undoReplace(): Promise<{ ok: true } | { ok: false; message: string }>;
   /** Espera a que terminen las escrituras pendientes. */
   flush(): Promise<void>;
 }

@@ -191,6 +191,9 @@ export class TopicSessionImpl implements TopicSession {
       voided: this.voided,
       lastResult: this.lastResult,
       suggestion: this.suggestion,
+      resumed: false,
+      ref: { topic: this.topicId, level: this.level, seed: this.seed, variant: this.problem.variant },
+      tally: { done: this.answered, firstTry: this.firstTries, minutes: 0 },
       verification: v
         ? { statement: v.problem.statement, steps: v.steps, current: v.current, reason: v.reason }
         : null,

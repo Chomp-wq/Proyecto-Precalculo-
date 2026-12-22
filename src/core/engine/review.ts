@@ -149,6 +149,7 @@ export class ReviewSessionImpl implements ReviewSession {
       lastResult: this.lastResult,
       voided: q?.voids ?? 0,
       summary: this.summary,
+      ref: q && this.problem && q.items[q.cur] ? { topic: q.items[q.cur].topic, level: 2, seed: q.items[q.cur].seed, variant: q.items[q.cur].variant } : null,
     };
   }
 

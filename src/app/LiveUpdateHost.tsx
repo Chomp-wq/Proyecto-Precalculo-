@@ -5,7 +5,7 @@ import { useToast } from '@/ui';
 import { isExerciseActive } from './integrity/activeExercise';
 
 /** Pantallas donde jamás se muestra el aviso (ejercicios y comprobaciones en curso). */
-const BUSY_ROUTE = /^#\/(practica|evaluacion|repaso|comprobacion|estilo)(\/|$)/;
+const BUSY_ROUTE = /^#\/(practica|evaluacion|repaso|comprobacion|estilo|examen\/simulacro)(\/|$)/;
 
 /** Un aviso solo cuando no hay un ejercicio en pantalla. */
 export function canNotify(hash: string, exerciseActive: boolean): boolean {
