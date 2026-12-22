@@ -36,8 +36,8 @@
 .option[aria-checked='true'] { border-color: var(--primary); background: var(--primary-soft); }
 .option:focus-visible { box-shadow: var(--focus); outline: none; }
 .radio { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--text-2); display: flex; align-items: center; justify-content: center; }
-.option[aria-checked='true'] .radio { border-color: var(--primary); }
-.option[aria-checked='true'] .radio::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+.option[aria-checked='true'] .radio, .choice[aria-checked='true'] .radio { border-color: var(--primary); }
+.option[aria-checked='true'] .radio::after, .choice[aria-checked='true'] .radio::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
 
 /* Resultado */
 .bars { margin-top: 4px; display: flex; flex-direction: column; gap: 14px; }
