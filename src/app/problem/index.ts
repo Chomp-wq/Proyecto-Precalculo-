@@ -5,3 +5,5 @@ export { AnswerReveal } from './AnswerReveal';
 export { ExerciseLayout, type ExerciseLayoutProps } from './ExerciseLayout';
 export { useStopwatch, Stopwatch, type StopwatchApi } from './useStopwatch';
 export { problemSeed } from './seed';
+export { QuestionReviewList, type QuestionReviewListProps } from './QuestionReviewList';
+export { ReportsCard } from './ReportsCard';

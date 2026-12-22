@@ -341,6 +341,7 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
   const snap: EngineSnapshot = {
     version: core.version,
     reviewInProgress: !!st.review.active,
+    reviewQueue: st.review.active ? st.review.active.items.slice(st.review.active.cur).map((it) => it.topic) : null,
     needsPledge: st.pledgeAt === null,
     needsStyleTest: !st.profile.hasStyle,
     needsGoal: st.goal === null,

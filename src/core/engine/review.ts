@@ -23,7 +23,7 @@ export class ReviewSessionImpl implements ReviewSession {
   private startedAt = 0;
   private lastResult: SubmitResult | null = null;
   private summary: ReviewSummary | null = null;
-  private tally = { correct: 0, lapsed: 0, toReview: [] as string[], promoted: [] as string[], implicit: 0, fixed: [] as string[] };
+  private tally = { correct: 0, lapsed: 0, toReview: [] as string[], promoted: [] as string[], implicit: 0, fixed: [] as string[], uncredited: 0 };
   /** Sesión «Corrige tus errores»: no persiste, no toca el calendario de repasos. */
   private local: QuizState | null = null;
 

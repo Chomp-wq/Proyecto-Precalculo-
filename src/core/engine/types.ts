@@ -289,6 +289,8 @@ export interface EngineSnapshot {
   dueTotal: number;
   /** Hay una sesión de repaso empezada sin terminar (el Laboratorio se bloquea mientras tanto). */
   reviewInProgress: boolean;
+  /** Temas que faltan en la sesión de repaso a medias (null si no hay). */
+  reviewQueue: string[] | null;
   /** Errores por corregir (variantes falladas); `engine.startFixMistakes()` abre la sesión. */
   mistakes: { count: number; items: MistakeItem[] };
   daily: DailyProgress;
@@ -746,6 +748,8 @@ export interface ReviewSummary {
   implicit: number;
   /** Temas cuyo error quedó corregido (2 aciertos seguidos) en una sesión 'fix'. */
   fixed: string[];
+  /** Aciertos que no sumaron (contestados demasiado rápido o con el reloj alterado): siguen pendientes. */
+  uncredited: number;
 }
 
 export interface ReviewSession {
