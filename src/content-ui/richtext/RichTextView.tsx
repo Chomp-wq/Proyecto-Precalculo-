@@ -90,14 +90,38 @@ export function glueMath(nodes: Inline[]): Inline[] {
   });
 }
 
+/** Fórmulas así de cortas no necesitan partirse: van en un tramo sin saltos con la puntuación que las toca. */
+const SHORT_MATH = 16;
+const TAIL = /^\u2060?([.,;:)?!»”\]]+)/;
+const HEAD = /([(¿¡«“\[]+)\u2060?$/;
+
 function renderInline(raw: Inline[]): ReactNode {
   const nodes = glueMath(raw);
+  const short = (n?: Inline): boolean => n?.t === 'math' && n.latex.length <= SHORT_MATH;
   return nodes.map((n, i) => {
     switch (n.t) {
-      case 'text':
-        return n.text;
-      case 'math':
-        return <Tex key={i} latex={n.latex} />;
+      case 'text': {
+        let text = n.text;
+        if (short(nodes[i - 1])) text = text.replace(TAIL, '');
+        if (short(nodes[i + 1])) text = text.replace(HEAD, '');
+        return text;
+      }
+      case 'math': {
+        const prev = nodes[i - 1];
+        const next = nodes[i + 1];
+        const tail = short(n) && next?.t === 'text' ? TAIL.exec(next.text)?.[1] : undefined;
+        // «$a$) $b$»: el texto entre dos fórmulas cortas ya le dio su cierre a la primera.
+        const lead = prev?.t === 'text' ? (short(nodes[i - 2]) ? prev.text.replace(TAIL, '') : prev.text) : '';
+        const head = short(n) ? HEAD.exec(lead)?.[1] : undefined;
+        if (!tail && !head) return <Tex key={i} latex={n.latex} />;
+        return (
+          <span key={i} className={s.keep}>
+            {head}
+            <Tex latex={n.latex} />
+            {tail}
+          </span>
+        );
+      }
       case 'bold':
         return <strong key={i}>{renderInline(n.children)}</strong>;
       case 'italic':

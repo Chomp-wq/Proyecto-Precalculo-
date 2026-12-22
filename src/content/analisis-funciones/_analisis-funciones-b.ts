@@ -92,15 +92,44 @@ export function yWindow(polys: Poly[], x: [number, number], pad = 1.12, min = 3)
   return [-Y, Y];
 }
 
+const LEADS = [fr(1), fr(1, 2), fr(1, 3), fr(1, 4), fr(1, 6), fr(1, 8), fr(1, 10), fr(2), fr(3), fr(1, 12), fr(1, 16), fr(1, 24), fr(1, 32), fr(1, 48), fr(1, 64), fr(1, 96)];
+
+/** ¿Con el coeficiente `k` se distinguen a simple vista todas las jorobas `h`? */
+const readable = (h: number[], k: Frac): boolean =>
+  Math.min(...h) * k.toNumber() >= 0.8 && Math.min(...h) * k.toNumber() <= 3.2 && Math.max(...h) * k.toNumber() <= 9;
+
+/** ¿Hay un coeficiente con el que se lea el signo entre todas las raíces vecinas? (1 y 2 solas quedan demasiado juntas.) */
+export function legibleRoots(roots: number[]): boolean {
+  const h = humps(Poly.fromRoots(roots, 1), roots);
+  return h.length === 0 || LEADS.some((k) => readable(h, k));
+}
+
+/** Altura máxima de |p| entre cada par de raíces vecinas distintas. */
+export function humps(p: Poly, roots: number[]): number[] {
+  const rs = [...new Set(roots)].sort((a, b) => a - b);
+  return rs.slice(1).map((b, i) => {
+    const a = rs[i]!;
+    let m = 0;
+    for (let t = 1; t < 40; t++) m = Math.max(m, Math.abs(p.evalNum(a + ((b - a) * t) / 40)));
+    return m;
+  });
+}
+
 /**
  * Coeficiente principal ±k para que el polinomio con raíces `roots` se vea bien en la ventana
  * (altura máxima entre `lo` y `hi`).
  */
 export function fitLead(rng: Rng, roots: number[], x: [number, number] = [-4, 4], lo = 3, hi = 9): Frac {
   const base = Poly.fromRoots(roots, 1);
+  const h = humps(base, roots);
   let m = 0;
   for (let i = 0; i <= 80; i++) m = Math.max(m, Math.abs(base.evalNum(x[0] + ((x[1] - x[0]) * i) / 80)));
-  const cands = rng.shuffle([fr(1), fr(1, 2), fr(1, 3), fr(1, 4), fr(1, 6), fr(1, 8), fr(1, 10), fr(2), fr(3), fr(1, 12), fr(1, 16), fr(1, 24), fr(1, 32), fr(1, 48), fr(1, 64), fr(1, 96)]);
+  const cands = rng.shuffle([...LEADS]);
+  if (h.length) {
+    // Con dos o más raíces manda la joroba más baja: el signo entre raíces vecinas debe leerse a simple vista.
+    const ok = cands.find((k) => readable(h, k));
+    if (ok) return ok.mul(rng.sign());
+  }
   let best = cands[0];
   let bestGap = Infinity;
   for (const k of cands) {

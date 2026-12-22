@@ -440,7 +440,7 @@ En la segunda gráfica, con $k = 3$, los dos trozos se encuentran exactamente en
             ],
             points: [
               { x: 2, y: 3, color: 'azul' },
-              { x: 2, y: 1, color: 'rojo' },
+              { x: 2, y: 1, color: 'rojo', open: true },
             ],
             segments: [{ from: [2, 1], to: [2, 3], color: 'gris', dashed: true }],
             alt: `Dos trozos de recta: uno azul que llega al punto dos coma tres, y uno rojo que empieza en dos coma uno. Un segmento punteado muestra el salto entre ambos.`,

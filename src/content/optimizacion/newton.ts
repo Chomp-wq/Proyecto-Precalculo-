@@ -547,8 +547,8 @@ La fórmula dice cuánto retroceder: \verde{$x_1$} = $x_0 - \dfrac{f(x_0)}{f'(x_
         },
         {
           figure: graph({
-            x: [1, 2.3],
-            y: [-1.2, 2.4],
+            x: [1.35, 2.1],
+            y: [-0.5, 2.4],
             fns: [
               { expr: 'x^2 - 2', color: 'azul' },
               { expr: '4*x - 6', color: 'naranja' },

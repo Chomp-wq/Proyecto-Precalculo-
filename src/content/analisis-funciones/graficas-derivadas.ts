@@ -3,7 +3,7 @@
  */
 import { defineTopic, r, ans, step, fmt, graph, Frac, Poly } from '@/content/kit';
 import type { ColorName, Figure, GraphArea, Level, Problem, Rng } from '@/core/types';
-import { atX, eqList, factoredTex, fitLead, regions, regTex, signExpr, trendAlt, unionEx, unionTex, yWindow, type Region } from './_analisis-funciones-b';
+import { atX, eqList, factoredTex, fitLead, humps, legibleRoots, regions, regTex, signExpr, trendAlt, unionEx, unionTex, yWindow, type Region } from './_analisis-funciones-b';
 
 const VARIANTS = ['crecimiento-fprima', 'extremos-fprima', 'concavidad-fsegunda', 'afirmaciones'] as const;
 type Variant = (typeof VARIANTS)[number];
@@ -16,7 +16,10 @@ const WX: [number, number] = [-4, 4];
 
 /** Gráfica de un polinomio (la derivada f′ o la segunda derivada f″) con su rótulo. */
 function derivFigure(p: Poly, color: ColorName, label: string, extra: Partial<Parameters<typeof graph>[0]> = {}): Figure {
-  const y = yWindow([p], WX, 1.12, 3);
+  // La ventana se ajusta a las jorobas entre raíces, no a las colas: así se distingue el signo en cada tramo.
+  const h = humps(p, p.rationalRoots().map((q) => q.toNumber()));
+  const top = h.length ? Math.ceil(Math.max(3, 3 * Math.min(...h), 1.35 * Math.max(...h))) : 0;
+  const y: [number, number] = top ? [-top, top] : yWindow([p], WX, 1.12, 3);
   return graph({
     x: WX,
     y,
@@ -38,7 +41,11 @@ function shade(p: Poly, regs: Region[], up: ColorName, down: ColorName): GraphAr
 
 /** Raíces simples (ordenadas) para un polinomio que se verá bien en la ventana. */
 function pickRoots(rng: Rng, n: number): number[] {
-  return rng.distinctInts(n, -3, 3).sort((a, b) => a - b);
+  for (let i = 0; i < 200; i++) {
+    const roots = rng.distinctInts(n, -3, 3).sort((a, b) => a - b);
+    if (legibleRoots(roots)) return roots;
+  }
+  return n === 2 ? [-1, 2] : [-3, -1, 1, 3].slice(0, n);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -106,8 +113,16 @@ function extremos(rng: Rng, level: Level): Problem {
   if (level === 1) simple = pickRoots(rng, 2);
   else if (level === 2) simple = pickRoots(rng, 3);
   else {
-    const all = pickRoots(rng, 3);
-    dbl = rng.pick(all);
+    let all = [-3, -1, 2];
+    dbl = 2;
+    for (let i = 0; i < 200; i++) {
+      const a = pickRoots(rng, 3);
+      const d = rng.pick(a);
+      if (!legibleRoots([...a, d])) continue;
+      all = a;
+      dbl = d;
+      break;
+    }
     simple = all.filter((c) => c !== dbl);
   }
   const roots = dbl === null ? simple : [...simple, dbl].sort((a, b) => a - b);
