@@ -73,5 +73,9 @@ export function buildPlan(topicId: string, profile: ProfileState, rec: TopicReco
     explore,
     theoryOnTap,
     shortPath,
+    area: 'algebra',
+    areaBased: false,
+    refresh: [],
+    watchFor: null,
   };
 }

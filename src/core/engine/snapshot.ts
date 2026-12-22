@@ -198,10 +198,10 @@ export function buildTodayPlan(i: {
   if (i.needsPlacement) return [{ kind: 'placement', started: i.placementStarted }];
   if (i.kc.mandatory) return [{ kind: 'check', mandatory: true }];
   const items: PlanItem[] = [];
-  if (i.due > 0) items.push({ kind: 'review', count: i.due, total: i.dueTotal });
-  if (i.mistakes > 0) items.push({ kind: 'fix', count: Math.min(FIX_MAX, i.mistakes) });
-  if (i.cont) items.push({ kind: 'topic', topicId: i.cont, resume: true });
-  else if (i.next) items.push({ kind: 'topic', topicId: i.next, resume: false });
+  if (i.due > 0) items.push({ kind: 'review', count: i.due, total: i.dueTotal, minutes: Math.max(1, i.due) });
+  if (i.mistakes > 0) items.push({ kind: 'fix', count: Math.min(FIX_MAX, i.mistakes), minutes: Math.min(FIX_MAX, i.mistakes) });
+  if (i.cont) items.push({ kind: 'topic', topicId: i.cont, resume: true, minutes: 8 });
+  else if (i.next) items.push({ kind: 'topic', topicId: i.next, resume: false, minutes: 12 });
   if (i.kc.due) items.push({ kind: 'check', mandatory: false });
   return items.slice(0, 4);
 }
@@ -274,6 +274,9 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     continueLearning: continueList(core),
     recommended,
     next: recommended[0] ?? null,
+    nextReason: null,
+    adapt: { pace: null, memory: null, areas: [], habits: [], notices: [], unseen: null },
+    goalHint: null,
     dueReviews: due,
     dueTotal,
     mistakes: { count: mistakes.length, items: mistakes.slice(0, FIX_MAX).map((m) => ({ topic: m.topic, variant: m.variant, fails: m.fails })) },

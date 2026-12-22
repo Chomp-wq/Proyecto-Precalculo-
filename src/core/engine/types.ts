@@ -8,6 +8,7 @@ import type {
   AnswerSpec,
   CheckResult,
   CourseId,
+  ErrorKind,
   Level,
   Modality,
   ModalityWeights,
@@ -211,9 +212,10 @@ export type PlanItem =
   | { kind: 'placement'; started: boolean }
   | { kind: 'check'; mandatory: boolean }
   /** `count`: repasos que tocan hoy (con tope diario); `total`: vencidos en total. */
-  | { kind: 'review'; count: number; total: number }
-  | { kind: 'fix'; count: number }
-  | { kind: 'topic'; topicId: string; resume: boolean };
+  | { kind: 'review'; count: number; total: number; minutes: number }
+  | { kind: 'fix'; count: number; minutes: number }
+  /** `minutes`: duración estimada con el ritmo de la persona. */
+  | { kind: 'topic'; topicId: string; resume: boolean; minutes: number };
 
 export interface MistakeItem {
   topic: string;
@@ -268,6 +270,11 @@ export interface EngineSnapshot {
   /** Temas para trabajar, mejor primero: en curso, por reaprender y listos (dentro del alcance de la meta). */
   recommended: string[];
   next: string | null;
+  /** Razón de `next` (null si no hay). */
+  nextReason: NextReason | null;
+  /** Lo que el sistema sabe de la persona y los cambios que hizo. */
+  adapt: AdaptView;
+  goalHint: GoalHint | null;
   /** Repasos que tocan hoy: los más urgentes, con tope diario. */
   dueReviews: string[];
   /** Vencidos en total (incluye los que pasan a otro día por el tope). */
@@ -288,6 +295,79 @@ export interface EngineSnapshot {
   formulary: string[];
   pledgeAccepted: boolean;
 }
+
+/* ------------------------------- adaptación ------------------------------- */
+
+/** Áreas para medir por separado qué le sirve al estudiante (ver `areas.ts`). */
+export type Area = 'numeros' | 'algebra' | 'funciones' | 'trigonometria' | 'geometria' | 'discreta' | 'calculo';
+
+/** Por qué se propone el siguiente tema. `why` es la frase para la pantalla. */
+export interface NextReason {
+  kind: 'continue' | 'relearn' | 'start' | 'near-goal' | 'unlocks' | 'same-unit' | 'good-fit' | 'change-of-air' | 'reinforce';
+  why: string;
+}
+
+/** Hábito de error detectado en varios temas. */
+export interface HabitView {
+  kind: ErrorKind;
+  /** «Pierdes el signo». */
+  label: string;
+  /** Consejo breve para anticiparse. */
+  tip: string;
+  /** Veces que se vio y en cuántos temas distintos. */
+  count: number;
+  topics: number;
+  trend: 'improving' | 'steady' | 'worse';
+}
+
+/** Cambio que hizo la app por su cuenta. Se avisa y se puede deshacer. */
+export interface AdaptationNotice {
+  id: string;
+  at: number;
+  kind: 'modality' | 'area' | 'approach' | 'pacing' | 'memory' | 'pace' | 'habit' | 'habit-solved';
+  /** Qué cambió y por qué, en una o dos frases (español, tuteo). */
+  text: string;
+  /** Si es false, el botón «Prefiero como antes» no aplica. */
+  undoable: boolean;
+  seen: boolean;
+}
+
+export interface AreaView {
+  area: Area;
+  /** Nombre para mostrar. */
+  title: string;
+  /** Modalidad que se usa primero en esta área. */
+  primary: Modality;
+  /** true si es distinta de la general. */
+  differs: boolean;
+  /** Temas con datos en el área. */
+  topics: number;
+  /** 0–1; null con menos de 6 ejercicios. */
+  accuracy: number | null;
+}
+
+/** Todo lo que el sistema ha aprendido sobre la persona (pantalla «Cómo me adapto a ti»). */
+export interface AdaptView {
+  /** Tiempo propio respecto al estimado (1 = igual, 0.8 = 20 % más rápido). null hasta tener datos. */
+  pace: { factor: number; samples: number } | null;
+  /** Cuánto se estiran (>1) o se acortan (<1) los repasos. null hasta tener datos. */
+  memory: { factor: number; samples: number; successRate: number } | null;
+  areas: AreaView[];
+  habits: HabitView[];
+  /** Los más recientes primero (máx. 12). */
+  notices: AdaptationNotice[];
+  /** El aviso sin ver más reciente, para Inicio. */
+  unseen: AdaptationNotice | null;
+}
+
+/** Propuesta de cambiar la meta diaria según lo que de verdad se practica. */
+export interface GoalHint {
+  from: DailyGoal;
+  to: DailyGoal;
+  why: string;
+}
+
+export type Feel = 'easy' | 'ok' | 'hard';
 
 /* --------------------------------- lección -------------------------------- */
 
@@ -318,6 +398,13 @@ export interface LessonPlan {
   /** Con enfoque 'practice-first', la teoría queda a un toque: estos bloques, en orden. */
   theoryOnTap: Modality[];
   shortPath: boolean;
+  /** Área del tema y si el orden de los formatos salió de los resultados en esa área (no del perfil general). */
+  area: Area;
+  areaBased: boolean;
+  /** Prerrequisitos que conviene recordar antes de empezar (máx. 2), con el motivo. */
+  refresh: { topicId: string; reason: 'forgotten' | 'weak' | 'mistakes' }[];
+  /** Hábito de error que suele aparecer en esta área: se avisa antes de practicar. */
+  watchFor: HabitView | null;
 }
 
 export interface LessonUsage {
@@ -325,6 +412,8 @@ export interface LessonUsage {
   blocks: Partial<Record<Modality, number>>;
   /** Milisegundos viendo ejemplos (opcional; solo estadística). */
   examplesMs?: number;
+  /** Lección por pasos: cuántos se vieron de cuántos había al pasar a practicar. Sirve para ajustar el ritmo. */
+  steps?: { seen: number; total: number };
 }
 
 /* --------------------------------- sesiones ------------------------------- */
@@ -357,6 +446,10 @@ export interface SubmitResult {
   learned: boolean;
   fastTrack: boolean;
   suggestion?: Suggestion;
+  /** El fallo fue un descuido (no falta de comprensión): se conserva parte de la racha. */
+  slip?: boolean;
+  /** El siguiente ejercicio será guiado, paso a paso (`next()` lo prepara). */
+  guidedNext?: boolean;
 }
 
 export interface VerificationStep {
@@ -384,7 +477,10 @@ export interface VerifyStepResult {
 
 export interface TopicSessionView {
   topicId: string;
-  phase: 'answering' | 'feedback' | 'verifying';
+  /** 'guided': ejercicio paso a paso que no suma ni resta; al terminar, `finishGuided()`. */
+  phase: 'answering' | 'feedback' | 'verifying' | 'guided';
+  /** Se puede pedir un ejercicio guiado ahora (`startGuided()`). */
+  canGuide: boolean;
   /** Ejercicio actual (1 = primero), sin contar los anulados. */
   exerciseNumber: number;
   level: Level;
@@ -418,6 +514,10 @@ export interface TopicSession {
   next(): TopicSessionView;
   /** Responde un paso de la verificación de proceso. */
   submitVerificationStep(answer: StudentAnswer): VerifyStepResult;
+  /** Pide un ejercicio guiado (tras un fallo). Sin efecto si `canGuide` es false. */
+  startGuided(): TopicSessionView;
+  /** Termina el ejercicio guiado y pasa a uno normal de la misma variante. */
+  finishGuided(): TopicSessionView;
   /** Modo reto (nivel 3) opcional. */
   setChallenge(on: boolean): void;
   /** La interfaz perdió el foco durante el ejercicio. */
@@ -572,6 +672,14 @@ export interface Engine {
   /* perfil */
   setPreference(change: PreferenceChange): void;
   releasePreference(dimension: 'modality' | 'approach' | 'pacing'): void;
+  /** ¿Cómo se te hizo el tema? Ajusta su primer repaso y la dificultad de los que siguen. Se puede cambiar de opinión. */
+  rateTopic(topicId: string, feel: Feel): void;
+  /** El aviso de un cambio ya se vio. */
+  seeAdaptation(id: string): void;
+  /** «Prefiero como antes»: deshace el cambio y fija la preferencia anterior. */
+  undoAdaptation(id: string): void;
+  /** Acepta (o descarta) la propuesta de meta diaria; no se repite en 14 días. */
+  answerGoalHint(accept: boolean): void;
 
   /* integridad */
   reportFocusLost(): void;

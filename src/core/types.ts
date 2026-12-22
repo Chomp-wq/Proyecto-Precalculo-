@@ -492,8 +492,42 @@ export type Verdict =
   /** No se pudo interpretar lo escrito. No penaliza; se pide corregir la entrada. */
   | 'invalid';
 
+/**
+ * Tipo de descuido reconocido en una respuesta que no fue correcta. No revela el valor correcto; el motor de
+ * aprendizaje los acumula para descubrir hábitos («sueles perder el signo») y anticiparse a ellos.
+ */
+export type ErrorKind =
+  /** Signo contrario (o conjugado, u opuesto). */
+  | 'sign'
+  /** Factor o coeficiente numérico de más o de menos (incluye π). */
+  | 'factor'
+  /** Término independiente distinto. */
+  | 'constant'
+  /** Recíproco: numerador y denominador invertidos. */
+  | 'reciprocal'
+  /** Grados por radianes. */
+  | 'angle-unit'
+  /** Coordenadas, componentes, filas o lista en otro orden. */
+  | 'order'
+  /** Escribió el complemento o la desigualdad al revés. */
+  | 'complement'
+  /** Faltan soluciones. */
+  | 'missing-solutions'
+  /** Sobran soluciones (extrañas). */
+  | 'extra-solutions'
+  /** Derivó en vez de integrar o al revés. */
+  | 'derive-integrate'
+  /** Olvidó la constante de integración. */
+  | 'missing-c'
+  /** Correcta pero sin simplificar o en otra forma. */
+  | 'form'
+  /** Redondeo. */
+  | 'rounding';
+
 export interface CheckResult {
   verdict: Verdict;
+  /** Tipo de descuido, si se reconoció uno con seguridad ('incorrect' o 'almost'). */
+  kind?: ErrorKind;
   /** Mensaje breve en español para el estudiante (obligatorio salvo en 'correct'). */
   message?: RichText;
   /** En respuestas 'multi': veredicto por parte. */

@@ -206,6 +206,12 @@ class EngineImpl implements Engine {
     });
   }
 
+  // PROVISIONAL: los implementa el agente del motor (docs/ADAPTACION.md).
+  rateTopic(): void {}
+  seeAdaptation(): void {}
+  undoAdaptation(): void {}
+  answerGoalHint(): void {}
+
   reportFocusLost(): void {
     this.core.active?.reportFocusLost();
   }

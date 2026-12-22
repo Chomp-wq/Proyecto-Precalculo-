@@ -153,6 +153,7 @@ export class TopicSessionImpl implements TopicSession {
     return {
       topicId: this.topicId,
       phase: this.phase,
+      canGuide: false,
       exerciseNumber: this.exerciseNumber,
       level: this.level,
       problem: this.problem,
@@ -172,6 +173,14 @@ export class TopicSessionImpl implements TopicSession {
         ? { statement: v.problem.statement, steps: v.steps, current: v.current, reason: v.reason }
         : null,
     };
+  }
+
+  startGuided(): TopicSessionView {
+    return this.getView();
+  }
+
+  finishGuided(): TopicSessionView {
+    return this.getView();
   }
 
   setChallenge(on: boolean): void {
