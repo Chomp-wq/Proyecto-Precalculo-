@@ -72,6 +72,17 @@ function mergeFactors(into: Factor[], f: Factor): void {
   into.push({ base: f.base, e: f.e });
 }
 
+/** Normaliza factores: |u|^par = u^par, y vuelve a juntar bases iguales. */
+function canon(fs: Factor[]): Factor[] {
+  const out: Factor[] = [];
+  for (const f of fs) {
+    let base = f.base;
+    if (base.k === 'call' && base.fn === 'abs' && cIsInt(f.e) && f.e.n % 2 === 0) base = base.args[0]!;
+    mergeFactors(out, { base, e: f.e });
+  }
+  return out.filter((f) => f.e.n !== 0);
+}
+
 /** Potencia exacta de un coeficiente racional con exponente racional, o null. */
 function coefPow(b: Coef, e: Coef): Coef | null {
   if (cIsInt(e) && Math.abs(e.n) <= 40) {
@@ -101,7 +112,7 @@ function toProd(n: Node): Prod {
         const fs: Factor[] = [];
         for (const f of a.fs) mergeFactors(fs, f);
         for (const f of b.fs) mergeFactors(fs, f);
-        return { c: cMul(a.c, b.c), fs: fs.filter((f) => f.e.n !== 0) };
+        return { c: cMul(a.c, b.c), fs: canon(fs) };
       }
       if (n.op === '/') {
         const a = toProd(n.a);
@@ -110,7 +121,7 @@ function toProd(n: Node): Prod {
         const fs: Factor[] = [];
         for (const f of a.fs) mergeFactors(fs, f);
         for (const f of b.fs) mergeFactors(fs, { base: f.base, e: coef(-f.e.n, f.e.d) });
-        return { c: cDiv(a.c, b.c), fs: fs.filter((f) => f.e.n !== 0) };
+        return { c: cDiv(a.c, b.c), fs: canon(fs) };
       }
       if (n.op === '^') {
         const sa = simp(n.a);
@@ -128,7 +139,12 @@ function toProd(n: Node): Prod {
           if (!ca) {
             const inner = toProd(sa);
             if (inner.fs.length === 1 && inner.c.n === 1 && inner.c.d === 1 && cIsInt(eb)) {
-              return { c: ONE, fs: [{ base: inner.fs[0]!.base, e: cMul(inner.fs[0]!.e, eb) }] };
+              return { c: ONE, fs: canon([{ base: inner.fs[0]!.base, e: cMul(inner.fs[0]!.e, eb) }]) };
+            }
+            // (2x)^2 = 4x^2: se reparte la potencia entera entre los factores de un producto
+            if (inner.fs.length >= 1 && cIsInt(eb) && Math.abs(eb.n) <= 12 && !(isSum(sa) || inner.fs.length === 1 && inner.c.n === 1)) {
+              const cc = coefPow(inner.c, eb);
+              if (cc) return { c: cc, fs: canon(inner.fs.map((f) => ({ base: f.base, e: cMul(f.e, eb) }))) };
             }
             return { c: ONE, fs: [{ base: sa, e: eb }] };
           }
@@ -141,6 +157,9 @@ function toProd(n: Node): Prod {
     default: {
       const s = simp(n);
       if (s.k === 'num') return { c: coef(s.v), fs: [] };
+      if (s.k === 'call' && (s.fn === 'sqrt' || s.fn === 'cbrt') && !coefOf(s.args[0]!)) {
+        return { c: ONE, fs: [{ base: s.args[0]!, e: s.fn === 'sqrt' ? coef(1, 2) : coef(1, 3) }] };
+      }
       return { c: ONE, fs: [{ base: s, e: ONE }] };
     }
   }
@@ -149,6 +168,8 @@ function toProd(n: Node): Prod {
 function factorNode(f: Factor): Node {
   const abs = coef(Math.abs(f.e.n), f.e.d);
   if (abs.n === 1 && abs.d === 1) return f.base;
+  if (abs.n === 1 && abs.d === 2) return mkCall('sqrt', f.base);
+  if (abs.n === 1 && abs.d === 3) return mkCall('cbrt', f.base);
   return mkBin('^', f.base, abs.d === 1 ? mkNum(abs.n) : mkBin('/', mkNum(abs.n), mkNum(abs.d)));
 }
 
@@ -158,22 +179,54 @@ function chain(op: '*', list: Node[]): Node {
   return r;
 }
 
+/** Rango para ordenar factores como en el pizarrón: letras, radicales, exponenciales, ln, trigonométricas, paréntesis. */
+function rank(f: Factor): number {
+  const b = f.base;
+  const frac = !cIsInt(f.e);
+  switch (b.k) {
+    case 'num': return 0;
+    case 'var': case 'const': return frac ? 1 : 0;
+    case 'call':
+      switch (b.fn) {
+        case 'sqrt': case 'cbrt': case 'root': return 1;
+        case 'exp': return 2;
+        case 'ln': case 'log': case 'logb': return 3;
+        case 'abs': case 'floor': case 'sign': return 5;
+        default: return 4;
+      }
+    case 'bin':
+      if (b.op === '^') return 2;
+      return frac ? 1 : 6;
+    default: return 5;
+  }
+}
+
+function sortFactors(fs: Factor[]): Factor[] {
+  return fs
+    .map((f, i) => ({ f, i, r: rank(f), k: rank(f) === 0 ? key(f.base) : '' }))
+    .sort((a, b) => a.r - b.r || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0) || a.i - b.i)
+    .map((x) => x.f);
+}
+
 /** Arma el nodo de un producto; con `signed` el signo negativo entra en el primer factor del numerador. */
 function buildProd(p: Prod, signed: boolean): Node {
   if (p.c.n === 0) return mkNum(0);
   const neg = p.c.n < 0;
   const cn = Math.abs(p.c.n);
-  const numF = p.fs.filter((f) => f.e.n > 0).map(factorNode);
-  const denF = p.fs.filter((f) => f.e.n < 0).map(factorNode);
+  const sorted = sortFactors(p.fs);
+  const numF = sorted.filter((f) => f.e.n > 0).map(factorNode);
+  const denF = sorted.filter((f) => f.e.n < 0).map(factorNode);
   const numList: Node[] = [];
   if (cn !== 1 || numF.length === 0) numList.push(mkNum(cn));
   numList.push(...numF);
   const denList: Node[] = [];
   if (p.c.d !== 1) denList.push(mkNum(p.c.d));
   denList.push(...denF);
-  if (neg && signed) numList[0] = mkNeg(numList[0]!);
+  if (neg && signed && denList.length === 0) numList[0] = mkNeg(numList[0]!);
   const numer = chain('*', numList);
-  return denList.length === 0 ? numer : mkBin('/', numer, chain('*', denList));
+  if (denList.length === 0) return numer;
+  const frac = mkBin('/', numer, chain('*', denList));
+  return neg && signed ? mkNeg(frac) : frac;
 }
 
 /* ------------------------------------------------------------------ */
@@ -181,6 +234,30 @@ function buildProd(p: Prod, signed: boolean): Node {
 /* ------------------------------------------------------------------ */
 
 const isSum = (n: Node): boolean => n.k === 'bin' && (n.op === '+' || n.op === '-');
+
+/** Orden de pizarrón: polinomios de una variable por grado descendente; si abre con negativo y hay un positivo, empieza por el positivo. */
+function orderTerms<T extends { c: Coef; fs: Factor[] }>(list: T[]): T[] {
+  if (list.length < 2) return list;
+  let names = new Set<string>();
+  const mono = list.every((t) => {
+    if (t.fs.length === 0) return true;
+    const f = t.fs[0]!;
+    if (t.fs.length !== 1 || f.base.k !== 'var' || !cIsInt(f.e) || f.e.n <= 0) return false;
+    names.add(f.base.name);
+    return true;
+  });
+  let out = list;
+  if (mono && names.size === 1) {
+    const deg = (t: T): number => (t.fs.length === 0 ? 0 : t.fs[0]!.e.n);
+    out = list.map((t, i) => ({ t, i })).sort((a, b) => deg(b.t) - deg(a.t) || a.i - b.i).map((x) => x.t);
+  }
+  names = new Set();
+  if (out[0]!.c.n < 0) {
+    const i = out.findIndex((t) => t.c.n > 0);
+    if (i > 0) out = [out[i]!, ...out.slice(0, i), ...out.slice(i + 1)];
+  }
+  return out;
+}
 
 function simpSum(n: Node): Node {
   const items: { s: 1 | -1; node: Node }[] = [];
@@ -215,8 +292,9 @@ function simpSum(n: Node): Node {
   }
   const nonConst = order.filter((k) => k !== '').map((k) => terms.get(k)!).filter((t) => t.c.n !== 0);
   const cst = terms.get('');
-  const list = cst && cst.c.n !== 0 ? [...nonConst, cst] : nonConst;
+  let list = cst && cst.c.n !== 0 ? [...nonConst, cst] : nonConst;
   if (list.length === 0) return mkNum(0);
+  list = orderTerms(list);
   let res = buildProd({ c: list[0]!.c, fs: list[0]!.fs }, true);
   for (let i = 1; i < list.length; i++) {
     const t = list[i]!;
@@ -396,5 +474,229 @@ export function diff(expr: string | Node, variable?: string): Node {
     const vs = variables(node);
     v = vs.includes('x') ? 'x' : vs[0] ?? 'x';
   }
-  return simp(d(node, v));
+  return pizarron(simp(d(node, v)));
+}
+
+/* ------------------------------------------------------------------ */
+/*  «Pizarrón»: combina fracciones, desarrolla numeradores y cancela    */
+/* ------------------------------------------------------------------ */
+
+interface Term { c: Coef; fs: Factor[] }
+
+const termKey = (fs: Factor[]): string => fs.map((f) => key(f.base) + '^' + f.e.n + '/' + f.e.d).sort().join('*');
+
+class Bail extends Error {}
+
+function combineTerms(ts: Term[]): Term[] {
+  const m = new Map<string, Term>();
+  for (const t of ts) {
+    const k = termKey(t.fs);
+    const g = m.get(k);
+    if (g) g.c = cAdd(g.c, t.c);
+    else m.set(k, { c: t.c, fs: t.fs });
+  }
+  const out = [...m.values()].filter((t) => t.c.n !== 0);
+  if (out.length > 80) throw new Bail();
+  return out;
+}
+
+function mulTerms(a: Term[], b: Term[]): Term[] {
+  const out: Term[] = [];
+  for (const x of a) {
+    for (const y of b) {
+      const fs: Factor[] = [];
+      for (const f of x.fs) mergeFactors(fs, f);
+      for (const f of y.fs) mergeFactors(fs, f);
+      out.push({ c: cMul(x.c, y.c), fs: canon(fs) });
+    }
+  }
+  return combineTerms(out);
+}
+
+function powTerms(a: Term[], k: number): Term[] {
+  let r: Term[] = [{ c: ONE, fs: [] }];
+  for (let i = 0; i < k; i++) r = mulTerms(r, a);
+  return r;
+}
+
+/** Desarrolla un nodo en suma de términos (sumas con exponente entero positivo se expanden). */
+function expandTerms(n: Node): Term[] {
+  if (n.k === 'bin' && (n.op === '+' || n.op === '-')) {
+    const a = expandTerms(n.a);
+    const b = expandTerms(n.b).map((t) => (n.op === '-' ? { c: coef(-t.c.n, t.c.d), fs: t.fs } : t));
+    return combineTerms([...a, ...b]);
+  }
+  if (n.k === 'neg' && isSum(n.a)) return expandTerms(n.a).map((t) => ({ c: coef(-t.c.n, t.c.d), fs: t.fs }));
+  const p = toProd(n);
+  let r: Term[] = [{ c: p.c, fs: [] }];
+  for (const f of p.fs) {
+    if (isSum(f.base) && cIsInt(f.e) && f.e.n > 0 && f.e.n <= 4) r = mulTerms(r, powTerms(expandTerms(f.base), f.e.n));
+    else r = mulTerms(r, [{ c: ONE, fs: [f] }]);
+  }
+  return r;
+}
+
+const isNumericBase = (b: Node): boolean => coefOf(b) !== null;
+
+/** Exponentes enteros por átomo, o null si algún exponente no es entero no negativo. */
+function monoOf(t: Term): Map<string, number> | null {
+  const m = new Map<string, number>();
+  for (const f of t.fs) {
+    if (!cIsInt(f.e) || f.e.n < 0) return null;
+    m.set(key(f.base), f.e.n);
+  }
+  return m;
+}
+
+function cmpMono(a: Map<string, number>, b: Map<string, number>): number {
+  const ks = [...new Set([...a.keys(), ...b.keys()])].sort();
+  for (const k of ks) {
+    const d = (a.get(k) ?? 0) - (b.get(k) ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/** División exacta de polinomios multivariados (orden lexicográfico); null si no divide. */
+function divExact(A: Term[], B: Term[]): Term[] | null {
+  if (B.length === 0) return null;
+  const atoms = new Map<string, Node>();
+  for (const t of [...A, ...B]) for (const f of t.fs) atoms.set(key(f.base), f.base);
+  const withMono = (ts: Term[]): { c: Coef; m: Map<string, number> }[] | null => {
+    const out: { c: Coef; m: Map<string, number> }[] = [];
+    for (const t of ts) {
+      const m = monoOf(t);
+      if (!m) return null;
+      out.push({ c: t.c, m });
+    }
+    return out;
+  };
+  let rem = withMono(A);
+  const div = withMono(B);
+  if (!rem || !div) return null;
+  const lead = (x: { m: Map<string, number> }[]): number => {
+    let bi = 0;
+    for (let i = 1; i < x.length; i++) if (cmpMono(x[i]!.m, x[bi]!.m) > 0) bi = i;
+    return bi;
+  };
+  const lb = div[lead(div)]!;
+  const quo: { c: Coef; m: Map<string, number> }[] = [];
+  for (let it = 0; it < 200 && rem.length > 0; it++) {
+    const la = rem[lead(rem)]!;
+    const qm = new Map<string, number>();
+    for (const [k, e] of la.m) {
+      const q = e - (lb.m.get(k) ?? 0);
+      if (q < 0) return null;
+      if (q > 0) qm.set(k, q);
+    }
+    for (const k of lb.m.keys()) if (!la.m.has(k)) return null;
+    const qc = cDiv(la.c, lb.c);
+    quo.push({ c: qc, m: qm });
+    const sub: Term[] = div.map((d) => {
+      const mm = new Map(d.m);
+      for (const [k, e] of qm) mm.set(k, (mm.get(k) ?? 0) + e);
+      return { c: cMul(d.c, qc), fs: [...mm].map(([k, e]) => ({ base: atoms.get(k) ?? mkBin('+', mkNum(0), mkNum(0)), e: coef(e) })) };
+    });
+    const cur: Term[] = rem.map((r) => ({ c: r.c, fs: [...r.m].map(([k, e]) => ({ base: atoms.get(k)!, e: coef(e) })) }));
+    const next = combineTerms([...cur, ...sub.map((t) => ({ c: coef(-t.c.n, t.c.d), fs: t.fs }))]);
+    const nm = withMono(next);
+    if (!nm) return null;
+    rem = nm;
+  }
+  if (rem.length > 0) return null;
+  return quo.map((q) => ({ c: q.c, fs: [...q.m].map(([k, e]) => ({ base: atoms.get(k)!, e: coef(e) })) }));
+}
+
+function termsNode(ts: Term[]): Node {
+  if (ts.length === 0) return mkNum(0);
+  const list = orderTerms(ts);
+  let res = buildProd(list[0]!, true);
+  for (let i = 1; i < list.length; i++) {
+    const t = list[i]!;
+    res = t.c.n < 0 ? mkBin('-', res, buildProd({ c: coef(-t.c.n, t.c.d), fs: t.fs }, false)) : mkBin('+', res, buildProd(t, false));
+  }
+  return res;
+}
+
+function pizarronTry(n: Node): Node {
+  const terms = expandTerms(n);
+  const hasDen = terms.some((t) => t.fs.some((f) => f.e.n < 0 && !isNumericBase(f.base)));
+  if (!hasDen || terms.length === 0) return n;
+  // base común: el menor exponente de cada base con exponente negativo
+  const bases = new Map<string, Node>();
+  for (const t of terms) for (const f of t.fs) if (f.e.n < 0 && !isNumericBase(f.base)) bases.set(key(f.base), f.base);
+  const shift = new Map<string, Coef>();
+  for (const k of bases.keys()) {
+    const exps = terms.map((t) => t.fs.find((f) => key(f.base) === k)?.e ?? coef(0));
+    let m = exps[0]!;
+    for (const e of exps) if (e.n * m.d < m.n * e.d) m = e;
+    if (!exps.every((e) => cIsInt(cAdd(e, coef(-m.n, m.d))))) throw new Bail();
+    shift.set(k, m);
+  }
+  let R: Term[] = [];
+  for (const t of terms) {
+    let acc: Term[] = [{ c: t.c, fs: [] }];
+    for (const f of t.fs) {
+      const m = shift.get(key(f.base));
+      if (!m) { acc = mulTerms(acc, [{ c: ONE, fs: [f] }]); continue; }
+      const k = cAdd(f.e, coef(-m.n, m.d));
+      if (k.n === 0) continue;
+      if (isSum(f.base) && k.n <= 4) acc = mulTerms(acc, powTerms(expandTerms(f.base), k.n));
+      else acc = mulTerms(acc, [{ c: ONE, fs: [{ base: f.base, e: k }] }]);
+    }
+    // bases con desplazamiento que no aparecen en el término
+    for (const [k, m] of shift) {
+      if (t.fs.some((f) => key(f.base) === k)) continue;
+      const e = coef(-m.n, m.d);
+      const base = bases.get(k)!;
+      if (e.n === 0) continue;
+      if (isSum(base) && e.n <= 4) acc = mulTerms(acc, powTerms(expandTerms(base), e.n));
+      else acc = mulTerms(acc, [{ c: ONE, fs: [{ base, e }] }]);
+    }
+    R = R.concat(acc);
+  }
+  R = combineTerms(R);
+  if (R.some((t) => t.fs.some((f) => f.e.n < 0 && !isNumericBase(f.base)))) throw new Bail();
+  // cancela factores comunes con el denominador
+  const den: Factor[] = [];
+  for (const [k, m] of shift) {
+    let eC = coef(-m.n, m.d);
+    const base = bases.get(k)!;
+    if (isSum(base) && cIsInt(eC) && R.length > 0) {
+      const B = expandTerms(base);
+      while (eC.n > 0) {
+        const q = divExact(R, B);
+        if (!q) break;
+        R = q;
+        eC = coef(eC.n - 1, 1);
+      }
+    }
+    if (eC.n > 0) den.push({ base, e: eC });
+  }
+  if (R.length === 0) return mkNum(0);
+  // sin fracciones anidadas: los denominadores de los coeficientes pasan al denominador
+  if (R.length > 1) {
+    let L = 1;
+    for (const t of R) L = (L * t.c.d) / gcd(L, t.c.d);
+    if (L > 1) {
+      R = R.map((t) => ({ c: cMul(t.c, coef(L)), fs: t.fs }));
+      den.push({ base: mkNum(L), e: ONE });
+    }
+  }
+  // numerador con todos los términos negativos: el signo sale de la fracción
+  const flip = den.length > 0 && R.length > 1 && R.every((t) => t.c.n < 0);
+  if (flip) R = R.map((t) => ({ c: coef(-t.c.n, t.c.d), fs: t.fs }));
+  const numNode = termsNode(R);
+  const denNode = chain('*', sortFactors(den).map((f) => factorNode(f)));
+  const out = den.length === 0 ? numNode : mkBin('/', numNode, denNode);
+  return simp(flip ? mkNeg(out) : out);
+}
+
+function pizarron(n: Node): Node {
+  try {
+    return pizarronTry(n);
+  } catch (e) {
+    if (e instanceof Bail) return n;
+    return n;
+  }
 }

@@ -796,7 +796,7 @@ function checkMulti(spec: MultiAnswer, answer: StudentAnswer): CheckResult {
 /* ------------------------------------------------------------------ */
 
 /** Califica la respuesta del estudiante. Nunca lanza: lo que no se pueda interpretar es 'invalid'. */
-export function checkAnswer(spec: AnswerSpec, answer: StudentAnswer): CheckResult {
+function checkAnswerBase(spec: AnswerSpec, answer: StudentAnswer): CheckResult {
   try {
     if (answer === undefined || answer === null) return invalid('Escribe tu respuesta');
     switch (spec.kind) {
@@ -817,6 +817,124 @@ export function checkAnswer(spec: AnswerSpec, answer: StudentAnswer): CheckResul
   } catch (e) {
     if (e instanceof MathSyntaxError) return invalid(e.message);
     return invalid(PARSE_FAIL);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Lecturas ambiguas: faltan paréntesis                                */
+/* ------------------------------------------------------------------ */
+
+const NUM = String.raw`\d+(?:\.\d+)?`;
+const ATOM = String.raw`(?:${NUM}|[A-Za-z])`;
+const CALL = String.raw`(?:[A-Za-z]+\([^()]*\))`;
+const TERM = String.raw`(?:${CALL}|[A-Za-z0-9.]+)`;
+
+/** Relecturas típicas de lo escrito con los paréntesis que el estudiante quería (no incluye el texto original). */
+const REREADS: [RegExp, string][] = [
+  [new RegExp(String.raw`\^\s*(${ATOM})\s*/\s*(${ATOM})(?![A-Za-z0-9(.])`, 'g'), '^($1/$2)'],
+  [new RegExp(String.raw`\^\s*(-?${NUM})\s*([A-Za-z])(?![A-Za-z(])`, 'g'), '^($1$2)'],
+  [new RegExp(String.raw`\^\s*(${ATOM})\s*([+\-])\s*(${ATOM})(?![A-Za-z0-9(.^])`, 'g'), '^($1$2$3)'],
+  [new RegExp(String.raw`/\s*(${NUM}\s*[A-Za-z](?:\^\s*${NUM})?)(?![A-Za-z0-9(.^])`, 'g'), '/($1)'],
+  [new RegExp(String.raw`/\s*(${NUM}\s*${CALL})(?![A-Za-z0-9(.^])`, 'g'), '/($1)'],
+  [new RegExp(String.raw`/\s*(${TERM})\s*([+\-])\s*(${TERM})(?![A-Za-z0-9(.^*/])`, 'g'), '/($1$2$3)'],
+];
+
+/**
+ * «x+1/x-2» escrito por (x+1)/(x-2): con UNA sola diagonal fuera de paréntesis, prueba a agrupar todo lo que
+ * está a su izquierda, a su derecha o ambos. En una ecuación solo se toca el lado derecho.
+ */
+function groupedFractions(text: string): string[] {
+  const eq = text.lastIndexOf('=');
+  const head = text.slice(0, eq + 1);
+  const body = text.slice(eq + 1).trim();
+  let depth = 0;
+  let slash = -1;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i]!;
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (depth !== 0) continue;
+    else if (c === ',' || c === ';') return [];
+    else if (c === '/') {
+      if (slash >= 0) return [];
+      slash = i;
+    }
+  }
+  if (slash <= 0) return [];
+  const a = body.slice(0, slash).trim();
+  const b = body.slice(slash + 1).trim();
+  if (a === '' || b === '') return [];
+  return [`(${a})/(${b})`, `(${a})/${b}`, `${a}/(${b})`].map((t) => head + t);
+}
+
+function rereads(text: string): string[] {
+  const out = new Set<string>(groupedFractions(text));
+  let all = text;
+  for (const [re, to] of REREADS) {
+    const t = text.replace(re, to);
+    if (t !== text) out.add(t);
+    all = all.replace(re, to);
+  }
+  if (all !== text) out.add(all);
+  return [...out];
+}
+
+function readAs(text: string): string | null {
+  try {
+    const eq = text.split('=');
+    if (eq.length === 2) return `${toLatex(eq[0]!)} = ${toLatex(eq[1]!)}`;
+    if (eq.length > 2) return null;
+    return toLatex(text);
+  } catch {
+    return null;
+  }
+}
+
+const REREAD_KINDS = new Set(['number', 'expr', 'equation', 'set', 'tuple']);
+
+/**
+ * Si lo escrito es incorrecto pero una relectura típica (paréntesis que faltan) SÍ es correcta, es «casi»:
+ * se explica cómo la app leyó lo escrito, sin revelar la lectura buena.
+ */
+function rereadAlmost(spec: AnswerSpec, answer: StudentAnswer): CheckResult | null {
+  if (!REREAD_KINDS.has(spec.kind)) return null;
+  const tryText = (build: (t: string) => StudentAnswer, text: string): CheckResult | null => {
+    for (const alt of rereads(text)) {
+      if (checkAnswerBase(spec, build(alt)).verdict === 'correct') {
+        const read = readAs(text);
+        return almost(
+          `Tu respuesta está casi: faltan paréntesis. La app la leyó como ${read !== null ? `$${read}$` : 'está escrita'}, y el orden de las operaciones cambia el valor. Agrega los paréntesis necesarios y vuelve a intentarlo.`,
+        );
+      }
+    }
+    return null;
+  };
+  if (typeof answer === 'string') return tryText((t) => t, answer);
+  if (Array.isArray(answer) && answer.every((x) => typeof x === 'string')) {
+    const arr = answer as string[];
+    for (let i = 0; i < arr.length; i++) {
+      const r = tryText((t) => arr.map((x, j) => (j === i ? t : x)), arr[i]!);
+      if (r) return r;
+    }
+    const alts = arr.map((x) => {
+      const rs = rereads(x);
+      return rs[rs.length - 1] ?? x;
+    });
+    if (alts.some((x, i) => x !== arr[i]) && checkAnswerBase(spec, alts).verdict === 'correct') {
+      return almost('Tu respuesta está casi: faltan paréntesis en algunas entradas, y el orden de las operaciones cambia el valor. Revísalas y vuelve a intentarlo.');
+    }
+  }
+  return null;
+}
+
+/** Califica una respuesta. Nunca lanza. */
+export function checkAnswer(spec: AnswerSpec, answer: StudentAnswer): CheckResult {
+  const r = checkAnswerBase(spec, answer);
+  if (r.verdict !== 'incorrect') return r;
+  try {
+    return rereadAlmost(spec, answer) ?? r;
+  } catch {
+    return r;
   }
 }
 
