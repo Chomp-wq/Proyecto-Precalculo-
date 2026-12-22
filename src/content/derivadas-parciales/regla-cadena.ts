@@ -84,7 +84,7 @@ function numerica(rng: Rng, level: 1 | 2): Problem {
 
   return {
     variant: 'una-variable',
-    statement: r`Sean $z = ${toTex(f)}$, con $x = ${toTex(gx)}$ y $y = ${toTex(gy)}$. Calcula $\dfrac{dz}{dt}$ en $t = ${t0}$.`,
+    statement: r`Sea $z = ${toTex(f)}$, con $x = ${toTex(gx)}$ y $y = ${toTex(gy)}$. Calcula $\dfrac{dz}{dt}$ en $t = ${t0}$.`,
     answer: ans.num(res),
     oracle: { kind: 'derivative', f: composed, var: 't', at: t0 },
     traps:
@@ -212,7 +212,7 @@ function enFuncionDeT(rng: Rng): Problem {
   const c = composite(rng);
   return {
     variant: 'una-variable',
-    statement: r`Sean $z = ${c.z}$, con $x = ${c.x}$ y $y = ${c.y}$. Usa la regla de la cadena para expresar $\dfrac{dz}{dt}$ en función de $t$.`,
+    statement: r`Sea $z = ${c.z}$, con $x = ${c.x}$ y $y = ${c.y}$. Usa la regla de la cadena para expresar $\dfrac{dz}{dt}$ en función de $t$.`,
     answer: ans.expr(c.res, { vars: ['t'] }),
     answerLatex: c.resTex,
     oracle: { kind: 'derivative', f: c.zEx, var: 't' },
@@ -298,7 +298,7 @@ function dosVariables(rng: Rng, level: Level): Problem {
 
   return {
     variant: 'dos-variables',
-    statement: r`Sean $z = ${toTex(f)}$, con $x = ${toTex(gx)}$ y $y = ${toTex(gy)}$. Calcula $\dfrac{\partial z}{\partial ${wrt}}$ en $(s, t) = ${at2(s0, t0)}$.`,
+    statement: r`Sea $z = ${toTex(f)}$, con $x = ${toTex(gx)}$ y $y = ${toTex(gy)}$. Calcula $\dfrac{\partial z}{\partial ${wrt}}$ en $(s, t) = ${at2(s0, t0)}$.`,
     answer: ans.num(res),
     oracle: { kind: 'partial', f: composed, wrt: [wrt], at },
     traps:
@@ -453,7 +453,7 @@ function arbol(rng: Rng, level: Level): Problem {
 
   return {
     variant: 'arbol',
-    statement: r`Sean ${setup}, todas con derivadas continuas. ¿Cuál es la fórmula correcta para $${target}$?`,
+    statement: r`Sea ${setup}, todas con derivadas continuas. ¿Cuál es la fórmula correcta para $${target}$?`,
     answer: ans.choice([opt(correct), ...wrongs.map(opt)], 0),
     seconds: level === 1 ? 45 : 60,
     hints: [r`Dibuja el árbol. Cada camino que llega a la variable pedida aporta un producto de derivadas.`],

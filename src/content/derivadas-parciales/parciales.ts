@@ -523,7 +523,7 @@ function calculaEInterpreta(rng: Rng): Problem {
     d = rng.intNZ(-3, 3);
     p = rng.int(1, 3);
     q = rng.int(1, 3);
-    base = rng.pick([60, 80, 100]);
+    base = c.unit === 'hPa' ? rng.pick([990, 1000, 1010]) : rng.pick([60, 80, 100]);
     fx = 2 * a * p + d * q;
     fy = 2 * b * q + d * p;
     val = base + a * p * p + b * q * q + d * p * q;

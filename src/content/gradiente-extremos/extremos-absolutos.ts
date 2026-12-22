@@ -155,6 +155,8 @@ function polygon(rng: Rng, level: Level, triangle: boolean): Problem {
       E: rng.intNZ(-6, 6),
     };
     if (qq.A === 0 && qq.C === 0 && level < 3) continue;
+    // Sin una recta entera de puntos críticos (D = 0 con sistema compatible).
+    if (4 * qq.A * qq.C === qq.B * qq.B && 2 * qq.A * qq.E === qq.B * qq.D) continue;
     const ss = solvePolygon(qq, pp, hh, triangle);
     const list = all(ss);
     if (list.some((c) => c.value.d > 4)) continue;
@@ -385,7 +387,7 @@ El máximo es $9$, en la esquina $(3, 0)$. El mínimo es $0$, y se alcanza en do
     },
 
     kinesthetic: {
-      activity: r`Sea $f(x, y) = x^{2} + 2y^{2}$ en el disco $x^{2} + y^{2} \le 4$. **Predice** en qué puntos del borde será más grande. Luego mueve $a$ para recorrer la circunferencia con el punto rojo y anota el valor mayor y el menor del borde. Por último compara con el punto crítico del interior: ¿dónde están el máximo y el mínimo absolutos de todo el disco?`,
+      activity: r`Sea $f(x, y) = x^{2} + 2y^{2}$ en el disco $x^{2} + y^{2} \le 4$. **Predice** en qué puntos del borde será más grande. Luego mueve $t$ para recorrer la circunferencia con el punto rojo y anota el valor mayor y el menor del borde. Por último compara con el punto crítico del interior: ¿dónde están el máximo y el mínimo absolutos de todo el disco?`,
       explore: {
         params: [{ name: 'a', label: r`t`, min: 0, max: 6.3, step: 0.05, value: 0.5 }],
         graph: graph({

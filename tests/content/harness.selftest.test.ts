@@ -542,6 +542,18 @@ describe('oráculos de cálculo', () => {
     pass(ans.eq('x + y', '2'), { kind: 'tangent', implicit: 'x^2 + y^2 - 2', at: { x: 1, y: 1 } });
     fail(ans.eq('x - y', '2'), { kind: 'tangent', implicit: 'x^2 + y^2 - 2', at: { x: 1, y: 1 } }, /NO es la recta\/plano tangente/);
   });
+  it('implicit: dy/dx, segunda derivada y ∂z/∂x sobre la relación', () => {
+    const c = 'x^2 + y^2 - 9';
+    pass(ans.implicit('-x/y', c), { kind: 'implicit', relation: c, wrt: 'x' });
+    fail(ans.implicit('x/y', c), { kind: 'implicit', relation: c, wrt: 'x' }, /NO es la derivada implícita/);
+    fail(ans.implicit('-y/x', c), { kind: 'implicit', relation: c, wrt: 'x' }, /NO es la derivada implícita/);
+    pass(ans.implicit('-9/y^3', c), { kind: 'implicit', relation: c, wrt: 'x', order: 2 });
+    fail(ans.implicit('-1/y', c), { kind: 'implicit', relation: c, wrt: 'x', order: 2 }, /NO es la derivada implícita/);
+    const f = 'x^2*z + 2y*z^3 + 4x*y + 8';
+    pass(ans.implicit('-(2z^3 + 4x)/(x^2 + 6y*z^2)', f, { solveFor: 'z', vars: ['x', 'y', 'z'] }), { kind: 'implicit', relation: f, wrt: 'y', dep: 'z' });
+    fail(ans.implicit('-(2z^3 + 4x)/(x^2 + 2y*z^2)', f, { solveFor: 'z', vars: ['x', 'y', 'z'] }), { kind: 'implicit', relation: f, wrt: 'y', dep: 'z' }, /NO es la derivada implícita/);
+    fail(ans.implicit('-x/y', c), { kind: 'implicit', relation: c, wrt: 'z' }, /debe contener/);
+  });
   it('through: recta, plano y cónica', () => {
     pass(ans.eq('2x + 3y', '7'), { kind: 'through', points: [{ x: 2, y: 1 }, { x: -1, y: 3 }] });
     fail(ans.eq('2x + 3y', '8'), { kind: 'through', points: [{ x: 2, y: 1 }, { x: -1, y: 3 }] }, /NO se cumple en el punto 1/);

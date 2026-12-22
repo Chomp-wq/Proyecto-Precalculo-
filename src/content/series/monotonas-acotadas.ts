@@ -416,7 +416,7 @@ function limiteRecursivo(rng: Rng, level: Level): Problem {
 const TEO_OPTS = [
   r`Converge: es monótona y está acotada`,
   r`Diverge: es monótona y no está acotada`,
-  r`El teorema no permite concluir nada: la sucesión no es monótona`,
+  r`El teorema no se aplica a toda la sucesión: no es monótona`,
   r`Converge: está acotada`,
 ];
 
@@ -513,7 +513,7 @@ function teorema(rng: Rng, level: Level): Problem {
             r`a_1 = ${fmt.num(F(-a, c + 1))},\quad a_2 = ${fmt.num(F(2 * a, 2 * c + 1))},\quad a_3 = ${fmt.num(F(-3 * a, 3 * c + 1))}`,
           ),
           step(r`**¿Acotada?** Sí: el valor absoluto de la fracción es menor que $1$.`),
-          step(r`Como no es monótona, el teorema de la sucesión monótona **no permite concluir nada** (estar acotada no basta: de hecho esta sucesión oscila y no converge).`),
+          step(r`Como no es monótona, el teorema de la sucesión monótona **no se aplica** (estar acotada no basta: de hecho esta sucesión oscila y no converge).`),
         ],
       };
     },
@@ -532,7 +532,7 @@ function teorema(rng: Rng, level: Level): Problem {
             r`a_1 = ${fmt.num(aN(1))} < a_2 = ${fmt.num(aN(2))}, \qquad a_{${n0}} = ${fmt.num(aN(n0))} > a_{${n0 + 1}} = ${fmt.num(aN(n0 + 1))}`,
           ),
           step(r`**¿Acotada?** Sí: $0 < a_n < 1$.`),
-          step(r`No es monótona, así que el teorema **no permite concluir nada** con estos datos (aunque esta sucesión sí converge a $0$, eso se ve por otro camino, como el límite de un cociente de polinomios).`),
+          step(r`No es monótona desde $n = 1$, así que el teorema **no se aplica** a toda la sucesión. (Sí converge, a $0$: se ve con el límite del cociente, o aplicando el teorema solo a partir del término en que ya siempre baja.)`),
         ],
       };
     },
@@ -547,7 +547,7 @@ function teorema(rng: Rng, level: Level): Problem {
     seconds: 90,
     hints: [
       r`Revisa por separado si la sucesión es monótona y si está acotada.`,
-      r`El teorema dice: monótona **y** acotada implica convergente. Si es monótona y no acotada, diverge. Si no es monótona, el teorema no dice nada.`,
+      r`El teorema dice: monótona **y** acotada implica convergente. Si es monótona y no acotada, diverge. Si no es monótona, el teorema no se aplica.`,
     ],
     solution: cs.steps,
   };
@@ -572,7 +572,7 @@ export default defineTopic({
 
 $$\naranja{m} \le a_1 \le a_2 \le a_3 \le \cdots \le \verde{M} \quad \Longrightarrow \quad a_n \text{ converge}$$
 
-En la segunda figura los puntos \rojo{rojos} suben y luego bajan: están acotados, pero la sucesión no es monótona, así que el teorema no dice nada.`,
+En la segunda figura los puntos \rojo{rojos} suben y luego bajan: están acotados, pero la sucesión completa no es monótona, así que el teorema no se le aplica directamente. Como desde $n = 2$ solo baja, sí sirve para esa cola: quitar los primeros términos no cambia el límite.`,
       figures: [
         {
           figure: graph({

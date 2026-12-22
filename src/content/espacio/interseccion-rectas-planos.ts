@@ -50,7 +50,9 @@ function rectaPlano(rng: Rng, level: Level): Problem {
     v = level === 1 ? randVec(rng, 1, 3) : randVec(rng, -3, 3);
     n = level === 1 ? randVec(rng, 0, 3, 1) : randVec(rng, -4, 4, level === 2 ? 1 : 0);
     t0 = level === 1 ? rng.int(1, 3) : rng.intNZ(-3, 3);
-    if (vdot(n, v) !== 0) break;
+    // En el nivel 3 se dan A (t = 0) y B (t = 1): el corte no debe ser uno de ellos.
+    if (vdot(n, v) !== 0 && !(level === 3 && t0 === 1)) break;
+    t0 = 2;
     n = [1, 1, 1];
     v = [1, 1, 1];
   }

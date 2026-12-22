@@ -382,7 +382,7 @@ si el límite existe. Si $f$ es diferenciable, entonces $D_{\mathbf u}f = \nabla
     },
 
     kinesthetic: {
-      activity: r`Sea $f(x, y) = \frac{x^{2}}{4} + \frac{y^{2}}{2}$ en el punto $(2, 1)$, donde $\nabla f = \langle 1, 1 \rangle$. **Predice** con qué ángulo la derivada direccional será cero; después mueve el deslizador $a$ (el ángulo en radianes) y comprueba. Encuentra también el ángulo con el valor más grande y anota cómo es la flecha azul respecto a la roja en cada caso.`,
+      activity: r`Sea $f(x, y) = \frac{x^{2}}{4} + \frac{y^{2}}{2}$ en el punto $(2, 1)$, donde $\nabla f = \langle 1, 1 \rangle$. **Predice** con qué ángulo la derivada direccional será cero; después mueve el deslizador $\theta$ (el ángulo en radianes) y comprueba. Encuentra también el ángulo con el valor más grande y anota cómo es la flecha azul respecto a la roja en cada caso.`,
       explore: {
         params: [{ name: 'a', label: r`\theta`, min: 0, max: 6.3, step: 0.05, value: 0 }],
         graph: graph({

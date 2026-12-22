@@ -131,13 +131,13 @@ function famLn1(k: number, general = false): Fam {
             from: 1,
             dn: r`-(n-1)!\,${kPowTex(-k, 'n')}`.replace(/\\,$/, ''),
             cTex: r`-\frac{${kPowTex(-k, 'n') || '1'}}{n}`,
-            cEx: `-(${-k})^n/n`,
+            cEx: k === -1 ? '-1/n' : `-(${-k})^n/n`,
           }
         : {
             from: 1,
             dn: r`(-1)^{n-1}(n-1)!\,${kPowTex(k, 'n')}`.replace(/\\,$/, ''),
             cTex: r`\frac{(-1)^{n-1}${kPowTex(k, 'n')}}{n}`,
-            cEx: `(-1)^(n-1)*(${k})^n/n`,
+            cEx: k === 1 ? '(-1)^(n-1)/n' : `(-1)^(n-1)*(${k})^n/n`,
           }
       : undefined,
   };

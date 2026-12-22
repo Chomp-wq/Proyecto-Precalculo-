@@ -595,6 +595,8 @@ export type Oracle = (
   /** La respuesta (equation o expr) es la recta/plano tangente a y = f(x) / z = f(x, y), o a `implicit = 0`, en `at`. */
   | { kind: 'tangent'; f: string; at: Record<string, number | string> }
   | { kind: 'tangent'; implicit: string; at: Record<string, number | string> }
+  /** La respuesta (expr) es la derivada de `dep` (por omisión `y`) respecto a `wrt` sobre `relation = 0`, de orden 1 o 2. */
+  | { kind: 'implicit'; relation: string; wrt: string; dep?: string; order?: 1 | 2 }
   /** La ecuación (o el punto) satisface la ecuación en esos puntos (rectas, planos, cónicas, cuádricas). */
   | { kind: 'through'; points: Record<string, number | string>[] }
   /** La respuesta (interval) es EXACTAMENTE donde `expr` cumple el signo `is` (opcionalmente dentro de `within`). */

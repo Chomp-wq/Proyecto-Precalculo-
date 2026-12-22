@@ -207,7 +207,7 @@ export default defineTopic({
   lesson: {
     intro: r`Muchas regiones no son rectángulos: triángulos, zonas entre una recta y una parábola, etcétera. La integral doble se sigue calculando como integral iterada, solo que ahora los límites de adentro son curvas que dependen de la variable de afuera. El reto principal es describir bien la región.`,
     visual: {
-      text: r`Mira la región azul. En el **tipo I** la recorres con segmentos verticales: cada uno entra por la curva roja $\rojo{y = x^{2}}$ y sale por la curva azul $\azul{y = 2x}$. En el **tipo II** la recorres con segmentos horizontales: entran por la izquierda en $\rojo{x = y/2}$ y salen por la derecha en $\azul{x = \sqrt{y}}$. Es la misma región, descrita de dos maneras.`,
+      text: r`Mira la región azul. En el **tipo I** la recorres con segmentos verticales: cada uno entra por la curva roja $\rojo{y = x^{2}}$ y sale por la curva azul $\azul{y = 2x}$. En el **tipo II** la recorres con segmentos horizontales: entran por la izquierda en $\azul{x = y/2}$ y salen por la derecha en $\rojo{x = \sqrt{y}}$. Cada curva conserva su color: solo cambia la variable despejada. Es la misma región, descrita de dos maneras.`,
       figures: [
         {
           figure: graph({
@@ -229,13 +229,13 @@ export default defineTopic({
             y: [-0.5, 4.5],
             areas: [{ expr: '2x', expr2: 'x^2', from: 0, to: 2, color: 'azul' }],
             fns: [
-              { expr: 'x^2', color: 'azul', domain: [0, 2.1], label: r`x = \sqrt{y}` },
-              { expr: '2x', color: 'rojo', domain: [0, 2.2], label: 'x = y/2' },
+              { expr: 'x^2', color: 'rojo', domain: [0, 2.1], label: r`x = \sqrt{y}` },
+              { expr: '2x', color: 'azul', domain: [0, 2.2], label: 'x = y/2' },
             ],
             segments: [{ from: [1, 2], to: [1.414, 2], color: 'naranja', arrow: true }],
             alt: 'La misma región con un segmento horizontal naranja que va de la recta, a la izquierda, a la parábola, a la derecha.',
           }),
-          caption: r`Tipo II: el segmento naranja va de la izquierda ($\rojo{y/2}$) a la derecha ($\azul{\sqrt{y}}$).`,
+          caption: r`Tipo II: el segmento naranja va de la izquierda ($\azul{y/2}$) a la derecha ($\rojo{\sqrt{y}}$).`,
         },
       ],
     },

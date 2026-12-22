@@ -387,7 +387,7 @@ export default defineTopic({
     visual: {
       text: r`En la primera figura, todas las curvas pasan por el mismo punto \rojo{(0, 1)}: con solo el valor de $y$ no basta. Lo que distingue a la curva \azul{azul} de las \gris{grises} es la **pendiente** en ese punto, la recta \naranja{naranja}. Por eso un problema de valor inicial fija $y(0)$ y $y'(0)$.
 
-En la segunda figura la condición se reparte en dos puntos \rojo{rojos}: la curva \azul{azul} debe pasar por ambos. Aquí puede pasar algo curioso, que ves en la tercera figura: todas las curvas $C\sen x$ pasan por $(0, 0)$ y por $(\pi, 0)$, así que ese problema de frontera tiene **infinitas** soluciones; pero ninguna de ellas llega al punto \rojo{$(\pi, 1)$}, de modo que, si se pide ese punto, **no hay** solución.`,
+En la segunda figura la condición se reparte en dos puntos \rojo{rojos}: la curva \azul{azul} debe pasar por ambos. Aquí puede pasar algo curioso, que ves en la tercera figura: todas las curvas $C\sen x$ pasan por $(0, 0)$ y por $(\pi, 0)$, así que ese problema de frontera tiene **infinitas** soluciones; pero ninguna de ellas llega al punto \naranja{$(\pi, 1)$}, de modo que, si se pide ese punto, **no hay** solución.`,
       figures: [
         {
           figure: graph({

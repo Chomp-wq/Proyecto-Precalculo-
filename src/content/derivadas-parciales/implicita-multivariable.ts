@@ -89,6 +89,7 @@ function dydx(rng: Rng, level: Level): Problem {
     variant: 'dydx',
     statement: r`La ecuación $${e.tex}$ define a $y$ como función de $x$. Halla $\dfrac{dy}{dx}$ (en términos de $x$ y $y$).`,
     answer: ans.implicit(res.ex, e.relation, { vars: ['x', 'y'] }),
+    oracle: { kind: 'implicit', relation: e.relation, wrt: 'x' },
     answerLatex: r`\frac{dy}{dx} = ${res.tex}`,
     traps: [
       { answer: `-(${res.ex})`, message: r`Falta (o sobra) el signo menos: $\frac{dy}{dx} = -\frac{F_x}{F_y}$.` },
@@ -171,6 +172,7 @@ function dz(rng: Rng, level: Level): Problem {
     variant: 'dz',
     statement: r`La ecuación $${e.tex}$ define a $z$ como función de $x$ y $y$. Halla $${pd('z', v)}$ (en términos de $x$, $y$ y $z$).`,
     answer: ans.implicit(res.ex, e.relation, { solveFor: 'z', vars: IMPLICIT_VARS }),
+    oracle: { kind: 'implicit', relation: e.relation, wrt: v, dep: 'z' },
     answerLatex: r`${pd('z', v)} = ${res.tex}`,
     traps: [
       { answer: `-(${res.ex})`, message: r`Revisa el signo: $${pd('z', v)} = -\frac{F_{${v}}}{F_z}$.` },

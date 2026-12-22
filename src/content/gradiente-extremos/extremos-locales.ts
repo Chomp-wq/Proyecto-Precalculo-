@@ -311,7 +311,7 @@ $$D = f_{xx}(a, b)\, f_{yy}(a, b) - \left[f_{xy}(a, b)\right]^{2}.$$
     },
 
     kinesthetic: {
-      activity: r`La función es $f(x, y) = x^{2} + y^{2} + c\,xy$. El origen siempre es punto crítico. **Predice** para qué valores de $c$ dejará de ser un mínimo; luego mueve el deslizador y observa las curvas de nivel: cerradas alrededor del punto indican un extremo; si se abren en hipérbolas, hay una silla. Calcula $D = 4 - c^{2}$ a mano y comprueba en qué valores cambia de signo.`,
+      activity: r`La función es $f(x, y) = x^{2} + y^{2} + c\,xy$. El origen siempre es punto crítico. **Predice** para qué valores de $c$ dejará de ser un mínimo; luego mueve el deslizador y observa las curvas de nivel: cerradas alrededor del punto indican un extremo; si se abren en hipérbolas, hay una silla. Calcula $D = 4 - c^{2}$ a mano y comprueba en qué valores cambia de signo. Fíjate en $c = \pm 2$: ahí $D = 0$ y las curvas de nivel son rectas paralelas; el criterio no decide, aunque $f = (x \pm y)^{2}$ todavía tiene un mínimo (no estricto) en el origen.`,
       explore: {
         params: [{ name: 'c', min: -4, max: 4, step: 0.5, value: 0 }],
         graph: graph({

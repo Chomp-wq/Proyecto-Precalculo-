@@ -238,6 +238,7 @@ oracle: { kind: 'ode', residual: 'y1 - 3y', order: 1, initial: [{ x: 0, order: 0
 oracle: { kind: 'taylor', f: 'ln(x)', at: 1, degree: 3 }                      // polinomio de Taylor
 oracle: { kind: 'tangent', f: 'x^2 + y^2', at: { x: 1, y: 2 } }               // recta/plano tangente (ecuación o z = …)
 oracle: { kind: 'tangent', implicit: 'x^2 + y^2 - 2', at: { x: 1, y: 1 } }    // tangente a una curva/superficie implícita
+oracle: { kind: 'implicit', relation: 'x^2 + y^2 - 25', wrt: 'x' }            // dy/dx sobre la curva (con ans.implicit); ∂z/∂x: dep: 'z'; y″: order: 2
 oracle: { kind: 'through', points: [{ x: 2, y: 1 }, { x: -1, y: 3 }] }        // la ecuación (o recta paramétrica) pasa por los puntos
 oracle: { kind: 'sign', expr: '(x-2)/(x-3)', is: '>=0', within: '[0, 10]' }   // dónde f es >0, <0, >=0 o <=0 (intervalo EXACTO)
 oracle: { kind: 'domain', f: 'sqrt(x-1)/(x-5)' }                              // dominio exacto, con extremos abiertos/cerrados

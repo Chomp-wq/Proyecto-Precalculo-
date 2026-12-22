@@ -9,7 +9,7 @@ import type { Reporter } from './report';
 import { short } from './util';
 import { MAX_POINTS, MIN_POINTS, REL, ABS, close, label, numTol, round, scalar, tryCompile, vars as varsOf } from './oracles';
 
-export const CALC_KINDS = new Set(['partial', 'multi-integral', 'sum', 'ode', 'taylor', 'tangent', 'through', 'sign', 'domain', 'power-series', 'critical', 'on-curve']);
+export const CALC_KINDS = new Set(['partial', 'multi-integral', 'sum', 'ode', 'taylor', 'tangent', 'through', 'sign', 'domain', 'power-series', 'critical', 'on-curve', 'implicit']);
 
 type Any = Oracle & { kind: string };
 
@@ -149,6 +149,7 @@ export function checkCalcOracle(r: Reporter, field: string, whole: AnswerSpec, a
       case 'ode': return checkOde(r, field, sa, o as Extract<Oracle, { kind: 'ode' }>);
       case 'taylor': return checkTaylor(r, field, sa, o as Extract<Oracle, { kind: 'taylor' }>);
       case 'tangent': return checkTangent(r, field, sa, o as Extract<Oracle, { kind: 'tangent' }>);
+      case 'implicit': return checkImplicit(r, field, sa, o as Extract<Oracle, { kind: 'implicit' }>);
       case 'through': return checkThrough(r, field, sa, o as Extract<Oracle, { kind: 'through' }>);
       case 'sign': return checkSign(r, field, sa, o as Extract<Oracle, { kind: 'sign' }>);
       case 'domain': return checkDomain(r, field, sa, o as Extract<Oracle, { kind: 'domain' }>);
@@ -379,6 +380,76 @@ function checkTangent(r: Reporter, field: string, a: SimpleAnswer, o: Extract<Or
     }
   }
   if (used < MIN_POINTS || q === null || Math.abs(q) < 1e-9) r.add(field, `${label(o)}: la respuesta NO es la recta/plano tangente en el punto indicado`, short(ans.kind === 'expr' ? ans.expr : `${ans.lhs} = ${ans.rhs}`, 50));
+}
+
+/* -------------------------------------------------------------------------- */
+/*  implicit                                                                   */
+/* -------------------------------------------------------------------------- */
+
+/** Raíz de g más cercana a y0 (Newton con derivada numérica, sin alejarse más de `reach`). */
+function nearRoot(g: (y: number) => number, y0: number, reach: number): number {
+  let y = y0;
+  for (let i = 0; i < 40; i++) {
+    const v = g(y);
+    const h = 1e-6 * Math.max(1, Math.abs(y));
+    const slope = (g(y + h) - g(y - h)) / (2 * h);
+    if (!Number.isFinite(v) || !Number.isFinite(slope) || slope === 0) return NaN;
+    const step = v / slope;
+    y -= step;
+    if (Math.abs(y - y0) > reach) return NaN;
+    if (Math.abs(step) < 1e-13 * Math.max(1, Math.abs(y))) return y;
+  }
+  return NaN;
+}
+
+/**
+ * Despeja numéricamente `dep` en puntos de la curva o superficie, la mueve un poco en `wrt` y mide la
+ * razón de cambio (extrapolada): no usa la fórmula −F_x/F_y ni ninguna derivada simbólica.
+ */
+function checkImplicit(r: Reporter, field: string, a: SimpleAnswer, o: Extract<Oracle, { kind: 'implicit' }>): void {
+  const ans = needKind(r, field, o, a, ['expr']);
+  if (!ans) return;
+  const dep = o.dep ?? 'y';
+  const order = o.order ?? 1;
+  const rv = varsOf(r, field, o, o.relation);
+  const av = varsOf(r, field, o, ans.expr);
+  if (!rv || !av) return;
+  if (o.wrt === dep || !rv.includes(dep) || !rv.includes(o.wrt)) return void r.add(field, `${label(o)}: la relación debe contener a «${dep}» y a «${o.wrt}», que son distintas`);
+  const stray = av.filter((v) => !rv.includes(v));
+  if (stray.length) return void r.add(field, `${label(o)}: la respuesta usa «${stray.join('», «')}», que no está en la relación`);
+  const F = tryCompile(r, field, o, o.relation, rv);
+  const g = tryCompile(r, field, o, ans.expr, rv);
+  if (!F || !g) return;
+  const iDep = rv.indexOf(dep);
+  const iWrt = rv.indexOf(o.wrt);
+  const at = (pt: number[], x: number, y: number): number => F(...pt.map((v, i) => (i === iDep ? y : i === iWrt ? x : v)));
+  let used = 0;
+  let bad = 0;
+  let firstBad = '';
+  for (const pt of samplePoints(rv.length, 400, rv.map((n) => ans.domain?.[n]))) {
+    if (used >= MAX_POINTS + 6) break;
+    const x0 = pt[iWrt]!;
+    // Si la relación llega lejos (x² + y² = 400), también se busca desde más lejos del origen.
+    const y0 = [1, 4, 12].map((k) => nearRoot((y) => at(pt, x0, y), k * pt[iDep]!, 10 * k)).find(Number.isFinite) ?? NaN;
+    if (!Number.isFinite(y0)) continue;
+    const h = order === 1 ? 1e-3 : 4e-3;
+    const move = (d: number): number => nearRoot((y) => at(pt, x0 + d, y), y0, 0.5);
+    const quot = (d: number): number => (order === 1 ? (move(d) - move(-d)) / (2 * d) : (move(d) - 2 * y0 + move(-d)) / (d * d));
+    const coarse = quot(h);
+    const fine = quot(h / 2);
+    // Cerca de una tangente vertical las dos estimaciones difieren: ese punto no sirve de prueba.
+    if (!close(coarse, fine, 1e-3, 1e-4)) continue;
+    const want = (4 * fine - coarse) / 3;
+    const got = g(...pt.map((v, i) => (i === iDep ? y0 : v)));
+    if (!Number.isFinite(want) || !Number.isFinite(got)) continue;
+    used++;
+    if (!close(want, got, 1e-4, 1e-5)) {
+      bad++;
+      if (!firstBad) firstBad = `${rv.map((n, i) => `${n} = ${round(i === iDep ? y0 : pt[i]!)}`).join(', ')}: la derivada numérica es ${round(want)} y la respuesta da ${round(got)}`;
+    }
+  }
+  if (used < MIN_POINTS) r.add(field, `${label(o)}: solo se encontraron ${used} puntos de la relación (mínimo ${MIN_POINTS}); revisa la relación o da un \`domain\``, short(o.relation));
+  else if (bad > 0.1 * used) r.add(field, `${label(o)}: la respuesta NO es la derivada implícita (${bad} de ${used} puntos): ${firstBad}`, `respuesta ${short(ans.expr, 50)}`);
 }
 
 /* -------------------------------------------------------------------------- */

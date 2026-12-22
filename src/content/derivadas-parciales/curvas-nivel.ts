@@ -1,7 +1,7 @@
 /**
  * Curvas de nivel y mapas de contorno.
  */
-import { defineTopic, r, ans, step, fmt, ex, tex, graph, space } from '@/content/kit';
+import { defineTopic, r, ans, step, fmt, ex, tex, graph, space, gcd } from '@/content/kit';
 import type { Level, Problem, Rng } from '@/core/types';
 
 const VARIANTS = ['ecuacion-nivel', 'medidas', 'forma', 'mapa'] as const;
@@ -264,8 +264,9 @@ function shapeItem(rng: Rng, level: Level): ShapeItem {
       return { fTex: level === 2 ? r`\left(${lin}\right)^{3}` : lin, shape, eqTex: level === 2 ? r`${lin} = \sqrt[3]{k}` : r`${lin} = k`, why: r`Es una ecuación lineal cuya pendiente no depende de $k$: rectas paralelas.` };
     }
     default: {
-      const den = b === a ? 1 : b;
-      return { fTex: r`\dfrac{${fmt.coef(a, 'y')}}{${fmt.coef(den, 'x')}}`, shape: 'origen', eqTex: r`y = \dfrac{${fmt.coef(den, 'k')}}{${a}}\,x \quad (x \ne 0)`, why: r`Cada nivel da una recta con distinta pendiente y sin término independiente.` };
+      const g = gcd(a, b);
+      const [num, den] = b === a ? [a, 1] : [a / g, b / g];
+      return { fTex: r`\dfrac{${fmt.coef(num, 'y')}}{${fmt.coef(den, 'x')}}`, shape: 'origen', eqTex: num === 1 ? r`y = ${fmt.coef(den, 'k')}x \quad (x \ne 0)` : r`y = \dfrac{${fmt.coef(den, 'k')}}{${num}}\,x \quad (x \ne 0)`, why: r`Cada nivel da una recta con distinta pendiente y sin término independiente.` };
     }
   }
 }
