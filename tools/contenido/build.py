@@ -115,8 +115,8 @@ js.append("""export const meta = {
   description: 'Escribe y revisa el contenido de un lote de paquetes de temas de Dominio (autor y revisor Sonnet por paquete)',
   whenToUse: 'Despliegue del contenido de los temas del currículo por lotes',
   phases: [
-    { title: 'Escribir', detail: 'un autor por paquete de temas', model: 'sonnet' },
-    { title: 'Revisar', detail: 'revisión matemática y pedagógica independiente', model: 'sonnet' },
+    { title: 'Escribir', detail: 'un autor por paquete de temas', model: 'claude-sonnet-5-6' },
+    { title: 'Revisar', detail: 'revisión matemática y pedagógica independiente', model: 'claude-sonnet-5-6' },
   ],
 }
 
@@ -213,14 +213,14 @@ const cfg = args || {}
 //       { reports: { id: informe } }  el autor ya terminó: solo se revisa
 //       { resume: [ids] }        el autor anterior se interrumpió: retomar lo que hay en disco
 //       { review: 'full' | 'light' | 'none' }  (por omisión 'full')
-//       { model: '<alias o id exacto>' }       modelo de autores y revisores (por omisión el alias 'sonnet')
+//       { model: '<alias o id exacto>' }       modelo de autores y revisores (por omisión 'claude-sonnet-5-6')
 const of = cfg.of || 1
 const shard = cfg.shard || 0
 const only = cfg.only || null
 const reports = cfg.reports || {}
 const resume = cfg.resume || []
 const reviewMode = cfg.review || 'full'
-const model = cfg.model || 'sonnet'
+const model = cfg.model || 'claude-sonnet-5-6'
 const mine = PACKAGES.filter(
   (p, i) => (only ? only.includes(p.id) : i % of === shard) && (!cfg.course || p.course === cfg.course),
 )
