@@ -92,7 +92,7 @@ describe('Mapa y Unidad', () => {
     const rig = await onboarded();
     const locked = [...TOPIC_BY_ID.values()].find((t) => t.unit === 'reales' && t.prereqs.length > 0 && rig.engine.getSnapshot().status[t.id] === 'locked')!;
     mount(rig.engine, `/mapa/${locked.unit}`);
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(locked.title) }));
+    fireEvent.click((await screen.findAllByRole('button', { name: new RegExp(locked.title) })).find((b) => !/Ruta/.test(b.getAttribute('aria-label') ?? b.textContent ?? ''))!);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/Para desbloquearlo/)).toBeTruthy();
     const pre = TOPIC_BY_ID.get(locked.prereqs[0])!;

@@ -67,13 +67,13 @@ function UpdatesCard() {
               Abrir la página de descarga
             </a>
           )}
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48, cursor: 'pointer' }}>
             <input
               type="checkbox"
               role="switch"
               checked={st.auto}
               onChange={(e) => void liveUpdate.setAuto(e.target.checked)}
-              style={{ width: 22, height: 22 }}
+              style={{ width: 26, height: 26, flex: 'none', margin: 0, accentColor: 'var(--primary)' }}
             />
             <span className={s.para}>Actualizar automáticamente</span>
           </label>

@@ -225,7 +225,7 @@ describe('lección: bloques, ejemplo y apuntes', () => {
       fireEvent.click(within(aud).getByRole('button', { name: 'Reiniciar' }));
     });
     expect(spoken.length).toBeGreaterThan(n);
-    expect(spoken.at(-1)!.text).toBe(spoken[0]!.text);
+    expect(spoken[n]!.text).toBe(spoken[0]!.text);
     delete (window as unknown as Record<string, unknown>)['speechSynthesis'];
   });
 });

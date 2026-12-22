@@ -304,7 +304,9 @@ try {
     await page.waitForTimeout(300);
     const pause = aud.getByRole('button', { name: /Pausar|Reproducir|Continuar/ });
     await pause.first().click().catch(() => {});
-    await aud.getByRole('button', { name: 'Ver transcripción' }).click();
+    // Al reproducir, la transcripción se abre sola (resalta el párrafo que suena).
+    await aud.getByRole('button', { name: /transcripción/ }).waitFor();
+    await aud.locator('[data-testid="transcript"]').waitFor();
     await shot(page, 'leccion-auditivo-transcripcion');
   } else {
     console.log('  (sin voz en este navegador: se muestra el guion)');

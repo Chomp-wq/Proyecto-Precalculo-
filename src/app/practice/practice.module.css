@@ -2,9 +2,9 @@
 .full { height: 100%; display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
 .row > * { min-width: 0; }
-.rowMain { flex: 1 1 128px; }
+.rowMain { flex: 1 1 96px; }
 /* Acciones secundarias compactas: a 360 px caben junto a «Comprobar» sin cortar su texto. */
-.rowSide { flex: 0 0 auto; padding-left: 14px; padding-right: 14px; white-space: nowrap; }
+.rowSide { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .muted { color: var(--text-2); font-size: 14px; }
 .hintCard { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--radius-card); background: var(--warning-soft); border: 1px solid var(--warning); }

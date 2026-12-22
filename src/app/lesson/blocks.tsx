@@ -155,7 +155,8 @@ function ttsRateOf(v: unknown): number {
 export function AuditoryContent({ block }: { block: AuditoryBlock }) {
   const engine = useEngine();
   const rate = ttsRateOf(engine.getSetting('ttsRate'));
-  const chunks = useMemo(() => tts.splitSentences(block.script, 200), [block.script]);
+  // Se lee párrafo por párrafo: así se puede resaltar el que suena aunque la voz nativa no avise el avance.
+  const chunks = useMemo(() => block.script.split(/\n{2,}/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean), [block.script]);
   const canSpeak = tts.isAvailable() && chunks.length > 0;
   const [state, setState] = useState<PlayState>('idle');
   const [pos, setPos] = useState(0);
@@ -186,6 +187,7 @@ export function AuditoryContent({ block }: { block: AuditoryBlock }) {
   const play = (from: number) => {
     const id = ++run.current;
     setState('playing');
+    setShowText(true); // la transcripción muestra el párrafo que suena
     goTo(from, id);
   };
   const pause = () => {
@@ -200,7 +202,7 @@ export function AuditoryContent({ block }: { block: AuditoryBlock }) {
   };
 
   const playing = state === 'playing';
-  const paragraphs = block.script.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  const paragraphs = chunks;
 
   return (
     <div className={s.stack}>
@@ -238,7 +240,9 @@ export function AuditoryContent({ block }: { block: AuditoryBlock }) {
       {showText && (
         <div className={s.transcript} data-testid="transcript">
           {paragraphs.map((p, i) => (
-            <p key={i}>{p}</p>
+            <p key={i} className={playing && pos === i ? s.speakingPara : undefined} aria-current={playing && pos === i ? 'true' : undefined}>
+              {p}
+            </p>
           ))}
         </div>
       )}

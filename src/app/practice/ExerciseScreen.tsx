@@ -164,8 +164,8 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
         <Button variant="secondary" className={s.rowSide} onClick={askHint} disabled={hintsLeft <= 0} aria-label="Pista" title={hintsLeft > 0 ? `Pista (quedan ${hintsLeft})` : 'No quedan pistas'}>
           <Lightbulb size={20} aria-hidden={true} />
         </Button>
-        <Button variant="secondary" className={s.rowSide} onClick={() => setConfirm('solution')}>
-          Ver solución
+        <Button variant="secondary" className={s.rowSide} aria-label="Ver solución" onClick={() => setConfirm('solution')}>
+          Solución
         </Button>
         <Button className={s.rowMain} onClick={submit} disabled={!complete}>
           Comprobar

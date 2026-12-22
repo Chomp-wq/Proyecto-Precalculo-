@@ -2,6 +2,7 @@ import { BookOpenText, Settings, ShieldCheck, ClipboardList } from 'lucide-react
 import { useNavigate } from 'react-router-dom';
 import { Button, Card, ListItem } from '@/ui';
 import { useEngine, useSnapshot } from '../engine';
+import { NotesSection } from '../profile/NotesSection';
 import { Preferences } from '../profile/Preferences';
 import { CourseUnits, PaceCard, StrengthsSection, WeeklySection } from '../profile/ProgressSection';
 import { StatsSection } from '../profile/StatsSection';
@@ -20,6 +21,7 @@ export function ProfileScreen() {
       <WeeklySection stats={snap.stats} />
       <StrengthsSection stats={snap.stats} />
       <StatsSection stats={snap.stats} />
+      <NotesSection />
       <StyleSection profile={snap.profile} />
       <Card className={s.section}>
         <p className={s.para}>¿Sientes que el cuestionario ya no te describe? Puedes volver a contestarlo; reinicia la estimación.</p>

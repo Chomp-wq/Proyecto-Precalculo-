@@ -18,7 +18,7 @@
 .block { display: flex; width: 100%; }
 .iconBtn {
   display: inline-flex; align-items: center; justify-content: center;
-  width: var(--tap); height: var(--tap); border-radius: var(--radius-btn);
+  width: var(--tap); height: var(--tap); flex: none; border-radius: var(--radius-btn);
   border: 1px solid transparent; background: transparent; color: var(--text); padding: 0;
 }
 .iconBtn:hover:not(:disabled) { background: var(--primary-soft); }
@@ -50,3 +50,6 @@
 }
 .btnSpinner { width: 18px; height: 18px; border-width: 2px; border-color: rgba(128,128,128,0.4); border-top-color: currentColor; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Casillas e interruptores con el color del sistema de diseño. */
+input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); }

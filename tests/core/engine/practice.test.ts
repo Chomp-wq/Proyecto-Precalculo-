@@ -56,6 +56,36 @@ describe('diagnóstico de errores (checkProblem)', () => {
   });
 });
 
+describe('el mensaje de checkProblem no aparece en evaluaciones', () => {
+  const checkProblem: EngineDeps['checkProblem'] = (p, a) =>
+    String(a) === correctAnswer(p) ? { verdict: 'correct' } : { verdict: 'incorrect', message: 'Parece que cambiaste un signo' };
+
+  it('ni en la evaluación inicial ni en la comprobación de conocimiento (con checkProblem inyectado)', async () => {
+    const rig = await makeRig();
+    const engine = await createEngine({ ...rig.deps, checkProblem });
+    engine.acceptPledge();
+    engine.setStyleResult(styleResult('reading'));
+    engine.setGoal(['precalculo']);
+    const q = await engine.startPlacement();
+    const out = await q.answer(wrongAnswer(q.getView().problem!), { elapsedMs: 30_000 });
+    expect(out.message).toBeUndefined();
+    // Comprobación de conocimiento: se aprenden temas hasta que sea obligatoria.
+    const rig2 = await onboarded();
+    const eng2 = await createEngine({ ...rig2.deps, checkProblem });
+    eng2.acceptPledge();
+    eng2.setStyleResult(styleResult('reading'));
+    eng2.setGoal(['precalculo']);
+    eng2.skipPlacement();
+    for (const id of ids.slice(0, 12)) await learnFast({ engine: eng2 } as unknown as Rig, id).catch(() => undefined);
+    // La comprobación se abre aunque todavía no sea obligatoria: la prueba no depende de ese umbral.
+    const k = await eng2.startKnowledgeCheck();
+    const kp = k.getView().problem;
+    expect(kp).toBeTruthy();
+    const o = await k.answer(wrongAnswer(kp!), { elapsedMs: 30_000 });
+    expect(o.message).toBeUndefined();
+  });
+});
+
 describe('variantes del ejercicio', () => {
   it('tras un fallo se insiste en la misma variante', async () => {
     const rig = await onboarded();
