@@ -25,6 +25,18 @@ describe('lecturas ambiguas: casi, con aviso de paréntesis', () => {
     expect(V(expr('a/(b+c)'), 'a/b+c')).toBe('almost');
     expect(V(expr('sin(x)/(2x)'), 'sen(x)/2x')).toBe('almost');
   });
+  it('numerador y denominador sin paréntesis', () => {
+    expect(V(expr('(x+1)/(x-2)'), 'x+1/x-2')).toBe('almost');
+    expect(V(expr('(x+1)/(x-2)'), 'x+1/(x-2)')).toBe('almost');
+    expect(V(expr('(x+1)/x'), 'x+1/x')).toBe('almost');
+    expect(V(expr('(x^2+3x)/(2x-5)'), 'x^2+3x/2x-5')).toBe('almost');
+    expect(V({ kind: 'equation', lhs: 'y', rhs: '(x+1)/(x-2)', mode: 'explicit' } as AnswerSpec, 'y = x+1/x-2')).toBe('almost');
+    // El resultado correcto no cambia, y lo que está mal de verdad sigue mal.
+    expect(V(expr('x+1/x'), 'x+1/x')).toBe('correct');
+    expect(V(expr('x+1/x'), '(x+1)/x')).toBe('incorrect');
+    expect(V(expr('(x+1)/(x-2)'), 'x-1/x-2')).toBe('incorrect');
+    expect(V(expr('(x+1)/(x-2)'), 'x+1/x+2')).toBe('incorrect');
+  });
   it('number, set, tuple, equation', () => {
     expect(V({ kind: 'tuple', values: ['x^(1/2)', '1'] } as AnswerSpec, ['x^1/2', '1'])).toBe('almost');
     expect(V({ kind: 'equation', lhs: 'y', rhs: '1/(2x)', mode: 'explicit' } as AnswerSpec, 'y=1/2x')).toBe('almost');

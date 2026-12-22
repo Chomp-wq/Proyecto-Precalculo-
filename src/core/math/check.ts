@@ -839,8 +839,36 @@ const REREADS: [RegExp, string][] = [
   [new RegExp(String.raw`/\s*(${TERM})\s*([+\-])\s*(${TERM})(?![A-Za-z0-9(.^*/])`, 'g'), '/($1$2$3)'],
 ];
 
+/**
+ * «x+1/x-2» escrito por (x+1)/(x-2): con UNA sola diagonal fuera de paréntesis, prueba a agrupar todo lo que
+ * está a su izquierda, a su derecha o ambos. En una ecuación solo se toca el lado derecho.
+ */
+function groupedFractions(text: string): string[] {
+  const eq = text.lastIndexOf('=');
+  const head = text.slice(0, eq + 1);
+  const body = text.slice(eq + 1).trim();
+  let depth = 0;
+  let slash = -1;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i]!;
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (depth !== 0) continue;
+    else if (c === ',' || c === ';') return [];
+    else if (c === '/') {
+      if (slash >= 0) return [];
+      slash = i;
+    }
+  }
+  if (slash <= 0) return [];
+  const a = body.slice(0, slash).trim();
+  const b = body.slice(slash + 1).trim();
+  if (a === '' || b === '') return [];
+  return [`(${a})/(${b})`, `(${a})/${b}`, `${a}/(${b})`].map((t) => head + t);
+}
+
 function rereads(text: string): string[] {
-  const out = new Set<string>();
+  const out = new Set<string>(groupedFractions(text));
   let all = text;
   for (const [re, to] of REREADS) {
     const t = text.replace(re, to);
