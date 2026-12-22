@@ -80,6 +80,7 @@ function tangente(rng: Rng, level: Level): Problem {
   const line = Poly.of(m, b);
   return {
     variant: 'tangente',
+    oracle: { kind: 'tangent', f: fnEx(fn), at: { x: a } },
     statement: r`Halla la ecuación de la recta tangente a la gráfica de $f(x) = ${fnTex(fn)}$ en el punto donde $x = ${a}$. Calcula la pendiente con la definición de la derivada y escribe la ecuación en la forma $y = mx + b$.`,
     figure: curveFigure(c),
     answer: ans.eq('y', line.toExpr('x'), 'explicit'),
@@ -111,6 +112,8 @@ function normal(rng: Rng, level: Level): Problem {
   const line = Poly.of(mn, bn);
   return {
     variant: 'normal',
+    // La normal avanza (m, -1) desde P: es perpendicular a (1, m).
+    oracle: { kind: 'through', points: [{ x: a, y: fA.toNumber() }, { x: a + m.toNumber(), y: fA.toNumber() - 1 }] },
     statement: r`La **recta normal** a una curva en un punto es la perpendicular a la tangente en ese punto. Halla la ecuación de la recta normal a la gráfica de $f(x) = ${fnTex(fn)}$ en el punto donde $x = ${a}$, en la forma $y = mx + b$.`,
     figure: curveFigure(c),
     answer: ans.eq('y', line.toExpr('x'), 'explicit'),

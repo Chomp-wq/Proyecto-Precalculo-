@@ -130,6 +130,11 @@ function tangenteNormal(rng: Rng, level: Level, kind: 'tangente' | 'normal'): Pr
   return {
     variant: kind,
     statement,
+    // La normal avanza (m, -1) desde el punto: es perpendicular a (1, m).
+    oracle:
+      kind === 'tangente'
+        ? { kind: 'tangent', f: sumEx(ts), at: { x: a } }
+        : { kind: 'through', points: [{ x: a, y: y0.toNumber() }, { x: a + m.toNumber(), y: y0.toNumber() - 1 }] },
     answer: ans.eq('y', lineEx(ms, b), 'explicit'),
     seconds: level === 1 ? 120 : level === 2 ? 150 : 200,
     hints: [

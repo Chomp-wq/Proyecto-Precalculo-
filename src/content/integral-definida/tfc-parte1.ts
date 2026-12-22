@@ -81,7 +81,7 @@ const LIMITS: Limit[] = [
 ];
 
 /** Evalúa un integrando elemental con un límite en el motor: f(u)·u'. */
-const chainEx = (f: Integrand, u: Limit): string => (u.dEx === '1' ? f.ex(u.ex) : `(${f.ex(u.ex)})*(${u.dEx})`);
+const chainEx = (f: Integrand, u: Limit): string => (u.dEx === '1' ? f.ex(u.ex) : `(${u.dEx})*(${f.ex(u.ex)})`);
 const chainTex = (f: Integrand, u: Limit): string => (u.dTex === '1' ? f.tex(u.tex) : String.raw`\left(${f.tex(u.tex)}\right) \cdot ${u.dTex}`);
 
 /** `-f(u(x))·u'(x)` con paréntesis suficientes. */

@@ -98,3 +98,15 @@ describe('integrales impropias', () => {
     expect(info(f, a, b).status).not.toBe('ok');
   });
 });
+
+describe('menos delante de un producto', () => {
+  it('no lleva paréntesis de más', () => {
+    expect(toLatex('-(3*sin(x))')).toBe(String.raw`-3\operatorname{sen}\left(x\right)`);
+    expect(toLatex('-(2x*(x+1))')).toBe(String.raw`-2x\left(x+1\right)`);
+  });
+  it('los conserva donde hacen falta', () => {
+    expect(toLatex('-(x+1)')).toBe(String.raw`-\left(x+1\right)`);
+    expect(toLatex('2*(-(3*x))')).toContain(String.raw`\left(-3x\right)`);
+    expect(toLatex('-((-2)*x)')).toBe(String.raw`-\left(-2x\right)`);
+  });
+});

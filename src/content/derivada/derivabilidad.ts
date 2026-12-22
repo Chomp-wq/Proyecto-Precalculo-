@@ -308,7 +308,7 @@ function dondeNoDerivable(rng: Rng, level: Level): Problem {
     y: WY,
     fns,
     points: dots.length ? dots : undefined,
-    alt: `Gráfica azul formada por ${pieces.length} tramos${hasQuad ? ' (rectas y un arco curvo)' : ' de recta'}. ${types.filter((t) => t === 'jump').length ? 'En algunos puntos de unión hay un salto, con punto hueco y punto relleno. ' : ''}${types.filter((t) => t === 'corner').length ? 'En otros se unen formando una esquina. ' : ''}${hasQuad ? 'En otro la unión es lisa.' : ''}`.trim(),
+    alt: `Gráfica azul formada por ${pieces.length} tramos${hasQuad ? ' (rectas y un arco curvo)' : ' de recta'}. ${types.filter((t) => t === 'jump').length ? 'En algunos puntos de unión hay un salto, con punto hueco y punto relleno. ' : ''}${types.filter((t) => t === 'corner').length ? `En ${types.includes('jump') ? 'otros' : 'algunos puntos de unión'} se forma una esquina. ` : ''}${hasQuad ? 'En otro punto la unión es lisa.' : ''}`.trim(),
   });
 
   const fmtSlope = (q: Frac): string => fmt.num(q);

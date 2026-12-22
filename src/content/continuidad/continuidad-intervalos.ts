@@ -405,7 +405,7 @@ function desdeGrafica(rng: Rng, level: Level): Problem {
     const expr = squared ? `${base} + (${k})/(x - ${px(a)})^2` : `${base} + (${k})/(x - ${px(a)})`;
     return {
       variant: 'desde-grafica',
-      statement: r`La gráfica muestra una función $f$. ¿En qué intervalos es continua? ${INSTR}`,
+      statement: r`La gráfica muestra una función $f$, que continúa de la misma forma fuera de la figura. ¿En qué intervalos es continua? ${INSTR}`,
       figure: graph({
         x: [-6, 6],
         y: [-6, 6],
@@ -474,7 +474,7 @@ function desdeGrafica(rng: Rng, level: Level): Problem {
   });
   return {
     variant: 'desde-grafica',
-    statement: r`La gráfica muestra una función $f$ (un círculo hueco indica un punto que **no** pertenece a la gráfica). ¿En qué intervalos es continua? ${INSTR}`,
+    statement: r`La gráfica muestra una función $f$, que continúa de la misma forma fuera de la figura (un círculo hueco indica un punto que **no** pertenece a la gráfica). ¿En qué intervalos es continua? ${INSTR}`,
     figure: graph({
       x: [-6, 6],
       y: [-6, 6],

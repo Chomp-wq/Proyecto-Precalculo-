@@ -127,6 +127,6 @@ export function trendAlt(p: Poly, color: ColorName, x: [number, number], what = 
     const s = v > 0 ? 'sube' : 'baja';
     if (segs[segs.length - 1] !== s) segs.push(s);
   }
-  const body = segs.length === 0 ? 'es horizontal' : segs.length === 1 ? `${segs[0]} de izquierda a derecha` : `${segs[0]}, luego ${segs.slice(1).join(' y luego ')}`;
+  const body = segs.length === 0 ? 'es horizontal' : segs.length === 1 ? `siempre ${segs[0]}` : `${segs[0]}, luego ${segs.slice(1).join(' y luego ')}`;
   return `${what} ${COLOR_ADJ[color] ?? color} que, de izquierda a derecha, ${body}.`;
 }

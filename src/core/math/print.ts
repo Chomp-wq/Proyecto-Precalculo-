@@ -160,7 +160,7 @@ function lx(n: Node, first = true): string {
       const a = n.a;
       let s: string;
       if (startsWithMinus(a)) s = '-' + paren(lx(a));
-      else if (a.k === 'bin' && a.op === '/') s = '-' + lx(a);
+      else if (a.k === 'bin' && (a.op === '/' || a.op === '*')) s = '-' + lx(a);
       else if (prec(a) < 3) s = '-' + paren(lx(a));
       else s = '-' + lx(a);
       return first ? s : paren(s);

@@ -98,7 +98,7 @@ function trend(p: Poly): string {
     if (segs[segs.length - 1] !== s) segs.push(s);
   }
   if (segs.length === 0) return 'es horizontal';
-  if (segs.length === 1) return `${segs[0]} de izquierda a derecha`;
+  if (segs.length === 1) return `siempre ${segs[0]}`;
   return `${segs[0]}, luego ${segs.slice(1).join(' y luego ')}`;
 }
 
