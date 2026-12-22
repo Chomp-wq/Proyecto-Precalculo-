@@ -33,8 +33,13 @@ function stencil(f: (x: number) => number, x: number, h: number, order: 1 | 2 | 
 export function nDeriv(f: (x: number) => number, x: number, order: 1 | 2 | 3 = 1): number {
   if (!Number.isFinite(x)) return NaN;
   let h0 = 0.1 * Math.max(1, Math.abs(x));
+  const f0 = Math.abs(f(x));
+  // Mejor estimación entre intentos: con f = e^(x⁴) el primer paso es enorme y hay que seguir reduciéndolo.
+  let kept = NaN;
+  let keptErr = Infinity;
   for (let attempt = 0; attempt < 8; attempt++, h0 /= 8) {
     const N = 8;
+    let bestH = h0;
     const T: number[][] = [];
     let ok = true;
     let best = NaN;
@@ -52,13 +57,20 @@ export function nDeriv(f: (x: number) => number, x: number, order: 1 | 2 | 3 = 1
         row.push(val);
         if (i >= 3 && j >= 2) {
           const err = Math.max(Math.abs(val - T[i]![j - 1]!), Math.abs(val - T[i - 1]![j - 1]!));
-          if (err <= bestErr) { bestErr = err; best = val; }
+          if (err <= bestErr) { bestErr = err; best = val; bestH = h; }
         }
       }
     }
-    if (ok && Number.isFinite(best)) return best;
+    if (!ok || !Number.isFinite(best)) {
+      if (Number.isFinite(kept)) break;
+      continue;
+    }
+    // Error total: el de la extrapolación o el de redondeo, que crece al reducir h.
+    const err = Math.max(bestErr, (4e-16 * (Number.isFinite(f0) ? f0 : 0)) / Math.pow(bestH, order));
+    if (err < keptErr) { kept = best; keptErr = err; }
+    if (keptErr <= 1e-6 * Math.max(1e-3, Math.abs(kept))) break;
   }
-  return NaN;
+  return kept;
 }
 
 /* ------------------------------------------------------------------ */
@@ -470,7 +482,7 @@ export function nIntegrate(f: (x: number) => number, a: number, b: number): numb
 /*  Límites numéricos                                                   */
 /* ------------------------------------------------------------------ */
 
-type SideResult = { kind: 'finite'; value: number } | { kind: 'inf'; sign: 1 | -1 } | { kind: 'none' };
+type SideResult = { kind: 'finite'; value: number; err?: number } | { kind: 'inf'; sign: 1 | -1 } | { kind: 'none' };
 
 function sideLimit(g: (h: number) => number, h0: number): SideResult {
   // Zona de divergencia: h = 1e-2 … 1e-6
@@ -543,7 +555,62 @@ function sideLimit(g: (h: number) => number, h0: number): SideResult {
     if (d > 1e-3 * scale && !smooth && !slow) return { kind: 'none' };
   }
   if (bestErr > 1e-5 * Math.max(1, Math.abs(best))) return { kind: 'none' };
-  return { kind: 'finite', value: best };
+  return { kind: 'finite', value: best, err: bestErr };
+}
+
+/**
+ * Límite cuando h → 0⁺ mirando solo pasos moderados (h ≥ 10⁻³), para lo que se rompe con h diminutos: cancelación
+ * fuerte como (e^x − 1 − x − x²/2)/(ln(1+x) − x). Exige que dos extrapolaciones independientes coincidan y que los
+ * valores se acerquen de verdad; si no, NaN.
+ */
+function smoothLimit(g: (h: number) => number): number {
+  const found: number[] = [];
+  for (const h0 of [0.21, 0.157]) {
+    const v: number[] = [];
+    const T: number[][] = [];
+    let best = NaN;
+    let bestErr = Infinity;
+    for (let i = 0, h = h0; i < 9; i++, h /= 2) {
+      const val = g(h);
+      if (!Number.isFinite(val)) break;
+      v.push(val);
+      T.push([val]);
+      let fac = 1;
+      for (let j = 1; j <= i; j++) {
+        fac *= 2;
+        const e = (fac * T[i]![j - 1]! - T[i - 1]![j - 1]!) / (fac - 1);
+        T[i]!.push(e);
+        if (i < 3 || j < 2) continue;
+        const err = Math.max(Math.abs(e - T[i]![j - 1]!), Math.abs(e - T[i - 1]![j - 1]!));
+        if (err < bestErr) { bestErr = err; best = e; }
+      }
+    }
+    const scale = Math.max(1, Math.abs(best));
+    if (v.length < 6 || !(bestErr <= 1e-5 * scale)) return NaN;
+    for (let i = 2; i < 5; i++) {
+      if (Math.abs(v[i + 1]! - best) > 0.8 * Math.abs(v[i]! - best) + 1e-7 * scale) return NaN;
+    }
+    found.push(best);
+  }
+  const [a, b] = found as [number, number];
+  return Math.abs(a - b) <= 1e-5 * Math.max(1, Math.abs(a)) ? (a + b) / 2 : NaN;
+}
+
+/**
+ * Límite lateral. Si el método directo no decide, reintenta con pasos moderados y con cambios de variable que
+ * vuelven suaves las potencias fraccionarias (h = s², s³, s⁴) y los logaritmos (h = e^(−1/s)): √n/(√n + 3), 1/ln n.
+ */
+function sideOrSmooth(g: (h: number) => number, h0: number): SideResult {
+  const direct = sideLimit(g, h0);
+  // Finito pero impreciso (∛n/(2∛n + 1)): se afina, sin salirse de lo que ya encontró el método directo.
+  const rough = direct.kind === 'finite' && (direct.err ?? 0) > 1e-7 * Math.max(1, Math.abs(direct.value));
+  if (direct.kind === 'inf' || (direct.kind === 'finite' && !rough)) return direct;
+  const changes: ((s: number) => number)[] = [(s) => s, (s) => s * s, (s) => s ** 3, (s) => s ** 4, (s) => Math.exp(-1 / s)];
+  for (const c of changes) {
+    const value = smoothLimit((s) => g(c(s)));
+    if (Number.isFinite(value) && !(rough && Math.abs(value - (direct as { value: number }).value) > 1e-3 * Math.max(1, Math.abs(value)))) return { kind: 'finite', value };
+  }
+  return direct;
 }
 
 function clean(x: number): number {
@@ -582,12 +649,12 @@ export function nLimit(f: (x: number) => number, at: number, side: 'left' | 'rig
   const combine = (r: SideResult): number => (r.kind === 'finite' ? clean(r.value) : r.kind === 'inf' ? r.sign * Infinity : NaN);
   if (!Number.isFinite(at)) {
     const dir = at > 0 ? 1 : -1;
-    const v = combine(sideLimit((t) => f(dir / t), 0.05));
+    const v = combine(sideOrSmooth((t) => f(dir / t), 0.05));
     return Number.isNaN(v) ? overflowLimit((x) => f(dir * x)) : v;
   }
   const h0 = 0.04;
-  const right = (): SideResult => sideLimit((h) => f(at + h), h0);
-  const left = (): SideResult => sideLimit((h) => f(at - h), h0);
+  const right = (): SideResult => sideOrSmooth((h) => f(at + h), h0);
+  const left = (): SideResult => sideOrSmooth((h) => f(at - h), h0);
   if (side === 'right') return combine(right());
   if (side === 'left') return combine(left());
   const L = left();

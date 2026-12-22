@@ -604,8 +604,13 @@ function checkDomain(r: Reporter, field: string, a: SimpleAnswer, o: Extract<Ora
   const g = tryCompile(r, field, o, o.f, [v]);
   if (!g) return;
   const holds = (x: number): boolean => {
-    const val = g(x);
-    return Number.isFinite(val) && Math.abs(val) <= 1e12;
+    const val = Math.abs(g(x));
+    if (Number.isNaN(val)) return false;
+    if (val <= 1e12) return true;
+    // Enorme: es un polo si los vecinos son mucho menores; si también son enormes, la función solo crece mucho (e^x, x⁵).
+    const d = 1e-3 * Math.max(1, Math.abs(x));
+    const near = [g(x - d), g(x + d)].map(Math.abs).filter((y) => !Number.isNaN(y));
+    return near.length > 0 && near.every((y) => y > 1e200 || y > 1e-3 * val);
   };
   const special = (lo: number, hi: number): number[] => {
     const pts: number[] = [];

@@ -39,7 +39,6 @@ interface BFam {
     /** Por qué b_n es decreciente (solo si converge). */
     decWhy?: string;
     /** El límite numérico en el infinito converge demasiado lento para el oráculo (ln n, √n). */
-    noOracle?: boolean;
     /** Primer índice de la serie (por defecto 1); se usa 2 cuando b_1 = 0 (ln n / n). */
     n0?: number;
   };
@@ -136,7 +135,6 @@ const BFAMS: BFam[] = [
       limTex: '0',
       limWhy: r`$\ln(n+1) \to \infty$, así que $b_n \to 0$.`,
       decWhy: r`Como $\ln(n+1)$ aumenta con $n$, su inverso disminuye: $b_{n+1} < b_n$ para todo $n$.`,
-      noOracle: true,
     }),
   },
   /* --- divergen: b_n no tiende a 0 --- */
@@ -185,7 +183,6 @@ const BFAMS: BFam[] = [
         lim: ans.num(1),
         limTex: '1',
         limWhy: r`Divide numerador y denominador entre $\sqrt{n}$: $b_n = \frac{1}{1 + ${k}/\sqrt{n}} \to 1$.`,
-        noOracle: true,
       };
     },
   },
@@ -237,7 +234,7 @@ function prueba(rng: Rng, level: Level): Problem {
       [r`$\lim_{n\to\infty} b_n =$`, b.lim],
       [r`La serie`, convDiv(conv)],
     ]),
-    oracle: b.noOracle ? undefined : { kind: 'limit', f: b.ex, var: 'n', at: 'inf', part: 0 },
+    oracle: { kind: 'limit', f: b.ex, var: 'n', at: 'inf', part: 0 },
     seconds: level === 1 ? 70 : level === 2 ? 100 : 140,
     hints: [
       r`La prueba de la serie alternante pide dos cosas de $b_n$: que $b_n \to 0$ y que sea decreciente. Empieza por el límite.`,

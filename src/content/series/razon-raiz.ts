@@ -38,7 +38,6 @@ interface Inst {
   lFrac?: Frac;
   /** Nota extra cuando L = 1. */
   note?: string;
-  noOracle?: boolean;
 }
 
 interface Fam {
@@ -326,7 +325,6 @@ const FAMS: Fam[] = [
         limWhy: r`Es un límite conocido que $n^{1/n} \to 1$ cuando $n \to \infty$; entonces el límite es $\frac{1}{${c}}$.`,
         ratEx: `n^(${k}/n)/${c}`,
         at1: F(1, c),
-        noOracle: true,
         ...rational(F(1, c)),
       };
     },
@@ -464,7 +462,7 @@ function aplica(rng: Rng, level: Level, test: Test): Problem {
       [lbl, inst.L],
       [r`Conclusión`, conclAns(idx)],
     ]),
-    oracle: inst.noOracle ? undefined : { kind: 'limit', f: inst.ratEx, var: 'n', at: 'inf', part: 0 },
+    oracle: { kind: 'limit', f: inst.ratEx, var: 'n', at: 'inf', part: 0 },
     seconds: level === 1 ? 90 : level === 2 ? 120 : 170,
     hints:
       test === 'razon'
@@ -501,7 +499,7 @@ function elige(rng: Rng, level: Level): Problem {
       [r`Prueba más conveniente`, ans.choice(TEST_OPTS, test === 'razon' ? 0 : 1, { fixedOrder: true })],
       [lbl, inst.L],
     ]),
-    oracle: inst.noOracle ? undefined : { kind: 'limit', f: inst.ratEx, var: 'n', at: 'inf', part: 1 },
+    oracle: { kind: 'limit', f: inst.ratEx, var: 'n', at: 'inf', part: 1 },
     seconds: 130,
     hints: [
       r`Mira cómo está escrito $a_n$: con factoriales ($n!$) la razón los simplifica; con una expresión entera elevada a la $n$, la raíz $n$-ésima la deshace.`,

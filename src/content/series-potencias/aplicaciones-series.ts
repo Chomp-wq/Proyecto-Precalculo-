@@ -214,7 +214,7 @@ function cociente(rng: Rng, level: Level): Problem {
       variant: 'cociente',
       statement: r`Calcula $${LIM}\dfrac{${N.tex}}{${D.tex}}$ usando series de Maclaurin. Escribe el resultado como entero o fracción simplificada.`,
       answer: numAns(L),
-      ...(p === 1 ? { oracle: { kind: 'limit' as const, f: `(${N.ex})/(${D.ex})`, at: 0 } } : {}),
+      oracle: { kind: 'limit', f: `(${N.ex})/(${D.ex})`, at: 0 },
       solution: steps,
       hints: [
         r`Escribe las series de Maclaurin del numerador y del denominador por separado, hasta el grado ${p}.`,
