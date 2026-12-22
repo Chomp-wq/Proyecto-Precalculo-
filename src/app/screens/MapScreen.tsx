@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CourseId } from '@/core/types';
 import { COURSES, UNIT_BY_ID, unitsOfCourse } from '@/curriculum/curriculum';
-import { DISABLED_COURSES, ENABLED_COURSES, NEXT_RELEASE_SHORT, isCourseEnabled } from '@/config/release';
+import { COMING_SOON_LABEL, DISABLED_COURSES, ENABLED_COURSES, isCourseEnabled } from '@/config/release';
 import { Badge, Button, Card, EmptyState, ProgressBar, Tabs, type TabItem } from '@/ui';
 import { useSnapshot } from '../engine';
 import { STATE_LABEL, uiState, unitTitle } from '../home/topicState';
@@ -194,7 +194,7 @@ export function MapScreen() {
           {DISABLED_COURSES.length > 0 && (
             <Card tone="soft" className={s.notice} data-testid="coming-soon">
               <p className={s.noticeText}>
-                Cálculo diferencial, integral y multivariable llegan en la versión {NEXT_RELEASE_SHORT}.
+                {COMING_SOON_LABEL}: {COURSES.filter((c) => DISABLED_COURSES.includes(c.id)).map((c) => c.title).join(', ')}.
               </p>
             </Card>
           )}

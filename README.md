@@ -1,6 +1,6 @@
 # Dominio
 
-App Android **gratuita y sin conexión** para aprender precálculo (y, desde la 2.0, cálculo), inspirada
+App Android **gratuita y sin conexión** para aprender precálculo y cálculo, inspirada
 en sistemas de aprendizaje adaptativo como ALEKS pero pensada para mejorarlos:
 
 - **Se adapta a tu forma de aprender.** Al empezar respondes un cuestionario de estilo (visual,
@@ -17,8 +17,8 @@ en sistemas de aprendizaje adaptativo como ALEKS pero pensada para mejorarlos:
 
 | Versión | Contenido | Estado |
 | --- | --- | --- |
-| **1.0** | Precálculo completo: 188 temas en 23 unidades | En preparación |
-| **2.0** | + Cálculo diferencial, integral y multivariable (183 temas) | Planeada: ver [docs/PLAN_CALCULO.md](docs/PLAN_CALCULO.md) |
+| **1.0** | Precálculo completo: 188 temas en 23 unidades | Incluida en la 2.0 |
+| **2.0** | + Cálculo diferencial (65 temas), integral (74) y multivariable (44): 371 temas en 46 unidades | Actual |
 
 Detalle en [CHANGELOG.md](CHANGELOG.md).
 
@@ -46,8 +46,8 @@ npx tsc --noEmit                 # tipos
 npx vite build && npx cap sync android && (cd android && ./gradlew assembleDebug)   # APK de depuración
 ```
 
-Los cursos que entran en una compilación los decide `src/config/release.ts`. Para trabajar en la 2.0
-con todo el contenido: `VITE_DOMINIO_COURSES=all npx vite`.
+Los cursos que entran en una compilación los decide `src/config/courses.ts` (por omisión, los cuatro).
+Para compilar solo algunos: `VITE_DOMINIO_COURSES=precalculo,diferencial npx vite`.
 
 ### Contenido
 

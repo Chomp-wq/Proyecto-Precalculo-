@@ -290,8 +290,9 @@ describe('lección: estados del tema', () => {
   });
 
   it('un tema sin contenido dice «Próximamente»', async () => {
-    const rig = await learnRig();
-    const soon = Object.keys(rig.engine.getSnapshot().available).find((id) => rig.engine.getSnapshot().available[id] === false)!;
+    const soon = 'calculo-vectorial/stokes';
+    const rig = await learnRig({ missing: soon });
+    expect(rig.engine.getSnapshot().available[soon]).toBe(false);
     renderLesson(rig.engine, soon);
     expect(await screen.findByText('Próximamente')).toBeTruthy();
   });

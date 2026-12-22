@@ -116,14 +116,13 @@ describe('StyleResultScreen', () => {
   });
 });
 
-describe('GoalScreen (versión 1.0: solo Precálculo)', () => {
-  it('Precálculo es la meta fija: no hay casillas y se puede continuar de inmediato', () => {
+describe('GoalScreen', () => {
+  it('Precálculo viene elegido y se puede continuar de inmediato', () => {
     const onSelect = vi.fn();
     render(<GoalScreen onSelect={onSelect} />);
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
-    const go = screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement;
-    expect(go.disabled).toBe(false);
-    fireEvent.click(go);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4);
+    expect(screen.getByRole('checkbox', { name: /Precálculo/ }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(onSelect).toHaveBeenCalledWith(['precalculo'], 'placement');
   });
   it('permite empezar desde cero', () => {
@@ -133,16 +132,18 @@ describe('GoalScreen (versión 1.0: solo Precálculo)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(onSelect).toHaveBeenCalledWith(['precalculo'], 'scratch');
   });
-  it('muestra el número de temas de Precálculo y el cálculo como «Llega en la versión 2.0»', () => {
-    render(<GoalScreen onSelect={() => {}} />);
-    expect(screen.getAllByText(/\d+ temas/)).toHaveLength(1);
-    expect(screen.getAllByText('Llega en la versión 2.0')).toHaveLength(3);
-  });
-  it('si la meta heredada trae cálculo, entrega solo precálculo', () => {
+  it('entrega los cursos en el orden del currículo y muestra el total de temas', () => {
     const onSelect = vi.fn();
     render(<GoalScreen onSelect={onSelect} initialCourses={['integral', 'precalculo']} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Cálculo diferencial/ }));
+    expect(screen.getByRole('status').textContent).toMatch(/Tu meta: \d+ temas/);
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(onSelect).toHaveBeenCalledWith(['precalculo'], 'placement');
+    expect(onSelect).toHaveBeenCalledWith(['precalculo', 'diferencial', 'integral'], 'placement');
+  });
+  it('sin ningún curso no se puede continuar', () => {
+    render(<GoalScreen onSelect={() => {}} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Precálculo/ }));
+    expect((screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

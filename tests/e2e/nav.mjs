@@ -117,7 +117,7 @@ async function onboardingUntilGoal(page) {
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   step('Meta');
-  await page.waitForSelector('text=Llega en la versión 2.0');
+  await page.waitForSelector('text=¿Por dónde empezamos?');
   assert.equal(hashOf(page), '#/meta');
 }
 
@@ -225,14 +225,14 @@ try {
 
   const screens = [
     ['inicio', '#/inicio', 'text=Avance de tu meta'],
-    ['mapa', '#/mapa', 'text=llegan en la versión 2.0'],
-    ['mapa-integral', '#/mapa?curso=integral', 'text=llegan en la versión 2.0'],
+    ['mapa', '#/mapa', '[role=tab][aria-selected=true]'],
+    ['mapa-integral', '#/mapa?curso=integral', 'text=no está en tu meta'],
     ['unidad', null, 'text=Leyenda'],
     ['perfil', '#/perfil', 'text=Tu forma de aprender'],
     ['formulario', '#/formulario', '.katex'],
     ['ajustes', '#/ajustes', 'text=Acerca de'],
     ['integridad', '#/integridad', 'text=La verdad sobre sus límites'],
-    ['meta', '#/ajustes/meta', 'text=Tu curso'],
+    ['meta', '#/ajustes/meta', 'text=¿Qué quieres aprender?'],
   ];
   const firstUnit = await page.evaluate((id) => id.split('/')[0], learned[0]);
   screens.find((s) => s[0] === 'unidad')[1] = `#/mapa/${firstUnit}`;

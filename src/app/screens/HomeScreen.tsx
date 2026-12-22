@@ -9,6 +9,7 @@ import { DailyGoalPicker } from '../home/DailyGoalPicker';
 import { mainAction } from '../home/mainAction';
 import { TopicRow } from '../home/StateIcon';
 import { STATE_LABEL, topicHref, uiState, unitTitle } from '../home/topicState';
+import { NewCoursesCard } from '../release/NewCoursesCard';
 import s from '../home/home.module.css';
 import shared from '../home/shared.module.css';
 
@@ -180,6 +181,8 @@ export function HomeScreen() {
           </Button>
         </Card>
       )}
+
+      {!snap.needsPlacement && <NewCoursesCard />}
 
       {!snap.needsPlacement && <TodayCard heroId={heroId} />}
 

@@ -116,7 +116,7 @@ async function onboardingUntilGoal(page) {
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   step('Meta');
-  await page.waitForSelector('text=Llega en la versión 2.0');
+  await page.waitForSelector('text=¿Por dónde empezamos?');
   assert.equal(hashOf(page), '#/meta');
 }
 

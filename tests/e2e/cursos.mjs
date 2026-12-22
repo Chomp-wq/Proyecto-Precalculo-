@@ -1,8 +1,9 @@
 /**
- * Recorrido de la versión 1.0 (solo Precálculo) con Playwright, viewport 390×844.
- *   node tests/e2e/v1.mjs
+ * Recorrido por los cuatro cursos con Playwright, viewport 390×844: elegir la meta, mapa por curso,
+ * un tema de cálculo y el aviso de cursos nuevos para quien viene de la 1.0.
+ *   node tests/e2e/cursos.mjs
  * Compila con `--mode e2e`, sirve con `vite preview` (puerto 4320) y captura en claro y oscuro
- * en tests/e2e/screenshots/v1/.
+ * en tests/e2e/screenshots/cursos/.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -14,10 +15,11 @@ import assert from 'node:assert/strict';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const OUT_DIR = 'node_modules/.e2e-dist-v1';
+const OUT_DIR = 'node_modules/.e2e-dist-cursos';
 const PORT = 4320;
 const URL_BASE = `http://127.0.0.1:${PORT}/`;
-const SHOTS = path.join(ROOT, 'tests/e2e/screenshots/v1');
+const SHOTS = path.join(ROOT, 'tests/e2e/screenshots/cursos');
+const VERSION = require('../../package.json').version;
 rmSync(SHOTS, { recursive: true, force: true });
 mkdirSync(SHOTS, { recursive: true });
 
@@ -66,40 +68,55 @@ async function run(scheme) {
   await shot('resultado');
   await page.getByRole('button', { name: 'Continuar' }).click();
 
-  await page.waitForSelector('text=Llega en la versión 2.0');
+  await page.waitForSelector('text=¿Por dónde empezamos?');
   assert.equal(hashOf(page), '#/meta');
-  assert.equal(await page.getByRole('checkbox').count(), 0, 'no hay casillas de curso');
-  assert.equal(await page.getByText('Llega en la versión 2.0').count(), 3);
-  assert.ok(await page.getByText('Precálculo', { exact: true }).first().isVisible());
+  assert.equal(await page.getByRole('checkbox').count(), 4, 'los cuatro cursos se pueden elegir');
+  assert.equal(await page.getByText('Próximamente').count(), 0);
   await shot('meta');
   await page.getByRole('radio', { name: /Empezar desde cero/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.waitForSelector('text=Avance de tu meta');
   assert.equal(hashOf(page), '#/inicio');
+  assert.equal(await page.getByTestId('new-courses').count(), 0, 'quien acaba de elegir no ve el aviso');
   await shot('inicio');
 
-  await page.goto(URL_BASE + '#/mapa');
-  await page.waitForSelector('text=llegan en la versión 2.0');
-  assert.equal(await page.getByRole('tab').count(), 0);
-  await shot('mapa');
-  await page.locator('[data-testid=coming-soon]').scrollIntoViewIfNeeded();
-  await shot('mapa-final');
-  await page.getByRole('searchbox').fill('derivada');
-  await page.waitForSelector('text=No encontramos ese tema');
+  // Cada curso tiene su pestaña, con todas sus unidades disponibles.
+  for (const course of ['precalculo', 'diferencial', 'integral', 'multivariable']) {
+    await page.goto(`${URL_BASE}#/mapa?curso=${course}`);
+    await page.waitForSelector('[role=tab][aria-selected=true]');
+    assert.equal(await page.getByRole('tab').count(), 4);
+    assert.equal(await page.getByText('Próximamente').count(), 0, `${course}: ninguna unidad sin contenido`);
+    await shot(`mapa-${course}`);
+  }
+  await page.getByRole('searchbox').fill('regla de la cadena');
+  await page.getByRole('button', { name: /regla de la cadena/i }).first().waitFor();
+
+  // La lección de un tema de cálculo se abre (bloqueado: solo se puede leer).
+  await page.goto(URL_BASE + '#/tema/calculo-vectorial/stokes');
+  await page.waitForTimeout(900);
+  await shot('tema-calculo');
 
   await page.goto(URL_BASE + '#/ajustes');
-  await page.waitForSelector('text=Dominio, versión 1.0.0');
-  await shot('ajustes');
-  await page.goto(URL_BASE + '#/ajustes/meta');
-  await page.waitForSelector('text=Llega en la versión 2.0');
-  await shot('ajustes-meta');
+  await page.waitForSelector(`text=Dominio, versión ${VERSION}`);
 
-  // Meta heredada con cálculo: se recorta al recargar.
-  await page.evaluate(() => window.__dominio.engine.setGoal(['precalculo', 'integral']));
+  // Quien viene de la 1.0: meta de precálculo y ningún registro de los cursos que ya vio.
+  await page.evaluate(() => window.__dominio.engine.setSetting('coursesSeen', undefined));
+  await page.waitForTimeout(600);
+  await page.goto(URL_BASE + '#/inicio');
+  await page.reload();
+  await page.getByTestId('new-courses').waitFor();
+  await shot('cursos-nuevos');
+  await page.getByRole('button', { name: 'Elegir cursos' }).click();
+  await page.waitForSelector('text=Guardar meta');
+  await page.getByRole('checkbox', { name: /Cálculo diferencial/ }).click();
+  await shot('ajustes-meta');
+  await page.getByRole('button', { name: 'Guardar meta' }).click();
+  await page.waitForSelector('text=Avance de tu meta');
+  assert.equal(await page.getByTestId('new-courses').count(), 0);
   await page.waitForTimeout(600);
   await page.reload();
   await page.waitForFunction(() => !!window.__dominio);
-  assert.deepEqual(await page.evaluate(() => window.__dominio.engine.getSnapshot().goal), ['precalculo']);
+  assert.deepEqual(await page.evaluate(() => window.__dominio.engine.getSnapshot().goal), ['precalculo', 'diferencial']);
 
   assert.deepEqual(errors, [], 'sin errores de consola');
   await browser.close();

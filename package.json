@@ -1,8 +1,8 @@
 {
   "name": "dominio",
   "private": true,
-  "version": "1.0.0",
-  "description": "Dominio: app gratuita y adaptativa para aprender precálculo",
+  "version": "2.0.0",
+  "description": "Dominio: app gratuita y adaptativa para aprender precálculo y cálculo",
   "type": "module",
   "scripts": {
     "dev": "vite",

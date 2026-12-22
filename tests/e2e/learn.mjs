@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT_DIR = 'node_modules/.e2e-dist-learn';
-const PORT = 4319;
+const PORT = 4321;
 const URL_BASE = `http://127.0.0.1:${PORT}/`;
 const SHOTS = path.join(ROOT, 'tests/e2e/screenshots/learn');
 
@@ -136,9 +136,9 @@ async function onboard(page) {
   await page.waitForSelector('text=Tu forma principal de aprender');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByText(/¿Qué quieres aprender\?|^Tu meta$/).first().waitFor();
-  // Con varios cursos habilitados hay que marcar Precálculo; si solo hay uno, ya viene fijo.
+  // Precálculo ya viene marcado; un toque de más lo quitaría.
   const course = page.getByRole('checkbox', { name: /Precálculo/ });
-  if (await course.count()) await course.click();
+  if ((await course.count()) && (await course.getAttribute('aria-checked')) !== 'true') await course.click();
   await page.getByRole('radio', { name: /Empezar desde cero/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.waitForSelector('text=Inicio');
@@ -599,7 +599,7 @@ try {
   await shot(page, 'leccion-perfil-auditivo');
 
   /* ----------------------------------- Tema bloqueado / próximamente ----------------------------------- */
-  step('Tema bloqueado y tema sin contenido');
+  step('Tema bloqueado, todos con contenido y tema inexistente');
   const locked = await ENGINE(page, () => {
     const s = window.__dominio.engine.getSnapshot();
     return Object.keys(s.status).find((id) => s.status[id] === 'locked' && s.available[id] !== false);
@@ -611,9 +611,8 @@ try {
     const s = window.__dominio.engine.getSnapshot();
     return Object.keys(s.available).find((id) => s.available[id] === false);
   });
-  await go(page, `#/tema/${soon}`);
-  await page.waitForSelector('text=Próximamente');
-  await shot(page, 'leccion-proximamente');
+  // Todos los temas tienen contenido; el aviso de «Próximamente» se prueba en tests/app/learn.
+  assert.equal(soon, undefined, `tema sin contenido: ${soon}`);
   await go(page, '#/tema/plano/no-existe');
   await page.waitForSelector('text=No encontramos este tema');
 

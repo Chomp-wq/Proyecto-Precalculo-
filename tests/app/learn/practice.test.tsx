@@ -366,9 +366,9 @@ describe('práctica: estados previos', () => {
   });
 
   it('tema sin contenido: «Próximamente»', async () => {
-    const rig = await learnRig();
-    const snap = rig.engine.getSnapshot();
-    const soon = Object.keys(snap.available).find((id) => snap.available[id] === false)!;
+    const soon = 'calculo-vectorial/stokes';
+    const rig = await learnRig({ missing: soon });
+    expect(rig.engine.getSnapshot().available[soon]).toBe(false);
     renderPractice(rig.engine, soon);
     expect(await screen.findByText('Próximamente')).toBeTruthy();
   });

@@ -18,7 +18,7 @@ export interface Rig {
 }
 
 /** Motor real (contenido real, verificador real) con almacenamiento en memoria y reloj manual. */
-export async function learnRig(opts: { counts?: Parameters<typeof styleMix>[0]; approach?: string; pacing?: string; seed?: number; generate?: TopicContent['generate'] } = {}): Promise<Rig> {
+export async function learnRig(opts: { counts?: Parameters<typeof styleMix>[0]; approach?: string; pacing?: string; seed?: number; generate?: TopicContent['generate']; /** Tema que se finge sin escribir (ya no falta ninguno). */ missing?: string } = {}): Promise<Rig> {
   const clock = new ManualClock(Date.now());
   const storage = new MemoryStorage();
   const engine = await createEngine({
@@ -28,7 +28,7 @@ export async function learnRig(opts: { counts?: Parameters<typeof styleMix>[0]; 
         const c = await loadTopic(id);
         return opts.generate ? { ...c, generate: opts.generate } : c;
       },
-      hasTopic: hasTopicContent,
+      hasTopic: (id) => id !== opts.missing && hasTopicContent(id),
     },
     check: checkAnswer,
     createRng,

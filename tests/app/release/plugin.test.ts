@@ -8,10 +8,14 @@ const unitCourse = new Map<string, CourseId>(UNITS.map((u) => [u.id, u.course]))
 const dirs = [...UNITS.map((u) => u.id), 'huerfana'];
 
 describe('selección de cursos', () => {
-  it('por omisión solo precálculo', () => {
-    expect(parseCourseSelection(undefined)).toEqual(['precalculo']);
-    expect(parseCourseSelection('')).toEqual(['precalculo']);
-    expect(parseCourseSelection('basura')).toEqual(['precalculo']);
+  const TODOS = ['precalculo', 'diferencial', 'integral', 'multivariable'];
+  it('por omisión, los cuatro cursos', () => {
+    expect(parseCourseSelection(undefined)).toEqual(TODOS);
+    expect(parseCourseSelection('')).toEqual(TODOS);
+    expect(parseCourseSelection('basura')).toEqual(TODOS);
+  });
+  it('se puede compilar un solo curso', () => {
+    expect(parseCourseSelection('precalculo')).toEqual(['precalculo']);
   });
   it('all y listas, en el orden del currículo', () => {
     expect(parseCourseSelection('all')).toHaveLength(4);

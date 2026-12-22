@@ -4,7 +4,7 @@
  * Única fuente de verdad de qué versión es esta compilación y qué cursos incluye.
  * La versión sale de `package.json` (de ahí la lee también Android).
  *
- * Para desarrollar la 2.0: `VITE_DOMINIO_COURSES=all npx vite` (o una lista, p. ej. `precalculo,diferencial`).
+ * Para compilar solo algunos cursos: `VITE_DOMINIO_COURSES=precalculo,diferencial npx vite`.
  */
 import { version as packageVersion } from '../../package.json';
 import type { CourseId } from '@/core/types';
@@ -13,21 +13,13 @@ import { ALL_COURSE_IDS, parseCourseSelection } from './courses';
 export { parseCourseSelection } from './courses';
 
 export const APP_VERSION: string = packageVersion;
-export const RELEASE_NAME = 'Precálculo';
+export const RELEASE_NAME = 'Precálculo y cálculo';
 
 /** Cursos habilitados en esta compilación. */
 export const ENABLED_COURSES: readonly CourseId[] = parseCourseSelection(import.meta.env?.VITE_DOMINIO_COURSES as string | undefined);
 
-/** Siguiente versión anunciada (para los textos de «Próximamente»). */
-export const NEXT_RELEASE = {
-  version: '2.0.0',
-  name: 'Cálculo',
-  courses: ['diferencial', 'integral', 'multivariable'] as readonly CourseId[],
-} as const;
-
-/** «2.0» a partir de «2.0.0». */
-export const NEXT_RELEASE_SHORT = NEXT_RELEASE.version.split('.').slice(0, 2).join('.');
-export const COMING_SOON_LABEL = `Llega en la versión ${NEXT_RELEASE_SHORT}`;
+/** Etiqueta de los cursos que una compilación parcial no incluye. */
+export const COMING_SOON_LABEL = 'Próximamente';
 
 export function isCourseEnabled(id: CourseId): boolean {
   return ENABLED_COURSES.includes(id);

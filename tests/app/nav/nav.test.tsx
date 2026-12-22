@@ -80,12 +80,13 @@ async function learnTopoStep(rig: Awaited<ReturnType<typeof onboarded>>, i: numb
 }
 
 describe('Mapa y Unidad', () => {
-  it('versión 1.0: un curso de cálculo pedido en la URL cae en Precálculo, sin pestañas', async () => {
+  it('un curso pedido en la URL abre su pestaña y avisa si no está en la meta', async () => {
     const rig = await onboarded();
-    mount(rig.engine, '/mapa?curso=integral');
-    expect(await screen.findByRole('heading', { name: /Precálculo/ })).toBeTruthy();
-    expect(screen.queryAllByRole('tab')).toHaveLength(0);
-    expect(screen.queryByText(/no está en tu meta/)).toBeNull();
+    mount(rig.engine, '/mapa?curso=multivariable');
+    const tabs = await screen.findAllByRole('tab');
+    expect(tabs).toHaveLength(4);
+    expect(tabs.find((t) => t.getAttribute('aria-selected') === 'true')?.textContent).toMatch(/[Mm]ultivariable/);
+    expect(await screen.findByText(/no está en tu meta/)).toBeTruthy();
   });
 
   it('un tema bloqueado abre la hoja con los prerrequisitos que faltan', async () => {

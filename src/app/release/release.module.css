@@ -5,3 +5,10 @@
 .title { font-weight: 700; font-size: 16px; color: var(--text-2); }
 .text { color: var(--text-2); font-size: 14px; }
 .soon { font-size: 13px; font-weight: 700; color: var(--text-2); }
+
+.news { display: flex; flex-direction: column; gap: 10px; }
+.newsHead { display: flex; align-items: center; gap: 12px; }
+.newsIcon { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; }
+.newsTitle { font-size: 18px; font-weight: 700; }
+.newsText { color: var(--text); font-size: 15px; line-height: 1.5; }
+.newsActions { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -4,10 +4,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { useLocation } from 'react-router-dom';
 import { AppRoutes } from '@/app/App';
 import { restrictGoalToRelease } from '@/app/engine/releaseGoal';
-import { ENABLED_COURSES, COMING_SOON_LABEL, APP_VERSION } from '@/config/release';
-import { hasTopicContent } from '@/content/registry';
+import { newCourses } from '@/app/release/newCourses';
+import { ENABLED_COURSES, APP_VERSION } from '@/config/release';
 import { scoreStyleTest } from '@/curriculum/styleTest';
 import type { Engine } from '@/core/engine';
+import { MemoryStorage } from '../../core/engine/helpers';
+import pkg from '../../../package.json';
 import { Providers, onboard, realEngine } from '../helpers';
 
 afterEach(cleanup);
@@ -24,62 +26,94 @@ function mount(engine: Engine, at: string) {
   );
 }
 
-describe('versión 1.0', () => {
-  it('solo precálculo habilitado y la versión coincide con package.json', () => {
-    expect([...ENABLED_COURSES]).toEqual(['precalculo']);
-    expect(APP_VERSION).toBe('1.0.0');
+describe('versión con los cuatro cursos', () => {
+  it('todos los cursos habilitados y la versión coincide con package.json', () => {
+    expect([...ENABLED_COURSES]).toEqual(['precalculo', 'diferencial', 'integral', 'multivariable']);
+    expect(APP_VERSION).toBe(pkg.version);
   });
 
-  it('meta: Precálculo fijo, cálculo atenuado y solo se decide cómo empezar', async () => {
+  it('meta: se eligen cursos y se decide cómo empezar', async () => {
     const engine = await realEngine();
     engine.acceptPledge();
     engine.setStyleResult(scoreStyleTest({}));
     mount(engine, '/meta');
-    expect(await screen.findByText('Precálculo')).toBeTruthy();
-    expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.getAllByText(COMING_SOON_LABEL)).toHaveLength(3);
-    expect(COMING_SOON_LABEL).toBe('Llega en la versión 2.0');
-    expect(screen.getByRole('radio', { name: /Empezar desde cero/ })).toBeTruthy();
+    expect(await screen.findAllByRole('checkbox')).toHaveLength(4);
+    expect(screen.queryByText('Próximamente')).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Cálculo diferencial/ }));
     fireEvent.click(screen.getByRole('radio', { name: /Empezar desde cero/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/inicio'));
-    expect(engine.getSnapshot().goal).toEqual(['precalculo']);
+    expect(engine.getSnapshot().goal).toEqual(['precalculo', 'diferencial']);
+    // Acaba de elegir entre todos los cursos: no hay nada nuevo que anunciar.
+    expect(screen.queryByTestId('new-courses')).toBeNull();
   });
 
-  it('mapa: sin selector de cursos, con la tarjeta de la versión 2.0', async () => {
+  it('mapa: una pestaña por curso y sin avisos de «próximamente»', async () => {
     const engine = await realEngine();
     onboard(engine, ['precalculo']);
     mount(engine, '/mapa');
-    expect(await screen.findByText(/llegan en la versión 2\.0/)).toBeTruthy();
-    expect(screen.queryByRole('tablist')).toBeNull();
-    expect(screen.queryByText('Diferencial')).toBeNull();
+    expect(await screen.findAllByRole('tab')).toHaveLength(4);
+    expect(screen.queryByTestId('coming-soon')).toBeNull();
   });
 
-  it('mapa: el buscador no ofrece temas de cálculo', async () => {
+  it('mapa: el buscador ofrece temas de cálculo', async () => {
     const engine = await realEngine();
     onboard(engine, ['precalculo']);
     mount(engine, '/mapa');
     const box = await screen.findByRole('searchbox');
-    fireEvent.change(box, { target: { value: 'derivada' } });
-    expect(await screen.findByText('No encontramos ese tema')).toBeTruthy();
+    fireEvent.change(box, { target: { value: 'regla de la cadena' } });
+    await waitFor(() => expect(screen.getAllByText(/[Rr]egla de la cadena/).length).toBeGreaterThan(0));
+    expect(screen.queryByText('No encontramos ese tema')).toBeNull();
   });
 
-  it('una meta heredada con cálculo se recorta al arrancar', async () => {
+  it('una meta guardada con cálculo se respeta al arrancar', async () => {
     const engine = await realEngine();
     onboard(engine, ['precalculo', 'diferencial', 'integral']);
-    expect(restrictGoalToRelease(engine)).toBe(true);
-    expect(engine.getSnapshot().goal).toEqual(['precalculo']);
     expect(restrictGoalToRelease(engine)).toBe(false);
+    expect(engine.getSnapshot().goal).toEqual(['precalculo', 'diferencial', 'integral']);
   });
+});
 
-  it('una meta solo de cálculo queda en precálculo', async () => {
+describe('aviso de cursos nuevos para quien viene de la 1.0', () => {
+  it('se ofrece todo lo que la 1.0 no traía y no está en la meta', async () => {
     const engine = await realEngine();
-    onboard(engine, ['integral']);
-    restrictGoalToRelease(engine);
-    expect(engine.getSnapshot().goal).toEqual(['precalculo']);
+    onboard(engine, ['precalculo']);
+    expect(newCourses(engine)).toEqual(['diferencial', 'integral', 'multivariable']);
+    engine.setGoal(['precalculo', 'diferencial']);
+    expect(newCourses(engine)).toEqual(['integral', 'multivariable']);
   });
 
-  it('el arnés de pruebas sí ve el contenido de cálculo', () => {
-    expect(hasTopicContent('reglas-derivacion/producto')).toBe(true);
+  it('antes de elegir la meta no hay aviso', async () => {
+    const engine = await realEngine();
+    expect(newCourses(engine)).toEqual([]);
+  });
+
+  it('en Inicio lleva a elegir cursos y «Ahora no» lo quita para siempre', async () => {
+    const storage = new MemoryStorage();
+    const engine = await realEngine(storage);
+    onboard(engine, ['precalculo']);
+    engine.skipPlacement();
+    mount(engine, '/inicio');
+    expect(await screen.findByText('Hay cursos nuevos')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ahora no' }));
+    await waitFor(() => expect(screen.queryByTestId('new-courses')).toBeNull());
+    expect(engine.getSnapshot().goal).toEqual(['precalculo']);
+    await engine.flush();
+    cleanup();
+    const again = await realEngine(storage);
+    expect(newCourses(again)).toEqual([]);
+  });
+
+  it('«Elegir cursos» abre la meta y al guardarla desaparece el aviso', async () => {
+    const engine = await realEngine();
+    onboard(engine, ['precalculo']);
+    engine.skipPlacement();
+    mount(engine, '/inicio');
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir cursos' }));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/ajustes/meta'));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Cálculo diferencial/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar meta' }));
+    expect(engine.getSnapshot().goal).toEqual(['precalculo', 'diferencial']);
+    expect(newCourses(engine)).toEqual([]);
   });
 });

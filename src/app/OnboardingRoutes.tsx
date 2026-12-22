@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { CourseId } from '@/core/types';
 import { MODALITIES, type StyleResult } from '@/curriculum/styleTest';
 import { useEngine, useSnapshot } from './engine';
+import { markCoursesSeen } from './release/newCourses';
 import { GoalScreen, type GoalMode } from './screens/GoalScreen';
 import { StyleResultScreen } from './screens/StyleResultScreen';
 import { StyleTestScreen } from './screens/StyleTestScreen';
@@ -83,6 +84,7 @@ export function GoalRoute() {
       onBack={() => (snap.goal.length > 0 ? navigate(-1) : navigate('/estilo/resultado'))}
       onSelect={(courses: CourseId[], mode: GoalMode) => {
         engine.setGoal(courses);
+        markCoursesSeen(engine);
         const placementOpen = engine.getSnapshot().placement.state !== 'done' && engine.getSnapshot().placement.state !== 'skipped';
         if (mode === 'placement' && placementOpen) {
           navigate('/evaluacion', { replace: true });

@@ -6,8 +6,8 @@ import type { CourseId } from '@/core/types';
 
 export const ALL_COURSE_IDS: readonly CourseId[] = ['precalculo', 'diferencial', 'integral', 'multivariable'];
 
-/** Cursos de la versión 1.0. */
-export const RELEASE_COURSES: readonly CourseId[] = ['precalculo'];
+/** Cursos que incluye la versión publicada: todos desde la 2.0 (la 1.0 solo traía `precalculo`). */
+export const RELEASE_COURSES: readonly CourseId[] = ALL_COURSE_IDS;
 
 /**
  * Interpreta `VITE_DOMINIO_COURSES`: `all` o una lista separada por comas.

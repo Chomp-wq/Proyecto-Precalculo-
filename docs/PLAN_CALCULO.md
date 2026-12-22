@@ -1,15 +1,15 @@
-# Plan para la versión 2.0: Cálculo
+# Cálculo (versión 2.0): cómo se construyó
 
-La 1.0 publica solo **Precálculo** (188 temas). El contenido de cálculo se pausó el 2026-12-02 para
-ahorrar uso; este documento dice exactamente qué falta y cómo retomarlo.
+La 1.0 publicó solo **Precálculo** (188 temas). La 2.0 suma los tres cursos de cálculo (183 temas):
+**371 temas en 46 unidades**. Este documento explica cómo se escribió ese contenido, cómo se comprueba
+y cómo repetir el proceso para corregirlo o ampliarlo.
 
-## Estado al pausar
+## Estado
 
-- **Hecho (piloto):** 6 temas de `reglas-derivacion` — `potencia`, `suma-multiplo`,
-  `exponencial-natural`, `producto`, `cociente`, `trigonometricas`. Pasan el arnés con 120 semillas.
-- **Pendiente:** 177 temas en 36 paquetes (lista abajo). Los lotes de contenido se detuvieron antes de
-  empezar cualquier paquete de cálculo, así que no hay archivos de cálculo a medias.
-- La interfaz y los motores ya soportan los cuatro cursos: solo están ocultos por configuración.
+- **Escritos los 36 paquetes** (177 temas) más los 6 temas del piloto de `reglas-derivacion`.
+- Cada paquete tuvo un autor, un revisor independiente y un repaso final a mano de los ejercicios sin
+  comprobación automática y de las figuras.
+- Los cuatro cursos están habilitados en `src/config/courses.ts`.
 
 ## Cómo se escribe el contenido
 
@@ -42,28 +42,25 @@ argumentos (cada flujo corre 2 agentes a la vez; lanza varios lotes en paralelo 
 - Orden recomendado: diferencial → integral → multivariable (por los prerrequisitos).
 - Costo aproximado observado: autor 300–550 mil tokens por paquete; revisor ligero 150–250 mil.
 
-## Al terminar el contenido
+## Cómo se comprueba
 
-1. Validación completa del cálculo:
-   `UNIT=limites,continuidad,derivada,… SEEDS=120 npx vitest run tests/content/validate.test.ts`
-   y `COVERAGE=strict npx vitest run tests/content/coverage.test.ts`.
-2. Habilita los cursos en `src/config/release.ts` (`courses`) y sube `version` a `2.0.0` en
-   `package.json` (Android toma de ahí `versionName` y `versionCode`).
-3. Añade la sección `## [2.0.0]` a `CHANGELOG.md`; revisa los textos de «Llega en la versión 2.0».
-4. Pruebas (`npx vitest run`), recorrido E2E (`npm run e2e`) y APK; etiqueta `v2.0.0`.
+1. Contenido por unidad (120 semillas por tema):
+   `UNIT=limites,continuidad,derivada SEEDS=120 npx vitest run tests/content/validate.test.ts`
+2. Que no falte ningún tema: `COVERAGE=strict npx vitest run tests/content/coverage.test.ts`.
+3. Recorrido con los cuatro cursos en un navegador real: `node tests/e2e/cursos.mjs`.
 
-Para desarrollar con todo el contenido visible sin cambiar la configuración:
-`VITE_DOMINIO_COURSES=all npx vite`.
+Para probar con otros cursos sin cambiar la configuración: `VITE_DOMINIO_COURSES=precalculo npx vite`.
 
-## Hallazgos de los pilotos que conviene resolver antes
+## Limitaciones conocidas
 
-- No hay una forma de respuesta que exija «una sola fracción con numerador desarrollado»
-  (`ExprForm`); en `cociente` se usó `single-fraction`.
-- Los oráculos solo cubren respuestas `number`, `set` y `expr`: las ecuaciones de rectas, planos y
-  las respuestas gráficas dependen de la verificación a mano.
-- En cálculo multivariable, las derivadas parciales usan `oracle: { kind: 'derivative', var: 'y' }`.
+- No hay una forma de respuesta que exija «una sola fracción con numerador desarrollado» (`ExprForm`);
+  en `cociente` se usó `single-fraction`.
+- El oráculo `derivative` llega hasta la tercera derivada, y `taylor` rechaza funciones cuyas derivadas
+  tengan más de 1000 caracteres.
+- `ans.eq` no permite declarar dominios como r ≥ 0.
+- Los ejercicios de opción múltiple no llevan oráculo: dependen de la revisión a mano.
 
-## Paquetes pendientes
+## Paquetes
 
 ### Cálculo diferencial — 12 paquetes, 59 temas
 

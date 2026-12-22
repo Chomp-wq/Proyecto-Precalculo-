@@ -6,6 +6,7 @@ import { COURSES, topicsOfCourse } from '@/curriculum/curriculum';
 import { ENABLED_COURSES, enabledGoal, isCourseEnabled } from '@/config/release';
 import { Button, Card, useToast } from '@/ui';
 import { courseSummary, goalCounts } from './courseInfo';
+import { markCoursesSeen } from '../release/newCourses';
 import { UpcomingCourses } from '../release/Upcoming';
 import { useEngine, useSnapshot } from '../engine';
 import s from './profile.module.css';
@@ -27,7 +28,7 @@ export function GoalEditor() {
       <Card tone="soft">
         <p className={s.para} style={{ color: 'var(--text)' }}>
           {single
-            ? 'En esta versión tu meta es el curso de Precálculo completo. Los cursos de cálculo se podrán elegir cuando lleguen; tu avance de ahora se conservará.'
+            ? 'Esta versión de la app trae un solo curso, así que esa es tu meta. Tu avance se conserva si después hay más cursos.'
             : 'Cambiar tu meta no borra nada: lo que ya aprendiste se conserva y cuenta si vuelves a incluir ese curso. Solo cambia qué temas te recomendamos.'}
         </p>
       </Card>
@@ -65,6 +66,7 @@ export function GoalEditor() {
         disabled={ordered.length === 0 || same}
         onClick={() => {
           engine.setGoal(ordered);
+          markCoursesSeen(engine);
           toast.show('Tu meta se actualizó. Tu avance sigue contigo.', 'success');
           navigate(-1);
         }}
