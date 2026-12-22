@@ -105,7 +105,7 @@ function plusCCheck(spec: ExprAnswer, s: Node, e: Node): CheckResult {
   const F = compile(e, allowed);
   const xi = allowed.indexOf(xvar);
   const dom = spec.domain?.[xvar];
-  const ranges: [number, number][] = dom ? [dom] : [[0.3, 3], [-3, -0.3]];
+  const ranges: [number, number][] = dom ? [dom] : [[0.3, 3], [-3, -0.3], [3, 12], [-12, -3]];
   const rng = makeRng(777);
 
   const evalD = (vals: number[], c: number): number => S(...vals, c) - F(...vals);
@@ -132,7 +132,8 @@ function plusCCheck(spec: ExprAnswer, s: Node, e: Node): CheckResult {
   }
   if (!conclusive || !constant) return wrong();
   // ¿depende de C?
-  const pts = samplePoints(allowed, {}, 12);
+  // Con el dominio de la respuesta: arcsen(x + 4) no está definida en ningún punto cercano a 0.
+  const pts = samplePoints(allowed, { domain: spec.domain }, 40);
   let dependsOnC = false;
   if (cName) {
     for (const p of pts) {

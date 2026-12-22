@@ -460,6 +460,26 @@ function clean(x: number): number {
 }
 
 /**
+ * Límite en +∞ de una función que se desborda (∞/∞ en `(3e^x + 1)/(2e^x - 5)` desde x ≈ 710): se busca el último
+ * x con valor finito y solo se acepta si f ya se estabilizó bastante antes. Si no, NaN.
+ */
+function overflowLimit(f: (x: number) => number): number {
+  if (Number.isFinite(f(2e4))) return NaN; // no es un desbordamiento: el límite de verdad no se pudo hallar
+  let lo = 5;
+  let hi = 2e4;
+  if (!Number.isFinite(f(lo))) return NaN;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (Number.isFinite(f(mid))) lo = mid;
+    else hi = mid;
+  }
+  const best = f(lo * 0.98);
+  const tol = 1e-9 * Math.max(1, Math.abs(best));
+  for (const q of [0.45, 0.57, 0.68, 0.81, 0.93]) if (!(Math.abs(f(lo * q) - best) <= tol)) return NaN;
+  return clean(best);
+}
+
+/**
  * Límite numérico de f en `at` (puede ser ±Infinity).
  * NaN si no existe; ±Infinity si diverge.
  */
@@ -468,7 +488,8 @@ export function nLimit(f: (x: number) => number, at: number, side: 'left' | 'rig
   const combine = (r: SideResult): number => (r.kind === 'finite' ? clean(r.value) : r.kind === 'inf' ? r.sign * Infinity : NaN);
   if (!Number.isFinite(at)) {
     const dir = at > 0 ? 1 : -1;
-    return combine(sideLimit((t) => f(dir / t), 0.05));
+    const v = combine(sideLimit((t) => f(dir / t), 0.05));
+    return Number.isNaN(v) ? overflowLimit((x) => f(dir * x)) : v;
   }
   const h0 = 0.04;
   const right = (): SideResult => sideLimit((h) => f(at + h), h0);

@@ -167,7 +167,7 @@ function lx(n: Node, first = true): string {
     }
     case 'fact': {
       const a = n.a;
-      const atomic = a.k === 'num' || a.k === 'var' || a.k === 'const' || (a.k === 'call');
+      const atomic = a.k === 'num' || a.k === 'var' || a.k === 'const' || (a.k === 'call' && a.fn !== 'exp');
       return (atomic && !(a.k === 'num' && a.v < 0) ? lx(a) : paren(lx(a))) + '!';
     }
     case 'bin':
@@ -206,7 +206,7 @@ function latexBin(n: Extract<Node, { k: 'bin' }>, first: boolean): string {
         const name = FN_LATEX[a.fn as keyof typeof FN_LATEX];
         return `${name}^{${e}}${paren(lx(a.args[0]!))}`;
       }
-      const needParen = a.k === 'neg' || a.k === 'bin' || a.k === 'fact' || (a.k === 'num' && a.v < 0);
+      const needParen = a.k === 'neg' || a.k === 'bin' || a.k === 'fact' || (a.k === 'num' && a.v < 0) || (a.k === 'call' && a.fn === 'exp');
       const base = needParen ? paren(lx(a)) : lx(a);
       return `${base}^{${e}}`;
     }
@@ -221,6 +221,7 @@ function latexCall(n: Extract<Node, { k: 'call' }>): string {
     case 'root': return `\\sqrt[${lx(a0!)}]{${lx(a1!)}}`;
     case 'abs': return `\\left|${lx(a0!)}\\right|`;
     case 'floor': return `\\left\\lfloor ${lx(a0!)}\\right\\rfloor`;
+    case 'exp': return `e^{${lx(a0!)}}`;
     case 'logb': return `\\log_{${lx(a0!)}}${paren(lx(a1!))}`;
     default:
       return `${FN_LATEX[n.fn]}${paren(lx(a0!))}`;

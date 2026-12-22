@@ -503,9 +503,11 @@ function checkSign(r: Reporter, field: string, a: SimpleAnswer, o: Extract<Oracl
   if (!g) return;
   const holds = (x: number): boolean => {
     const val = g(x);
-    if (!Number.isFinite(val) || Math.abs(val) > 1e12) return false;
-    const scale = 1 + Math.abs(g(x + 0.5)) + Math.abs(g(x - 0.5));
-    const tol = 1e-9 * (Number.isFinite(scale) ? scale : 1);
+    // El tope (polos) crece con |x|: un polinomio cúbico vale 4e12 en x = 1e4 sin que haya ningún polo.
+    if (!Number.isFinite(val) || Math.abs(val) > 1e12 * Math.max(1, Math.abs(x)) ** 6) return false;
+    // La tolerancia es relativa a los vecinos: 2/x^3 en x = 1e4 vale 2e-12 y sigue siendo positivo.
+    const near = Math.abs(g(x + 0.5)) + Math.abs(g(x - 0.5));
+    const tol = 1e-9 * (Number.isFinite(near) ? near : 1) + 1e-15;
     return test(val, tol);
   };
   let within: Piece[] | null = null;

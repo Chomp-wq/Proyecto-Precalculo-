@@ -560,6 +560,11 @@ describe('oráculos de cálculo', () => {
     pass(ans.interval('(-inf, 2] U (3, inf)'), { kind: 'sign', expr: '(x - 2)/(x - 3)', is: '>=0' });
     pass(ans.interval('{2}'), { kind: 'sign', expr: '-(x - 2)^2', is: '>=0' });
     fail(ans.interval('vacio'), { kind: 'sign', expr: '-(x - 2)^2', is: '>=0' }, /NO coincide con el real/);
+    // Polinomios que crecen mucho y expresiones que decaen a 0: ni polo ni cero.
+    pass(ans.interval('(1, 2) U (3, inf)'), { kind: 'sign', expr: '4x^3 - 24x^2 + 44x - 24', is: '>0' });
+    fail(ans.interval('(1, 2)'), { kind: 'sign', expr: '4x^3 - 24x^2 + 44x - 24', is: '>0' }, /NO coincide con el real/);
+    pass(ans.interval('(1, inf)'), { kind: 'sign', expr: '2/(x - 1)^3', is: '>0' });
+    fail(ans.interval('(1, 50)'), { kind: 'sign', expr: '2/(x - 1)^3', is: '>0' }, /NO coincide con el real/);
     pass(ans.interval('(0, pi)'), { kind: 'sign', expr: 'sin(x)', is: '>0', within: '[0, 2*pi]' });
     fail(ans.interval('(0, pi]'), { kind: 'sign', expr: 'sin(x)', is: '>0', within: '[0, 2*pi]' }, /NO coincide con el real/);
     pass(ans.interval('[1, inf)'), { kind: 'domain', f: 'sqrt(x - 1)' });

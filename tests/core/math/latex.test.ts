@@ -38,7 +38,7 @@ describe('toLatex: casos exactos', () => {
     ['ln(x)', r`\ln\left(x\right)`],
     ['e^(2x)', r`e^{2x}`],
     ['e^x', r`e^{x}`],
-    ['exp(x)', r`\exp\left(x\right)`],
+    ['exp(x)', r`e^{x}`],
     ['sin(x)', r`\operatorname{sen}\left(x\right)`],
     ['sen(x)', r`\operatorname{sen}\left(x\right)`],
     ['cos(x)', r`\cos\left(x\right)`],
