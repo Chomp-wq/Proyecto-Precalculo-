@@ -42,8 +42,8 @@ describe('latexToSpeech: casos de la especificación', () => {
     [r`\lim_{x \to a} f(x)`, 'límite cuando equis tiende a a de efe de equis'],
     [r`\lim_{x \to 0^+} \frac{1}{x}`, 'límite cuando equis tiende a cero por la derecha de uno sobre equis'],
     [r`\lim_{x\to\infty}`, 'límite cuando equis tiende a infinito de'],
-    [r`\int_{a}^{b} f(x)\,dx`, 'integral de a a be de efe de equis, de equis'],
-    [r`\int x^2 dx`, 'integral de equis al cuadrado, de equis'],
+    [r`\int_{a}^{b} f(x)\,dx`, 'integral desde a hasta be de efe de equis, diferencial de equis'],
+    [r`\int x^2 dx`, 'integral de equis al cuadrado, diferencial de equis'],
     [r`\sum_{n=1}^{N} a_n`, 'suma desde ene igual a uno hasta ene mayúscula de a sub ene'],
     [r`\infty`, 'infinito'],
     [r`\pi`, 'pi'],
@@ -59,8 +59,8 @@ describe('latexToSpeech: casos de la especificación', () => {
     [r`f(x)`, 'efe de equis'],
     [r`f'(x)`, 'efe prima de equis'],
     [r`f''(x)`, 'efe doble prima de equis'],
-    [r`\frac{dy}{dx}`, 'de ye sobre de equis'],
-    [r`\frac{d^2y}{dx^2}`, 'de al cuadrado ye sobre de equis al cuadrado'],
+    [r`\frac{dy}{dx}`, 'derivada de ye con respecto a equis'],
+    [r`\frac{d^2y}{dx^2}`, 'segunda derivada de ye con respecto a equis'],
     [r`A \Rightarrow B`, 'a mayúscula entonces be mayúscula'],
   ];
   it.each(cases)('%s', (latex, expected) => {
@@ -140,7 +140,7 @@ describe('latexToSpeech: otros', () => {
     expect(L(r`x > 0 \text{ si } y < 1`)).toBe('equis mayor que cero si ye menor que uno');
   });
   it('derivadas parciales', () => {
-    expect(L(r`\frac{\partial f}{\partial x}`)).toBe('parcial de efe sobre parcial de equis');
+    expect(L(r`\frac{\partial f}{\partial x}`)).toBe('derivada parcial de efe con respecto a equis');
   });
   it('mayúsculas', () => {
     expect(L(r`F(x)`)).toBe('efe mayúscula de equis');
@@ -185,7 +185,7 @@ describe('latexToSpeech: nunca pronuncia barras ni llaves', () => {
     expect(out.length).toBeGreaterThan(0);
   });
   it('integral impropia', () => {
-    expect(L(samples[1])).toContain('integral de cero a infinito de');
+    expect(L(samples[1])).toContain('integral desde cero hasta infinito de');
   });
   it('matriz', () => {
     expect(L(samples[2])).toContain('matriz');
@@ -217,5 +217,26 @@ describe('richTextToSpeech', () => {
   });
   it('texto vacío', () => {
     expect(R('')).toBe('');
+  });
+});
+
+describe('latexToSpeech: cálculo', () => {
+  it('derivadas de Leibniz y parciales', () => {
+    expect(L(r`\frac{d}{dx}\left(x^2\right)`)).toContain('derivada con respecto a equis, de');
+    expect(L(r`\frac{\partial^2 f}{\partial x\partial y}`)).toBe('segunda derivada parcial de efe con respecto a equis y ye');
+    expect(L(r`\frac{d^3y}{dx^3}`)).toBe('tercera derivada de ye con respecto a equis');
+    expect(L(r`\left.\frac{dy}{dx}\right|_{x=1}`)).toBe('derivada de ye con respecto a equis, evaluada en equis igual a uno');
+  });
+  it('una fracción que no es derivada sigue leyéndose como fracción', () => {
+    expect(L(r`\frac{dx}{2}`)).not.toContain('derivada');
+  });
+  it('integrales con diferenciales', () => {
+    expect(L(r`\iint_D f\,dA`)).toContain('diferencial de área');
+    expect(L(r`\oint_C \vec F\cdot d\vec r`)).toContain('integral de línea cerrada');
+    expect(L(r`\oint_C \vec F\cdot d\vec r`)).toContain('diferencial de vector erre');
+  });
+  it('vectores y gradiente', () => {
+    expect(L(r`\vec{v}=\langle 1,2,3\rangle`)).toBe('vector uve igual al vector uno, dos, tres');
+    expect(L(r`\nabla f`)).toBe('gradiente efe');
   });
 });

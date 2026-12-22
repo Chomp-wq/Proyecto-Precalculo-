@@ -99,7 +99,7 @@ const FUNC: Record<string, string> = {
 };
 
 const BIG: Record<string, string> = {
-  int: 'integral', oint: 'integral de línea', iint: 'integral doble', iiint: 'integral triple',
+  int: 'integral', oint: 'integral de línea cerrada', iint: 'integral doble', iiint: 'integral triple',
   sum: 'suma', prod: 'producto', lim: 'límite', limsup: 'límite superior', liminf: 'límite inferior',
   bigcup: 'unión', bigcap: 'intersección',
 };
@@ -128,7 +128,7 @@ const SYM: Record<string, string> = {
   to: 'tiende a', rightarrow: 'tiende a', longrightarrow: 'tiende a', mapsto: 'se asigna a', gets: 'tiende a',
   leftarrow: 'viene de', Rightarrow: 'entonces', implies: 'entonces', Longrightarrow: 'entonces',
   Leftarrow: 'se deduce de', Leftrightarrow: 'si y solo si', iff: 'si y solo si', leftrightarrow: 'si y solo si',
-  infty: 'infinito', partial: 'parcial de', nabla: 'nabla', ell: 'ele', hbar: 'hache barra', aleph: 'álef',
+  infty: 'infinito', partial: 'parcial de', nabla: 'gradiente', ell: 'ele', hbar: 'hache barra', aleph: 'álef',
   ldots: 'puntos suspensivos', dots: 'puntos suspensivos', cdots: 'puntos suspensivos', vdots: 'puntos suspensivos',
   ddots: 'puntos suspensivos', prime: 'prima', circ: 'grados', degree: 'grados', angle: 'ángulo', triangle: 'triángulo',
   perp: 'perpendicular a', parallel: 'paralela a', mid: 'tal que', '%': 'por ciento', '!': 'factorial', ',': ',', ';': ',',
@@ -250,6 +250,7 @@ type Node = Scripts &
     | { k: 'big'; name: string }
     | { k: 'accent'; kind: string; body: Node[] }
     | { k: 'env'; name: string; body: Node[] }
+    | { k: 'eval'; body: Node[] }
   );
 
 const isCh = (t: Tok | undefined, v?: string): boolean => !!t && t.k === 'ch' && (v === undefined || t.v === v);
@@ -453,6 +454,7 @@ class Parser {
         this.p = j < 0 ? end : j + 1;
         const dr = j < 0 ? '' : this.delim(this.toks[this.p]);
         if (j >= 0) this.p++;
+        if (dl === '.' && dr === '|') return this.scripts({ k: 'eval', body });
         if (dl === '|' || dr === '|') return this.scripts({ k: 'abs', body, norm: false });
         if (dl === '\\|' || dl === 'Vert' || dl === 'lVert' || dl === '|') return this.scripts({ k: 'abs', body, norm: true });
         if (dl === '{' || dl === 'lbrace') return this.scripts({ k: 'paren', body, kind: 'brace' });
@@ -465,6 +467,13 @@ class Parser {
       case 'right':
         this.p++;
         return null;
+      case 'langle': {
+        const j = this.toks.findIndex((x, i) => i >= this.p && isCmd(x, 'rangle'));
+        if (j < 0) return this.scripts({ k: 'sym', v: 'langle' });
+        const body = this.sub(this.p, j);
+        this.p = j + 1;
+        return this.scripts({ k: 'paren', body, kind: 'angle' });
+      }
       case 'lvert':
       case 'lVert': {
         const j = this.toks.findIndex((x, i) => i >= this.p && x.k === 'cmd' && (x.v === 'rvert' || x.v === 'rVert'));
@@ -654,6 +663,61 @@ function fracSpeech(n: Node[], d: Node[]): { text: string; compound: boolean } {
   return { text, compound: cn || cd };
 }
 
+
+/* ---------- Derivadas en notación de Leibniz ---------- */
+
+const ORDER_WORD = ['', '', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta'];
+
+/** Exponente entero pequeño de un nodo (`d^2`), o 1 si no tiene. */
+function powerOf(n: Node): number {
+  if (!n.sup || n.sup.length !== 1 || n.sup[0].k !== 'num') return n.sup && n.sup.length ? 0 : 1;
+  const v = Number(n.sup[0].v);
+  return Number.isInteger(v) && v >= 1 && v <= 9 ? v : 0;
+}
+
+/** Lee la parte de abajo: (d|∂)(^k)? variable(^m)? … → variables con su orden, o null. */
+function parseDenominator(d: Node[], op: 'd' | 'partial'): { v: Node; order: number }[] | null {
+  const out: { v: Node; order: number }[] = [];
+  let i = 0;
+  while (i < d.length) {
+    const a = d[i];
+    const isOp = op === 'd' ? a.k === 'var' && a.v === 'd' : a.k === 'sym' && a.v === 'partial';
+    const b = d[i + 1];
+    if (!isOp || !b || (b.k !== 'var' && b.k !== 'greek') || a.sup || a.sub) return null;
+    const m = powerOf(b);
+    if (!m) return null;
+    out.push({ v: { ...b, sup: undefined } as Node, order: m });
+    i += 2;
+  }
+  return out.length ? out : null;
+}
+
+/**
+ * «dy/dx», «d²y/dx²», «∂f/∂x», «∂²f/∂x∂y» y el operador «d/dx».
+ * Devuelve null si la fracción no es una derivada.
+ */
+function leibniz(n: Node[], d: Node[]): string | null {
+  const first = n[0];
+  if (!first || d.length < 2) return null;
+  const op: 'd' | 'partial' | null = first.k === 'var' && first.v === 'd' ? 'd' : first.k === 'sym' && first.v === 'partial' ? 'partial' : null;
+  if (!op) return null;
+  const k = powerOf(first);
+  if (!k || first.sub) return null;
+  const vars = parseDenominator(d, op);
+  if (!vars) return null;
+  const total = vars.reduce((a, x) => a + x.order, 0);
+  if (total !== k) return null;
+  const rest = n.slice(1);
+  const wrt = vars.map((x) => `${speakNode(x.v, undefined, undefined).text}${x.order > 1 && op === 'partial' ? '' : ''}`);
+  const withRepeats = vars.map((x, i) => (x.order > 1 && vars.length > 1 ? `${wrt[i]} (${x.order} veces)` : wrt[i]));
+  const names = vars.length === 1 ? wrt[0] : withRepeats.join(' y ');
+  const kind = op === 'partial' ? 'derivada parcial' : 'derivada';
+  const head = k === 1 ? kind : k <= 6 ? `${ORDER_WORD[k]} ${kind}` : `${kind} de orden ${numberToWords(k)}`;
+  if (rest.length === 0) return `${head} con respecto a ${names}, de`;
+  const fn = speakSeq(rest);
+  return `${head} de ${isCompound(rest) ? `la cantidad ${fn},` : fn} con respecto a ${names}`;
+}
+
 function speakScripts(n: Node, base: string, opts: { callee?: boolean; inverse?: boolean } = {}): { text: string; pause: boolean } {
   let text = base;
   let pause = false;
@@ -729,7 +793,16 @@ function speakNode(n: Node, prev: Node | undefined, next: Node | undefined): { t
     }
     case 'abs':
       return speakScripts(n, `${n.norm ? 'norma' : 'valor absoluto'} de ${speakSeq(n.body)}`);
+    case 'eval': {
+      const body = speakSeq(n.body);
+      const sub = n.sub && n.sub.length ? speakSeq(n.sub) : '';
+      const sup = n.sup && n.sup.length ? speakSeq(n.sup) : '';
+      if (sub && sup) return { text: `${body}, evaluada desde ${sub} hasta ${sup}`, pause: true };
+      return { text: sub ? `${body}, evaluada en ${sub}` : body, pause: !!sub };
+    }
     case 'frac': {
+      const lb = leibniz(n.n, n.d);
+      if (lb) return { ...speakScripts(n, lb), pause: false };
       const f = fracSpeech(n.n, n.d);
       return { ...speakScripts(n, f.text), pause: f.compound };
     }
@@ -770,7 +843,7 @@ function speakBig(n: Extract<Node, { k: 'big' }>): string {
     case 'iint':
     case 'iiint':
     case 'oint':
-      if (sub && sup) return `${word} de ${sub} a ${sup} de`;
+      if (sub && sup) return `${word} desde ${sub} hasta ${sup} de`;
       if (sub) return `${word} sobre ${sub} de`;
       return `${word} de`;
     case 'sum':
@@ -843,9 +916,20 @@ function speakSeq(nodes: Node[]): string {
       push(speakBig(n));
       continue;
     }
-    // `d` + variable tras una integral: «, de equis».
-    if (n.k === 'var' && n.v === 'd' && next && next.k === 'var' && nodes.slice(0, i).some((x) => x.k === 'big' && (x.name === 'int' || x.name === 'iint' || x.name === 'iiint' || x.name === 'oint'))) {
+    // `d` + variable tras una integral: «, diferencial de equis» (dA, dV, dS: área, volumen, superficie).
+    if (
+      n.k === 'var' && n.v === 'd' && !n.sup && next && (next.k === 'var' || next.k === 'greek' || next.k === 'accent') &&
+      nodes.slice(0, i).some((x) => x.k === 'big' && (x.name === 'int' || x.name === 'iint' || x.name === 'iiint' || x.name === 'oint'))
+    ) {
       if (parts.length && parts[parts.length - 1] !== ',') parts.push(',');
+      const WHAT: Record<string, string> = { A: 'área', V: 'volumen', S: 'superficie' };
+      if (next.k === 'var' && WHAT[next.v] && !next.sup && !next.sub) {
+        push(`diferencial de ${WHAT[next.v]}`);
+        i++;
+      } else {
+        push('diferencial de');
+      }
+      continue;
     }
 
     const r = speakNode(n, prev, next);
@@ -859,6 +943,7 @@ function tidy(s: string): string {
   return s
     .replace(/[\\{}^_$]/g, ' ')
     .replace(/\s+/g, ' ')
+    .replace(/\bigual a el /g, 'igual al ')
     .replace(/\s+([,;.:])/g, '$1')
     .replace(/([,;:])(?:\s*[,;:])+/g, '$1')
     .replace(/^[\s,;:]+/, '')

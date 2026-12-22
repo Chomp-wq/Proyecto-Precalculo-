@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { MathField, MathInputProvider, MathKeyboardDock, type MathFieldProps } from '@/content-ui/input';
+import { MathField, MathInputProvider, MathKeyboardDock, unitsOf, type MathFieldProps } from '@/content-ui/input';
 
 afterEach(() => {
   cleanup();
@@ -153,7 +153,7 @@ describe('teclado en pantalla', () => {
     focus();
     tab('Funciones');
     key('seno');
-    expect(val()).toBe('sin(');
+    expect(val()).toBe('sin()');
     expect(screen.getByRole('tab', { name: 'Números y operaciones' }).getAttribute('aria-selected')).toBe('true');
     type('variable x', 'cierra paréntesis');
     expect(val()).toBe('sin(x)');
@@ -310,5 +310,99 @@ describe('estado visual', () => {
     expect(screen.getByRole('img', { name: 'Incorrecto' })).toBeTruthy();
     rerender(<MathField value="1" onChange={() => {}} status="almost" />);
     expect(screen.getByRole('img', { name: 'Casi' })).toBeTruthy();
+  });
+});
+
+describe('teclado de cálculo', () => {
+  const second = () => key('segunda página de funciones');
+  it('sec, csc, cot, hiperbólicas y ∛ salen en la página de funciones (2 toques)', () => {
+    render(<Harness />);
+    focus();
+    const cases: [string, string][] = [
+      ['secante', 'sec()'], ['cosecante', 'csc()'], ['cotangente', 'cot()'],
+      ['seno hiperbólico', 'sinh()'], ['coseno hiperbólico', 'cosh()'], ['tangente hiperbólica', 'tanh()'],
+      ['raíz cúbica', 'cbrt()'], ['raíz enésima', 'root()'], ['logaritmo en base a', 'log_'], ['valor absoluto', 'abs()'],
+    ];
+    for (const [name, expected] of cases) {
+      tab('Funciones');
+      key(name);
+      expect(val()).toBe(expected);
+      key('Borrar');
+      expect(val()).toBe('');
+    }
+  });
+  it('«2ª» da las inversas restantes', () => {
+    render(<Harness />);
+    focus();
+    tab('Funciones');
+    second();
+    key('arco secante');
+    expect(val()).toBe('arcsec()');
+  });
+  it('constantes con subíndice en la página θ C', () => {
+    render(<Harness />);
+    focus();
+    tab('Constantes y letras griegas');
+    type('constante C uno', 'constante C dos', 'fi', 'ro', 'lambda');
+    expect(val()).toBe('C_1C_2φρλ');
+    expect(unitsOf(val()!).map((u) => u.text)).toEqual(['C_1', 'C_2', 'φ', 'ρ', 'λ']);
+    key('Borrar');
+    expect(val()).toBe('C_1C_2φρ');
+    key('Mover cursor a la izquierda'); key('Mover cursor a la izquierda'); key('Mover cursor a la izquierda');
+    key('Borrar');
+    expect(val()).toBe('C_2φρ');
+  });
+  it('los paréntesis se emparejan, se saltan al cerrar y se borran juntos', () => {
+    render(<Harness />);
+    focus();
+    type('abre paréntesis', '3');
+    expect(val()).toBe('(3)');
+    type('cierra paréntesis', 'más', '2');
+    expect(val()).toBe('(3)+2');
+    key('Borrar'); key('Borrar'); key('Borrar'); // 2, +, y el «)» de cierre
+    expect(val()).toBe('(3');
+  });
+  it('borrar «sin(» vacío quita también su «)»', () => {
+    render(<Harness />);
+    focus();
+    tab('Funciones');
+    key('seno');
+    key('Borrar');
+    expect(val()).toBe('');
+  });
+  it('deshacer revierte por pasos', () => {
+    render(<Harness />);
+    focus();
+    type('1', '2', 'más', '3');
+    key('Deshacer');
+    expect(val()).toBe('12+');
+    key('Deshacer');
+    expect(val()).toBe('12');
+    key('Deshacer');
+    expect(val()).toBe('');
+    key('Deshacer');
+    expect(val()).toBe('');
+  });
+  it('Ctrl+Z deshace con teclado físico', () => {
+    render(<Harness />);
+    focus();
+    fireEvent.keyDown(field(), { key: 'x' });
+    expect(val()).toBe('x');
+    fireEvent.keyDown(field(), { key: 'z', ctrlKey: true });
+    expect(val()).toBe('');
+  });
+  it('todas las teclas pedidas son alcanzables en ≤ 3 toques y las comunes en 2', () => {
+    render(<Harness />);
+    focus();
+    tab('Funciones');
+    for (const n of ['seno', 'coseno', 'tangente', 'secante', 'cosecante', 'cotangente', 'arco seno', 'arco coseno', 'arco tangente',
+      'seno hiperbólico', 'coseno hiperbólico', 'tangente hiperbólica', 'logaritmo natural', 'logaritmo base 10',
+      'logaritmo en base a', 'e elevado a', 'raíz cuadrada', 'raíz cúbica', 'raíz enésima', 'valor absoluto', 'factorial', 'infinito']) {
+      expect(screen.queryByRole('button', { name: n }), n).not.toBeNull();
+    }
+    tab('Constantes y letras griegas');
+    for (const n of ['constante C', 'constante C uno', 'constante C dos', 'theta', 'fi', 'ro', 'lambda']) {
+      expect(screen.queryByRole('button', { name: n }), n).not.toBeNull();
+    }
   });
 });

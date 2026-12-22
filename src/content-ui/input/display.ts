@@ -13,6 +13,8 @@ export interface Glyph {
   sup?: boolean;
   /** Se dibuja como subíndice. */
   sub?: boolean;
+  /** Subíndice propio de la unidad (`C_1` → `C` con `1` abajo). */
+  subLabel?: string;
   /** Función, constante o palabra (se dibuja con peso normal en vez de cursiva). */
   named?: boolean;
   /** Operador (se le da un poco de aire). */
@@ -35,7 +37,9 @@ const FN_LABEL: Record<string, string> = {
 };
 
 /** Etiqueta de una unidad. */
-function labelOf(text: string, mode: MathMode): { label: string; named?: boolean; op?: boolean; comma?: boolean } {
+function labelOf(text: string, mode: MathMode): { label: string; named?: boolean; op?: boolean; comma?: boolean; subLabel?: string } {
+  const sb = /^([A-Za-z])_([0-9]+)$/.exec(text);
+  if (sb) return { label: sb[1]!, subLabel: sb[2]! };
   switch (text) {
     case '*': return { label: '·', op: true };
     case '-': return { label: '−', op: true };
@@ -60,7 +64,7 @@ function labelOf(text: string, mode: MathMode): { label: string; named?: boolean
   if (text === 'log_') return { label: 'log', named: true };
   if (hasParen || /^[a-z]{2,}$/.test(bare)) {
     const known = FN_LABEL[bare];
-    if (known !== undefined || /^(sin|cos|tan|cot|sec|csc|exp|abs|ln|log|cosh|tanh)$/.test(bare)) {
+    if (hasParen || known !== undefined || /^(sin|cos|tan|cot|sec|csc|exp|abs|ln|log|cosh|tanh)$/.test(bare)) {
       return { label: (known ?? bare) + (hasParen ? '(' : ''), named: true };
     }
   }

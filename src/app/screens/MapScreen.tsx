@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
+import { FlaskConical } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CourseId } from '@/core/types';
-import { COURSES, TOPICS, UNIT_BY_ID, unitsOfCourse } from '@/curriculum/curriculum';
-import { ENABLED_COURSES, NEXT_RELEASE_SHORT, isCourseEnabled } from '@/config/release';
+import { COURSES, UNIT_BY_ID, unitsOfCourse } from '@/curriculum/curriculum';
+import { DISABLED_COURSES, ENABLED_COURSES, NEXT_RELEASE_SHORT, isCourseEnabled } from '@/config/release';
 import { Badge, Button, Card, EmptyState, ProgressBar, Tabs, type TabItem } from '@/ui';
 import { useSnapshot } from '../engine';
-import { TopicRow } from '../home/StateIcon';
-import { norm, uiState, unitTitle } from '../home/topicState';
+import { STATE_LABEL, uiState, unitTitle } from '../home/topicState';
+import { FILTERS, enabledTopics, matchesFilter, searchTopics, type StateFilter } from '../map/search';
 import { SearchBox } from '../map/SearchBox';
+import { TopicListRow } from '../map/TopicListRow';
 import { useTopicOpener } from '../map/TopicOpener';
 import s from '../map/map.module.css';
 import shared from '../home/shared.module.css';
@@ -18,7 +20,7 @@ const SHORT: Record<CourseId, string> = {
   integral: 'Integral',
   multivariable: 'Multivariable',
 };
-const MAX_RESULTS = 40;
+const PAGE = 40;
 
 /** Mapa: cursos → unidades, con avance. Buscador de temas en todo el currículo. */
 export function MapScreen() {
@@ -26,6 +28,8 @@ export function MapScreen() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<StateFilter>('all');
+  const [shown, setShown] = useState(PAGE);
   const opener = useTopicOpener();
 
   // Los cursos de la meta van primero.
@@ -44,37 +48,81 @@ export function MapScreen() {
     label: SHORT[id],
   }));
 
-  const q = norm(query);
-  const results = useMemo(() => (q ? TOPICS.filter((t) => isCourseEnabled(UNIT_BY_ID.get(t.unit)!.course) && norm(t.title).includes(q)) : []), [q]);
+  const q = query.trim();
+  const filtering = filter !== 'all';
+  const due = useMemo(() => new Set(snap.dueReviews), [snap.dueReviews]);
+
+  // Cuántos temas hay en cada estado (para las etiquetas de los filtros).
+  const counts = useMemo(() => {
+    const c: Record<StateFilter, number> = { all: 0, ready: 0, learning: 0, review: 0, learned: 0, mastered: 0 };
+    for (const t of enabledTopics()) {
+      const st = uiState(snap, t.id);
+      c.all++;
+      for (const f of FILTERS) if (f.id !== 'all' && matchesFilter(st, f.id, due.has(t.id))) c[f.id]++;
+    }
+    return c;
+  }, [snap, due]);
+
+  const results = useMemo(() => {
+    if (!q && !filtering) return [];
+    const base = q ? searchTopics(q) : enabledTopics();
+    return base.filter((t) => matchesFilter(uiState(snap, t.id), filter, due.has(t.id)));
+  }, [q, filtering, filter, snap, due]);
+
+  useEffect(() => setShown(PAGE), [q, filter]);
+  const showResults = !!q || filtering;
+  const goRoute = (id: string) => {
+    const [u, sl] = id.split('/');
+    navigate(`/ruta/${u}/${sl}`);
+  };
 
   return (
     <>
-      <SearchBox value={query} onChange={setQuery} label="Buscar un tema" placeholder="Buscar un tema…" />
+      <SearchBox value={query} onChange={setQuery} label="Buscar un tema, una unidad o lo que quieres lograr" placeholder="Busca por tema, unidad o meta…" />
 
-      {q ? (
+      <div className={s.filters} role="group" aria-label="Filtrar por estado">
+        {FILTERS.map((f) => (
+          <button key={f.id} type="button" className={s.filter} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+            {f.label}
+            {f.id !== 'all' && <span className={s.filterCount}>{counts[f.id]}</span>}
+          </button>
+        ))}
+      </div>
+
+      {showResults ? (
         results.length === 0 ? (
-          <EmptyState title="No encontramos ese tema" text="Prueba con otra palabra, por ejemplo «fracciones» o «factorizar»." />
+          <EmptyState
+            title={filtering && !q ? 'Todavía no hay temas así' : 'No encontramos ese tema'}
+            text={filtering && !q ? 'Cuando avances, aparecerán aquí.' : 'Prueba con otra palabra, por ejemplo «fracciones», «derivadas» o «factorizar».'}
+            action={filtering ? <Button variant="secondary" onClick={() => setFilter('all')}>Quitar el filtro</Button> : undefined}
+          />
         ) : (
           <>
             <p className={s.muted} role="status">
-              {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
+              {results.length} {results.length === 1 ? 'tema' : 'temas'}
+              {filtering ? ` · ${FILTERS.find((f) => f.id === filter)!.label.toLowerCase()}` : ''}
             </p>
             <Card noPadding className={shared.list}>
-              {results.slice(0, MAX_RESULTS).map((t) => {
+              {results.slice(0, shown).map((t) => {
                 const st = uiState(snap, t.id);
                 return (
-                  <TopicRow
+                  <TopicListRow
                     key={t.id}
                     state={st}
                     title={t.title}
-                    subtitle={`${unitTitle(t.unit)} · ${SHORT[UNIT_BY_ID.get(t.unit)!.course]}`}
+                    subtitle={`${unitTitle(t.unit)} · ${SHORT[UNIT_BY_ID.get(t.unit)!.course]} · ${STATE_LABEL[st]}`}
                     dim={st === 'locked' || st === 'unavailable'}
-                    onClick={() => opener.open(t.id)}
+                    onOpen={() => opener.open(t.id)}
+                    onRoute={() => goRoute(t.id)}
                   />
                 );
               })}
             </Card>
-            {results.length > MAX_RESULTS && <p className={s.more}>Mostramos {MAX_RESULTS}. Escribe más para afinar.</p>}
+            {results.length > shown && (
+              <Button variant="secondary" block onClick={() => setShown((n) => n + PAGE)}>
+                Mostrar más ({results.length - shown})
+              </Button>
+            )}
           </>
         )
       ) : (
@@ -143,10 +191,19 @@ export function MapScreen() {
               );
             })}
           </div>
-          <Card tone="soft" className={s.notice} data-testid="coming-soon">
-            <p className={s.noticeText}>
-              Cálculo diferencial, integral y multivariable llegan en la versión {NEXT_RELEASE_SHORT}.
-            </p>
+          {DISABLED_COURSES.length > 0 && (
+            <Card tone="soft" className={s.notice} data-testid="coming-soon">
+              <p className={s.noticeText}>
+                Cálculo diferencial, integral y multivariable llegan en la versión {NEXT_RELEASE_SHORT}.
+              </p>
+            </Card>
+          )}
+          <Card onClick={() => navigate('/laboratorio')} className={s.unit} aria-label="Laboratorio: grafica y explora funciones">
+            <span className={s.unitHead}>
+              <span className={s.unitTitle}>Laboratorio</span>
+              <FlaskConical size={22} aria-hidden={true} />
+            </span>
+            <span className={s.unitDesc}>Grafica funciones, mueve deslizadores y explora derivadas, áreas y límites por tu cuenta.</span>
           </Card>
         </>
       )}

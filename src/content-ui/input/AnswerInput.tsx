@@ -39,6 +39,9 @@ function exprVars(spec: { vars?: string[]; expr?: string; plusC?: boolean }): st
     }
     if (vars.length === 0) vars = ['x'];
   }
+  // Soluciones de ecuaciones diferenciales: constantes C_1, C_2 que aparecen en la respuesta.
+  const consts = (spec.expr?.match(/C_\d+/g) ?? []).filter((c, i, a) => a.indexOf(c) === i && !vars!.includes(c));
+  if (consts.length) vars = [...vars, ...consts];
   return spec.plusC ? [...vars, 'C'] : vars;
 }
 

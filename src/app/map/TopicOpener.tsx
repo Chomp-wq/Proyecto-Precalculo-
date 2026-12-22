@@ -2,6 +2,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
+import { GitBranch } from 'lucide-react';
 import { Button, Sheet } from '@/ui';
 import { useSnapshot } from '../engine';
 import { StateIcon, TopicRow } from '../home/StateIcon';
@@ -32,6 +33,12 @@ export function useTopicOpener(): TopicOpener {
 
   const topic = target ? TOPIC_BY_ID.get(target) : undefined;
   const close = () => setTarget(null);
+  const routeTo = (id: string) => {
+    const t = TOPIC_BY_ID.get(id);
+    if (!t) return;
+    close();
+    navigate(`/ruta/${t.unit}/${t.slug}`);
+  };
   let body: ReactNode = null;
   if (topic) {
     const st = uiState(snap, topic.id);
@@ -95,6 +102,9 @@ export function useTopicOpener(): TopicOpener {
               })}
             </div>
           )}
+          <Button variant="secondary" block icon={<GitBranch size={18} aria-hidden={true} />} onClick={() => routeTo(topic.id)}>
+            Ver toda la ruta hasta aquí
+          </Button>
         </>
       );
     }

@@ -15,8 +15,14 @@ export interface EditState {
 }
 
 export type EditAction =
-  /** Inserta en el cursor. `caret` = posición del cursor dentro del texto insertado (por omisión al final). */
-  | { type: 'insert'; text: string; caret?: number }
+  /**
+   * Inserta en el cursor. `caret` = posición del cursor dentro del texto insertado (por omisión al final).
+   * `close` (p. ej. `)`) se inserta justo después y el cursor queda entre ambos, salvo que ya haya
+   * contenido pegado al cursor (entonces solo se inserta `text`).
+   */
+  | { type: 'insert'; text: string; caret?: number; close?: string }
+  /** Deshacer: lo resuelve el campo (que guarda el historial); el reductor lo deja igual. */
+  | { type: 'undo' }
   | { type: 'backspace' }
   | { type: 'delete' }
   | { type: 'left' }
@@ -93,8 +99,11 @@ export function unitsOf(text: string): Unit[] {
         push(i, end, true);
         i = end;
       } else {
-        push(i, i + 1, false);
-        i++;
+        // Letra con subíndice numérico (C_1, x_2): una sola unidad.
+        const sub = /^_[0-9]+/.exec(text.slice(i + 1));
+        const end = sub ? i + 1 + sub[0].length : i + 1;
+        push(i, end, !!sub);
+        i = end;
       }
     } else {
       push(i, i + 1, false);
@@ -137,6 +146,16 @@ function snapForward(text: string, index: number): number {
 /*  Reductor                                                            */
 /* ------------------------------------------------------------------ */
 
+/** Paréntesis abiertos sin cerrar en `s`. */
+function openDepth(s: string): number {
+  let d = 0;
+  for (const c of s) {
+    if (c === '(') d++;
+    else if (c === ')') d = Math.max(0, d - 1);
+  }
+  return d;
+}
+
 /** Estado inicial para un texto: cursor al final. */
 export const initialEdit = (text = ''): EditState => ({ text, cursor: text.length });
 
@@ -144,10 +163,23 @@ export function reduce(state: EditState, action: EditAction): EditState {
   const text = state.text;
   const cursor = snapForward(text, state.cursor);
   switch (action.type) {
+    case 'undo':
+      return { text, cursor };
     case 'insert': {
       const ins = action.text;
       if (!ins) return { text, cursor };
-      if (text.length + ins.length > MAX_LENGTH) return { text, cursor };
+      // Cerrar un paréntesis que ya estaba emparejado: solo se salta.
+      if (ins === ')' && text[cursor] === ')' && openDepth(text.slice(0, cursor)) > 0) {
+        return { text, cursor: cursor + 1 };
+      }
+      const rest = text.slice(cursor);
+      const pair = action.close !== undefined && (rest === '' || /^[)\]}+\-*/^,=\s]/.test(rest));
+      const close = pair ? action.close! : '';
+      if (text.length + ins.length + close.length > MAX_LENGTH) return { text, cursor };
+      if (close) {
+        const next = text.slice(0, cursor) + ins + close + rest;
+        return { text: next, cursor: snapForward(next, cursor + ins.length) };
+      }
       const next = text.slice(0, cursor) + ins + text.slice(cursor);
       const caret = Math.max(0, Math.min(ins.length, action.caret ?? ins.length));
       return { text: next, cursor: snapForward(next, cursor + caret) };
@@ -155,7 +187,9 @@ export function reduce(state: EditState, action: EditAction): EditState {
     case 'backspace': {
       if (cursor === 0) return { text, cursor };
       const prev = boundaries(text).filter((b) => b < cursor).pop() ?? 0;
-      const next = text.slice(0, prev) + text.slice(cursor);
+      // Al borrar un «(» o «sin(» recién emparejado, se va también su «)» vacío.
+      const dropClose = text[cursor - 1] === '(' && text[cursor] === ')' ? 1 : 0;
+      const next = text.slice(0, prev) + text.slice(cursor + dropClose);
       return { text: next, cursor: snapForward(next, prev) };
     }
     case 'delete': {
@@ -193,7 +227,7 @@ export function reduce(state: EditState, action: EditAction): EditState {
 
 export type MathMode = 'expr' | 'equation' | 'interval' | 'set' | 'complex';
 
-const ALLOWED = /^[0-9A-Za-z+\-*/^()[\]{}|.,!_±πθ∞√]$/;
+const ALLOWED = /^[0-9A-Za-z+\-*/^()[\]{}|.,!_±πθφρλαβγμω∞√]$/;
 
 /**
  * Traduce una tecla del teclado físico al texto que se inserta, o `null` si no se admite.

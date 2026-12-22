@@ -393,6 +393,99 @@ export const ENTRIES: Entry[] = [
     plotInitial: [[-2, -2], [3, 3]],
   },
   {
+    id: 'calc-area-sencos',
+    title: 'Cálculo: área entre sen x y cos x',
+    figure: {
+      type: 'graph', x: [-0.5, 6.5], y: [-1.6, 1.6], xLabel: 'x', yLabel: 'y', piTicks: true,
+      fns: [{ expr: 'sin(x)', color: 'azul', label: r`y=\operatorname{sen}x` }, { expr: 'cos(x)', color: 'rojo', label: r`y=\cos x` }],
+      areas: [{ expr: 'sin(x)', expr2: 'cos(x)', from: 'pi/4', to: '5*pi/4', color: 'morado' }],
+      points: [{ x: 'pi/4', y: 'sqrt(2)/2', label: r`\left(\tfrac{\pi}{4},\tfrac{\sqrt2}{2}\right)`, color: 'gris' }, { x: '5*pi/4', y: '-sqrt(2)/2', label: r`\left(\tfrac{5\pi}{4},-\tfrac{\sqrt2}{2}\right)`, color: 'gris' }],
+      alt: 'Región entre las curvas seno y coseno, de π/4 a 5π/4',
+    },
+  },
+  {
+    id: 'calc-tangente',
+    title: 'Cálculo: tangente y secante a x³ − 3x',
+    figure: {
+      type: 'graph', x: [-3, 3], y: [-5, 5], xLabel: 'x', yLabel: 'y',
+      fns: [{ expr: 'x^3 - 3*x', color: 'azul', label: 'f(x)' }, { expr: '3*x^2 - 3', color: 'verde', dashed: true, label: "f'(x)" }],
+      segments: [{ from: [0.5, -1.375], to: [2, 2], color: 'naranja', dashed: true, label: 'secante' }],
+      points: [{ x: 0.5, y: -1.375, label: r`P`, color: 'rojo' }, { x: 2, y: 2, label: r`Q`, color: 'rojo' }, { x: 1, y: -2, label: r`(1,-2)`, color: 'morado' }, { x: -1, y: 2, label: r`(-1,2)`, color: 'morado' }],
+      hlines: [{ at: -2, color: 'gris', dashed: true, label: 'y=-2' }],
+      alt: 'Cúbica con su derivada, una secante y los puntos críticos',
+    },
+  },
+  {
+    id: 'calc-implicita',
+    title: 'Cálculo: curva implícita x² + y² = 4 y x³ + y³ = 3xy',
+    figure: {
+      type: 'graph', x: [-3, 3], y: [-3, 3], equalAspect: true, xLabel: 'x', yLabel: 'y',
+      implicit: [{ expr: 'x^2 + y^2 - 4', color: 'azul', label: r`x^2+y^2=4` }, { expr: 'x^3 + y^3 - 3*x*y', color: 'rojo', label: r`x^3+y^3=3xy` }],
+      points: [{ x: 1.5, y: 1.5, label: r`\left(\tfrac32,\tfrac32\right)`, color: 'verde' }],
+      alt: 'Un círculo y el folium de Descartes',
+    },
+  },
+  {
+    id: 'calc-campo-logistico',
+    title: "Cálculo: campo de pendientes de y' = y(1 − y)",
+    figure: {
+      type: 'graph', x: [-3, 3], y: [-1, 2], xLabel: 't', yLabel: 'y',
+      slopeField: { expr: 'y*(1-y)', color: 'gris' },
+      hlines: [{ at: 0, color: 'rojo', label: 'y=0' }, { at: 1, color: 'verde', label: 'y=1' }],
+      fns: [{ expr: '1/(1+e^(-x))', color: 'azul', label: r`y=\dfrac{1}{1+e^{-t}}` }],
+      alt: 'Campo de pendientes logístico con equilibrios en y=0 y y=1',
+    },
+  },
+  {
+    id: 'calc-campo-silla',
+    title: 'Cálculo: campo vectorial F = ⟨x, −y⟩ y gradiente',
+    figure: {
+      type: 'graph', x: [-3, 3], y: [-3, 3], equalAspect: true, xLabel: 'x', yLabel: 'y',
+      vectorField: { p: 'x', q: '-y', color: 'naranja' },
+      implicit: [{ expr: 'x*y - 1', color: 'azul', label: r`xy=1` }, { expr: 'x*y + 1', color: 'azul' }],
+      alt: 'Campo vectorial con punto de silla en el origen y curvas xy = ±1',
+    },
+  },
+  {
+    id: 'calc-niveles-silla',
+    title: 'Cálculo: curvas de nivel de x² − y²',
+    figure: {
+      type: 'graph', x: [-3, 3], y: [-3, 3], equalAspect: true, xLabel: 'x', yLabel: 'y',
+      contours: { expr: 'x^2 - y^2', levels: [-4, -1, 0, 1, 4], color: 'morado' },
+      alt: 'Hipérbolas de nivel de una silla de montar',
+    },
+  },
+  {
+    id: 'calc-polar-cardioide',
+    title: 'Cálculo: cardioide r = 1 + cos θ',
+    figure: {
+      type: 'graph', x: [-1.2, 2.4], y: [-1.8, 1.8], equalAspect: true, xLabel: 'x', yLabel: 'y',
+      polar: [{ r: '1 + cos(theta)', theta: [0, 6.2832], color: 'rosa', label: r`r=1+\cos\theta` }],
+      alt: 'Cardioide',
+    },
+  },
+  {
+    id: 'calc-superficie-onda',
+    title: 'Cálculo: superficie z = sen(x)·cos(y) con curva y vectores',
+    figure: {
+      type: 'space', x: [-3, 3], y: [-3, 3], z: [-1.5, 1.5],
+      surfaces: [{ expr: 'sin(x)*cos(y)', color: 'azul' }],
+      curves: [{ x: 't', y: '0', z: 'sin(t)', t: [-3, 3], color: 'rojo' }],
+      points: [{ at: [1.57, 0, 1], label: 'P', color: 'naranja' }],
+      vectors: [{ from: [1.57, 0, 1], to: [1.57, 1.2, 1], color: 'verde', label: r`\nabla f` }],
+      alt: 'Superficie ondulada con una curva y un vector en un punto',
+    },
+  },
+  {
+    id: 'calc-superficie-cono',
+    title: 'Cálculo: cono z = √(x² + y²) y paraboloide',
+    figure: {
+      type: 'space', x: [-2, 2], y: [-2, 2], z: [0, 4],
+      surfaces: [{ expr: 'sqrt(x^2+y^2)', color: 'rojo' }, { expr: '2-0.5*(x^2+y^2)+1', color: 'verde' }],
+      alt: 'Un cono y un paraboloide invertido que se cortan',
+    },
+  },
+  {
     id: 'invalida',
     title: 'Expresión inválida (debe mostrar el recuadro)',
     figure: {

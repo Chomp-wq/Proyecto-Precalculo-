@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, ChevronDown, Delete } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, Delete, Undo2 } from 'lucide-react';
 import { tapLight } from '@/platform/haptics';
 import { cx } from '@/ui/cx';
 import { useMathInputApi, useMathInputState } from './context';
@@ -91,7 +91,9 @@ export interface MathKeyboardProps {
   onPage: (p: PageId) => void;
   /** «Siguiente» o «Listo» (o lo que corresponda). */
   actionLabel: string;
-  onInsert: (text: string, caret?: number) => void;
+  onInsert: (text: string, caret?: number, close?: string) => void;
+  /** Deshacer el último cambio (si no se da, no se muestra la tecla). */
+  onUndo?: () => void;
   onMove: (dir: 'left' | 'right') => void;
   onBackspace: () => void;
   onAction: () => void;
@@ -102,21 +104,30 @@ export interface MathKeyboardProps {
 
 /** Teclado matemático (presentación). Para usarlo con campos, ver `MathKeyboardDock`. */
 export function MathKeyboard({
-  mode = 'expr', vars, page, onPage, actionLabel, onInsert, onMove, onBackspace, onAction, onHide, extraKeys,
+  mode = 'expr', vars, page, onPage, actionLabel, onInsert, onUndo, onMove, onBackspace, onAction, onHide, extraKeys,
 }: MathKeyboardProps) {
   const [shift, setShift] = useState(false);
-  const layout = pageLayout(page, { mode, vars, shift, extra: extraKeys });
+  const [second, setSecond] = useState(false);
+  const layout = pageLayout(page, { mode, vars, shift, second, extra: extraKeys });
+  const goPage = (p: PageId) => {
+    setSecond(false);
+    onPage(p);
+  };
 
   const press = (def: KeyDef) => {
     if (def.shift) {
       setShift((v) => !v);
       return;
     }
+    if (def.second) {
+      setSecond((v) => !v);
+      return;
+    }
     if (def.insert === undefined || def.disabled) return;
     const text = def.letter && shift ? def.insert.toUpperCase() : def.insert;
-    onInsert(text, def.caret);
+    onInsert(text, def.caret, def.close);
     if (shift && def.letter) setShift(false);
-    if (def.back) onPage('num');
+    if (def.back) goPage('num');
   };
 
   return (
@@ -133,10 +144,10 @@ export function MathKeyboard({
             className={cx(s.tab, page === p.id && s.tabOn)}
             onPointerDown={(e) => {
               e.preventDefault();
-              onPage(p.id);
+              goPage(p.id);
             }}
             onMouseDown={keep}
-            onClick={(e) => e.detail === 0 && onPage(p.id)}
+            onClick={(e) => e.detail === 0 && goPage(p.id)}
           >
             {p.label}
           </button>
@@ -163,18 +174,24 @@ export function MathKeyboard({
         {layout.keys.map((def, i) => (
           <KeyButton
             key={`${page}-${i}`}
-            className={cx(s[def.tone], (def.span ?? 1) > 1 && s.wide, page === 'fn' && def.tone === 'fn' && s.fnSmall)}
+            className={cx(
+              s[def.tone], (def.span ?? 1) > 1 && s.wide,
+              page === 'fn' && def.tone === 'fn' && (typeof def.label === 'string' && def.label.length >= 6 ? s.fnTiny : s.fnSmall),
+            )}
             style={def.span && def.span > 1 ? { gridColumn: `span ${def.span}` } : undefined}
             label={def.letter && shift ? String(def.label).toUpperCase() : def.label}
             aria={def.aria}
             disabled={def.disabled}
-            pressed={def.shift ? shift : undefined}
+            pressed={def.shift ? shift : def.second ? second : undefined}
             onPress={() => press(def)}
           />
         ))}
       </div>
 
-      <div className={s.controls}>
+      <div className={cx(s.controls, onUndo && s.withUndo)}>
+        {onUndo && (
+          <KeyButton className={cx(s.util, s.move)} aria="Deshacer" label={<Undo2 size={20} aria-hidden="true" />} onPress={onUndo} />
+        )}
         <KeyButton className={cx(s.util, s.move)} aria="Mover cursor a la izquierda" label={<ArrowLeft size={22} aria-hidden="true" />} repeat onPress={() => onMove('left')} />
         <KeyButton className={cx(s.util, s.move)} aria="Mover cursor a la derecha" label={<ArrowRight size={22} aria-hidden="true" />} repeat onPress={() => onMove('right')} />
         <KeyButton className={cx(s.util, s.back)} aria="Borrar" label={<Delete size={22} aria-hidden="true" />} repeat onPress={onBackspace} />
@@ -209,7 +226,8 @@ export function MathKeyboardDock({ doneLabel = 'Listo', extraKeys }: MathKeyboar
         page={page}
         onPage={(p) => setPageState({ id: active.id, page: p })}
         actionLabel={hasNext ? 'Siguiente' : doneLabel}
-        onInsert={(text, caret) => api.dispatch({ type: 'insert', text, caret })}
+        onInsert={(text, caret, close) => api.dispatch({ type: 'insert', text, caret, close })}
+        onUndo={() => api.dispatch({ type: 'undo' })}
         onMove={(dir) => api.dispatch({ type: dir })}
         onBackspace={() => api.dispatch({ type: 'backspace' })}
         onAction={() => api.advance()}

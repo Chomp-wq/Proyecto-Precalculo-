@@ -66,6 +66,9 @@ export function MathField({
   const [, bump] = useState(0);
 
   // Texto y cursor "vivos": varias pulsaciones seguidas leen siempre el estado más reciente.
+  // Historial para deshacer (se agrupan los dígitos seguidos).
+  const historyRef = useRef<{ text: string; cursor: number }[]>([]);
+  const lastDigitRef = useRef(false);
   const valueRef = useRef(value);
   const cursorRef = useRef(value.length);
   const emittedRef = useRef(value);
@@ -74,6 +77,7 @@ export function MathField({
     // Cambio externo (p. ej. reinicio): el cursor va al final.
     emittedRef.current = value;
     cursorRef.current = value.length;
+    historyRef.current = [];
   }
   const cursor = Math.min(snapCursor(value, cursorRef.current), value.length);
 
@@ -87,7 +91,30 @@ export function MathField({
   const apply = useCallback((action: EditAction) => {
     if (disabledRef.current) return;
     const cur = { text: valueRef.current, cursor: cursorRef.current };
+    if (action.type === 'undo') {
+      const prev = historyRef.current.pop();
+      if (!prev) return;
+      lastDigitRef.current = false;
+      cursorRef.current = prev.cursor;
+      if (prev.text !== cur.text) {
+        valueRef.current = prev.text;
+        emittedRef.current = prev.text;
+        onChangeRef.current(prev.text);
+      }
+      bump((n) => n + 1);
+      return;
+    }
     const next = reduce(cur, action);
+    if (next.text !== cur.text) {
+      const digit = action.type === 'insert' && /^[0-9.]$/.test(action.text);
+      if (!(digit && lastDigitRef.current)) {
+        historyRef.current.push({ text: cur.text, cursor: snapCursor(cur.text, cur.cursor) });
+        if (historyRef.current.length > 100) historyRef.current.shift();
+      }
+      lastDigitRef.current = digit;
+    } else if (action.type !== 'left' && action.type !== 'right' && action.type !== 'moveTo') {
+      lastDigitRef.current = false;
+    }
     cursorRef.current = next.cursor;
     if (next.text !== cur.text) {
       valueRef.current = next.text;
@@ -174,6 +201,11 @@ export function MathField({
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+      e.preventDefault();
+      apply({ type: 'undo' });
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) {
       // Sin pegar, copiar ni cortar; el resto de atajos del navegador no se tocan.
       if (['v', 'c', 'x', 'V', 'C', 'X', 'Insert'].includes(e.key)) e.preventDefault();
@@ -212,6 +244,12 @@ export function MathField({
   }, [errorMessage, value]);
 
   const shownLatex = pv.kind === 'ok' ? pv.latex : lastGood.current;
+  const pvRef = useRef<HTMLDivElement>(null);
+  // Si la fórmula es más ancha que la pantalla, deja a la vista su parte final (donde se escribe).
+  useLayoutEffect(() => {
+    const el = pvRef.current;
+    if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = el.scrollWidth;
+  }, [shownLatex]);
   const describedBy = preview ? `${id}-pv` : undefined;
 
   return (
@@ -259,6 +297,7 @@ export function MathField({
                   )}
                 >
                   {g.label}
+                  {g.subLabel && <span className={s.sub}>{g.subLabel}</span>}
                 </span>
               </Fragment>
             ))}
@@ -275,7 +314,7 @@ export function MathField({
 
       {preview && (
         <div className={s.preview} id={`${id}-pv`} aria-live="polite" onContextMenu={stop}>
-          <div className={cx(s.pv, pv.kind === 'error' && s.dim)} data-testid="math-preview">
+          <div ref={pvRef} className={cx(s.pv, pv.kind === 'error' && s.dim)} data-testid="math-preview">
             {shownLatex && <Tex latex={shownLatex} />}
           </div>
           <div className={s.msg}>{errorMessage && showMessage ? errorMessage : ''}</div>

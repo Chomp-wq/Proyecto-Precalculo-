@@ -1,5 +1,6 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { ToastProvider } from '@/ui';
+import { Spinner, ToastProvider } from '@/ui';
 import { AppShell } from './AppShell';
 import { EngineProvider, useSnapshot } from './engine';
 import { Gate } from './Gate';
@@ -14,6 +15,7 @@ import { DevUiScreen } from './screens/DevUiScreen';
 import { EvaluationScreen } from './screens/EvaluationScreen';
 import { FormulaScreen } from './screens/FormulaScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { RouteScreen } from './map/RouteScreen';
 import { MapScreen } from './screens/MapScreen';
 import { PracticeScreen } from './screens/PracticeScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
@@ -23,6 +25,9 @@ import { TopicScreen } from './screens/TopicScreen';
 import { UnitScreen } from './screens/UnitScreen';
 import { ThemeProvider } from './theme';
 import type { ReactNode } from 'react';
+
+/** El Laboratorio se carga bajo demanda: no pesa en el arranque. */
+const LabScreen = lazy(() => import('./lab/LabScreen').then((m) => ({ default: m.LabScreen })));
 
 const general = (el: ReactNode) => <Gate check={guardGeneral}>{el}</Gate>;
 
@@ -70,6 +75,7 @@ export function AppRoutes() {
         <Route path="/inicio" element={general(<HomeScreen />)} />
         <Route path="/mapa" element={general(<MapScreen />)} />
         <Route path="/mapa/:unitId" element={general(<UnitScreen />)} />
+        <Route path="/ruta/:unitId/:slug" element={general(<RouteScreen />)} />
         <Route path="/tema/:unitId/:slug" element={general(<TopicScreen />)} />
         <Route path="/practica/:unitId/:slug" element={general(<PracticeScreen />)} />
         <Route path="/repaso" element={general(<ReviewScreen />)} />
@@ -77,6 +83,7 @@ export function AppRoutes() {
         <Route path="/perfil" element={general(<ProfileScreen />)} />
         <Route path="/ajustes" element={general(<SettingsScreen />)} />
         <Route path="/formulario" element={general(<FormulaScreen />)} />
+        <Route path="/laboratorio" element={general(<Suspense fallback={<Spinner label="Abriendo el Laboratorio" />}><LabScreen /></Suspense>)} />
         <Route path="/ajustes/meta" element={general(<GoalEditor />)} />
         <Route path="/integridad" element={general(<IntegrityScreen />)} />
         <Route path="/dev/ui" element={<DevUiScreen />} />

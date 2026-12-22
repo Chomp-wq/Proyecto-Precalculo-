@@ -27,3 +27,4 @@ android/.idea/
 *.apk
 *.aab
 ota-out/
+__pycache__/
