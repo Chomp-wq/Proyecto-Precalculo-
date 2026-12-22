@@ -28,14 +28,14 @@ mkdirSync(SHOTS, { recursive: true });
 /* ------------------------------ compilación ------------------------------ */
 console.log('> Compilando en modo e2e…');
 rmSync(path.join(ROOT, OUT_DIR), { recursive: true, force: true });
-const build = spawnSync('npx', ['vite', 'build', '--mode', 'e2e', '--outDir', OUT_DIR, '--emptyOutDir'], { cwd: ROOT, stdio: 'inherit' });
+const build = spawnSync('npx', ['vite', 'build', '--bypass-lock', '--mode', 'e2e', '--outDir', OUT_DIR, '--emptyOutDir'], { cwd: ROOT, stdio: 'inherit' });
 if (build.status !== 0) {
   console.error('La compilación falló.');
   process.exit(1);
 }
 
 /* -------------------------------- servidor -------------------------------- */
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--outDir', OUT_DIR], {
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock', '--outDir', OUT_DIR], {
   cwd: ROOT,
   stdio: ['ignore', 'pipe', 'pipe'],
   detached: true,
