@@ -16,7 +16,7 @@ export type FnName =
   | 'sin' | 'cos' | 'tan' | 'cot' | 'sec' | 'csc'
   | 'asin' | 'acos' | 'atan' | 'acot' | 'asec' | 'acsc'
   | 'sinh' | 'cosh' | 'tanh' | 'asinh' | 'acosh' | 'atanh'
-  | 'exp' | 'ln' | 'log' | 'logb' | 'sqrt' | 'cbrt' | 'root' | 'abs';
+  | 'exp' | 'ln' | 'log' | 'logb' | 'sqrt' | 'cbrt' | 'root' | 'abs' | 'floor' | 'sign';
 
 export type ConstName = 'pi' | 'e' | 'inf' | 'i';
 export type BinOp = '+' | '-' | '*' | '/' | '^';

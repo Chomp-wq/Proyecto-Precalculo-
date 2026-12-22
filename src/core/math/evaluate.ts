@@ -79,6 +79,8 @@ export function applyFn(fn: FnName, x: number, y?: number): number {
       return realPow(v, 1 / n) * (v < 0 && Number.isInteger(n) && n % 2 === 0 ? NaN : 1);
     }
     case 'abs': return Math.abs(x);
+    case 'floor': return Math.floor(x);
+    case 'sign': return Math.sign(x);
   }
 }
 

@@ -9,7 +9,7 @@ import { engineMissing, errMsg, realEngine, type Engine } from './engine';
 import { validateFigure } from './figures';
 import { validateOracles } from './oracles';
 import { Reporter } from './report';
-import { findNonFinite, stable } from './util';
+import { findNonFinite, short, stable } from './util';
 
 export interface GenStats {
   /** Frecuencia de cada variante en las ejecuciones sin forzar. */
@@ -132,6 +132,30 @@ function checkProblem(r: Reporter, p: Problem, topic: TopicContent, stats: GenSt
       r.text('describeAnswer', r.E.describeAnswer(p.answer));
     } catch (e) {
       r.add('describeAnswer', `lanzó una excepción: ${errMsg(e)}`);
+    }
+  }
+
+  /* trampas del autor (errores previstos) */
+  if (p.traps !== undefined) {
+    if (!Array.isArray(p.traps)) r.add('traps', 'debe ser una lista de { answer, message }');
+    else {
+      if (p.traps.length > 8) r.add('traps', `hay ${p.traps.length} trampas: deja las más frecuentes (máximo 8)`);
+      p.traps.forEach((t, i) => {
+        const f = `trampa ${i + 1}`;
+        if (!t || typeof t !== 'object' || t.answer === undefined) return void r.add(f, 'debe ser { answer, message } con una respuesta de estudiante');
+        if (typeof t.message !== 'string' || t.message.trim() === '') r.add(`${f}.message`, 'el mensaje está vacío');
+        else r.text(`${f}.message`, t.message);
+        if (!r.engineOn || !p.answer) return;
+        let res;
+        try {
+          res = r.E.checkAnswer(p.answer, t.answer);
+        } catch (e) {
+          return void r.add(f, `checkAnswer lanzó una excepción con la respuesta de la trampa: ${errMsg(e)}`);
+        }
+        if (res.verdict === 'correct') r.add(f, 'la respuesta de la trampa es CORRECTA para esta semilla: el autor debe filtrar las trampas que coinciden con la respuesta (no incluirlas en ese caso)');
+        else if (res.verdict === 'almost') r.add(f, 'la respuesta de la trampa se califica «almost» (casi correcta), no «incorrect»: una trampa debe ser un error real');
+        else if (res.verdict === 'invalid') r.add(f, `la respuesta de la trampa no es interpretable por el motor (${short(res.message ?? '', 50)}): escríbela como la teclearía un estudiante`);
+      });
     }
   }
 

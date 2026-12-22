@@ -35,7 +35,8 @@ export interface AnswerOpts {
 }
 
 const KINDS = new Set(['number', 'expr', 'equation', 'interval', 'set', 'tuple', 'complex', 'matrix', 'choice', 'multichoice', 'order', 'plot', 'multi']);
-const FORMS = new Set(['expanded', 'factored', 'single-fraction', 'positive-exponents', 'rationalized', 'simplified']);
+const FORMS = new Set(['expanded', 'factored', 'single-fraction', 'single-fraction-expanded', 'positive-exponents', 'rationalized', 'simplified']);
+const MATCHES = new Set(['exact', 'parallel', 'same-direction', 'line']);
 
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -275,6 +276,34 @@ function shapeSimple(r: Reporter, f: string, a: SimpleAnswer): boolean {
         r.add(f, 'la antiderivada lleva «+ C» en expr: escríbela SIN la constante (plusC ya la exige)');
         ok = false;
       }
+      if (a.upToConstant) {
+        if (a.plusC || a.ode) {
+          r.add(f, 'upToConstant no se combina con plusC ni con ode');
+          ok = false;
+        }
+        if (vars.includes('C') || /\+\s*C\b/.test(a.expr)) {
+          r.add(f, 'la función potencial lleva «+ C» en expr: escríbela SIN la constante (upToConstant ya la admite)');
+          ok = false;
+        }
+      }
+      if (a.ode !== undefined) {
+        const o = a.ode;
+        if (!o || typeof o !== 'object' || !isStr(o.residual) || (o.order !== 1 && o.order !== 2)) {
+          r.add(f, `ode debe ser { residual, order: 1 | 2, indep? } (es ${short(o)})`);
+          ok = false;
+        } else {
+          parses(r, `${f}.ode.residual`, o.residual);
+          const cs = vars.filter((v) => ['C', 'c', 'K', 'k', 'A', 'B', 'C_1', 'C_2', 'c_1', 'c_2'].includes(v));
+          if (cs.length === 0) {
+            r.add(f, 'la solución general modelo debe llevar la(s) constante(s) arbitraria(s): C (orden 1) o C_1 y C_2 (orden 2)');
+            ok = false;
+          }
+          if (a.plusC) {
+            r.add(f, 'ode no se combina con plusC');
+            ok = false;
+          }
+        }
+      }
       if (a.domain !== undefined) {
         for (const [k, d] of Object.entries(a.domain)) {
           if (!Array.isArray(d) || d.length !== 2 || !isNum(d[0]) || !isNum(d[1]) || !(d[0] < d[1])) {
@@ -370,6 +399,27 @@ function shapeSimple(r: Reporter, f: string, a: SimpleAnswer): boolean {
       a.values.forEach((v, i) => {
         if (!parses(r, `${f}.values[${i}]`, v)) ok = false;
       });
+      if (a.match !== undefined && !MATCHES.has(a.match)) {
+        r.add(f, `match debe ser 'exact', 'parallel', 'same-direction' o 'line' (es ${JSON.stringify(a.match)})`);
+        ok = false;
+      }
+      if (a.match === 'line') {
+        const param = a.vars?.[0] ?? 't';
+        a.values.forEach((v, i) => {
+          const vs = (() => {
+            try {
+              return r.E.variables(v);
+            } catch {
+              return [] as string[];
+            }
+          })();
+          const stray = vs.filter((n) => n !== param);
+          if (stray.length) {
+            r.add(f, `en una recta paramétrica (match: 'line') la componente ${i + 1} usa «${stray.join('», «')}»: solo puede usar el parámetro «${param}» (vars[0])`);
+            ok = false;
+          }
+        });
+      }
       return ok;
     }
     case 'complex': {
@@ -543,6 +593,42 @@ interface Wrong {
   expect?: 'almost';
 }
 
+interface VecInfo {
+  /** Punto (valor en t = 0) y dirección (valor en t = 1 menos valor en t = 0); sin parámetro, `p` = `d` = el vector. */
+  p: number[];
+  d: number[];
+}
+
+function vecOf(E: Engine, values: string[], param: string | null): VecInfo | null {
+  try {
+    if (param === null) {
+      const v = values.map((x) => E.evaluate(x));
+      return v.every(Number.isFinite) ? { p: v, d: v } : null;
+    }
+    const fs = values.map((x) => E.compile(x, [param]));
+    const p = fs.map((f) => f(0));
+    const d = fs.map((f, i) => f(1) - p[i]!);
+    return [...p, ...d].every(Number.isFinite) ? { p, d } : null;
+  } catch {
+    return null;
+  }
+}
+
+function parallelNum(a: number[], b: number[]): boolean {
+  const na = Math.hypot(...a);
+  const nb = Math.hypot(...b);
+  if (na < 1e-12 || nb < 1e-12) return false;
+  for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) if (Math.abs(a[i]! * b[j]! - a[j]! * b[i]!) > 1e-8 * na * nb) return false;
+  return true;
+}
+
+/** ¿Describen la misma recta (direcciones paralelas y un punto de una sobre la otra)? */
+function sameLine(x: VecInfo, y: VecInfo): boolean {
+  if (!parallelNum(x.d, y.d)) return false;
+  const off = x.p.map((v, i) => y.p[i]! - v);
+  return Math.hypot(...off) < 1e-9 || parallelNum(off, x.d);
+}
+
 /** Respuesta canónica de una especificación mutada (con respaldo si el motor falla). */
 function canon(E: Engine, spec: AnswerSpec, fallback: StudentAnswer): StudentAnswer {
   try {
@@ -576,7 +662,32 @@ export function fabricateWrong(E: Engine, a: SimpleAnswer, canonical: StudentAns
         }
       })();
       const cvars = a.vars ?? vars;
-      const mk = (expr: string): StudentAnswer => canon(E, { ...a, expr }, a.plusC ? `${expr} + C` : expr);
+      const mk = (expr: string): StudentAnswer => canon(E, { ...a, expr }, a.plusC || a.upToConstant ? `${expr} + C` : expr);
+      if (a.ode) {
+        // Solución general de una EDO: se prueban candidatos que, según el análisis independiente, no la resuelven.
+        const odeSpec = { residual: a.ode.residual, order: a.ode.order, indep: a.ode.indep };
+        const x = a.ode.indep ?? 'x';
+        const bad: string[] = [`(${a.expr}) + ${x}`, `(${a.expr})*${x}`, `(${a.expr}) + ${x}^2`, `(${a.expr})^2`, `${x}*(${a.expr}) + 1`];
+        for (const cand of bad) {
+          let sat = true;
+          try {
+            sat = E.analyzeOde(cand, odeSpec).satisfies;
+          } catch {
+            sat = true;
+          }
+          if (!sat) {
+            out.push({ desc: `una expresión que no resuelve la ecuación («${short(cand, 30)}»)`, ans: cand });
+            break;
+          }
+        }
+        // Constantes sustituidas por 1: la ecuación se cumple pero faltan constantes arbitrarias («almost»).
+        const cs = vars.filter((v) => ['C', 'c', 'K', 'k', 'A', 'B', 'C_1', 'C_2', 'c_1', 'c_2'].includes(v));
+        const drop = a.ode.order === 2 && cs.length >= 2 ? cs.slice(-1) : cs;
+        let dropped = a.expr;
+        for (const c of drop) dropped = dropped.replace(new RegExp(`(?<![A-Za-z_0-9])${c}(?![A-Za-z_0-9])`, 'g'), '1');
+        if (dropped !== a.expr) out.push({ desc: 'constante(s) arbitraria(s) sustituida(s) por 1 (debe ser «almost»)', ans: dropped, expect: 'almost' });
+        break;
+      }
       if (a.plusC) {
         // `+ 1` se absorbe en C: se usa un término no constante.
         const v = cvars[0] ?? 'x';
@@ -586,10 +697,15 @@ export function fabricateWrong(E: Engine, a: SimpleAnswer, canonical: StudentAns
           ans: canon(E, { ...a, plusC: false }, a.expr),
           expect: 'almost',
         });
+      } else if (a.upToConstant) {
+        // `+ 1` se absorbe en la constante: se usa un término que depende de alguna variable.
+        const v = cvars[0] ?? 'x';
+        out.push({ desc: 'expr + variable (término extra no constante)', ans: mk(`(${a.expr}) + ${v}`) });
       } else {
         out.push({ desc: 'expr + 1', ans: mk(`(${a.expr}) + 1`) });
       }
-      if (!isZeroExpr(E, a.expr, cvars)) out.push({ desc: '2·expr', ans: mk(`2*(${a.expr})`) });
+      if (!isZeroExpr(E, a.expr, cvars) && !a.upToConstant) out.push({ desc: '2·expr', ans: mk(`2*(${a.expr})`) });
+      if (a.upToConstant && !isZeroExpr(E, a.expr, cvars)) out.push({ desc: '2·expr', ans: mk(`2*(${a.expr})`) });
       break;
     }
     case 'equation': {
@@ -620,6 +736,24 @@ export function fabricateWrong(E: Engine, a: SimpleAnswer, canonical: StudentAns
     case 'tuple': {
       const vals = a.values;
       const mk = (values: string[]): StudentAnswer => canon(E, { ...a, values }, values);
+      if (a.match === 'parallel' || a.match === 'same-direction' || a.match === 'line') {
+        const line = a.match === 'line';
+        const param = a.vars?.[0] ?? 't';
+        const base = vecOf(E, vals, line ? param : null);
+        const cands: { desc: string; values: string[] }[] = [];
+        vals.forEach((v, i) => cands.push({ desc: `alterar la componente ${i + 1}`, values: vals.map((w, k) => (k === i ? `(${v}) + 1` : w)) }));
+        if (line) vals.forEach((v, i) => cands.push({ desc: `desplazar la componente ${i + 1} (recta paralela)`, values: vals.map((w, k) => (k === i ? `(${v}) + 2` : w)) }));
+        cands.push({ desc: 'intercambiar las dos primeras', values: [vals[1]!, vals[0]!, ...vals.slice(2)] });
+        for (const c of cands) {
+          const cv = vecOf(E, c.values, line ? param : null);
+          if (!base || !cv) continue;
+          const same = line ? sameLine(base, cv) : parallelNum(base.d, cv.d);
+          if (!same) out.push({ desc: c.desc, ans: mk(c.values) });
+        }
+        if (a.match === 'same-direction' && base && !line) out.push({ desc: 'vector opuesto (sentido contrario)', ans: mk(vals.map((v) => `-(${v})`)) });
+        if (!line) out.push({ desc: 'quitar la última componente', ans: mk(vals.slice(0, -1)) });
+        break;
+      }
       vals.forEach((v, i) => out.push({ desc: `alterar la componente ${i + 1}`, ans: mk(vals.map((w, k) => (k === i ? `(${v}) + 1` : w))) }));
       const n0 = val(E, vals[0]);
       const n1 = val(E, vals[1]);
@@ -719,6 +853,15 @@ function runEngineChecks(r: Reporter, f: string, a: SimpleAnswer): void {
   } catch (e) {
     r.add(f, `canonicalAnswer lanzó una excepción: ${errMsg(e)}`, short(a));
     return;
+  }
+  if (a.kind === 'expr' && a.ode) {
+    try {
+      const rep = E.analyzeOde(a.expr, { residual: a.ode.residual, order: a.ode.order, indep: a.ode.indep, domain: a.domain?.[a.ode.indep ?? 'x'] });
+      if (!rep.satisfies) r.add(f, `la solución modelo «${short(a.expr, 40)}» NO satisface la ecuación «${short(a.ode.residual, 40)} = 0»`);
+      else if (rep.rank !== a.ode.order) r.add(f, `la solución modelo debe llevar ${a.ode.order} constante(s) arbitraria(s) independiente(s) y lleva ${rep.rank}`, short(a.expr, 40));
+    } catch (e) {
+      r.add(f, `no se pudo analizar la ecuación diferencial: ${errMsg(e)}`);
+    }
   }
   const self = safeCheck(E, a, canonical);
   if (typeof self === 'string') {

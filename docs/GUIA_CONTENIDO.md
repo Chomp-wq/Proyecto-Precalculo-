@@ -115,12 +115,16 @@ gráficas, con 4 opciones y distractores que salgan de errores típicos (nunca a
 | `ans.exact('sqrt(3)/2')` | Valor exacto con radicales, π, e, ln… | El estudiante solo puede usar las funciones que aparecen en la expresión. |
 | `ans.rounded(v, 2)` | Decimal redondeado | El enunciado DEBE decir a cuántos decimales. |
 | `ans.special('inf' \| '-inf' \| 'dne')` | Límites que divergen o no existen | |
-| `ans.expr('3x^2 - 1')` | Expresión algebraica | Acepta cualquier forma equivalente. Con `{ form }` exige `'expanded'`, `'factored'`, `'simplified'`, `'single-fraction'`, `'positive-exponents'`, `'rationalized'`. **Si la tarea es simplificar, factorizar o desarrollar, `form` es obligatorio** (si no, el estudiante acertaría copiando el enunciado). |
+| `ans.expr('3x^2 - 1')` | Expresión algebraica | Acepta cualquier forma equivalente. Con `{ form }` exige `'expanded'`, `'factored'`, `'simplified'`, `'single-fraction'`, `'single-fraction-expanded'`, `'positive-exponents'`, `'rationalized'`. **Si la tarea es simplificar, factorizar o desarrollar, `form` es obligatorio** (si no, el estudiante acertaría copiando el enunciado). |
 | `ans.antiderivative('x^3/3')` | Integral indefinida | Sin `+ C` en la expresión; el estudiante debe escribirla. |
+| `ans.potential('x^2*y + sin(z)', { vars })` | Función potencial de un campo | Equivale a `expr` con `upToConstant`: se admite cualquier constante aditiva, con o sin `+ C`. Sin `+ C` en tu expresión. |
+| `ans.odeGeneral('C_1*cos(2x) + C_2*sin(2x)', 'y2 + 4y', 2)` | Solución general de una EDO | Se acepta toda expresión que cumpla la ecuación (residual `= 0`; `y1`, `y2` son y′, y″) y tenga `order` constantes independientes. Se escribe `y = …`. |
+| `ans.direction([1, -2, 3])` | Vector director (cualquier múltiplo) | `match: 'parallel'`; con `{ match: 'same-direction' }` solo múltiplos positivos. |
+| `ans.lineParam(['1 + 2t', '-t', '3 + t'], { param: 't' })` | Ecuaciones paramétricas de una recta | `match: 'line'`: cualquier parametrización de la MISMA recta. Solo puede usar el parámetro. |
 | `ans.eq('y', '2x + 1')` | Ecuación | `'explicit'` exige `y = …`; `'implicit'` acepta ecuaciones equivalentes. |
 | `ans.interval('(-inf, 2] U (3, inf)')` | Intervalos | También `R`, `vacio`, `{2}`. |
 | `ans.set(['2', '-3'])` / `ans.noSolution()` | Conjunto de soluciones | Sin importar el orden. `{ ordered: true }` para listas. |
-| `ans.tuple(['2', '-3'])` | Punto o vector | `'angle'` para ⟨a, b⟩. |
+| `ans.tuple(['2', '-3'])` | Punto o vector | `'angle'` para ⟨a, b⟩. `match`: `'exact'` (por omisión), `'parallel'`, `'same-direction'`, `'line'`. |
 | `ans.complex('3', '-2')` | Complejo a + bi | |
 | `ans.matrix([['1','2'],['3','4']])` | Matriz | |
 | `ans.choice(opciones, correcta)` | Opción múltiple | Las opciones se barajan solas. `ans.trueFalse(b)`. |
@@ -165,6 +169,24 @@ Las expresiones de las respuestas van en **sintaxis del motor**: `3x^2 - sin(2x)
 `sqrt(2)/2`, `5pi/6`, `e^(2x)`, `ln(abs(x))`, `log_2(x)`, `abs(x - 1)`, `root(3, x)`.
 Constrúyelas con `ex.*`, `Poly#toExpr()`, `Frac#toExpr()`; para mostrarlas, `tex(expr)`.
 
+### Trampas (`traps`): errores típicos con su mensaje
+
+`Problem.traps` lista errores previstos del estudiante con una explicación a medida (es lo que ve en lugar
+del mensaje genérico). El arnés exige que cada trampa califique **incorrecta** y que su mensaje sea RichText válido:
+
+```ts
+traps: [
+  { answer: String(a * b), message: r`Multiplicaste los exponentes: $x^a \cdot x^b = x^{a+b}$.` },
+  { answer: ex.neg(res),   message: 'Cuida el signo: al pasar restando cambia.' },
+],
+```
+
+- La respuesta es lo que TECLEARÍA el estudiante (cadena, o la forma de `StudentAnswer` del tipo de respuesta).
+- Si la trampa coincide con la respuesta correcta para alguna semilla (p. ej. a = b), no la incluyas en ese caso.
+- Máximo 8; las que no se enumeran caen en el diagnóstico automático (`diagnoseWrong`: signo, factor,
+  recíproco, derivada/antiderivada, complemento de intervalo, transpuesta, conjugado…).
+- `checkProblem(problem, answer)` (en `@/content/kit`) califica y añade el mensaje de la trampa o del diagnóstico.
+
 ### Solución paso a paso (`step`)
 
 La solución es lo que más enseña: es el «ejemplo resuelto» de la lección y lo que el estudiante
@@ -202,6 +224,31 @@ oracle: { kind: 'roots', lhs: 'x^2 - 5x + 6', rhs: '0' }            // cada solu
 oracle: { kind: 'value', expr: '3x^2 - 1', at: { x: 2 } }           // la respuesta es ese valor
 oracle: { kind: 'equiv', expr: '(x^2-1)/(x-1)' }                    // simplificar/factorizar: equivalente al original
 ```
+
+Oráculos de cálculo (todos admiten `part` en respuestas `multi` y `component` para apuntar a una
+componente de una tupla o a un elemento de una matriz, contado desde 0 por filas):
+
+```ts
+oracle: { kind: 'partial', f: 'x^3*y', wrt: ['x', 'y'] }                      // parcial mixta (expresión)
+oracle: { kind: 'partial', f: 'x^3*y', wrt: ['x'], at: { x: 2, y: 1 } }       // ... o su valor en un punto
+oracle: { kind: 'multi-integral', f: 'x*y', vars: ['y', 'x'], limits: [['x^2', 'x'], [0, 1]] }  // vars[0] es la interior
+oracle: { kind: 'sum', term: '1/n^2', from: 1, to: 'inf' }                    // suma numérica (divergente → ans.special)
+oracle: { kind: 'ode', residual: 'y1 - 3y', order: 1, initial: [{ x: 0, order: 0, value: 2 }] }  // solución particular
+oracle: { kind: 'taylor', f: 'ln(x)', at: 1, degree: 3 }                      // polinomio de Taylor
+oracle: { kind: 'tangent', f: 'x^2 + y^2', at: { x: 1, y: 2 } }               // recta/plano tangente (ecuación o z = …)
+oracle: { kind: 'tangent', implicit: 'x^2 + y^2 - 2', at: { x: 1, y: 1 } }    // tangente a una curva/superficie implícita
+oracle: { kind: 'through', points: [{ x: 2, y: 1 }, { x: -1, y: 3 }] }        // la ecuación (o recta paramétrica) pasa por los puntos
+oracle: { kind: 'sign', expr: '(x-2)/(x-3)', is: '>=0', within: '[0, 10]' }   // dónde f es >0, <0, >=0 o <=0 (intervalo EXACTO)
+oracle: { kind: 'domain', f: 'sqrt(x-1)/(x-5)' }                              // dominio exacto, con extremos abiertos/cerrados
+oracle: { kind: 'power-series', coef: '1/n', center: 0, from: 1 }             // intervalo (o radio) de convergencia, extremos incluidos
+oracle: { kind: 'critical', f: 'x^2 - 2x + y^2', vars: ['x', 'y'] }           // el punto/valores dados anulan el gradiente
+oracle: { kind: 'on-curve', expr: 'y - x^2' }                                  // los puntos o la curva graficados cumplen expr = 0
+```
+
+El oráculo `ode` sin `initial` pide solución general (rango de las constantes = `order`). `sign`, `domain` y
+`power-series` comparan el conjunto con un barrido denso y una búsqueda de raíces y polos: la respuesta debe ser
+el conjunto EXACTO, con sus extremos. Para `power-series` los extremos solo se comprueban cuando la serie
+numérica los decide con claridad.
 
 Ponlo siempre que la respuesta sea una derivada, antiderivada, integral, límite, solución de una
 ecuación, valor de una expresión o una forma equivalente. En respuestas `multi`, usa `part` (índice de

@@ -242,6 +242,11 @@ export type ExprForm =
   | 'factored'
   /** Una sola fracción (a lo más una barra de división en el nivel superior). */
   | 'single-fraction'
+  /**
+   * Una sola fracción con el numerador DESARROLLADO (términos semejantes combinados) y sin factor
+   * polinomial común. El denominador puede quedar factorizado o como potencia.
+   */
+  | 'single-fraction-expanded'
   /** Sin exponentes negativos. */
   | 'positive-exponents'
   /** Sin radicales en el denominador. */
@@ -281,6 +286,24 @@ export interface ExprAnswer {
    * En `expr` escribe la antiderivada SIN `+ C`.
    */
   plusC?: boolean;
+  /**
+   * Función potencial (o cualquier respuesta «salvo una constante»): se acepta toda expresión que
+   * difiera de `expr` en una constante GLOBAL (se muestrean todas las variables a la vez).
+   * La `+ C` es opcional. Escribe `expr` sin constante.
+   */
+  upToConstant?: boolean;
+  /**
+   * Solución general de una ecuación diferencial: `expr` es la solución modelo (con `C` o `C_1`, `C_2`).
+   * Se acepta cualquier expresión que satisfaga la ecuación y dependa de exactamente `order`
+   * constantes arbitrarias independientes (C, c, K, k, A, B, C_1, C_2, c_1, c_2).
+   */
+  ode?: {
+    /** Ecuación igualada a 0 con `y`, `y1` (y′), `y2` (y″) y la variable independiente. */
+    residual: string;
+    order: 1 | 2;
+    /** Variable independiente (por omisión `x`). */
+    indep?: string;
+  };
   /** Intervalo de muestreo por variable, si la expresión no está definida en todo ℝ. */
   domain?: Record<string, [number, number]>;
 }
@@ -332,6 +355,15 @@ export interface TupleAnswer {
   brackets?: 'paren' | 'angle';
   vars?: string[];
   tol?: number;
+  /**
+   * Cómo se compara con `values`:
+   *  - 'exact' (por omisión): componente por componente.
+   *  - 'parallel': cualquier múltiplo escalar no nulo (vector normal, vector director…).
+   *  - 'same-direction': solo múltiplos positivos.
+   *  - 'line': cualquier parametrización de la misma recta; las componentes son lineales en el
+   *    parámetro `vars[0]` (por omisión `t`).
+   */
+  match?: 'exact' | 'parallel' | 'same-direction' | 'line';
 }
 
 export interface ComplexAnswer {
@@ -535,7 +567,45 @@ export type Oracle = (
   | { kind: 'value'; expr: string; at?: Record<string, number> }
   /** La respuesta (expr) es equivalente a expr (simplificar, factorizar, desarrollar…). */
   | { kind: 'equiv'; expr: string; vars?: string[] }
-) & { part?: number };
+  /** La respuesta (number o expr) es la derivada parcial (orden ≤ 3, mixtas) de f, opcionalmente en el punto `at`. */
+  | { kind: 'partial'; f: string; wrt: string[]; at?: Record<string, number | string> }
+  /** La respuesta (number) es la integral iterada de f; `vars[0]` es la variable INTERIOR y `limits[i]` puede usar las variables posteriores. */
+  | { kind: 'multi-integral'; f: string; vars: string[]; limits: [number | string, number | string][] }
+  /** La respuesta (number) es la suma de `term` para var = from…to (`'inf'` = serie). */
+  | { kind: 'sum'; term: string; var?: string; from: number; to: number | 'inf' }
+  /**
+   * La respuesta (expr) satisface la EDO `residual = 0` (con `y`, `y1`, `y2`); con `initial` es una
+   * solución particular con esas condiciones; sin `initial` y con `ans.odeGeneral`, la solución general.
+   */
+  | {
+      kind: 'ode';
+      residual: string;
+      order: 1 | 2;
+      indep?: string;
+      initial?: { x: number | string; order: 0 | 1; value: number | string }[];
+    }
+  /** La respuesta (expr) es el polinomio de Taylor de f en `at` con ese grado. */
+  | { kind: 'taylor'; f: string; at: number | string; degree: number; var?: string }
+  /** La respuesta (equation o expr) es la recta/plano tangente a y = f(x) / z = f(x, y), o a `implicit = 0`, en `at`. */
+  | { kind: 'tangent'; f: string; at: Record<string, number | string> }
+  | { kind: 'tangent'; implicit: string; at: Record<string, number | string> }
+  /** La ecuación (o el punto) satisface la ecuación en esos puntos (rectas, planos, cónicas, cuádricas). */
+  | { kind: 'through'; points: Record<string, number | string>[] }
+  /** La respuesta (interval) es EXACTAMENTE donde `expr` cumple el signo `is` (opcionalmente dentro de `within`). */
+  | { kind: 'sign'; expr: string; is: '>0' | '<0' | '>=0' | '<=0'; var?: string; within?: string }
+  /** La respuesta (interval) es el dominio de f. */
+  | { kind: 'domain'; f: string; var?: string }
+  /** La respuesta (interval o number) es el intervalo de convergencia (o el radio) de la serie con coeficiente `coef` (en n). */
+  | { kind: 'power-series'; coef: string; center: number | string; from?: number }
+  /** Cada solución (tuple/set/multi) es un punto crítico: ∇f = 0 (o f′ = 0). */
+  | { kind: 'critical'; f: string; vars: string[] }
+  /** Los puntos o la curva de la respuesta (plot) satisfacen `expr`. */
+  | { kind: 'on-curve'; expr: string; vars?: string[] }
+) & {
+  part?: number;
+  /** Componente de una respuesta `tuple` (o elemento en orden por filas de una `matrix`) a la que se aplica. */
+  component?: number;
+};
 
 export interface Problem {
   /** Enunciado. */
@@ -555,6 +625,11 @@ export interface Problem {
   /** Permite la calculadora integrada. */
   calc?: boolean;
   oracle?: Oracle | Oracle[];
+  /**
+   * Errores previstos por el autor: si la respuesta del estudiante equivale a `answer` (y es
+   * incorrecta), `checkProblem` muestra `message`. `answer` debe calificarse 'incorrect'.
+   */
+  traps?: { answer: StudentAnswer; message: RichText }[];
 }
 
 /* ========================================================================== */

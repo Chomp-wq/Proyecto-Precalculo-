@@ -473,3 +473,158 @@ describe.skipIf(!engineReady)('generador: el arnés exige un motor que rechace e
     expect(out).toMatch(/describeAnswer/);
   });
 });
+
+/* -------------------------------------------------------------------------- */
+/*  Oráculos y respuestas de cálculo                                           */
+/* -------------------------------------------------------------------------- */
+
+describe('oráculos de cálculo', () => {
+  const run = (a: AnswerSpec, o: Problem['oracle'], extra: Partial<Problem> = {}): string[] => gen(answerTopic(a, { oracle: o, ...extra }), { seeds: 2 });
+  const pass = (a: AnswerSpec, o: Problem['oracle']): void => expect(run(a, o), JSON.stringify(o)).toEqual([]);
+  const fail = (a: AnswerSpec, o: Problem['oracle'], re: RegExp): void => expect(text(run(a, o)), JSON.stringify(o)).toMatch(re);
+
+  it('partial: expresión y valor en un punto, mixtas y de orden 3', () => {
+    pass(ans.expr('3x^2*y + y^3'), { kind: 'partial', f: 'x^3*y + x*y^3', wrt: ['x'] });
+    fail(ans.expr('3x^2*y + y^3 + x'), { kind: 'partial', f: 'x^3*y + x*y^3', wrt: ['x'] }, /NO coincide/);
+    pass(ans.expr('3x^2 + 3y^2'), { kind: 'partial', f: 'x^3*y + x*y^3', wrt: ['x', 'y'] });
+    pass(ans.expr('6x'), { kind: 'partial', f: 'x^3*y + x*y^3', wrt: ['x', 'x', 'y'] });
+    fail(ans.expr('6y'), { kind: 'partial', f: 'x^3*y + x*y^3', wrt: ['x', 'x', 'y'] }, /NO coincide/);
+    pass(ans.num(8), { kind: 'partial', f: 'x^3*y', wrt: ['x'], at: { x: 2, y: 2/3 } });
+    pass(ans.num(2), { kind: 'partial', f: 'sin(x*y)', wrt: ['y'], at: { x: 2, y: 0 } });
+    fail(ans.num(9), { kind: 'partial', f: 'x^3*y', wrt: ['x'], at: { x: 2, y: 2/3 } }, /derivada parcial/);
+  });
+  it('multi-integral: límites interiores que dependen de las exteriores (2 y 3 variables)', () => {
+    pass(ans.frac(1, 24), { kind: 'multi-integral', f: 'x*y', vars: ['y', 'x'], limits: [['x^2', 'x'], [0, 1]] });
+    fail(ans.frac(1, 12), { kind: 'multi-integral', f: 'x*y', vars: ['y', 'x'], limits: [['x^2', 'x'], [0, 1]] }, /integral múltiple numérica/);
+    pass(ans.frac(1, 6), { kind: 'multi-integral', f: '1', vars: ['z', 'y', 'x'], limits: [[0, '1 - x - y'], [0, '1 - x'], [0, 1]] });
+    fail(ans.frac(1, 3), { kind: 'multi-integral', f: '1', vars: ['z', 'y', 'x'], limits: [[0, '1 - x - y'], [0, '1 - x'], [0, 1]] }, /integral múltiple numérica/);
+    fail(ans.num(1), { kind: 'multi-integral', f: '1', vars: ['y', 'x'], limits: [[0, 'y'], [0, 1]] }, /solo puede usar las variables exteriores/);
+  });
+  it('sum: finita, infinita y divergente', () => {
+    pass(ans.num(2), { kind: 'sum', term: '(1/2)^n', from: 0, to: 'inf' });
+    fail(ans.num(3), { kind: 'sum', term: '(1/2)^n', from: 0, to: 'inf' }, /suma numérica da/);
+    pass(ans.exact('pi^2/6'), { kind: 'sum', term: '1/n^2', from: 1, to: 'inf' });
+    pass(ans.num(55), { kind: 'sum', term: 'n', from: 1, to: 10 });
+    pass(ans.special('inf'), { kind: 'sum', term: '1/n', from: 1, to: 'inf' });
+    fail(ans.num(5), { kind: 'sum', term: '1/n', from: 1, to: 'inf' }, /no es un número finito/);
+  });
+  it('ode: solución particular y general', () => {
+    pass(ans.expr('2*exp(3x)'), { kind: 'ode', residual: 'y1 - 3y', order: 1, initial: [{ x: 0, order: 0, value: 2 }] });
+    fail(ans.expr('3*exp(3x)'), { kind: 'ode', residual: 'y1 - 3y', order: 1, initial: [{ x: 0, order: 0, value: 2 }] }, /condición inicial/);
+    fail(ans.expr('2*exp(2x)'), { kind: 'ode', residual: 'y1 - 3y', order: 1, initial: [{ x: 0, order: 0, value: 2 }] }, /NO satisface la ecuación diferencial/);
+    pass(ans.expr('cos(2x) + sin(2x)'), { kind: 'ode', residual: 'y2 + 4y', order: 2, initial: [{ x: 0, order: 0, value: 1 }, { x: 0, order: 1, value: 2 }] });
+    fail(ans.expr('cos(2x) + 2sin(2x)'), { kind: 'ode', residual: 'y2 + 4y', order: 2, initial: [{ x: 0, order: 0, value: 1 }, { x: 0, order: 1, value: 2 }] }, /y'\(0\)/);
+    pass(ans.odeGeneral('C*exp(3x)', 'y1 - 3y', 1), { kind: 'ode', residual: 'y1 - 3y', order: 1 });
+    pass(ans.odeGeneral('C_1*exp(x) + C_2*exp(-x)', 'y2 - y', 2), undefined);
+    expect(text(run(ans.odeGeneral('C*exp(2x)', 'y1 - 3y', 1), undefined))).toMatch(/solución modelo.*NO satisface/);
+    fail(ans.expr('exp(3x)'), { kind: 'ode', residual: 'y1 - 3y', order: 1 }, /debe llevar 1 constante/);
+  });
+  it('taylor', () => {
+    pass(ans.expr('1 + x + x^2/2 + x^3/6'), { kind: 'taylor', f: 'exp(x)', at: 0, degree: 3 });
+    fail(ans.expr('1 + x + x^2/2 + x^3/3'), { kind: 'taylor', f: 'exp(x)', at: 0, degree: 3 }, /NO es el polinomio de Taylor/);
+    pass(ans.expr('x - x^3/6'), { kind: 'taylor', f: 'sin(x)', at: 0, degree: 3 });
+    pass(ans.expr('(x - 1) - (x - 1)^2/2'), { kind: 'taylor', f: 'ln(x)', at: 1, degree: 2 });
+    fail(ans.expr('1 + (x - 1) - (x - 1)^2/2'), { kind: 'taylor', f: 'ln(x)', at: 1, degree: 2 }, /NO es el polinomio de Taylor/);
+  });
+  it('tangent: recta, plano e implícita', () => {
+    pass(ans.eq('y', '2x - 1', 'explicit'), { kind: 'tangent', f: 'x^2', at: { x: 1 } });
+    pass(ans.eq('2x - y', '1'), { kind: 'tangent', f: 'x^2', at: { x: 1 } });
+    pass(ans.expr('2x - 1', { vars: ['x'] }), { kind: 'tangent', f: 'x^2', at: { x: 1 } });
+    fail(ans.eq('y', '2x', 'explicit'), { kind: 'tangent', f: 'x^2', at: { x: 1 } }, /NO es la recta\/plano tangente/);
+    pass(ans.eq('z', '2x + 4y - 5', 'explicit'), { kind: 'tangent', f: 'x^2 + y^2', at: { x: 1, y: 2 } });
+    fail(ans.eq('z', '2x + 4y - 4', 'explicit'), { kind: 'tangent', f: 'x^2 + y^2', at: { x: 1, y: 2 } }, /NO es la recta\/plano tangente/);
+    pass(ans.eq('x + y', '2'), { kind: 'tangent', implicit: 'x^2 + y^2 - 2', at: { x: 1, y: 1 } });
+    fail(ans.eq('x - y', '2'), { kind: 'tangent', implicit: 'x^2 + y^2 - 2', at: { x: 1, y: 1 } }, /NO es la recta\/plano tangente/);
+  });
+  it('through: recta, plano y cónica', () => {
+    pass(ans.eq('2x + 3y', '7'), { kind: 'through', points: [{ x: 2, y: 1 }, { x: -1, y: 3 }] });
+    fail(ans.eq('2x + 3y', '8'), { kind: 'through', points: [{ x: 2, y: 1 }, { x: -1, y: 3 }] }, /NO se cumple en el punto 1/);
+    pass(ans.eq('x^2 + y^2', '25'), { kind: 'through', points: [{ x: 3, y: 4 }, { x: 0, y: -5 }] });
+    pass(ans.eq('x + 2y - z', '3'), { kind: 'through', points: [{ x: 1, y: 1, z: 0 }, { x: 0, y: 0, z: -3 }] });
+    pass(ans.lineParam(['1 + 2t', '-t', '3 + t']), { kind: 'through', points: [{ x: 1, y: 0, z: 3 }, { x: 5, y: -2, z: 5 }] });
+    fail(ans.lineParam(['1 + 2t', '-t', '3 + t']), { kind: 'through', points: [{ x: 1, y: 0, z: 4 }] }, /NO pasa por el punto 1/);
+  });
+  it('sign y domain: el conjunto debe ser EXACTAMENTE el pedido', () => {
+    pass(ans.interval('(-inf, -1) U (1, inf)'), { kind: 'sign', expr: 'x^2 - 1', is: '>0' });
+    pass(ans.interval('(-inf, -1] U [1, inf)'), { kind: 'sign', expr: 'x^2 - 1', is: '>=0' });
+    fail(ans.interval('(-inf, -1] U (1, inf)'), { kind: 'sign', expr: 'x^2 - 1', is: '>0' }, /NO coincide con el real/);
+    fail(ans.interval('(-inf, -1) U (1, inf)'), { kind: 'sign', expr: 'x^2 - 1', is: '>=0' }, /NO coincide con el real/);
+    fail(ans.interval('(-1, 1)'), { kind: 'sign', expr: 'x^2 - 1', is: '>0' }, /NO coincide con el real/);
+    pass(ans.interval('(-1, 1)'), { kind: 'sign', expr: 'x^2 - 1', is: '<0' });
+    pass(ans.interval('(-inf, 2) U (3, inf)'), { kind: 'sign', expr: '(x - 2)/(x - 3)', is: '>0' });
+    fail(ans.interval('(-inf, 2] U [3, inf)'), { kind: 'sign', expr: '(x - 2)/(x - 3)', is: '>=0' }, /NO coincide con el real/);
+    pass(ans.interval('(-inf, 2] U (3, inf)'), { kind: 'sign', expr: '(x - 2)/(x - 3)', is: '>=0' });
+    pass(ans.interval('{2}'), { kind: 'sign', expr: '-(x - 2)^2', is: '>=0' });
+    fail(ans.interval('vacio'), { kind: 'sign', expr: '-(x - 2)^2', is: '>=0' }, /NO coincide con el real/);
+    pass(ans.interval('(0, pi)'), { kind: 'sign', expr: 'sin(x)', is: '>0', within: '[0, 2*pi]' });
+    fail(ans.interval('(0, pi]'), { kind: 'sign', expr: 'sin(x)', is: '>0', within: '[0, 2*pi]' }, /NO coincide con el real/);
+    pass(ans.interval('[1, inf)'), { kind: 'domain', f: 'sqrt(x - 1)' });
+    fail(ans.interval('(1, inf)'), { kind: 'domain', f: 'sqrt(x - 1)' }, /NO coincide con el real/);
+    pass(ans.interval('(-inf, 2) U (2, inf)'), { kind: 'domain', f: '1/(x - 2)' });
+    fail(ans.interval('R'), { kind: 'domain', f: '1/(x - 2)' }, /NO coincide con el real/);
+    pass(ans.interval('(0, inf)'), { kind: 'domain', f: 'ln(x)' });
+    pass(ans.interval('[-1, 1]'), { kind: 'domain', f: 'asin(x)' });
+  });
+  it('power-series: radio e intervalo de convergencia con extremos', () => {
+    pass(ans.interval('(-1, 1)'), { kind: 'power-series', coef: '1', center: 0 });
+    pass(ans.interval('[-1, 1)'), { kind: 'power-series', coef: '1/n', center: 0, from: 1 });
+    fail(ans.interval('(-1, 1)'), { kind: 'power-series', coef: '1/n', center: 0, from: 1 }, /extremo izquierdo/);
+    pass(ans.interval('[-1, 1]'), { kind: 'power-series', coef: '1/n^2', center: 0, from: 1 });
+    fail(ans.interval('(-2, 2)'), { kind: 'power-series', coef: '1/n^2', center: 0, from: 1 }, /intervalo esperado/);
+    pass(ans.interval('R'), { kind: 'power-series', coef: '1/n!', center: 0 });
+    pass(ans.interval('(1, 5)'), { kind: 'power-series', coef: '1/(2^n)', center: 3 });
+    pass(ans.num(2), { kind: 'power-series', coef: '1/2^n', center: 0 });
+    fail(ans.num(3), { kind: 'power-series', coef: '1/2^n', center: 0 }, /radio de convergencia calculado/);
+    pass(ans.special('inf'), { kind: 'power-series', coef: '1/n!', center: 0 });
+  });
+  it('critical: gradiente nulo en la respuesta', () => {
+    pass(ans.tuple([1, -2]), { kind: 'critical', f: 'x^2 - 2x + y^2 + 4y', vars: ['x', 'y'] });
+    fail(ans.tuple([1, 2]), { kind: 'critical', f: 'x^2 - 2x + y^2 + 4y', vars: ['x', 'y'] }, /NO es punto crítico/);
+    pass(ans.set([0, 2]), { kind: 'critical', f: 'x^3 - 3x^2', vars: ['x'] });
+    fail(ans.set([0, 1]), { kind: 'critical', f: 'x^3 - 3x^2', vars: ['x'] }, /NO es punto crítico/);
+    pass(ans.multi([['x', ans.num(1)], ['y', ans.num(-2)]]), { kind: 'critical', f: 'x^2 - 2x + y^2 + 4y', vars: ['x', 'y'] });
+  });
+  it('on-curve: puntos y curva de un plot', () => {
+    pass(ans.plotPoints([[1, 2], [-1, 0]], { x: [-5, 5], y: [-5, 5] }), { kind: 'on-curve', expr: 'y - x - 1' });
+    fail(ans.plotPoints([[1, 3], [-1, 0]], { x: [-5, 5], y: [-5, 5] }), { kind: 'on-curve', expr: 'y - x - 1' }, /NO satisface/);
+    pass(ans.plotLine('2x - 1', { x: [-5, 5], y: [-5, 5] }), { kind: 'on-curve', expr: 'y - 2x + 1' });
+    fail(ans.plotLine('2x - 1', { x: [-5, 5], y: [-5, 5] }), { kind: 'on-curve', expr: 'y - 2x' }, /NO satisface/);
+  });
+  it('component: se aplica a la componente de una tupla o al elemento de una matriz', () => {
+    pass(ans.tuple([2, 'x^2'], { vars: ['x'] }), [{ kind: 'value', expr: '2', component: 0 }, { kind: 'derivative', f: 'x^3/3', component: 1 }]);
+    fail(ans.tuple([2, 'x^2'], { vars: ['x'] }), { kind: 'derivative', f: 'x^3/3', component: 0 }, /solo aplica a respuestas de tipo «expr»|número/);
+    fail(ans.tuple([2, 'x^3'], { vars: ['x'] }), { kind: 'derivative', f: 'x^3/3', component: 1 }, /NO coincide/);
+    pass(ans.matrix([[1, 2], [3, 4]]), { kind: 'value', expr: '3', component: 2 });
+    fail(ans.matrix([[1, 2], [3, 4]]), { kind: 'value', expr: '3', component: 3 }, /el valor de la expresión es 3 y la respuesta es 4/);
+    fail(ans.num(3), { kind: 'value', expr: '3', component: 0 }, /`component` solo aplica/);
+  });
+});
+
+describe('respuestas de cálculo en el arnés', () => {
+  const pass = (a: AnswerSpec): void => expect(gen(answerTopic(a), { seeds: 2 }), JSON.stringify(a)).toEqual([]);
+  it('los nuevos modos pasan: respuestas equivocadas fabricadas respetan paralelo y recta', () => {
+    pass(ans.direction([1, -2, 3]));
+    pass(ans.direction([2, 0]));
+    pass(ans.direction([1, -2, 3], { match: 'same-direction' }));
+    pass(ans.lineParam(['1 + 2t', '-t', '3 + t']));
+    pass(ans.potential('x^2*y + sin(z)', { vars: ['x', 'y', 'z'] }));
+    pass(ans.odeGeneral('C*exp(2x)', 'y1 - 2y', 1));
+    pass(ans.odeGeneral('C_1*cos(2x) + C_2*sin(2x)', 'y2 + 4y', 2));
+    pass(ans.expr('(x^2 + 2x + 3)/(x - 1)^2', { form: 'single-fraction-expanded' }));
+  });
+  it('defectos de forma', () => {
+    expect(text(gen(answerTopic({ kind: 'tuple', values: ['1', '2'], match: 'lineal' } as unknown as AnswerSpec), { seeds: 2 }))).toMatch(/match debe ser/);
+    expect(text(gen(answerTopic({ kind: 'tuple', values: ['1 + k', '2'], match: 'line', vars: ['t'] } as unknown as AnswerSpec), { seeds: 2 }))).toMatch(/solo puede usar el parámetro/);
+    expect(text(gen(answerTopic({ kind: 'expr', expr: 'x^2 + C', upToConstant: true }), { seeds: 2 }))).toMatch(/SIN la constante/);
+    expect(text(gen(answerTopic({ kind: 'expr', expr: 'exp(x)', ode: { residual: 'y1 - y', order: 1 } }), { seeds: 2 }))).toMatch(/debe llevar la\(s\) constante/);
+  });
+  it('trampas: deben ser incorrectas, con mensaje válido', () => {
+    const t = (traps: Problem['traps']): string[] => gen(withProblem((p) => (p.variant === 'evaluar' ? { ...p, traps } : undefined)), { seeds: 3 });
+    expect(t([{ answer: '999', message: 'Revisa la potencia: elevas antes de multiplicar.' }])).toEqual([]);
+    expect(text(t([{ answer: '999', message: '' }]))).toMatch(/mensaje está vacío/);
+    expect(text(t([{ answer: '999', message: r`Mira $\fraq{1}{2}$.` }]))).toMatch(/trampa 1\.message/);
+    const withCorrect = withProblem((p) => (p.variant === 'evaluar' && p.answer.kind === 'number' ? { ...p, traps: [{ answer: String(p.answer.value), message: 'Esta es la correcta.' }] } : undefined));
+    expect(text(gen(withCorrect, { seeds: 3 }))).toMatch(/trampa 1.*CORRECTA/);
+    expect(text(t([{ answer: 'abc+', message: 'No interpretable.' }]))).toMatch(/no es interpretable/);
+  });
+});

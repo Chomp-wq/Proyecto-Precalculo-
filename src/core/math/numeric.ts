@@ -79,6 +79,9 @@ const WG = [0.129484966168869693270611432679082, 0.27970539148927666790146777142
 
 interface Seg { a: number; b: number; val: number; err: number }
 
+/** Tolerancia relativa de la cuadratura (la baja `nMultiIntegral` al anidar). */
+export const quadTol = { rel: 1e-11 };
+
 function integrateFinite(g: (x: number) => number, a: number, b: number): number {
   let nanSeen = false;
   const span = b - a;
@@ -120,7 +123,7 @@ function integrateFinite(g: (x: number) => number, a: number, b: number): number
   let limitedByCount = false;
   for (let iter = 0; iter < 400; iter++) {
     const { v, e } = total();
-    if (e <= Math.max(1e-12, 1e-11 * Math.abs(v))) { converged = true; break; }
+    if (e <= Math.max(1e-12, quadTol.rel * Math.abs(v))) { converged = true; break; }
     let wi = 0;
     for (let i = 1; i < segs.length; i++) if (segs[i]!.err > segs[wi]!.err) wi = i;
     const s = segs[wi]!;
@@ -135,26 +138,238 @@ function integrateFinite(g: (x: number) => number, a: number, b: number): number
   return v;
 }
 
-/** Integral definida adaptativa. Admite límites ±Infinity. NaN si no converge o no está definida. */
-export function nIntegrate(f: (x: number) => number, a: number, b: number): number {
-  if (Number.isNaN(a) || Number.isNaN(b)) return NaN;
-  if (a === b) return 0;
-  if (a > b) return -nIntegrate(f, b, a);
-  let r: number;
-  if (Number.isFinite(a) && Number.isFinite(b)) {
-    r = integrateFinite(f, a, b);
-  } else if (Number.isFinite(a) && b === Infinity) {
-    r = integrateFinite((t) => f(a + t / (1 - t)) / ((1 - t) * (1 - t)), 0, 1);
-  } else if (a === -Infinity && Number.isFinite(b)) {
-    r = integrateFinite((t) => f(b - t / (1 - t)) / ((1 - t) * (1 - t)), 0, 1);
-  } else {
-    r = integrateFinite((t) => {
-      const d = 1 - t * t;
-      return (f(t / d) * (1 + t * t)) / (d * d);
-    }, -1, 1);
+export interface IntegralInfo {
+  /** Valor (finito si `status` es 'ok'; ±Infinity si diverge con signo claro; NaN si no se pudo decidir). */
+  value: number;
+  status: 'ok' | 'diverges' | 'undefined';
+}
+
+const HUGE = 1e12;
+
+/**
+ * Cuadratura tanh–sinh (exponencial doble) con corte fijo en t = 3.5 (el mismo en todos los niveles):
+ * excelente con singularidades integrables en los extremos.
+ */
+function tanhSinh(f: (x: number) => number, a: number, b: number): number {
+  const half = (b - a) / 2;
+  const mid = (a + b) / 2;
+  const T = 3.5;
+  const center = f(mid);
+  if (!Number.isFinite(center)) return NaN;
+  let sumAll = center * (Math.PI / 2) * Math.abs(half);
+  let step = 0.25;
+  const term = (t: number): number => {
+    const u = (Math.PI / 2) * Math.sinh(t);
+    const w = ((Math.PI / 2) * Math.cosh(t)) / (Math.cosh(u) * Math.cosh(u));
+    const e = Math.exp(-2 * Math.abs(u));
+    const dNear = (half * 2 * e) / (1 + e);
+    const x = u >= 0 ? b - dNear : a + dNear;
+    if (x <= Math.min(a, b) || x >= Math.max(a, b)) return 0;
+    const v = f(x);
+    return Number.isFinite(v) ? v * w * Math.abs(half) : NaN;
+  };
+  let prev = NaN;
+  let prev2 = NaN;
+  for (let level = 0; level <= 5; level++) {
+    for (let k = 1; k * step <= T + 1e-12; k++) {
+      if (level > 0 && k % 2 === 0) continue;
+      for (const sgn of [1, -1]) {
+        const v = term(sgn * k * step);
+        if (Number.isNaN(v)) return NaN;
+        sumAll += v;
+      }
+    }
+    const est = sumAll * step;
+    if (level >= 2) {
+      const d1 = Math.abs(est - prev);
+      const d2 = Math.abs(prev - prev2);
+      if (d1 <= 1e-12 * Math.max(1, Math.abs(est)) || (d1 < 1e-10 * Math.max(1, Math.abs(est)) && d1 <= d2)) return est;
+    }
+    prev2 = prev;
+    prev = est;
+    step /= 2;
   }
-  if (Number.isFinite(r) && Math.abs(r) < 1e-13) return 0;
+  return NaN;
+}
+
+/** Puntos interiores donde `f` no es finita o es enorme (candidatos a singularidad), de una malla gruesa. */
+function singularPoints(f: (x: number) => number, a: number, b: number): number[] {
+  const pts: number[] = [];
+  const N = 16;
+  for (let k = 1; k < N; k++) {
+    const x = a + ((b - a) * k) / N;
+    const v = f(x);
+    if (!Number.isFinite(v) || Math.abs(v) > HUGE) pts.push(x);
+  }
+  return pts;
+}
+
+/** ¿f se dispara cerca del extremo `at` (hacia `towards`)? Compara |f| a distancias 1e-3 y 1e-9. */
+function blowsUp(f: (x: number) => number, at: number, towards: number): boolean {
+  const L = towards - at;
+  const f0 = f(at);
+  if (!Number.isFinite(f0) || Math.abs(f0) > HUGE) return true;
+  const v3 = Math.abs(f(at + L * 1e-3));
+  const v9 = Math.abs(f(at + L * 1e-9));
+  return Number.isFinite(v9) && Number.isFinite(v3) ? v9 > 20 * v3 + 1e3 : !Number.isNaN(v9) ? true : false;
+}
+
+/**
+ * Divergencia en el extremo `at` de [at, to]: las integrales sobre [at+ε, to] siguen creciendo al
+ * achicar ε (de 1e-3 a 1e-6 y a 1e-9 de la longitud). Devuelve el signo (±1) o 0.
+ */
+function endDiverges(f: (x: number) => number, at: number, to: number): number {
+  const L = to - at;
+  const J = (eps: number): number => {
+    const x = at + L * eps;
+    return x < to ? integrateFinite(f, x, to) : integrateFinite(f, to, x);
+  };
+  const j3 = J(1e-3);
+  const j6 = J(1e-6);
+  const j9 = J(1e-9);
+  if (![j3, j6, j9].every(Number.isFinite)) {
+    // los extremos mismos pueden ser enormes: se usa el signo de f cerca del extremo
+    return 0;
+  }
+  const d1 = j6 - j3;
+  const d2 = j9 - j6;
+  if (Math.abs(d2) >= 0.5 * Math.abs(d1) && Math.abs(d2) > 0.3 && Math.sign(d1) === Math.sign(d2)) return Math.sign(d2);
+  return 0;
+}
+
+/** Integral en [a, b] con posibles singularidades en los extremos. */
+function integrateEnds(f: (x: number) => number, a: number, b: number): IntegralInfo {
+  const r = integrateFinite(f, a, b);
+  const m = (a + b) / 2;
+  const sa = blowsUp(f, a, b);
+  const sb = blowsUp(f, b, a);
+  if (Number.isFinite(r) && !sa && !sb) return { value: r, status: 'ok' };
+  if (!sa && !sb) return { value: NaN, status: 'undefined' };
+  const da = sa ? endDiverges(f, a, m) : 0;
+  const db = sb ? endDiverges((x) => f(x), b, m) : 0;
+  if (da !== 0 || db !== 0) {
+    if (da !== 0 && db !== 0 && da !== db) return { value: NaN, status: 'undefined' };
+    return { value: (da || db) * Infinity, status: 'diverges' };
+  }
+  const t = tanhSinh(f, a, b);
+  return Number.isFinite(t) ? { value: t, status: 'ok' } : { value: NaN, status: 'undefined' };
+}
+
+/** Integral sobre [a, b] finito con respaldo para singularidades en los extremos o dentro. */
+function integrateRobust(f: (x: number) => number, a: number, b: number): IntegralInfo {
+  const sp = singularPoints(f, a, b);
+  if (sp.length === 0) return integrateEnds(f, a, b);
+  // se parte en las singularidades (agrupa puntos contiguos de la malla)
+  const cuts = [a];
+  const step = (b - a) / 16;
+  let lastX = -Infinity;
+  for (const x of sp) {
+    if (lastX === -Infinity || Math.abs(x - lastX) > 1.5 * Math.abs(step)) cuts.push(x);
+    lastX = x;
+  }
+  cuts.push(b);
+  let total = 0;
+  let inf = 0;
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const lo = cuts[i]!;
+    const hi = cuts[i + 1]!;
+    if (Math.abs(hi - lo) < 1e-12) continue;
+    const piece = integrateEnds(f, lo, hi);
+    if (piece.status === 'ok') total += piece.value;
+    else if (piece.status === 'diverges') {
+      const sgn = Math.sign(piece.value) || 1;
+      if (inf !== 0 && inf !== sgn) return { value: NaN, status: 'undefined' };
+      inf = sgn;
+    } else return { value: NaN, status: 'undefined' };
+  }
+  if (inf !== 0) return { value: inf * Infinity, status: 'diverges' };
+  return { value: total, status: 'ok' };
+}
+
+/** Cola [a, ∞) de f. */
+function tailIntegral(f: (x: number) => number, a: number): IntegralInfo {
+  for (const R of [1e2, 1e4, 1e6]) {
+    const v = f(a + R);
+    if (v === Infinity || v === -Infinity) return { value: v, status: 'diverges' };
+  }
+  const g = (t: number): number => f(a + t / (1 - t)) / ((1 - t) * (1 - t));
+  const direct = integrateRobust(g, 0, 1);
+  if (direct.status === 'ok') return direct;
+  // oscilatoria: trozos de longitud π y promedios repetidos de las sumas parciales (Euler)
+  for (const h of [Math.PI, 2 * Math.PI, 1]) {
+    const S: number[] = [];
+    let acc = 0;
+    let ok = true;
+    for (let k = 0; k < 120; k++) {
+      const piece = integrateFinite(f, a + k * h, a + (k + 1) * h);
+      if (!Number.isFinite(piece)) { ok = false; break; }
+      acc += piece;
+      S.push(acc);
+    }
+    if (!ok) continue;
+    let cur = S;
+    let last = NaN;
+    for (let it = 0; it < 40 && cur.length > 3; it++) {
+      cur = cur.slice(1).map((x, i) => (x + cur[i]!) / 2);
+      last = cur[cur.length - 1]!;
+    }
+    const prev = cur[cur.length - 2]!;
+    if (Number.isFinite(last) && Math.abs(last - prev) <= 1e-9 * Math.max(1, Math.abs(last))) {
+      // debe además haber un decaimiento real: el último trozo es pequeño
+      const lastPiece = S[S.length - 1]! - S[S.length - 2]!;
+      if (Math.abs(lastPiece) < 0.05 * Math.max(1, Math.abs(last))) return { value: last, status: 'ok' };
+    }
+  }
+  // divergencia: las integrales hasta a+10^k siguen creciendo
+  const I = (R: number): number => integrateRobust(f, a, a + R).value;
+  const i4 = I(1e4);
+  const i6 = I(1e6);
+  const i8 = I(1e8);
+  if (Number.isFinite(i4) && Number.isFinite(i6) && Number.isFinite(i8)) {
+    const d1 = i6 - i4;
+    const d2 = i8 - i6;
+    if (Math.abs(d2) >= 0.5 * Math.abs(d1) && Math.abs(d2) > 0.5 && Math.sign(d1) === Math.sign(d2)) {
+      return { value: Math.sign(d2) * Infinity, status: 'diverges' };
+    }
+  }
+  return { value: NaN, status: 'undefined' };
+}
+
+const flip = (f: (x: number) => number) => (x: number): number => f(-x);
+
+/**
+ * Integral definida con información de convergencia. Admite límites ±Infinity, singularidades
+ * integrables y oscilaciones moderadas; reporta divergencia (`status: 'diverges'`).
+ */
+export function nIntegrateInfo(f: (x: number) => number, a: number, b: number): IntegralInfo {
+  if (Number.isNaN(a) || Number.isNaN(b)) return { value: NaN, status: 'undefined' };
+  if (a === b) return { value: 0, status: 'ok' };
+  if (a > b) {
+    const r = nIntegrateInfo(f, b, a);
+    return { value: -r.value, status: r.status };
+  }
+  let r: IntegralInfo;
+  if (Number.isFinite(a) && Number.isFinite(b)) r = integrateRobust(f, a, b);
+  else if (Number.isFinite(a)) r = tailIntegral(f, a);
+  else if (Number.isFinite(b)) r = tailIntegral(flip(f), -b);
+  else {
+    const left = tailIntegral(flip(f), 0);
+    const right = tailIntegral(f, 0);
+    if (left.status === 'ok' && right.status === 'ok') r = { value: left.value + right.value, status: 'ok' };
+    else if (left.status === 'undefined' || right.status === 'undefined') r = { value: NaN, status: 'undefined' };
+    else if (left.status === 'diverges' && right.status === 'diverges' && Math.sign(left.value) === Math.sign(right.value)) r = left;
+    else if (left.status === 'diverges' && right.status === 'ok') r = left;
+    else if (right.status === 'diverges' && left.status === 'ok') r = right;
+    else r = { value: NaN, status: 'undefined' };
+  }
+  if (r.status === 'ok' && Math.abs(r.value) < 1e-13) return { value: 0, status: 'ok' };
   return r;
+}
+
+/** Integral definida adaptativa. Admite límites ±Infinity. NaN si no converge, diverge o no está definida. */
+export function nIntegrate(f: (x: number) => number, a: number, b: number): number {
+  const r = nIntegrateInfo(f, a, b);
+  return r.status === 'ok' ? r.value : NaN;
 }
 
 /* ------------------------------------------------------------------ */

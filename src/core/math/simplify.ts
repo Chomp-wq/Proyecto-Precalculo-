@@ -373,6 +373,7 @@ function d(n: Node, v: string): Node {
         case 'sqrt': return div(du(), mul(N(2), n));
         case 'cbrt': return div(du(), mul(N(3), sqr(n)));
         case 'abs': return mul(div(u, n), du());
+        case 'floor': case 'sign': return N(0);
         case 'logb': {
           const x = n.args[1]!;
           if (!dependsOn(u, v)) return div(d(x, v), mul(x, mkCall('ln', u)));
