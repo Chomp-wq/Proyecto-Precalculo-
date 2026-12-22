@@ -213,12 +213,14 @@ const cfg = args || {}
 //       { reports: { id: informe } }  el autor ya terminó: solo se revisa
 //       { resume: [ids] }        el autor anterior se interrumpió: retomar lo que hay en disco
 //       { review: 'full' | 'light' | 'none' }  (por omisión 'full')
+//       { model: '<alias o id exacto>' }       modelo de autores y revisores (por omisión el alias 'sonnet')
 const of = cfg.of || 1
 const shard = cfg.shard || 0
 const only = cfg.only || null
 const reports = cfg.reports || {}
 const resume = cfg.resume || []
 const reviewMode = cfg.review || 'full'
+const model = cfg.model || 'sonnet'
 const mine = PACKAGES.filter(
   (p, i) => (only ? only.includes(p.id) : i % of === shard) && (!cfg.course || p.course === cfg.course),
 )
@@ -233,7 +235,7 @@ const results = await pipeline(
     return agent(prompt, {
       label: 'escribir ' + pkg.id,
       phase: 'Escribir',
-      model: 'sonnet',
+      model: model,
       agentType: 'general-purpose',
       schema: AUTHOR_SCHEMA,
     }).then((author) => author || { missing: true })
@@ -255,7 +257,7 @@ const results = await pipeline(
     return agent(reviewPrompt(pkg, reviewMode) + extra, {
       label: 'revisar ' + pkg.id,
       phase: 'Revisar',
-      model: 'sonnet',
+      model: model,
       agentType: 'general-purpose',
       schema: REVIEW_SCHEMA,
     }).then((review) =>
