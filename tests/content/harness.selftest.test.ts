@@ -199,6 +199,10 @@ describe('texto: higiene', () => {
   it('signos dobles', () => {
     for (const s of ['$x + -3$', '$x - -3$', '$x + +3$', '$x - +3$', '$x--3$']) expect(rules(s)).toMatch(/signo doble/);
   });
+  it('igualdad sin lado derecho, salvo que se hable del símbolo', () => {
+    for (const t of ['Sea $f(x) = $, continua en $[0, 1]$.', 'Sea $f(x) = , $ con $x > 0$', 'da $y =$.']) expect(rules(t)).toMatch(/sin lado derecho/);
+    for (const t of ['Cambia el símbolo por $=$.', 'vale $x = .5$', 'es $x = 3$, listo']) expect(rules(t)).toBe('');
+  });
   it('-0 suelto y decimales de 7 cifras', () => {
     expect(rules('$-0$')).toMatch(/«-0»/);
     expect(rules('$-0.5$')).toBe('');

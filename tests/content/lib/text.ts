@@ -198,6 +198,7 @@ function mathHygiene(latex: string, out: Issue[]): void {
     [/(?<![\d.\w\\^_])0(?=[a-zA-Z])/, 'término con coeficiente 0 (p. ej. «0x»)'],
     [/(?<![\w.])-0(?![\d.])/, '«-0» suelto'],
     [/\\[dt]?frac\s*\{\s*\}/, '«\\frac{}{…}» con numerador vacío'],
+    [/[^\s]\s*=\s*[,;.](?!\d)/, 'igualdad sin lado derecho («= ,»): el generador dejó una expresión vacía'],
   ];
   for (const [re, rule] of rules) {
     const m = re.exec(mt);
@@ -257,6 +258,8 @@ export function hygiene(text: string, kind: 'rich' | 'latex', level: HygieneLeve
     }
   }
   if (kind === 'rich') {
+    const gap = /[^$\s]\s*=\s*\$\s*[,;.](?!\d)/.exec(text); // `$=$` suelto es el símbolo, no un hueco
+    if (gap) out.push({ rule: 'igualdad sin lado derecho («= $,»): el generador dejó una expresión vacía', at: excerpt(text, gap.index) });
     const nl = newlineInInlineMath(text);
     if (nl) out.push({ rule: 'salto de línea dentro de una fórmula en línea (¿\\n, \\neq o \\nu sin String.raw?)', at: nl });
   }
