@@ -79,7 +79,7 @@ describe('simplify', () => {
     ['2x/4', 'x/2'],
     ['(x^2)^3', 'x^6'],
     ['3!', '6'],
-    ['y*x+x*y', '2*y*x'],
+    ['y*x+x*y', '2*x*y'],
     ['1+x+2', 'x+3'],
   ])('%s → %s', (src, out) => {
     expect(S(src)).toBe(out);
