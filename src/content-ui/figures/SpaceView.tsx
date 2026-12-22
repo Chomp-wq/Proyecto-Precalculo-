@@ -4,7 +4,7 @@ import { Tex } from '@/content-ui/richtext';
 import { bind, scopeOf } from './exprCache';
 import { drawSpace, type SpaceModel } from './spaceDraw';
 import { DEFAULT_CAM, makeProjector, pickCam, PITCH_MAX, PITCH_MIN, type Cam } from './project3d';
-import { placeSimple, type SimpleReq } from './labels';
+import { alongCands, densify, placeLabels, pointCands, squareDir, type LabelReq } from './labels';
 import { colorVar } from './graphScene';
 import { FigureError } from './SceneView';
 import { useWidth } from './useWidth';
@@ -100,19 +100,30 @@ export const SpaceView = memo(function SpaceView({ spec }: { spec: SpaceSpec }) 
   const labels = useMemo(() => {
     if (!('model' in built)) return [];
     const proj = makeProjector(built.model.box, cam, width, H);
-    const reqs: SimpleReq[] = [];
+    const reqs: LabelReq[] = [];
+    // Los rótulos esquivan todas las flechas y los puntos, no solo el suyo.
+    const pts: [number, number][] = [];
+    const boxes: { l: number; r: number; t: number; b: number; wt: number }[] = [];
     (spec.points ?? []).forEach((p, i) => {
-      if (!p.label) return;
       const q = proj(...p.at);
-      reqs.push({ id: `p${i}`, latex: p.label, ax: q.sx, ay: q.sy, color: colorVar(p.color) });
+      boxes.push({ l: q.sx - 6, r: q.sx + 6, t: q.sy - 6, b: q.sy + 6, wt: 1 });
+      if (p.label) reqs.push({ id: `p${i}`, latex: p.label, color: colorVar(p.color), cands: pointCands(q.sx, q.sy), clamp: true });
     });
     (spec.vectors ?? []).forEach((v, i) => {
-      if (!v.label) return;
       const a = proj(...v.from);
       const b = proj(...v.to);
-      reqs.push({ id: `v${i}`, latex: v.label, ax: (a.sx + b.sx) / 2, ay: (a.sy + b.sy) / 2, color: colorVar(v.color) });
+      const line = densify([
+        [a.sx, a.sy],
+        [b.sx, b.sy],
+      ]);
+      pts.push(...line);
+      boxes.push({ l: b.sx - 7, r: b.sx + 7, t: b.sy - 7, b: b.sy + 7, wt: 0.6 });
+      if (!v.label) return;
+      // Primero más allá de la punta; si ahí estorba, a un lado de la flecha.
+      const beyond = pointCands(b.sx, b.sy, [squareDir(b.sx - a.sx, b.sy - a.sy)]);
+      reqs.push({ id: `v${i}`, latex: v.label, color: colorVar(v.color), cands: [...beyond, ...alongCands(line, undefined, 0.6)], clamp: true });
     });
-    return placeSimple(reqs, width, H);
+    return placeLabels(reqs, width, H, { pts, boxes });
   }, [built, spec, cam, width, H]);
 
   const onDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {

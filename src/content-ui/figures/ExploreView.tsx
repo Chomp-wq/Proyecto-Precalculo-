@@ -7,9 +7,12 @@ import s from './figures.module.css';
 
 type Values = Record<string, number>;
 
-function decimalsOf(step: number): number {
+/** Decimales con los que se muestran sin redondeo los valores `min + k·step` (0.25 necesita 2, no 1); como mucho 4. */
+export function decimalsOf(step: number, min = 0): number {
   if (!(step > 0)) return 2;
-  return Math.min(4, Math.max(0, -Math.floor(Math.log10(step) + 1e-9)));
+  const whole = (v: number) => Math.abs(v - Math.round(v)) < 1e-6;
+  for (let d = 0; d <= 4; d++) if (whole(step * 10 ** d) && whole(min * 10 ** d)) return d;
+  return 2; // pasos irracionales, como π/12
 }
 
 /** Exploración: deslizadores táctiles que controlan una gráfica y lecturas en vivo. */
@@ -80,7 +83,7 @@ export const ExploreView = memo(function ExploreView({ spec }: { spec: ExploreSp
       <GraphView spec={spec.graph} params={graphValues} />
       <div className={s.sliders}>
         {spec.params.map((p) => {
-          const d = decimalsOf(p.step);
+          const d = decimalsOf(p.step, p.min);
           const v = values[p.name] ?? p.value;
           return (
             <label key={p.name} className={s.slider}>

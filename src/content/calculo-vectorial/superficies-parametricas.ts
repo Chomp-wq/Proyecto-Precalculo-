@@ -439,10 +439,10 @@ export default defineTopic({
       figures: [
         {
           figure: space({
-            x: [-3, 3], y: [-3, 3], z: [0, 5],
+            x: [-2, 2], y: [-2, 2], z: [0, 3],
             surfaces: [{ expr: '0.5*(x^2 + y^2)', color: 'gris' }],
             curves: [
-              { x: 't', y: '0', z: '0.5*t^2', t: [0, 2.8], color: 'azul' },
+              { x: 't', y: '0', z: '0.5*t^2', t: [0, 2], color: 'azul' },
               { x: 'cos(t)', y: 'sin(t)', z: '0.5', t: [0, 6.283], color: 'rojo' },
             ],
             vectors: [

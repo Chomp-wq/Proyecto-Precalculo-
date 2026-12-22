@@ -62,7 +62,7 @@ function ballRegion(rng: Rng, level: Level, noFull = false): Region {
     r0 > 0
       ? r`entre las esferas $x^{2} + y^{2} + z^{2} = ${r0 * r0}$ y $x^{2} + y^{2} + z^{2} = ${R * R}$`
       : r`dentro de la esfera $x^{2} + y^{2} + z^{2} = ${R * R}$`;
-  const half = upper ? r`, arriba del plano $xy$` : lower ? r`, abajo del plano $xy$` : '';
+  const half = upper ? r`, arriba del plano $xy$` : lower ? r`, debajo del plano $xy$` : '';
   return { r0, r1: R, p0, p1, t1: th.t1, desc: `${base}${half}${and(th.cond)}` };
 }
 
@@ -80,7 +80,7 @@ function coneRegion(rng: Rng, level: Level): Region & { cone: (typeof CONE)[numb
     cone,
     below,
     desc: below
-      ? r`dentro de la esfera $x^{2} + y^{2} + z^{2} = ${R * R}$, arriba del plano $xy$ y **abajo** del cono $${cone.tex}$${and(th.cond)}`
+      ? r`dentro de la esfera $x^{2} + y^{2} + z^{2} = ${R * R}$, arriba del plano $xy$ y **debajo** del cono $${cone.tex}$${and(th.cond)}`
       : r`dentro de la esfera $x^{2} + y^{2} + z^{2} = ${R * R}$ y **arriba** del cono $${cone.tex}$${and(th.cond)}`,
   };
 }
@@ -407,7 +407,7 @@ donde $\rho \ge 0$, $0 \le \theta \le 2\pi$ y $0 \le \phi \le \pi$, se tiene $dV
       ],
     },
     kinesthetic: {
-      activity: r`Mueve el deslizador $a$ para abrir o cerrar el cono en el corte vertical de una bola de radio $2$. Antes de mover, **predice** qué volumen tendrá el sólido sobre el cono cuando $\phi = \pi/2$. Luego calcula a mano $2\pi\cdot\frac{8}{3}\cdot(1 - \cos a)$ para $a = 1$ (en radianes, con calculadora) y compara con la lectura.`,
+      activity: r`Mueve el deslizador $a$ para abrir o cerrar el cono en el corte vertical de una bola de radio $2$. Antes de mover, **predice** qué volumen tendrá el sólido sobre el cono cuando $a = \pi/2$. Luego calcula a mano $2\pi\cdot\frac{8}{3}\cdot(1 - \cos a)$ para $a = 1$ (en radianes, con calculadora) y compara con la lectura.`,
       explore: {
         params: [{ name: 'a', label: 'a', min: 0.2, max: 3, step: 0.2, value: 0.8 }],
         graph: graph({
