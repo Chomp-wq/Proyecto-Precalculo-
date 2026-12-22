@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, Spinner } from '@/ui';
 import { seededShuffle } from '../seededShuffle';
 import { unitTitle } from '../home/topicState';
 import { HARD_KEY, readIds } from './formulaData';
+import { TopicNote } from './FormulaNote';
 import f from './formula.module.css';
 
 const ROUND = 10;
@@ -20,10 +21,12 @@ export interface FormulaCardsProps {
   favs: ReadonlySet<string>;
   getSetting: (key: string) => unknown;
   setSetting: (key: string, value: unknown) => void;
+  /** Apuntes propios del tema (se ven en el reverso). */
+  getNote: (topicId: string) => string;
 }
 
 /** Repaso rápido de fórmulas aprendidas: ves el nombre del tema, intentas recordarla y te calificas. */
-export function FormulaCards({ ids, contents, loading, favs, getSetting, setSetting }: FormulaCardsProps) {
+export function FormulaCards({ ids, contents, loading, favs, getSetting, setSetting, getNote }: FormulaCardsProps) {
   const [favOnly, setFavOnly] = useState(false);
   const pool = useMemo(
     () => ids.filter((id) => (contents.get(id)?.lesson.formulas.length ?? 0) > 0 && (!favOnly || favs.has(id))),
@@ -155,6 +158,7 @@ export function FormulaCards({ ids, contents, loading, favs, getSetting, setSett
             {formulas.map((x, i) => (
               <Tex key={i} latex={x} display />
             ))}
+            <TopicNote text={getNote(id)} />
           </div>
         ) : (
           <span className={f.flashAsk}>¿Recuerdas la fórmula o la regla?</span>

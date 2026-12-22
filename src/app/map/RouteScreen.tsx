@@ -62,7 +62,7 @@ export function RouteScreen() {
             </button>
           )}
           {!target && isOpenable(state) && !done && (
-            <Button size="sm" variant="secondary" className={s.stepOpen} onClick={() => opener.open(tid)} aria-label={`Abrir la lección: ${t.title}`}>
+            <Button variant="secondary" className={s.stepOpen} onClick={() => opener.open(tid)} aria-label={`Abrir la lección: ${t.title}`}>
               Abrir
             </Button>
           )}

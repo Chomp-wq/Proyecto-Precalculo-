@@ -186,7 +186,9 @@ try {
 
   await page.getByRole('button', { name: /Área de sen x/ }).click();
   await page.getByRole('tab', { name: 'Área' }).click();
-  assert.match(await page.getByTestId('lab-area').textContent(), /^2$|^1\.9999|^2\.0/);
+  // De 0 a 2π lo de arriba cancela lo de abajo.
+  assert.equal(await page.getByTestId('lab-area').textContent(), '0');
+  assert.match(await page.locator('body').textContent(), /b = 2π/);
   await shot(page, 'lab-area');
 
   await page.getByRole('button', { name: /Sumas de Riemann/ }).click();
@@ -215,6 +217,76 @@ try {
   await page.getByRole('button', { name: /Deslizador/ }).click();
   await page.waitForSelector('input[type=range]');
   await shot(page, 'lab-parametros');
+
+  step('Laboratorio: límite en el infinito');
+  await page.getByRole('button', { name: /Compara x² y su derivada/ }).click();
+  await page.getByRole('tab', { name: 'Límite' }).click();
+  await page.getByRole('button', { name: 'x tiende a infinito' }).click();
+  assert.deepEqual((await page.locator('[data-testid="lab-limit"] td:first-child').allTextContents()).slice(0, 3), ['10', '100', '1000']);
+  await page.getByText('El límite es ∞.').waitFor();
+  await page.getByTestId('lab-limit').scrollIntoViewIfNeeded();
+  await shot(page, 'lab-limite-infinito');
+
+  step('Laboratorio: deshacer y gráficas guardadas');
+  await page.getByRole('button', { name: 'Limpiar' }).click();
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  assert.ok((await pathOf(page)).length > 50, 'al deshacer vuelve la gráfica');
+  await page.getByRole('button', { name: 'Guardar esta gráfica' }).click();
+  await page.getByRole('textbox', { name: 'Nombre' }).fill('Mi parábola');
+  await shot(page, 'lab-guardar');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await page.getByRole('button', { name: 'Mi parábola', exact: true }).scrollIntoViewIfNeeded();
+  await shot(page, 'lab-guardadas');
+  assert.equal((await page.evaluate(() => window.__dominio.engine.getSetting('lab.saved'))).length, 1);
+
+  step('Laboratorio: funciones difíciles sin errores');
+  for (const expr of ['x^x^x', '1/x^9', 'e^(e^x)', 'tan(1/x)', 'x^x^x^x', 'ln(sin(x))', '10^300*x', 'sqrt(-1-x^2)']) {
+    await page.evaluate((e) => {
+      const eng = window.__dominio.engine;
+      const st = eng.getSetting('lab.last');
+      eng.setSetting('lab.last', { ...st, mode: 'fx', fns: [{ expr: e, expr2: '', color: 'azul', visible: true }], tools: { ...st.tools, tangent: true, x0: 2, area: true, a: 0, b: 3, riemann: true, points: true, deriv: true } });
+    }, expr);
+    // Al salir, el Laboratorio guarda lo suyo: se sale primero y se vuelve a fijar.
+    await go(page, '#/inicio', 'text=Hola');
+    await page.evaluate((e) => {
+      const eng = window.__dominio.engine;
+      const st = eng.getSetting('lab.last');
+      eng.setSetting('lab.last', { ...st, fns: [{ expr: e, expr2: '', color: 'azul', visible: true }], tools: { ...st.tools, tangent: true, x0: 2, area: true, a: 0, b: 3, riemann: true, points: true, deriv: true } });
+    }, expr);
+    await go(page, '#/laboratorio', '[data-testid="lab-plot"]');
+    for (const tab of ['Tangente', 'Derivada', 'Área', 'Puntos', 'Tabla', 'Límite']) await page.getByRole('tab', { name: tab }).click();
+    const b = await page.getByTestId('lab-plot').boundingBox();
+    await page.mouse.click(b.x + b.width * 0.8, b.y + 40);
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(150);
+    assert.deepEqual(errors, [], `errores con ${expr}`);
+  }
+
+  step('Laboratorio: tocar con letra Muy grande');
+  await page.evaluate(() => {
+    const eng = window.__dominio.engine;
+    const st = eng.getSetting('lab.last');
+    eng.setSetting('lab.last', { ...st, fns: [{ expr: 'x', expr2: '', color: 'azul', visible: true }], view: { xmin: -6, xmax: 6, ymin: -6, ymax: 6 }, tools: { ...st.tools, tangent: false, area: false, riemann: false, points: false, deriv: false } });
+  });
+  await go(page, '#/inicio', 'text=Hola');
+  await page.evaluate(() => (document.documentElement.style.zoom = '1.3'));
+  await page.evaluate(() => {
+    const eng = window.__dominio.engine;
+    const st = eng.getSetting('lab.last');
+    eng.setSetting('lab.last', { ...st, fns: [{ expr: 'x', expr2: '', color: 'azul', visible: true }], view: { xmin: -6, xmax: 6, ymin: -6, ymax: 6 }, tools: { ...st.tools, tangent: false, area: false, riemann: false, points: false, deriv: false } });
+  });
+  await go(page, '#/laboratorio', '[data-testid="lab-plot"]');
+  const big = await page.getByTestId('lab-plot').boundingBox();
+  await page.mouse.click(big.x + big.width * 0.75, big.y + big.height * 0.25);
+  await page.waitForTimeout(200);
+  assert.match(await page.getByTestId('lab-readout').textContent(), /Punto en la curva: \((2\.9\d*|3(\.0\d*)?), /);
+  const stage = await page.getByTestId('lab-plot').evaluate((el) => el.closest('[class*="stage"]').getBoundingClientRect().height / window.innerHeight);
+  assert.ok(stage < 0.6, `la zona fija ocupa demasiado: ${stage}`);
+  await shot(page, 'lab-letra-grande');
+  await scheme(page, 'dark');
+  await shot(page, 'lab-letra-grande-oscuro');
+  await scheme(page, 'light');
+  await page.evaluate(() => (document.documentElement.style.zoom = ''));
 
   step('Laboratorio: gestos');
   const box = await page.getByTestId('lab-plot').boundingBox();

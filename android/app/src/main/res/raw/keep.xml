@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El ícono de los avisos se pide por nombre desde la web: sin esto, shrinkResources lo quitaría. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_dominio" />

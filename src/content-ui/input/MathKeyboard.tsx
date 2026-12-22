@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, ChevronDown, Delete, Undo2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, CircleHelp, Delete, Undo2 } from 'lucide-react';
 import { tapLight } from '@/platform/haptics';
 import { cx } from '@/ui/cx';
 import { useMathInputApi, useMathInputState } from './context';
+import { InputHelp } from './InputHelp';
 import type { MathMode } from './editor';
 import { PAGES, initialPage, pageLayout, type KeyDef, type PageId } from './keys';
 import s from './keyboard.module.css';
@@ -92,6 +93,10 @@ export interface MathKeyboardProps {
   /** «Siguiente» o «Listo» (o lo que corresponda). */
   actionLabel: string;
   onInsert: (text: string, caret?: number, close?: string) => void;
+  /** Tecla a/b (si no se da, inserta «/»). */
+  onFraction?: () => void;
+  /** «¿Cómo lo escribo?» (si no se da, no se muestra el botón). */
+  onHelp?: () => void;
   /** Deshacer el último cambio (si no se da, no se muestra la tecla). */
   onUndo?: () => void;
   onMove: (dir: 'left' | 'right') => void;
@@ -104,7 +109,7 @@ export interface MathKeyboardProps {
 
 /** Teclado matemático (presentación). Para usarlo con campos, ver `MathKeyboardDock`. */
 export function MathKeyboard({
-  mode = 'expr', vars, page, onPage, actionLabel, onInsert, onUndo, onMove, onBackspace, onAction, onHide, extraKeys,
+  mode = 'expr', vars, page, onPage, actionLabel, onInsert, onFraction, onHelp, onUndo, onMove, onBackspace, onAction, onHide, extraKeys,
 }: MathKeyboardProps) {
   const [shift, setShift] = useState(false);
   const [second, setSecond] = useState(false);
@@ -124,6 +129,7 @@ export function MathKeyboard({
       return;
     }
     if (def.insert === undefined || def.disabled) return;
+    if (def.frac && onFraction) return onFraction();
     const text = def.letter && shift ? def.insert.toUpperCase() : def.insert;
     onInsert(text, def.caret, def.close);
     if (shift && def.letter) setShift(false);
@@ -152,6 +158,23 @@ export function MathKeyboard({
             {p.label}
           </button>
         ))}
+        {onHelp && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="¿Cómo lo escribo?"
+            aria-haspopup="dialog"
+            className={cx(s.tab, s.help)}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              onHelp();
+            }}
+            onMouseDown={keep}
+            onClick={(e) => e.detail === 0 && onHelp()}
+          >
+            <CircleHelp size={20} aria-hidden="true" />
+          </button>
+        )}
         {onHide && (
           <button
             type="button"
@@ -205,20 +228,26 @@ export interface MathKeyboardDockProps {
   /** Texto de la tecla de acción cuando no hay más campos (por omisión «Listo»). */
   doneLabel?: string;
   extraKeys?: KeyDef[];
+  /** Botón «¿Cómo lo escribo?» (por omisión sí). */
+  help?: boolean;
 }
 
 /**
  * Teclado acoplado al final de una pantalla en columna flex. Aparece cuando hay un campo
  * activo y escribe en él; desaparece al quitar el foco.
  */
-export function MathKeyboardDock({ doneLabel = 'Listo', extraKeys }: MathKeyboardDockProps) {
+export function MathKeyboardDock({ doneLabel = 'Listo', extraKeys, help = true }: MathKeyboardDockProps) {
   const api = useMathInputApi();
   const { active } = useMathInputState();
   const [pageState, setPageState] = useState<{ id: string; page: PageId } | null>(null);
-  if (!active) return null;
+  // La hoja de ayuda sigue abierta aunque el campo pierda el foco (y con él se oculte el teclado).
+  const [helpFor, setHelpFor] = useState<{ mode: MathMode; vars?: string[] } | null>(null);
+  const sheet = help && <InputHelp open={helpFor !== null} mode={helpFor?.mode} vars={helpFor?.vars} onClose={() => setHelpFor(null)} />;
+  if (!active) return <>{sheet}</>;
   const page = pageState && pageState.id === active.id ? pageState.page : initialPage(active.mode);
   const hasNext = api.hasNext();
   return (
+    <>
     <div className={s.dock}>
       <MathKeyboard
         mode={active.mode}
@@ -227,6 +256,8 @@ export function MathKeyboardDock({ doneLabel = 'Listo', extraKeys }: MathKeyboar
         onPage={(p) => setPageState({ id: active.id, page: p })}
         actionLabel={hasNext ? 'Siguiente' : doneLabel}
         onInsert={(text, caret, close) => api.dispatch({ type: 'insert', text, caret, close })}
+        onFraction={() => api.dispatch({ type: 'frac' })}
+        onHelp={help ? () => setHelpFor({ mode: active.mode, vars: active.vars }) : undefined}
         onUndo={() => api.dispatch({ type: 'undo' })}
         onMove={(dir) => api.dispatch({ type: dir })}
         onBackspace={() => api.dispatch({ type: 'backspace' })}
@@ -235,5 +266,7 @@ export function MathKeyboardDock({ doneLabel = 'Listo', extraKeys }: MathKeyboar
         extraKeys={extraKeys}
       />
     </div>
+    {sheet}
+    </>
   );
 }

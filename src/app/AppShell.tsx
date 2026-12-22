@@ -4,7 +4,28 @@ import { exitApp, onBackButton } from '@/platform/lifecycle';
 import { tapLight } from '@/platform/haptics';
 import { BottomNav, Dialog, NAV_TABS, Screen, TopBar, type NavTab } from '@/ui';
 import { runBackHandlers } from './backHandler';
+import { useEngine } from './engine';
+import { ErrorBoundary } from './ErrorBoundary';
 import { findRoute } from './routes';
+import { SafetyBanner } from './safety/SafetyBanner';
+import safety from './safety/safety.module.css';
+
+/** El contenido de cada ruta, con su red de seguridad. El error se anota en la bitácora. */
+function ScreenOutlet() {
+  const engine = useEngine();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <ErrorBoundary
+      resetKey={pathname}
+      onHome={() => navigate('/inicio', { replace: true })}
+      beforeReload={() => engine.flush()}
+      onError={(e) => engine.logError(String((e as Error)?.message ?? e))}
+    >
+      <Outlet />
+    </ErrorBoundary>
+  );
+}
 
 /** Armazón: barra superior + contenido + barra inferior (solo en las 4 pestañas principales). */
 export function AppShell() {
@@ -38,15 +59,18 @@ export function AppShell() {
         top={<TopBar title={meta.title} onBack={meta.root ? undefined : () => navigate(-1)} />}
         bottom={meta.nav ? <BottomNav active={meta.nav} onChange={goTab} /> : undefined}
       >
-        <Outlet />
+        <ScreenOutlet />
       </Screen>
     ) : (
-      <Outlet />
+      <ScreenOutlet />
     );
 
   return (
     <>
-      {content}
+      <div className={safety.shell}>
+        <SafetyBanner />
+        <div className={safety.body}>{content}</div>
+      </div>
       <Dialog
         open={confirmExit}
         title="¿Salir de Dominio?"

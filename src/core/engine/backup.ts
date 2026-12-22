@@ -26,7 +26,7 @@ export interface BackupSummary {
 }
 
 export type BackupDecode =
-  | { ok: true; state: EngineState; summary: BackupSummary }
+  | { ok: true; state: EngineState; summary: BackupSummary; ev: number | null }
   | { ok: false; reason: BackupFailure; message: string };
 
 const MESSAGES: Record<BackupFailure, string> = {
@@ -72,6 +72,8 @@ const canDecompress = (): boolean => typeof DecompressionStream !== 'undefined' 
 export interface Payload {
   v: number;
   t: number;
+  /** Resultados que llevaba contados el dispositivo (`EngineState.ledger.n`); los respaldos 2.1 no lo traen. */
+  e?: number;
   s: Record<string, unknown>;
 }
 
@@ -93,6 +95,7 @@ export function backupPayload(state: EngineState, now: number): Payload {
   return {
     v: SCHEMA_VERSION,
     t: now,
+    e: state.ledger.n,
     s: {
       pledgeAt: state.pledgeAt,
       installedAt: state.installedAt,
@@ -110,6 +113,8 @@ export function backupPayload(state: EngineState, now: number): Payload {
       settings: state.settings,
       lastTopic: state.lastTopic,
       learnedOrder: state.learnedOrder,
+      exam: state.exam,
+      mock: { history: state.mock.history },
     },
   };
 }
@@ -168,8 +173,15 @@ export async function decodeBackup(code: string, now = 0): Promise<BackupDecode>
   if (!bytes) return fail('corrupt');
   if (parts[1] === 'z') {
     if (!canDecompress()) return fail('unsupported');
+    let stream: DecompressionStream;
     try {
-      bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
+      // 'deflate-raw' llegó después que DecompressionStream (Chrome 103).
+      stream = new DecompressionStream('deflate-raw');
+    } catch {
+      return fail('unsupported');
+    }
+    try {
+      bytes = await pipe(bytes, stream);
     } catch {
       return fail('corrupt');
     }
@@ -186,5 +198,8 @@ export async function decodeBackup(code: string, now = 0): Promise<BackupDecode>
   // Un respaldo no trae sesiones a medias ni reloj propio.
   state.review.active = null;
   state.check.active = null;
-  return { ok: true, state, summary: summarize(state, payload.t) };
+  state.mock.active = null;
+  state.practice = null;
+  state.lastBackupAt = null;
+  return { ok: true, state, summary: summarize(state, payload.t), ev: typeof payload.e === 'number' ? payload.e : null };
 }

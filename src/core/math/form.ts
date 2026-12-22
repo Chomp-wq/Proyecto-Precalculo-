@@ -59,6 +59,53 @@ function mulFactors(n: Node): Node[] {
 
 const isRadical = (n: Node): boolean => n.k === 'call' && (n.fn === 'sqrt' || n.fn === 'cbrt' || n.fn === 'root');
 
+const containsRadical = (n: Node): boolean => {
+  let r = false;
+  walk(n, (x) => { if (isRadical(x)) r = true; });
+  return r;
+};
+
+/** Huella de una expresión que no distingue el orden de los sumandos ni de los factores. */
+function orderKey(n: Node): string {
+  if (n.k === 'bin' && (n.op === '+' || n.op === '-')) {
+    const terms: string[] = [];
+    const go = (x: Node, sign: 1 | -1): void => {
+      if (x.k === 'bin' && x.op === '+') { go(x.a, sign); go(x.b, sign); }
+      else if (x.k === 'bin' && x.op === '-') {
+        go(x.a, sign);
+        // `a - (b + c)` conserva su paréntesis: no es lo mismo que `a - b - c`.
+        if (isSum(x.b)) terms.push((sign > 0 ? '-' : '+') + orderKey(x.b));
+        else go(x.b, (-sign) as 1 | -1);
+      } else if (x.k === 'neg' && !isSum(x.a) && x.a.k !== 'neg') go(x.a, (-sign) as 1 | -1);
+      else terms.push((sign > 0 ? '+' : '-') + orderKey(x));
+    };
+    go(n, 1);
+    return `S(${terms.sort().join('')})`;
+  }
+  switch (n.k) {
+    case 'num': return String(n.v);
+    case 'var':
+    case 'const': return n.name;
+    case 'neg': return `N(${orderKey(n.a)})`;
+    case 'fact': return `F(${orderKey(n.a)})`;
+    case 'call': return `${n.fn}(${n.args.map(orderKey).join(',')})`;
+    case 'bin': {
+      if (n.op !== '*') return `(${orderKey(n.a)}${n.op}${orderKey(n.b)})`;
+      // Los signos se quedan donde están: (−3)(−x) no es «lo mismo escrito» que 3x.
+      const factors: string[] = [];
+      const go = (x: Node): void => {
+        if (x.k === 'bin' && x.op === '*') { go(x.a); go(x.b); }
+        else factors.push(orderKey(x));
+      };
+      go(n);
+      return `P(${factors.sort().join('·')})`;
+    }
+  }
+}
+
+/** ¿Es la misma expresión escrita, salvo el orden de sumandos y factores? */
+export const sameUpToOrder = (a: Node, b: Node): boolean => orderKey(a) === orderKey(b);
+
 /* ------------------------------------------------------------------ */
 /*  Forma cerrada de un número                                          */
 /* ------------------------------------------------------------------ */
@@ -67,13 +114,16 @@ export interface ClosedCtx {
   fns: Set<FnName>;
   consts: Set<string>;
   allowRatPow: boolean;
+  /** `exact` trae productos sin desarrollar (p. ej. `2(1 + sqrt(3))`): entonces se admiten. */
+  factored: boolean;
   /** `exact` contiene funciones o constantes: un decimal escrito sería solo una aproximación. */
   irrational: boolean;
 }
 
 export function ctxFromExact(exact: Node | null): ClosedCtx {
-  const ctx: ClosedCtx = { fns: new Set(), consts: new Set(), allowRatPow: false, irrational: false };
+  const ctx: ClosedCtx = { fns: new Set(), consts: new Set(), allowRatPow: false, factored: false, irrational: false };
   if (!exact) return ctx;
+  ctx.factored = hasProductWithSum(exact);
   walk(exact, (n) => {
     if (n.k === 'call') { ctx.fns.add(n.fn); ctx.irrational = true; }
     else if (n.k === 'const') { ctx.consts.add(n.name); ctx.irrational = true; }
@@ -158,6 +208,11 @@ export function closedFormViolation(root: Node, ctx: ClosedCtx): string | null {
           if (fs.filter(isRatLit).length >= 2) { fail('Simplifica tu respuesta: efectúa las multiplicaciones entre números'); return; }
           if (fs.some((f) => f.k === 'num' && (f.v === 1 || f.v === 0))) { fail('Simplifica tu respuesta: quita los factores 1 o 0 que sobran'); return; }
           if (fs.filter(isRadical).length >= 2) { fail('Simplifica tu respuesta: combina los radicales'); return; }
+          // 4√5(−2 − 3√6) es el enunciado sin resolver: hay radicales por multiplicar.
+          const sums = fs.filter((f) => isSum(f) && containsRadical(f));
+          if (!ctx.factored && sums.length > 0 && fs.some((f) => f !== sums[0] && (containsRadical(f) || isSum(f)))) {
+            fail('Desarrolla el producto y simplifica: no dejes paréntesis por multiplicar'); return;
+          }
         } else if (op === '/') {
           if (isRatLit(a) && isRatLit(b)) {
             if (!(isSignedInt(a) && isSignedInt(b))) { fail('Simplifica tu respuesta a un solo número'); return; }
@@ -176,6 +231,9 @@ export function closedFormViolation(root: Node, ctx: ClosedCtx): string | null {
           }
         } else if (op === '^') {
           if (isRatLit(a) && isRatLit(b) && !ctx.allowRatPow) { fail('Efectúa la potencia y escribe solo el resultado'); return; }
+          if (!ctx.factored && isSum(a) && containsRadical(a) && b.k === 'num' && Number.isInteger(b.v) && b.v >= 2) {
+            fail('Desarrolla la potencia y simplifica'); return;
+          }
         }
         go(a);
         go(b);
@@ -341,6 +399,11 @@ function radicalInDenominator(root: Node): boolean {
   };
   walk(root, (n) => {
     if (n.k === 'bin' && n.op === '/' && hasRad(n.b)) bad = true;
+    // x^(−1/2) y (√x)^(−1) también dejan el radical abajo.
+    if (n.k === 'bin' && n.op === '^' && !hasVars(n.b)) {
+      const e = evalReal(n.b, {});
+      if (e < 0 && (!Number.isInteger(e) || hasRad(n.a))) bad = true;
+    }
   });
   return bad;
 }
@@ -602,12 +665,46 @@ function topNumerator(n: Node): Node | null {
   return null;
 }
 
+/** Sustitución sin efectuar: (2x)^2, (−x)^3, (x^2)^3, −2(−x) o −(−x). */
+function unexpandedPower(root: Node): boolean {
+  let bad = false;
+  walk(root, (n) => {
+    if (n.k === 'neg' && n.a.k === 'neg' && hasVars(n)) bad = true;
+    if (n.k !== 'bin') return;
+    if (n.op === '*' && n.b.k === 'neg' && hasVars(n.b)) bad = true;
+    if (n.op !== '^' || !isInt(n.b) || !hasVars(n.a)) return;
+    const base = n.a;
+    if (base.k === 'neg' || (base.k === 'bin' && (base.op === '*' || base.op === '/' || base.op === '^'))) bad = true;
+  });
+  return bad;
+}
+
+/** ¿Alguna suma tiene un término que aún es «número por paréntesis» (o un paréntesis restado)? */
+function pendingParentheses(root: Node): boolean {
+  let bad = false;
+  walk(root, (n) => {
+    if (bad || !isSum(n) || n.k !== 'bin') return;
+    if (n.op === '-' && isSum(n.b)) bad = true;
+    for (const side of [n.a, n.b]) {
+      if (side.k === 'neg' && isSum(side.a)) bad = true;
+      const fs = mulFactors(side);
+      if (fs.length >= 2 && fs.some(isRatLit) && fs.some(isSum)) bad = true;
+    }
+  });
+  return bad;
+}
+
 /** Mensaje si la expresión (ya equivalente) no cumple la forma pedida; null si la cumple. */
 export function exprFormViolation(form: ExprForm, student: Node, expected: Node): string | null {
-  if (toExpr(student) === toExpr(expected)) return null;
+  if (sameUpToOrder(student, expected)) return null;
   switch (form) {
     case 'expanded':
       if (hasProductWithSum(student)) return 'Desarrolla los productos y las potencias de paréntesis';
+      if (hasVariableDenominator(student) && !hasVariableDenominator(expected)) {
+        return 'Efectúa la división: el resultado no lleva variables en el denominador';
+      }
+      if (unexpandedPower(student) && !unexpandedPower(expected)) return 'Efectúa las potencias y los signos que quedaron entre paréntesis';
+      if (literalArithmetic(student) && !literalArithmetic(expected)) return 'Efectúa las operaciones entre números y simplifica';
       {
         let zero = false;
         walk(student, (n) => { if (isSum(n) && sumTerms(n).some((t) => t.k === 'num' && t.v === 0)) zero = true; });
@@ -647,6 +744,7 @@ export function exprFormViolation(form: ExprForm, student: Node, expected: Node)
     case 'rationalized':
       return radicalInDenominator(student) ? 'Racionaliza el denominador: no deben quedar radicales abajo' : null;
     case 'simplified': {
+      if (pendingParentheses(student) && !hasProductWithSum(expected)) return 'Quita los paréntesis y simplifica';
       if (literalArithmetic(student)) return 'Efectúa las operaciones entre números y simplifica';
       if (likeTermsInTree(student)) return 'Combina los términos semejantes';
       if (nestedFractions(student)) return 'Simplifica las fracciones anidadas';

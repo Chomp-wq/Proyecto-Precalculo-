@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react';
+import { useModalBack } from './backStack';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
-/** Bloquea el desplazamiento, atrapa el foco, cierra con Escape y devuelve el foco al cerrar. */
+/** Bloquea el desplazamiento, atrapa el foco, cierra con Escape o el botón atrás y devuelve el foco al cerrar. */
 export function useModal(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  useModalBack(() => closeRef.current(), open);
 
   useEffect(() => {
     if (!open) return;
@@ -25,10 +27,13 @@ export function useModal(open: boolean, onClose: () => void) {
         if (items.length === 0) return;
         const a = items[0];
         const z = items[items.length - 1];
-        if (e.shiftKey && document.activeElement === a) {
+        const at = document.activeElement;
+        // Con el foco en el propio contenedor (se tocó un texto) o fuera, también se queda dentro.
+        const outside = at === node || !node.contains(at);
+        if (e.shiftKey && (outside || at === a)) {
           e.preventDefault();
           z.focus();
-        } else if (!e.shiftKey && document.activeElement === z) {
+        } else if (!e.shiftKey && (outside || at === z)) {
           e.preventDefault();
           a.focus();
         }

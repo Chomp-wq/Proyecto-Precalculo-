@@ -12,13 +12,17 @@ export interface StyleTestScreenProps {
   onExit?: () => void;
   /** Respuestas previas (al repetir o reanudar). */
   initialAnswers?: StyleAnswers;
+  /** Pregunta en la que se quedó. */
+  initialIndex?: number;
+  /** Cada cambio de respuestas o de pregunta, para poder retomarlo. */
+  onProgress?: (answers: StyleAnswers, index: number) => void;
 }
 
 /** Pausa breve para ver la selección antes de avanzar. */
 const ADVANCE_MS = 220;
 
-export function StyleTestScreen({ onComplete, onExit, initialAnswers }: StyleTestScreenProps) {
-  const [index, setIndex] = useState(0);
+export function StyleTestScreen({ onComplete, onExit, initialAnswers, initialIndex = 0, onProgress }: StyleTestScreenProps) {
+  const [index, setIndex] = useState(() => Math.max(0, Math.min(STYLE_QUESTIONS.length - 1, Math.trunc(initialIndex) || 0)));
   const [answers, setAnswers] = useState<StyleAnswers>(initialAnswers ?? {});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const total = STYLE_QUESTIONS.length;
@@ -45,8 +49,10 @@ export function StyleTestScreen({ onComplete, onExit, initialAnswers }: StyleTes
       clearTimeout(timer.current);
       timer.current = null;
     }
-    if (index > 0) setIndex(index - 1);
-    else onExit?.();
+    if (index > 0) {
+      setIndex(index - 1);
+      onProgress?.(answers, index - 1);
+    } else onExit?.();
   };
 
   useBackHandler(() => {
@@ -64,7 +70,10 @@ export function StyleTestScreen({ onComplete, onExit, initialAnswers }: StyleTes
     timer.current = setTimeout(() => {
       timer.current = null;
       if (index + 1 >= total) onComplete(scoreStyleTest(next), next);
-      else setIndex(index + 1);
+      else {
+        setIndex(index + 1);
+        onProgress?.(next, index + 1);
+      }
     }, ADVANCE_MS);
   };
 

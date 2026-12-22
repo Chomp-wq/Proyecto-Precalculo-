@@ -102,3 +102,5 @@
 .items li:last-child { border-bottom: 0; padding-bottom: 0; }
 .trend { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-2); }
 .undo { padding-left: 0; padding-right: 8px; }
+.time { min-height: var(--tap); padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
+.notes { font-size: 14px; color: var(--text-2); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }

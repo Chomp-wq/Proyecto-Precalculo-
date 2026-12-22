@@ -16,6 +16,7 @@ import type {
   CourseSummary,
   DayStat,
   EngineSnapshot,
+  ExamView,
   GoalHint,
   NextReason,
   PlanItem,
@@ -163,9 +164,12 @@ function reinforced(core: EngineCore, id: string): boolean {
 }
 
 /** Temas recomendados dentro del alcance de la meta, mejor primero, y por qué va ese primero. */
-function recommend(core: EngineCore, statuses: TopicStatus[]): { ids: string[]; reason: NextReason | null } {
+function recommend(core: EngineCore, statuses: TopicStatus[], exam: ExamView | null): { ids: string[]; reason: NextReason | null } {
   const g = core.graph;
   const { scope, dist } = core.scope();
+  // Lo que falta para el examen (mientras no pase el día) va primero, aunque quede fuera de la meta.
+  const forExam = new Map<number, number>();
+  if (exam && exam.daysLeft >= 0) exam.pending.forEach((id, k) => forExam.set(g.idx(id), k));
   const t = core.time();
   const expected = predictor(core);
   const learning: number[] = [];
@@ -175,7 +179,7 @@ function recommend(core: EngineCore, statuses: TopicStatus[]): { ids: string[]; 
   const last = core.state.lastTopic;
   const curUnit = last && g.has(last) ? g.unitOf[g.idx(last)] : null;
   const rec = (i: number) => core.state.topics[g.ids[i]];
-  for (const i of scope) {
+  for (const i of forExam.size ? new Set([...scope, ...forExam.keys()]) : scope) {
     const st = statuses[i];
     if (st === 'learning') (isStuck(core, g.ids[i], t) ? stuck : learning).push(i);
     else if (st === 'review') review.push(i);
@@ -202,6 +206,13 @@ function recommend(core: EngineCore, statuses: TopicStatus[]): { ids: string[]; 
   review.sort(byRecent);
   ready.sort((a, b) => b.score - a.score || a.i - b.i);
   let order = [...learning, ...review, ...ready.map((r) => r.i)];
+  if (forExam.size) {
+    const soon = order.filter((i) => forExam.has(i));
+    // Lo ya empezado o por reaprender conserva su lugar; los temas nuevos siguen el orden de estudio del examen.
+    const fresh = (i: number) => (statuses[i] === 'ready' ? forExam.get(i)! : -1);
+    soon.sort((a, b) => fresh(a) - fresh(b));
+    order = [...soon, ...order.filter((i) => !forExam.has(i))];
+  }
   let reason: NextReason | null = null;
   if (stuck.length) {
     const title = TOPIC_BY_ID.get(g.ids[stuck[0]])!.title;
@@ -210,7 +221,8 @@ function recommend(core: EngineCore, statuses: TopicStatus[]): { ids: string[]; 
       .filter((x) => x.recall < 0.85 || x.p < 0.8)
       .sort((a, b) => a.p - b.p || a.recall - b.recall)[0];
     // Cambio de aire: lo que ya tenía empezado o un tema de otra unidad.
-    const other = learning[0] ?? review[0] ?? (ready.find((r) => g.unitOf[r.i] !== g.unitOf[stuck[0]]) ?? ready[0])?.i;
+    const other =
+      order.find((i) => forExam.has(i)) ?? learning[0] ?? review[0] ?? (ready.find((r) => g.unitOf[r.i] !== g.unitOf[stuck[0]]) ?? ready[0])?.i;
     const pick = weak?.i ?? other;
     if (pick !== undefined) {
       order = [pick, ...order.filter((i) => i !== pick)];
@@ -224,7 +236,8 @@ function recommend(core: EngineCore, statuses: TopicStatus[]): { ids: string[]; 
   if (!reason && top !== undefined) {
     const st = statuses[top];
     const r = ready.find((x) => x.i === top);
-    if (st === 'learning') {
+    if (forExam.has(top)) reason = { kind: 'exam', why: examWhy(exam!, g.ids[top]) };
+    else if (st === 'learning') {
       const back = (rec(top)?.failRounds ?? 0) >= 2 && reinforced(core, g.ids[top]);
       reason = { kind: 'continue', why: back ? 'Ya reforzaste en lo que se apoya: buen momento para volver a intentarlo.' : 'Sigues donde te quedaste.' };
     }
@@ -238,6 +251,13 @@ function recommend(core: EngineCore, statuses: TopicStatus[]): { ids: string[]; 
   return { ids: order.map((i) => g.ids[i]), reason };
 }
 
+/** «Entra en «Parcial 1» y faltan 6 días.» */
+function examWhy(exam: ExamView, id: string): string {
+  const what = exam.topics.includes(id) ? 'Entra en' : 'Lo necesitas para';
+  const when = exam.daysLeft === 0 ? 'es hoy' : exam.daysLeft === 1 ? 'falta 1 día' : `faltan ${exam.daysLeft} días`;
+  return `${what} «${exam.name}» y ${when}.`;
+}
+
 /** Propuesta de meta diaria (no se repite en 14 días tras responderla). */
 export function goalHintOf(core: EngineCore): GoalHint | null {
   const st = core.state;
@@ -246,12 +266,25 @@ export function goalHintOf(core: EngineCore): GoalHint | null {
   return goalSuggestion(readDailyGoal(st.settings[DAILY_GOAL_KEY]), st.stats.days, core.dayKey(t));
 }
 
-function continueList(core: EngineCore): { id: string; lastActivity: number }[] {
+/** Temas a medias dentro de la meta (o del examen): quitar un curso de la meta deja de proponer sus temas. */
+function continueList(core: EngineCore, exam: ExamView | null): { id: string; lastActivity: number }[] {
+  const { scope } = core.scope();
+  const forExam = new Set(exam && exam.daysLeft >= 0 ? exam.pending : []);
   const out: { id: string; lastActivity: number }[] = [];
   for (const [id, r] of Object.entries(core.state.topics)) {
-    if (r.s === 'learning' && core.avail[core.graph.idx(id)] && core.statusOf(id) === 'learning') out.push({ id, lastActivity: r.lastPracticed ?? 0 });
+    if (r.s === 'learning' && (scope.has(core.graph.idx(id)) || forExam.has(id)) && core.statusOf(id) === 'learning') out.push({ id, lastActivity: r.lastPracticed ?? 0 });
   }
-  return out.sort((a, b) => b.lastActivity - a.lastActivity || (a.id < b.id ? -1 : 1)).slice(0, 5);
+  // Lo del examen primero, para que «Continuar» no se vaya a otra cosa.
+  const rank = (x: { id: string }) => (forExam.has(x.id) ? 0 : 1);
+  return out.sort((a, b) => rank(a) - rank(b) || b.lastActivity - a.lastActivity || (a.id < b.id ? -1 : 1)).slice(0, 5);
+}
+
+/** Se propone un simulacro en la última semana, con 5 temas del examen aprendidos y sin otro ayer ni hoy. */
+function mockAdvice(core: EngineCore, exam: ExamView | null): { name: string; daysLeft: number; questions: number } | null {
+  if (!exam || exam.daysLeft < 0 || exam.daysLeft > 7 || exam.ready < 5) return null;
+  const last = core.state.mock.history[0];
+  if (last && core.dayKey(core.time()) - core.dayKey(last.at) < 2) return null;
+  return { name: exam.name, daysLeft: exam.daysLeft, questions: Math.min(10, exam.ready) };
 }
 
 /** Lista «Hoy toca»: lo obligatorio primero; luego repasos, errores y el tema siguiente (máximo 4). */
@@ -268,6 +301,8 @@ export function buildTodayPlan(i: {
   nextKnown?: boolean;
   /** Tiempo propio respecto al estimado. */
   pace?: number;
+  /** Simulacro que conviene hacer antes del examen. */
+  mock?: { name: string; daysLeft: number; questions: number } | null;
 }): PlanItem[] {
   const min = (n: number) => Math.max(1, Math.round(n * (i.pace ?? 1)));
   if (i.needsPlacement) return [{ kind: 'placement', started: i.placementStarted }];
@@ -277,6 +312,7 @@ export function buildTodayPlan(i: {
   if (i.mistakes > 0) items.push({ kind: 'fix', count: Math.min(FIX_MAX, i.mistakes), minutes: min(Math.min(FIX_MAX, i.mistakes)) });
   if (i.cont) items.push({ kind: 'topic', topicId: i.cont, resume: true, minutes: min(8) });
   else if (i.next) items.push({ kind: 'topic', topicId: i.next, resume: false, minutes: min(i.nextKnown ? 5 : 12) });
+  if (i.mock) items.push({ kind: 'mock', name: i.mock.name, daysLeft: i.mock.daysLeft, minutes: min(2 * i.mock.questions) });
   if (i.kc.due) items.push({ kind: 'check', mandatory: false });
   return items.slice(0, 4);
 }
@@ -298,7 +334,9 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     };
   });
   const { scope } = core.scope();
-  const { ids: recommended, reason: nextReason } = recommend(core, statuses);
+  const exam = examView(core);
+  const { ids: recommended, reason: nextReason } = recommend(core, statuses, exam);
+  const continuing = continueList(core, exam);
   const pl = st.placement;
   const kc = core.knowledgeCheckStatus();
   const t = core.time();
@@ -333,7 +371,11 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     due: due.length,
     dueTotal,
     mistakes: mistakes.length,
-    cont: detour ? null : (continueList(core).find((c) => !isStuck(core, c.id, t))?.id ?? null),
+    // Con examen a la vista solo se propone retomar algo que cuente para él.
+    cont: detour
+      ? null
+      : (continuing.find((c) => !isStuck(core, c.id, t) && (nextReason?.kind !== 'exam' || exam!.pending.includes(c.id)))?.id ?? null),
+    mock: mockAdvice(core, exam),
     next: recommended[0] ?? null,
     nextKnown: nextReason?.kind === 'reinforce',
     pace: paceFactor(st),
@@ -352,7 +394,7 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     goalProgress,
     status,
     available: Object.fromEntries(g.ids.map((id, i) => [id, core.avail[i]])),
-    continueLearning: continueList(core),
+    continueLearning: continuing,
     recommended,
     next: recommended[0] ?? null,
     nextReason,
@@ -370,7 +412,7 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     integrity: { trust: st.integrity.trust, level: core.level(), clockAnomaly: core.clockAnomaly },
     formulary: st.learnedOrder.filter((id) => st.topics[id] && (st.topics[id].s === 'learned' || st.topics[id].s === 'mastered')),
     pledgeAccepted: st.pledgeAt !== null,
-    exam: examView(core),
+    exam,
     mockInProgress: !!st.mock.active,
     mocks: [...st.mock.history],
     safety: safetyView(core),

@@ -11,10 +11,10 @@ export function StatsSection({ stats }: { stats: StatsView }) {
   const tiles: [string, string][] = [
     [String(stats.streakDays), stats.streakDays === 1 ? 'día seguido' : 'días seguidos'],
     [String(active), active === 1 ? 'día activo (últimos 14)' : 'días activos (últimos 14)'],
-    [String(stats.totalExercises), 'ejercicios resueltos'],
+    [String(stats.totalExercises), stats.totalExercises === 1 ? 'ejercicio resuelto' : 'ejercicios resueltos'],
     [acc, 'precisión'],
-    [String(Math.round(stats.totalMinutes)), 'minutos de estudio'],
-    [String(stats.totalCorrect), 'aciertos'],
+    [String(Math.round(stats.totalMinutes)), Math.round(stats.totalMinutes) === 1 ? 'minuto de estudio' : 'minutos de estudio'],
+    [String(stats.totalCorrect), stats.totalCorrect === 1 ? 'acierto' : 'aciertos'],
   ];
   return (
     <Card className={s.section} aria-labelledby="prof-stats">

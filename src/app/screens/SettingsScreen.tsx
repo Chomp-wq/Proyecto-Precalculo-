@@ -1,9 +1,8 @@
 import { Target, Volume2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { APP_VERSION, isCourseEnabled } from '@/config/release';
 import { COURSE_BY_ID } from '@/curriculum/curriculum';
-import { liveUpdate, NEEDS_APK_TEXT, READY_TEXT, type UpdateStatus } from '@/platform/liveUpdate';
 import * as tts from '@/platform/tts';
 import type { ThemeMode } from '@/platform/theme';
 import { Button, Card, Dialog, SegmentedControl, useToast } from '@/ui';
@@ -12,6 +11,10 @@ import { useThemeMode } from '../theme';
 import { DailyGoalPicker } from '../home/DailyGoalPicker';
 import { AccessibilityCard } from '../profile/AccessibilityCard';
 import { BackupCard } from '../profile/BackupCard';
+import { ReminderCard } from '../profile/ReminderCard';
+import { UpdatesCard } from '../profile/UpdatesCard';
+import { VoiceInstall } from '../profile/VoiceInstall';
+import { ReportsCard } from '../problem/ReportsCard';
 import s from '../profile/profile.module.css';
 
 const RATES = [
@@ -21,70 +24,6 @@ const RATES = [
 ];
 
 const LIBS = ['React y React Router (MIT)', 'KaTeX (MIT): composición de fórmulas', 'Capacitor (MIT): empaquetado en Android', 'Lucide (ISC): iconos'];
-
-function statusText(st: UpdateStatus): string {
-  switch (st.kind) {
-    case 'checking':
-      return 'Buscando…';
-    case 'uptodate':
-      return 'Estás al día';
-    case 'downloading':
-      return `Descargando ${st.pct} %`;
-    case 'ready':
-      return READY_TEXT;
-    case 'needs-apk':
-      return NEEDS_APK_TEXT;
-    case 'offline':
-      return 'Sin conexión';
-    case 'error':
-      return 'No se pudo actualizar. Inténtalo más tarde.';
-    default:
-      return '';
-  }
-}
-
-/** Versión instalada, búsqueda manual e interruptor de actualizaciones automáticas. */
-function UpdatesCard() {
-  const [st, setSt] = useState(() => liveUpdate.getState());
-  useEffect(() => liveUpdate.subscribe(setSt), []);
-  const busy = st.status.kind === 'checking' || st.status.kind === 'downloading';
-  return (
-    <Card className={s.setting} aria-labelledby="set-upd">
-      <h2 id="set-upd" className={s.h2}>
-        Actualizaciones
-      </h2>
-      <span className={s.para}>Versión instalada: {st.installed}</span>
-      {st.supported ? (
-        <>
-          <Button variant="secondary" loading={busy} onClick={() => void liveUpdate.checkNow()}>
-            Buscar actualizaciones
-          </Button>
-          <span className={s.muted} role="status" aria-live="polite">
-            {statusText(st.status)}
-          </span>
-          {st.status.kind === 'needs-apk' && (
-            <a className={s.muted} href={st.status.url} target="_blank" rel="noreferrer">
-              Abrir la página de descarga
-            </a>
-          )}
-          <label style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48, cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={st.auto}
-              onChange={(e) => void liveUpdate.setAuto(e.target.checked)}
-              style={{ width: 26, height: 26, flex: 'none', margin: 0, accentColor: 'var(--primary)' }}
-            />
-            <span className={s.para}>Actualizar automáticamente</span>
-          </label>
-          <span className={s.muted}>Se descarga solo con internet y se aplica la próxima vez que abras la app. Tu avance no se toca.</span>
-        </>
-      ) : (
-        <span className={s.muted}>Las actualizaciones automáticas funcionan en la app instalada.</span>
-      )}
-    </Card>
-  );
-}
 
 /** Ajustes: tema, voz, meta, reinicio de progreso y «Acerca de». */
 export function SettingsScreen() {
@@ -141,6 +80,7 @@ export function SettingsScreen() {
           Probar voz
         </Button>
         {!tts.isAvailable() && <span className={s.muted}>Este dispositivo no tiene voz disponible.</span>}
+        <VoiceInstall />
       </Card>
 
       <Card className={s.setting} aria-labelledby="set-goal">
@@ -168,7 +108,11 @@ export function SettingsScreen() {
         <span className={s.muted}>Se muestra en Inicio. Tu racha perdona un día sin practicar por semana.</span>
       </Card>
 
+      <ReminderCard />
+
       <BackupCard />
+
+      <ReportsCard />
 
       <Card className={s.setting} aria-labelledby="set-reset">
         <h2 id="set-reset" className={s.h2}>
@@ -206,11 +150,11 @@ export function SettingsScreen() {
         onConfirm={() => {
           setConfirmReset(false);
           engine.resetProgress();
-          toast.show('Tu progreso se reinició.', 'info');
+          toast.show('Tu progreso se reinició. Puedes deshacerlo durante 7 días.', 'info');
           navigate('/', { replace: true });
         }}
       >
-        Se borrarán los temas que aprendiste y tu meta. Esto no se puede deshacer.
+        Se borrarán los temas que aprendiste y tu meta. Antes se guarda una copia: podrás deshacerlo durante 7 días.
       </Dialog>
     </>
   );

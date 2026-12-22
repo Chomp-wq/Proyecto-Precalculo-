@@ -121,20 +121,56 @@ export function ReviewRoute() {
 
   if (phase === 'intro') {
     const due = snap.dueReviews;
+    const queue = snap.reviewQueue;
+    const catchUp = snap.catchUpDays >= 1 && (
+      <p className={s.muted}>
+        Con el máximo de cada día, te pones al corriente en {snap.catchUpDays === 1 ? '1 día' : `${snap.catchUpDays} días`}.
+      </p>
+    );
+    if (queue) {
+      return (
+        <StateScreen title="Repaso" nav="repaso">
+          <div className={s.reviewIntro}>
+            <EmptyState
+              icon={<Repeat size={28} aria-hidden={true} />}
+              title="Tienes un repaso a medias"
+              text={queue.length === 0 ? 'Solo falta ver el resultado.' : `${queue.length === 1 ? 'Queda 1 ejercicio' : `Quedan ${queue.length} ejercicios`}. Sigue donde te quedaste.`}
+            />
+            {queue.length > 0 && (
+              <section className={s.card} aria-label="Temas por repasar">
+                <h2>Lo que falta</h2>
+                <ul className={s.list}>
+                  {queue.map((id) => (
+                    <li key={id}>{titleOf(id)}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <Button size="lg" block onClick={() => void start()}>
+              Continuar repaso
+            </Button>
+          </div>
+        </StateScreen>
+      );
+    }
     if (due.length === 0) {
+      const capped = snap.dueTotal > 0;
       const at = nextDueAt(engine, snap, now());
       return (
 <StateScreen title="Repaso" nav="repaso">
         <div className={s.reviewIntro}>
           <EmptyState
             icon={<CheckCircle2 size={28} aria-hidden={true} />}
-            title="Hoy no tienes repasos"
+            title={capped ? 'Listo por hoy' : 'Hoy no tienes repasos'}
             text={
-              at !== null
+              capped
+                ? `Ya hiciste los repasos de hoy; ${snap.dueTotal === 1 ? 'queda 1' : `quedan ${snap.dueTotal}`} para mañana.`
+                : at !== null
                 ? `Tu próximo repaso será ${describeWhen(at, now())}.`
                 : 'Cuando aprendas tu primer tema, programaremos su primer repaso para el día siguiente.'
             }
           />
+          {catchUp}
           <section className={s.card} aria-label="Cómo funciona el repaso">
             <h2>¿Cómo funciona el repaso espaciado?</h2>
             <p>
@@ -171,6 +207,7 @@ export function ReviewRoute() {
             ))}
           </ul>
         </section>
+        {catchUp}
         <Button size="lg" block onClick={() => void start()}>
           Empezar repaso
         </Button>
@@ -185,7 +222,7 @@ export function ReviewRoute() {
 
   if (view.phase === 'done')
     return (
-      <StateScreen title={view.mode === 'fix' ? 'Corrige tus errores' : 'Repaso'} nav="repaso">
+      <StateScreen title={view.mode === 'fix' ? 'Corrige tus errores' : 'Repaso'} nav="repaso" guardNav>
         <ReviewSummaryView summary={view.summary} fix={view.mode === 'fix'} onHome={() => navigate('/inicio', { replace: true })} />
       </StateScreen>
     );
@@ -236,12 +273,14 @@ function ReviewSummaryView({ summary, fix, onHome }: { summary: ReviewSummary | 
   const lapsed = summary?.lapsed ?? 0;
   const back = summary?.toReview ?? [];
   const promoted = summary?.promoted ?? [];
+  const uncredited = summary?.uncredited ?? 0;
+  const seen = ok + lapsed + uncredited;
   return (
     <div className={s.reviewIntro}>
       <EmptyState
         icon={<CheckCircle2 size={28} aria-hidden={true} />}
         title={fix ? 'Sesión terminada' : 'Repaso terminado'}
-        text={fix ? (summary?.fixed.length ? `Corregiste ${summary.fixed.length} ${summary.fixed.length === 1 ? 'error' : 'errores'}.` : 'Sigue así: cada acierto te acerca a corregirlo.') : ok + lapsed > 0 ? `Repasaste ${ok + lapsed} ${ok + lapsed === 1 ? 'tema' : 'temas'}.` : undefined}
+        text={fix ? (summary?.fixed.length ? `Corregiste ${summary.fixed.length} ${summary.fixed.length === 1 ? 'error' : 'errores'}.` : 'Sigue así: cada acierto te acerca a corregirlo.') : seen > 0 ? `Repasaste ${seen} ${seen === 1 ? 'tema' : 'temas'}.` : undefined}
       />
       <div className={s.tiles}>
         <div className={s.tile}>
@@ -253,6 +292,11 @@ function ReviewSummaryView({ summary, fix, onHome }: { summary: ReviewSummary | 
           <span className={s.tileText}>{fix ? (lapsed === 1 ? 'fallo' : 'fallos') : lapsed === 1 ? 'tema por reforzar' : 'temas por reforzar'}</span>
         </div>
       </div>
+      {uncredited > 0 && !fix && (
+        <p className={s.muted}>
+          {uncredited === 1 ? '1 acierto no sumó esta vez (por ejemplo, por contestarse muy rápido): ese tema sigue pendiente.' : `${uncredited} aciertos no sumaron esta vez (por ejemplo, por contestarse muy rápido): esos temas siguen pendientes.`}
+        </p>
+      )}
       {promoted.length > 0 && (
         <section className={s.card} aria-label="Temas dominados">
           <h2>Ya los dominas</h2>

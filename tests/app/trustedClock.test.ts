@@ -152,4 +152,39 @@ describe('createTrustedClock', () => {
     const clock = await createTrustedClock({ storage: store, read: phone.read, perf: phone.perfNow });
     expect(clock.now()).toBeGreaterThanOrEqual(phone.wall);
   });
+
+  it('skew dice cuánto va adelantada y resync vuelve a la fecha del teléfono', async () => {
+    const phone = new Phone();
+    const store = new Mem();
+    const real = phone.wall;
+    phone.wall = real + 365 * 86_400_000;
+    await createTrustedClock({ storage: store, read: phone.read, perf: phone.perfNow });
+    phone.reboot();
+    phone.wall = real; // fecha corregida
+    const clock = await createTrustedClock({ storage: store, read: phone.read, perf: phone.perfNow });
+    expect(clock.skew()).toBe(365 * 86_400_000);
+    await clock.resync();
+    expect(clock.now()).toBe(real);
+    expect(clock.skew()).toBe(0);
+    expect(JSON.parse(store.data.get(CLOCK_KEY)!).last).toBe(real);
+  });
+
+  it('si la referencia no se pudo leer, no se escribe encima', async () => {
+    const phone = new Phone();
+    const store = new Mem();
+    const saved = JSON.stringify({ wall: phone.wall + 1000, elapsed: 0, boot: 1, last: phone.wall + 1000 });
+    store.data.set(CLOCK_KEY, saved);
+    let broken = true;
+    const get = store.get.bind(store);
+    store.get = async (k) => {
+      if (broken) throw new Error('no se pudo leer');
+      return get(k);
+    };
+    const clock = await createTrustedClock({ storage: store, read: phone.read, perf: phone.perfNow });
+    await clock.persist();
+    expect(store.data.get(CLOCK_KEY)).toBe(saved);
+    broken = false;
+    await clock.refresh();
+    expect(clock.now()).toBe(phone.wall + 1000);
+  });
 });

@@ -227,10 +227,11 @@ describe('parser: errores con mensaje', () => {
     expect(msg('2^')).toMatch(/Falta un valor después de "\^"/);
     expect(msg('!')).toMatch(/Falta un valor antes de "!"/);
   });
-  it('función sin paréntesis', () => {
-    expect(msg('sin x')).toBe('Escribe el argumento entre paréntesis: sin(x)');
-    expect(msg('2sinx')).toBe('Escribe el argumento entre paréntesis: sin(x)');
-    expect(msg('ln x')).toBe('Escribe el argumento entre paréntesis: ln(x)');
+  it('función sin argumento, o raíz sin paréntesis', () => {
+    // sen x, ln x… ya se admiten sin paréntesis (ver sin-parentesis.test.ts).
+    expect(msg('ln')).toBe('Escribe el argumento entre paréntesis: ln(x)');
+    expect(msg('sin +1')).toBe('Escribe el argumento entre paréntesis: sin(x)');
+    expect(msg('sqrt x')).toBe('Escribe el argumento entre paréntesis: sqrt(x)');
     expect(msg('sqrt')).toMatch(/Escribe el argumento entre paréntesis/);
     expect(msg('sin')).toMatch(/Escribe el argumento entre paréntesis/);
   });

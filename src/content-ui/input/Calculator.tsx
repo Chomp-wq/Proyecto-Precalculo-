@@ -88,7 +88,7 @@ export function Calculator({ open, onClose }: CalculatorProps) {
             </ul>
           )}
           <div className={s.keys}>
-            <MathKeyboardDock doneLabel="=" extraKeys={[ANS_KEY]} />
+            <MathKeyboardDock doneLabel="=" extraKeys={[ANS_KEY]} help={false} />
           </div>
         </div>
       </MathInputProvider>

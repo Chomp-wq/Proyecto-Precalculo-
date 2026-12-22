@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { VOIDED_MESSAGE } from '@/app/integrity';
 import { resetTrackers } from '@/app/lesson/usage';
+import { tapGuard } from '@/app/problem';
 import { ReviewRoute } from '@/app/review/ReviewRoute';
 import { describeWhen } from '@/app/review/nextDue';
 import { canonicalAnswer } from '@/core/math';
@@ -17,6 +18,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  tapGuard.ms = 0;
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
   delete (window as unknown as Record<string, unknown>)['__dominio'];
 });
@@ -214,3 +216,77 @@ describe('repaso con vencidos', () => {
     expect(rig.engine.getSnapshot().dueReviews.length).toBe(1);
   });
 });
+
+describe('repaso: tope, repaso a medias y aciertos sin crédito', () => {
+  const expired = async (n: number) => {
+    const rig = await learnRig({ generate: fractionGen });
+    const ids = await learnAndExpire(rig, n);
+    rig.clock.advance(4 * DAY);
+    rig.engine.tick();
+    return { rig, ids };
+  };
+  /** La instantánea con algunos campos cambiados. */
+  const withSnap = (rig: Rig, extra: object) => {
+    const get = rig.engine.getSnapshot.bind(rig.engine);
+    let last: ReturnType<typeof get> | null = null;
+    let merged: ReturnType<typeof get> | null = null;
+    vi.spyOn(rig.engine, 'getSnapshot').mockImplementation(() => {
+      const snap = get();
+      if (snap !== last) merged = { ...(last = snap), ...extra };
+      return merged!;
+    });
+  };
+
+  it('con el tope diario alcanzado dice cuántos quedan para mañana', async () => {
+    const { rig } = await expired(2);
+    withSnap(rig, { dueReviews: [], dueTotal: 3, catchUpDays: 2 });
+    renderReview(rig);
+    expect(await screen.findByText('Ya hiciste los repasos de hoy; quedan 3 para mañana.')).toBeTruthy();
+    expect(screen.queryByText(/Cuando aprendas tu primer tema/)).toBeNull();
+    expect(screen.getByText(/te pones al corriente en 2 días/)).toBeTruthy();
+  });
+
+  it('con un repaso a medias anuncia lo que falta de esa sesión, no los vencidos', async () => {
+    const { rig, ids } = await expired(3);
+    withSnap(rig, { reviewQueue: [ids[1]!], reviewInProgress: true });
+    renderReview(rig);
+    expect(await screen.findByText('Tienes un repaso a medias')).toBeTruthy();
+    expect(screen.getByText('Queda 1 ejercicio. Sigue donde te quedaste.')).toBeTruthy();
+    expect(screen.getByText(TOPIC_BY_ID.get(ids[1]!)!.title)).toBeTruthy();
+    expect(screen.queryByText(TOPIC_BY_ID.get(ids[0]!)!.title)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continuar repaso' })).toBeTruthy();
+  });
+
+  it('el resumen cuenta los aciertos que no sumaron', async () => {
+    const { rig } = await expired(1);
+    const start = rig.engine.startReview.bind(rig.engine);
+    vi.spyOn(rig.engine, 'startReview').mockImplementation(async () => {
+      const sess = await start();
+      const view = sess.getView.bind(sess);
+      sess.getView = () => ({ ...view(), phase: 'done', problem: null, summary: { correct: 0, lapsed: 0, toReview: [], promoted: [], implicit: 0, fixed: [], uncredited: 2 } });
+      return sess;
+    });
+    renderReview(rig);
+    await click('Empezar repaso');
+    expect(screen.getByText('Repasaste 2 temas.')).toBeTruthy();
+    expect(screen.getByText(/^2 aciertos no sumaron esta vez/)).toBeTruthy();
+  });
+
+  it('un doble toque en «Comprobar» no pasa al siguiente; se puede reportar ya contestado', async () => {
+    tapGuard.ms = 400;
+    const perf = mockPerf();
+    const { rig } = await expired(2);
+    renderReview(rig);
+    await click('Empezar repaso');
+    await progress('1 de 2');
+    await act(() => new Promise<void>((r) => setTimeout(r, 450)));
+    expect(screen.queryByRole('button', { name: 'Reportar este ejercicio' })).toBeNull();
+    await answer(perf, () => wrongFor(currentProblem()));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(screen.getByText('No es correcto')).toBeTruthy();
+    expect(screen.getByText('1 de 2')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reportar este ejercicio' })).toBeTruthy();
+    perf.restore();
+  });
+});
+

@@ -23,6 +23,7 @@ export interface IntegrityPlugin {
   getStatus(): Promise<IntegrityStatus>;
   getClock(): Promise<IntegrityClock>;
   setSecure(options: { enabled: boolean }): Promise<{ secure: boolean }>;
+  setLongPress(options: { allowed: boolean }): Promise<void>;
   addListener(
     eventName: 'multiWindowChanged',
     cb: (e: { active: boolean }) => void,
@@ -46,6 +47,29 @@ const isNative = (): boolean => {
     return false;
   }
 };
+
+/**
+ * La app nativa consume la pulsación larga (así no salen menús sobre los ejercicios). Al tocar un campo marcado
+ * con `data-allow-select` se le pide que la deje pasar, para poder pegar y seleccionar ahí. Los APK anteriores no
+ * tienen el método y siguen igual.
+ */
+function followLongPress(): void {
+  // null: aún no se le ha dicho nada a la app (que puede recordar el valor de antes de recargar la página).
+  let allowed: boolean | null = null;
+  const onTouch = (e: Event) => {
+    const next = e.target instanceof Element && !!e.target.closest('[data-allow-select]');
+    if (next === allowed) return;
+    allowed = next;
+    try {
+      void IntegrityNative.setLongPress({ allowed: next }).catch(() => undefined);
+    } catch {
+      /* sin plugin */
+    }
+  };
+  document.addEventListener('touchstart', onTouch, { capture: true, passive: true });
+}
+
+if (typeof document !== 'undefined' && isNative()) followLongPress();
 
 /** Suscribe de forma segura; devuelve la función para cancelar. */
 function listen(

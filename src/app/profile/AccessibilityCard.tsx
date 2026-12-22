@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { A11Y_SETTING, applyA11y, Card, FONT_LABEL, parseA11y, SegmentedControl, type A11yPrefs, type FontSize } from '@/ui';
+import { A11Y_SETTING, applyA11y, Card, FONT_LABEL, parseA11y, readMirror, SegmentedControl, type A11yPrefs, type FontSize } from '@/ui';
 import { RichTextView } from '@/content-ui/richtext';
 import { useEngine } from '../engine';
 import s from './profile.module.css';
@@ -7,7 +7,8 @@ import s from './profile.module.css';
 /** Tamaño de letra (también en fórmulas), reducir animaciones y contraste alto. */
 export function AccessibilityCard() {
   const engine = useEngine();
-  const [prefs, setPrefs] = useState<A11yPrefs>(() => parseA11y(engine.getSetting(A11Y_SETTING)));
+  // Sin ajuste guardado (p. ej. tras importar un respaldo) manda lo que ya se ve en pantalla.
+  const [prefs, setPrefs] = useState<A11yPrefs>(() => parseA11y(engine.getSetting(A11Y_SETTING) ?? readMirror()));
   const update = (patch: Partial<A11yPrefs>) => {
     const next = { ...prefs, ...patch };
     setPrefs(next);

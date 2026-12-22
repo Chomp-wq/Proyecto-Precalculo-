@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { TapGuard } from '../problem';
 import { BottomNav, NAV_TABS, Screen, TopBar, type NavTab } from '@/ui';
 import s from './practice.module.css';
 
@@ -16,23 +17,22 @@ export function useGoBack(): () => void {
 }
 
 /** Marco para los estados que no son un ejercicio (carga, error, bloqueado, resúmenes). */
-export function StateScreen({ title, nav, children }: { title: string; nav?: NavTab; children: ReactNode }) {
+export function StateScreen({ title, nav, guardNav, children }: { title: string; nav?: NavTab; /** La barra aparece donde estaba un botón: se protege del doble toque. */ guardNav?: boolean; children: ReactNode }) {
   const back = useGoBack();
   const navigate = useNavigate();
+  const bar = nav ? (
+    <BottomNav
+      active={nav}
+      onChange={(tab) => {
+        const t = NAV_TABS.find((x) => x.id === tab);
+        if (t) navigate(t.path, { replace: true });
+      }}
+    />
+  ) : undefined;
   return (
     <Screen
       top={<TopBar title={title} onBack={nav ? undefined : back} />}
-      bottom={
-        nav ? (
-          <BottomNav
-            active={nav}
-            onChange={(tab) => {
-              const t = NAV_TABS.find((x) => x.id === tab);
-              if (t) navigate(t.path, { replace: true });
-            }}
-          />
-        ) : undefined
-      }
+      bottom={bar && guardNav ? <TapGuard>{bar}</TapGuard> : bar}
     >
       {children}
     </Screen>

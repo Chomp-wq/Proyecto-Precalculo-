@@ -5,12 +5,13 @@
  */
 import type { AnswerSpec, CheckResult, EquationAnswer, ErrorKind, ExprAnswer, IntervalAnswer, Problem, RichText, SetAnswer, SimpleAnswer, StudentAnswer, TupleAnswer } from '../types';
 import type { Node } from './ast';
-import { checkAnswer, parseSetText, sharedKind } from './check';
-import { closeEnough, samplePoints } from './equiv';
+import { MSG_NOT_EQUIVALENT, checkAnswer, parseSetText, sharedKind } from './check';
+import { INTEGER_VARS, closeEnough, samplePoints } from './equiv';
 import { compile, evalReal, evaluateComplex, variables } from './evaluate';
 import { type IntervalSet, intervalsEqual, normalizeIntervals, parseIntervals } from './intervals';
+import { formatNumber } from './numeric';
 import { toNode, tryParse } from './parser';
-import { toExpr } from './print';
+import { toExpr, toLatex } from './print';
 import { diff } from './simplify';
 
 const uniq = <T,>(xs: T[]): T[] => [...new Set(xs)];
@@ -459,9 +460,63 @@ export function sameAsTrap(spec: AnswerSpec, trap: StudentAnswer, answer: Studen
   }
 }
 
+/* ------------------------------------------------------------------ */
+/*  Un punto donde no coincide                                          */
+/* ------------------------------------------------------------------ */
+
+/** Valores amables para probar, del más cómodo al menos. */
+const FRIENDLY = [2, 3, 1, -1, -2, 4, 5, 0, 10];
+
+/**
+ * «Con x = 2 tu expresión vale 7, y debería dar otro valor.» Dice dónde falla sin revelar el valor esperado.
+ * Solo para expresiones que se comparan valor a valor (sin + C, ecuación diferencial ni curva).
+ */
+function pointHint(spec: AnswerSpec, answer: StudentAnswer): string | null {
+  if (spec.kind !== 'expr' || spec.plusC || spec.upToConstant || spec.ode || spec.on || !isStr(answer)) return null;
+  if (checkAnswer(spec, answer).message !== MSG_NOT_EQUIVALENT) return null;
+  const r = tryParse(answer);
+  if (!r.ok) return null;
+  const e = toNode(spec.expr);
+  const vars = uniq([...variables(e), ...variables(r.node)]).sort();
+  if (vars.length === 0) return null;
+  const S = compile(r.node, vars);
+  const E = compile(e, vars);
+  let approximate: string | null = null;
+  for (let i = 0; i < FRIENDLY.length; i++) {
+    const point = vars.map((_, j) => FRIENDLY[(i + j) % FRIENDLY.length]!);
+    const inDomain = vars.every((v, j) => {
+      const d = spec.domain?.[v];
+      return (!d || (point[j]! >= d[0] && point[j]! <= d[1])) && (!INTEGER_VARS.includes(v) || point[j]! > 0);
+    });
+    if (!inDomain) continue;
+    const s = S(...point);
+    const value = E(...point);
+    if (!Number.isFinite(s) || !Number.isFinite(value) || Math.abs(s) > 1e4) continue;
+    if (Math.abs(s - value) <= 1e-6 * Math.max(1, Math.abs(value))) continue;
+    const where = vars.map((v, j) => `${toLatex({ k: 'var', name: v })} = ${point[j]}`).join(',\\ ');
+    const whole = Math.abs(s - Math.round(s)) < 1e-9;
+    const shown = whole ? String(Math.round(s)) : formatNumber(s, 3);
+    const text = `Con $${where}$ tu expresión vale ${whole ? '' : 'aproximadamente '}$${shown}$, y debería dar otro valor.`;
+    if (whole) return text;
+    approximate ??= text;
+  }
+  return approximate;
+}
+
+/** `pointHint` de la respuesta, o de la primera parte incorrecta que lo admita. */
+function whereItFails(spec: AnswerSpec, answer: StudentAnswer): string | null {
+  if (spec.kind !== 'multi') return pointHint(spec, answer);
+  if (!Array.isArray(answer)) return null;
+  for (let i = 0; i < spec.parts.length; i++) {
+    const m = pointHint(spec.parts[i]!.answer, (answer as StudentAnswer[])[i]!);
+    if (m) return `Parte ${i + 1}: ${m}`;
+  }
+  return null;
+}
+
 /**
  * Califica un problema: `checkAnswer` más, si la respuesta es 'incorrect', el mensaje de la primera
- * trampa del autor que coincida con lo que escribió el estudiante o, si no, el diagnóstico genérico.
+ * trampa del autor que coincida con lo que escribió el estudiante, el diagnóstico genérico o un punto donde falla.
  * El tipo de descuido (`kind`) sale siempre del diagnóstico genérico.
  */
 export function checkProblem(problem: Pick<Problem, 'answer' | 'traps' | 'oracle'>, answer: StudentAnswer): CheckResult {
@@ -470,7 +525,7 @@ export function checkProblem(problem: Pick<Problem, 'answer' | 'traps' | 'oracle
   const oracles = problem.oracle === undefined ? [] : Array.isArray(problem.oracle) ? problem.oracle : [problem.oracle];
   const d = diagnose(problem.answer, answer, { derivative: oracles.some((o) => o.kind === 'derivative') });
   const trap = (problem.traps ?? []).find((t) => sameAsTrap(problem.answer, t.answer, answer));
-  const message = trap?.message ?? d?.message;
+  const message = trap?.message ?? d?.message ?? whereItFails(problem.answer, answer) ?? undefined;
   const kind = d?.kind ?? res.kind;
   return { ...res, ...(message === undefined ? {} : { message }), ...(kind ? { kind } : {}) };
 }

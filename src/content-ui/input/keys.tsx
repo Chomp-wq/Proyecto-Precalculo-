@@ -35,6 +35,8 @@ export interface KeyDef {
   /** Al insertar, agrega también este cierre (p. ej. `)`) y deja el cursor entre ambos. */
   close?: string;
   disabled?: boolean;
+  /** Tecla a/b: en vez de insertar texto, arma la fracción. */
+  frac?: boolean;
   /** Letras: se escribe en mayúscula si está activa la tecla ⇧. */
   letter?: boolean;
 }
@@ -68,7 +70,7 @@ const PLUS = k('plus', '+', '+', 'op', { aria: 'más' });
 const MINUS = k('minus', '−', '-', 'op', { aria: 'menos' });
 const TIMES = k('times', '×', '*', 'op', { aria: 'por' });
 const DIV = k('div', '÷', '/', 'op', { aria: 'entre' });
-const FRAC = k('frac', 'a/b', '/', 'op', { aria: 'fracción' });
+const FRAC = k('frac', 'a/b', '/', 'op', { aria: 'fracción', frac: true });
 const LP = k('lp', '(', '(', 'sym', { aria: 'abre paréntesis' });
 /** Paréntesis que se abre ya emparejado: `( )` con el cursor dentro. */
 const LPP = k('lp', '(', '(', 'sym', { aria: 'abre paréntesis', close: ')' });

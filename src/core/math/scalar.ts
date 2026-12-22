@@ -3,8 +3,7 @@ import type { Verdict } from '../types';
 import { type Node, walk } from './ast';
 import { evalReal, variables } from './evaluate';
 import { type ParseOpts, tryParse, toNode } from './parser';
-import { toExpr } from './print';
-import { closedFormViolation, ctxFromExact, fractionParts, isSignedInt } from './form';
+import { closedFormViolation, ctxFromExact, fractionParts, isSignedInt, sameUpToOrder } from './form';
 
 export interface ScalarTarget {
   value: number;
@@ -71,7 +70,8 @@ export function gradeScalar(raw: string, t: ScalarTarget, opts: ParseOpts = {}):
   let near: boolean;
   if (!Number.isFinite(v) || !Number.isFinite(t.value)) near = v === t.value;
   else if (t.tol !== undefined) near = Math.abs(v - t.value) <= t.tol + 1e-12;
-  else near = Math.abs(v - t.value) <= 1e-9 * Math.max(1, Math.abs(t.value));
+  // Una fracción diminuta (1/2949120) se compara en relativo: 1e-9 absoluto dejaría pasar otra parecida.
+  else near = Math.abs(v - t.value) <= 1e-9 * (t.fraction && t.value !== 0 ? Math.abs(t.value) : Math.max(1, Math.abs(t.value)));
 
   if (!near) {
     if (t.tol === undefined && Number.isFinite(v) && Number.isFinite(t.value)) {
@@ -95,7 +95,7 @@ export function gradeScalar(raw: string, t: ScalarTarget, opts: ParseOpts = {}):
     try { exactNode = toNode(t.exact); } catch { exactNode = null; }
   }
   if (exactNode) {
-    if (toExpr(node) === toExpr(exactNode)) return { verdict: 'correct' };
+    if (sameUpToOrder(node, exactNode)) return { verdict: 'correct' };
     let irrational = false;
     walk(exactNode, (n) => { if (n.k === 'call' || n.k === 'const') irrational = true; });
     if (irrational && isDecimalLit(node) && !Number.isInteger(v)) {

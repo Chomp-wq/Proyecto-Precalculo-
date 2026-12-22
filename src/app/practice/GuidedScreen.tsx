@@ -22,6 +22,7 @@ export function GuidedScreen({ session, view, topicId, onView, onBack }: GuidedS
     <ExerciseLayout
       title={TOPIC_BY_ID.get(topicId)?.title ?? 'Práctica'}
       onBack={onBack}
+      step={done}
       actions={
         done ? (
           <Button size="lg" block onClick={() => onView(session.finishGuided())}>

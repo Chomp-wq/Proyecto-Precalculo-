@@ -28,10 +28,14 @@ export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 export const MAX_BUNDLE_BYTES = 150 * 1024 * 1024;
 export const NEEDS_APK_TEXT = 'Hay una versión nueva que requiere instalar la app';
 export const READY_TEXT = 'Actualización lista: se aplicará la próxima vez que abras la app';
+export const WAITING_WIFI_TEXT = 'Hay una versión nueva: se descargará cuando tengas Wi-Fi';
 
 const RELEASE_PREFIX = `/${OTA_REPO}/releases/download/`;
 const KEY_AUTO = 'liveUpdate.auto';
 const KEY_LAST = 'liveUpdate.lastCheck';
+const KEY_WIFI = 'liveUpdate.wifiOnly';
+/** Tipos de `navigator.connection` que cuentan como datos móviles o de pago. */
+const METERED: readonly string[] = ['cellular', 'bluetooth', 'wimax'];
 
 export function manifestUrlFor(app: string): string {
   return `https://github.com/${OTA_REPO}/releases/download/${app}-ota/manifest.json`;
@@ -225,6 +229,7 @@ export type UpdateStatus =
   | { kind: 'checking' }
   | { kind: 'uptodate' }
   | { kind: 'downloading'; pct: number }
+  | { kind: 'waiting-wifi'; version: string }
   | { kind: 'ready'; version: string }
   | { kind: 'needs-apk'; version: string; url: string }
   | { kind: 'offline' }
@@ -234,6 +239,10 @@ export interface LiveUpdateState {
   /** ¿Hay plugin nativo? En la web y en Vitest no. */
   supported: boolean;
   auto: boolean;
+  /** Descargar solo con Wi-Fi (apagado por omisión). Sin efecto si el sistema no dice qué red hay. */
+  wifiOnly: boolean;
+  /** Versión nueva encontrada en la última búsqueda (null si no hay). `size` en bytes. */
+  info: { version: string; size: number; notes: string } | null;
   /** Versión web instalada. */
   installed: string;
   status: UpdateStatus;
@@ -253,6 +262,8 @@ export interface LiveUpdateOptions {
   now?: () => number;
   manifestUrl?: string;
   apkUrl?: string;
+  /** Tipo de red actual; por omisión, `navigator.connection.type`. */
+  connection?: () => string | undefined;
 }
 
 export interface LiveUpdate {
@@ -266,13 +277,19 @@ export interface LiveUpdate {
   /** Búsqueda manual (botón de Ajustes): ignora el límite. */
   checkNow(): Promise<void>;
   setAuto(on: boolean): Promise<void>;
+  setWifiOnly(on: boolean): Promise<void>;
+}
+
+function connectionType(): string | undefined {
+  return typeof navigator === 'undefined' ? undefined : (navigator as { connection?: { type?: string } }).connection?.type;
 }
 
 export function createLiveUpdate(o: LiveUpdateOptions): LiveUpdate {
   const now = o.now ?? (() => Date.now());
   const manifestUrl = o.manifestUrl ?? manifestUrlFor(o.app);
   const plugin = o.plugin;
-  let state: LiveUpdateState = { supported: plugin !== null, auto: true, installed: o.buildVersion, status: { kind: 'idle' } };
+  const connection = o.connection ?? connectionType;
+  let state: LiveUpdateState = { supported: plugin !== null, auto: true, wifiOnly: false, info: null, installed: o.buildVersion, status: { kind: 'idle' } };
   const subs = new Set<(s: LiveUpdateState) => void>();
   let busy = false;
   let readySent = false;
@@ -283,6 +300,15 @@ export function createLiveUpdate(o: LiveUpdateOptions): LiveUpdate {
   const set = (p: Partial<LiveUpdateState>) => {
     state = { ...state, ...p };
     subs.forEach((f) => f(state));
+  };
+
+  /** Guardar una preferencia nunca tumba la actualización. */
+  const save = async (key: string, value: string) => {
+    try {
+      await o.storage.set(key, value);
+    } catch {
+      /* se queda para esta sesión */
+    }
   };
 
   async function refreshCurrent(): Promise<void> {
@@ -307,9 +333,15 @@ export function createLiveUpdate(o: LiveUpdateOptions): LiveUpdate {
         set({ status: { kind: 'error', message: v.error } });
         return;
       }
-      void o.storage.set(KEY_LAST, String(now()));
       const m = v.manifest;
       const d = decide({ manifest: m, current: state.installed, versionCode, bad: raw.blocked === true ? [...bad, m.version] : bad, pending, apkUrl: o.apkUrl });
+      set({ info: d.action === 'none' && d.reason !== 'already-pending' ? null : { version: m.version, size: m.size, notes: m.notes } });
+      // Sin marca de búsqueda al esperar Wi-Fi: se vuelve a intentar en la siguiente oportunidad.
+      if (d.action === 'download' && state.wifiOnly && METERED.includes(connection() ?? '')) {
+        set({ status: { kind: 'waiting-wifi', version: m.version } });
+        return;
+      }
+      void save(KEY_LAST, String(now()));
       if (d.action === 'needs-apk') {
         set({ status: { kind: 'needs-apk', version: m.version, url: d.url } });
         return;
@@ -357,7 +389,7 @@ export function createLiveUpdate(o: LiveUpdateOptions): LiveUpdate {
       if (!plugin) return;
       try {
         const a = await o.storage.get(KEY_AUTO);
-        set({ auto: a !== '0' });
+        set({ auto: a !== '0', wifiOnly: (await o.storage.get(KEY_WIFI)) === '1' });
         await refreshCurrent();
         if (pending) set({ status: { kind: 'ready', version: pending } });
       } catch {
@@ -388,7 +420,12 @@ export function createLiveUpdate(o: LiveUpdateOptions): LiveUpdate {
     checkNow: run,
     async setAuto(on) {
       set({ auto: on });
-      await o.storage.set(KEY_AUTO, on ? '1' : '0');
+      await save(KEY_AUTO, on ? '1' : '0');
+    },
+    async setWifiOnly(on) {
+      set({ wifiOnly: on });
+      await save(KEY_WIFI, on ? '1' : '0');
+      if (!on && state.status.kind === 'waiting-wifi') void run();
     },
   };
 }

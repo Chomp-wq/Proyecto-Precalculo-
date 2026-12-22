@@ -121,6 +121,10 @@ function ReadSteps({ steps, mode, reveal, onComplete }: SolutionStepsProps) {
           onEnd: () => {
             if (id === run.current) next(k + 1);
           },
+          onInterrupted: () => {
+            run.current++;
+            setSpeaking(null);
+          },
         });
       };
       next(i);

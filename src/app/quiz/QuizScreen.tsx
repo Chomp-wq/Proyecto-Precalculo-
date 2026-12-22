@@ -9,7 +9,7 @@ import { Button, Card, Dialog, EmptyState, ProgressBar, Screen, Spinner, TopBar 
 import { useBackHandler } from '../backHandler';
 import { useEngine, useSnapshot, useTrustedNow } from '../engine';
 import { useExerciseGuard } from '../integrity';
-import { ExerciseLayout, FeedbackPanel, ProblemCard, problemSeed, useStopwatch } from '../problem';
+import { ExerciseLayout, FeedbackPanel, ProblemCard, QuestionReviewList, TapGuard, problemSeed, useStopwatch } from '../problem';
 import s from './quiz.module.css';
 
 export type QuizKind = 'placement' | 'check';
@@ -146,7 +146,19 @@ export function QuizScreen({ kind }: QuizScreenProps) {
 
   if (view.done) {
     return (
-      <Screen top={<TopBar title={t.title} />} bottom={<div className={s.sticky}><Button size="lg" block onClick={leave}>{kind === 'placement' ? 'Ver mi ruta' : 'Continuar'}</Button></div>}>
+      <Screen
+        top={<TopBar title={t.title} />}
+        bottom={
+          // Aparece donde estaban «No lo sé» y «Enviar»: un doble toque no debe saltarse el resultado.
+          <TapGuard>
+            <div className={s.sticky}>
+              <Button size="lg" block onClick={leave}>
+                {kind === 'placement' ? 'Ver mi ruta' : 'Continuar'}
+              </Button>
+            </div>
+          </TapGuard>
+        }
+      >
         {kind === 'placement' ? <PlacementResult summary={view.summary as PlacementSummary | null} /> : <CheckResult summary={view.summary as CheckSummary | null} />}
       </Screen>
     );
@@ -270,7 +282,7 @@ function Question({ title, view, notice, onDismissNotice, session, sending, onVi
   const problem = view.problem!;
   const [value, setValue] = useState<StudentAnswer | undefined>(undefined);
   const [busy, setBusy] = useState(false);
-  const [invalid, setInvalid] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState(false);
   const stopwatch = useStopwatch(problem);
 
   const seed = useMemo(() => problemSeed(problem), [problem]);
@@ -282,9 +294,9 @@ function Question({ title, view, notice, onDismissNotice, session, sending, onVi
     sending.current = true;
     try {
       const r = await session.answer(value, { elapsedMs: stopwatch.elapsedMs() });
-      if (r.invalid) setInvalid(r.message ?? 'No pudimos leer tu respuesta; revísala.');
+      if (r.invalid) setInvalid(true);
       else {
-        setInvalid(null);
+        setInvalid(false);
         onDismissNotice();
       }
       onView(r.view);
@@ -300,7 +312,7 @@ function Question({ title, view, notice, onDismissNotice, session, sending, onVi
     sending.current = true;
     try {
       onDismissNotice();
-      setInvalid(null);
+      setInvalid(false);
       onView(await session.skip());
     } finally {
       sending.current = false;
@@ -331,8 +343,9 @@ function Question({ title, view, notice, onDismissNotice, session, sending, onVi
         </>
       }
     >
-      <ProblemCard problem={problem} value={value} onChange={(v) => { setValue(v); setInvalid(null); }} seed={seed} disabled={busy} onSubmit={() => void submit()} />
-      {invalid && <FeedbackPanel verdict="invalid" message={invalid} />}
+      <ProblemCard problem={problem} value={value} onChange={(v) => { setValue(v); setInvalid(false); }} seed={seed} disabled={busy} onSubmit={() => void submit()} />
+      {/* Mensaje genérico: en una evaluación no se da ninguna pista sobre la respuesta. */}
+      {invalid && <FeedbackPanel verdict="invalid" />}
       <p className={s.skipHint}>Si no lo sabes, «No lo sé todavía» es una buena respuesta.</p>
     </ExerciseLayout>
   );
@@ -441,6 +454,7 @@ function PlacementResult({ summary }: { summary: PlacementSummary | null }) {
           })}
         </div>
       </Card>
+      <QuestionReviewList questions={summary?.questions ?? []} />
     </>
   );
 }
@@ -490,6 +504,7 @@ function CheckResult({ summary }: { summary: CheckSummary | null }) {
           </ul>
         </Card>
       )}
+      <QuestionReviewList questions={summary?.questions ?? []} />
     </>
   );
 }

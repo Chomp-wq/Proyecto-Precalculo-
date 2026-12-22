@@ -10,6 +10,8 @@ import { onAppHidden, onAppVisible } from '@/platform/lifecycle';
 import { useEngine, useSnapshot, useTopicContent, useTopicMeta } from '../engine';
 import { ExerciseLayout } from '../problem';
 import { FullScreen, StateScreen } from '../practice/FullScreen';
+import { studyBlock } from '../studyBlock';
+import { StudyBlocked } from '../StudyBlocked';
 import { useLessonFlow } from './flow';
 import { buildItems } from './items';
 import { LessonBody } from './LessonBody';
@@ -49,6 +51,15 @@ export function LessonScreen() {
         action={<Button onClick={() => navigate('/mapa')}>Ir al mapa</Button>}
       />
     </StateScreen>
+    );
+  }
+  // En pausa mientras haya una evaluación a medias (la hoja de la lección dentro de la práctica no pasa por aquí).
+  const block = studyBlock(snap, 'la lección');
+  if (block) {
+    return (
+      <StateScreen title="Lección">
+        <StudyBlocked block={block} />
+      </StateScreen>
     );
   }
   if (snap.available[id] === false) {

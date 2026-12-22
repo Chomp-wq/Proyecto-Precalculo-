@@ -81,7 +81,7 @@ describe('GuardCore', () => {
 });
 
 function fakeEngine() {
-  return { reportFocusLost: vi.fn(), reportMultiWindow: vi.fn(), subscribe: () => () => {}, getSnapshot: () => ({}), tick: vi.fn(), flush: vi.fn(async () => {}) } as unknown as Engine & {
+  return { reportFocusLost: vi.fn(), reportMultiWindow: vi.fn(), reportAppHidden: vi.fn(), subscribe: () => () => {}, getSnapshot: () => ({}), tick: vi.fn(), flush: vi.fn(async () => {}) } as unknown as Engine & {
     reportFocusLost: ReturnType<typeof vi.fn>;
     reportMultiWindow: ReturnType<typeof vi.fn>;
   };

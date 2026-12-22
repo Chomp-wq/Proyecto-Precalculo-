@@ -33,6 +33,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -66,6 +68,15 @@ public class LiveUpdatePlugin extends Plugin {
     private static final Pattern SHA_RE = Pattern.compile("^[0-9a-f]{64}$");
     private static final Pattern FILE_RE = Pattern.compile("^bundle-[0-9A-Za-z.-]{1,48}\\.zip$");
     private static final Object LOCK = new Object();
+
+    /**
+     * Red y descompresión van aquí: el hilo de plugins de Capacitor es único y mientras está ocupado no se
+     * atiende nada más (ni los guardados). Es un solo hilo y estático para que nunca haya dos descargas a la
+     * vez sobre la carpeta temporal, ni aunque se recree la actividad.
+     */
+    private static final ExecutorService NET = Executors.newSingleThreadExecutor();
+    /** Sube con cada reset(): una descarga que empezó antes ya no deja nada pendiente. */
+    private static int resets = 0;
 
     /** Versión OTA que este proceso está sirviendo ("" = la integrada en el APK). Nunca se borra en caliente. */
     private static String running = "";
@@ -164,6 +175,10 @@ public class LiveUpdatePlugin extends Plugin {
 
     @PluginMethod
     public void check(final PluginCall call) {
+        NET.execute(() -> runCheck(call));
+    }
+
+    private void runCheck(PluginCall call) {
         try {
             String url = call.getString("manifestUrl");
             if (url == null || !allowedStart(url)) {
@@ -205,6 +220,10 @@ public class LiveUpdatePlugin extends Plugin {
 
     @PluginMethod
     public void download(final PluginCall call) {
+        NET.execute(() -> runDownload(call));
+    }
+
+    private void runDownload(PluginCall call) {
         File tmp = null;
         try {
             String url = call.getString("url");
@@ -223,7 +242,9 @@ public class LiveUpdatePlugin extends Plugin {
                 return;
             }
             Context ctx = getContext();
+            final int startedAt;
             synchronized (LOCK) {
+                startedAt = resets;
                 if (readBad(prefs()).contains(version)) {
                     call.reject("Esa versión falló antes y no se vuelve a bajar");
                     return;
@@ -288,6 +309,7 @@ public class LiveUpdatePlugin extends Plugin {
 
             // 3) Se mueve a su carpeta definitiva y queda como pendiente.
             synchronized (LOCK) {
+                if (startedAt != resets) throw new IOException("Descarga cancelada");
                 File fin = versionDir(ctx, version);
                 deleteRecursive(fin);
                 if (!dest.renameTo(fin)) throw new IOException("No se pudo instalar el paquete");
@@ -379,6 +401,7 @@ public class LiveUpdatePlugin extends Plugin {
         try {
             Context ctx = getContext();
             synchronized (LOCK) {
+                resets++;
                 SharedPreferences sp = prefs();
                 // Las carpetas no se borran aquí (la actual podría estar en uso): se limpian al arrancar.
                 sp.edit().putString("active", "").putString("pending", "").putString("lastGood", "")

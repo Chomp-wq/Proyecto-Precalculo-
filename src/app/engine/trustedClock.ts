@@ -60,6 +60,10 @@ export interface TrustedClock {
   refresh(): Promise<void>;
   /** Guarda la referencia (llamar al pasar a segundo plano). */
   persist(): Promise<void>;
+  /** Cuánto va adelantada (ms) la hora de confianza respecto a la fecha del teléfono, según la última lectura. */
+  skew(): number;
+  /** Olvida el piso y vuelve a tomar la fecha del teléfono (solo desde «corregir la fecha»). */
+  resync(): Promise<void>;
 }
 
 export interface TrustedClockOptions {
@@ -91,21 +95,31 @@ export async function createTrustedClock(opts: TrustedClockOptions): Promise<Tru
   const perf = opts.perf ?? (() => performance.now());
   const key = opts.key ?? CLOCK_KEY;
 
-  let ref: ClockRef | null = null;
-  try {
-    ref = parseRef(await opts.storage.get(key));
-  } catch {
-    ref = null;
-  }
+  let ref = null as ClockRef | null;
+  // Si no se pudo leer la referencia guardada, no se escribe encima hasta lograrlo.
+  let unread = false;
+  const load = async (): Promise<void> => {
+    try {
+      const stored = parseRef(await opts.storage.get(key));
+      unread = false;
+      if (stored) ref = ref ? { ...ref, last: Math.max(ref.last, stored.last) } : stored;
+    } catch {
+      unread = true;
+    }
+  };
+  await load();
 
   let base = 0; // hora de confianza en `basePerf`
   let basePerf = perf();
   let lastReturned = ref?.last ?? 0;
   let lastSaved = 0;
+  /** Última lectura de la fecha del teléfono y cuándo se hizo. */
+  let phone = 0;
+  let phonePerf = basePerf;
   let saving: Promise<void> = Promise.resolve();
 
   const save = (): Promise<void> => {
-    if (!ref) return saving;
+    if (!ref || unread) return saving;
     const snapshot = JSON.stringify({ ...ref, last: Math.max(ref.last, lastReturned) });
     lastSaved = lastReturned;
     saving = saving.then(() => opts.storage.set(key, snapshot)).catch(() => undefined);
@@ -113,7 +127,10 @@ export async function createTrustedClock(opts: TrustedClockOptions): Promise<Tru
   };
 
   const apply = async (): Promise<void> => {
+    if (unread) await load();
     const cur = await read();
+    phone = cur.wallClock;
+    phonePerf = perf();
     const r = resolveTime(ref, cur, lastReturned);
     ref = r.ref;
     base = r.now;
@@ -123,15 +140,29 @@ export async function createTrustedClock(opts: TrustedClockOptions): Promise<Tru
   };
   await apply();
 
+  const now = (): number => {
+    const t = Math.max(lastReturned, base + (perf() - basePerf));
+    lastReturned = t;
+    if (t - lastSaved > SAVE_EVERY_MS) void save();
+    return t;
+  };
+
   return {
-    now() {
-      const t = Math.max(lastReturned, base + (perf() - basePerf));
-      lastReturned = t;
-      if (t - lastSaved > SAVE_EVERY_MS) void save();
-      return t;
-    },
+    now,
     uptime: perf,
     refresh: apply,
     persist: save,
+    skew() {
+      return now() - (phone + (perf() - phonePerf));
+    },
+    async resync() {
+      const cur = await read();
+      phone = cur.wallClock;
+      phonePerf = basePerf = perf();
+      base = lastReturned = cur.wallClock;
+      ref = { wall: cur.wallClock, elapsed: cur.elapsedRealtime, boot: cur.bootCount, last: cur.wallClock };
+      unread = false;
+      await save();
+    },
   };
 }

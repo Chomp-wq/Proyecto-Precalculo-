@@ -1,4 +1,7 @@
-/** Sesión de repaso espaciado: un ejercicio de nivel 2 por tema vencido (máx. 10). */
+/**
+ * Sesión de repaso espaciado: un ejercicio de nivel 2 por tema vencido (máx. 10).
+ * Lo ya calificado no se vuelve a preguntar: al reabrir se sigue en el primer ejercicio sin resultado.
+ */
 import type { ErrorKind, Problem, SolutionStep, StudentAnswer, TopicContent } from '@/core/types';
 import type { EngineCore } from './core';
 import { habitViews } from './habits';
@@ -8,12 +11,14 @@ import { paceFactor } from './pace';
 import { activeMistakes, addMistake, FIX_MAX, noteCleanCorrect } from './mistakes';
 import { dueReviews } from './snapshot';
 import { implicitCredit, reviewLapse, reviewSuccess, speedFactor } from './srs';
-import type { MistakeRec, QuizState } from './state';
+import type { MistakeRec, QuizState, ReviewTally } from './state';
 import type { AnswerOpts, ReviewSession, ReviewSummary, ReviewView, SubmitResult } from './types';
 
 export const REVIEW_MAX = 10;
 const MAX_VOIDS = 3;
 const SUSPEND_MS = 10 * 60_000;
+
+const emptyTally = (): ReviewTally => ({ correct: 0, lapsed: 0, toReview: [], promoted: [], implicit: [], fixed: [], uncredited: 0 });
 
 export class ReviewSessionImpl implements ReviewSession {
   private contents = new Map<string, TopicContent>();
@@ -23,14 +28,21 @@ export class ReviewSessionImpl implements ReviewSession {
   private startedAt = 0;
   private lastResult: SubmitResult | null = null;
   private summary: ReviewSummary | null = null;
-  private tally = { correct: 0, lapsed: 0, toReview: [] as string[], promoted: [] as string[], implicit: 0, fixed: [] as string[], uncredited: 0 };
+  private tally: ReviewTally = emptyTally();
+  private readonly epoch: number;
   /** Sesión «Corrige tus errores»: no persiste, no toca el calendario de repasos. */
   private local: QuizState | null = null;
 
   private constructor(
     private core: EngineCore,
     private mode: 'review' | 'fix',
-  ) {}
+  ) {
+    this.epoch = core.epoch;
+  }
+
+  private get stale(): boolean {
+    return this.epoch !== this.core.epoch;
+  }
 
   /** Sesión corta con ejercicios NUEVOS de las variantes falladas. Lanza si no hay errores por corregir. */
   static async openFix(core: EngineCore): Promise<ReviewSession> {
@@ -51,6 +63,7 @@ export class ReviewSessionImpl implements ReviewSession {
     core.log('fix-start', undefined, { n: list.length });
     core.active = s;
     await s.loadContents();
+    if (s.stale) return s;
     if (s.q!.cur >= s.q!.items.length) s.finish();
     else s.prepare();
     core.commit();
@@ -77,8 +90,25 @@ export class ReviewSessionImpl implements ReviewSession {
       rv.active.voids = 0;
     }
     core.active = s;
+    const q = rv.active;
     await s.loadContents();
-    if (rv.active.cur >= rv.active.items.length) s.finish();
+    if (s.stale) return s;
+    // Las sesiones guardadas sin cuenta la reconstruyen de sus resultados.
+    q.tally ??= {
+      ...emptyTally(),
+      correct: q.items.filter((it) => it.result === 'correct').length,
+      lapsed: q.items.filter((it) => it.result === 'wrong').length,
+    };
+    s.tally = q.tally;
+    while (q.items[q.cur] && q.items[q.cur].result !== 'pending') {
+      q.cur += 1;
+      q.retried = false;
+    }
+    if (q.reseed) {
+      q.reseed = false;
+      if (q.items[q.cur]) q.items[q.cur].seed = core.seed();
+    }
+    if (q.cur >= q.items.length) s.finish();
     else s.prepare();
     core.commit();
     return s;
@@ -101,7 +131,9 @@ export class ReviewSessionImpl implements ReviewSession {
           }
         }),
       );
+      if (this.stale) return;
       if (ok.every(Boolean)) break;
+      q.cur -= ok.slice(0, q.cur).filter((x) => !x).length;
       const kept = q.items.filter((_, k) => ok[k]);
       if (this.mode === 'fix') {
         q.items = kept;
@@ -132,19 +164,20 @@ export class ReviewSessionImpl implements ReviewSession {
     const it = q.items[q.cur];
     this.problem = this.core.generate(this.contents.get(it.topic)!, it.seed, 2, it.variant);
     this.phase = 'answering';
-    this.attempt = 1;
+    this.attempt = q.retried ? 2 : 1;
     this.startedAt = this.core.deps.uptime();
   }
 
   getView(): ReviewView {
-    const q = this.q;
+    const q = this.stale ? null : this.q;
+    const answered = this.summary ? this.summary.correct + this.summary.lapsed + this.summary.uncredited : 0;
     return {
       mode: this.mode,
-      answered: q ? q.cur : 0,
-      total: q ? q.items.length : (this.summary?.correct ?? 0) + (this.summary?.lapsed ?? 0),
+      answered: q ? q.cur : answered,
+      total: q ? q.items.length : answered,
       topicId: q && this.phase !== 'done' ? (q.items[q.cur]?.topic ?? null) : null,
-      problem: this.phase === 'done' ? null : this.problem,
-      phase: this.phase,
+      problem: this.phase === 'done' || this.stale ? null : this.problem,
+      phase: this.stale ? 'done' : this.phase,
       attempt: this.attempt,
       lastResult: this.lastResult,
       voided: q?.voids ?? 0,
@@ -161,7 +194,7 @@ export class ReviewSessionImpl implements ReviewSession {
   submit(answer: StudentAnswer, opts?: AnswerOpts): SubmitResult {
     const base: SubmitResult = { outcome: 'ignored', credited: false, verificationRequired: false, learned: false, fastTrack: false };
     const q = this.q;
-    if (!q || this.phase !== 'answering' || !this.problem) return base;
+    if (this.stale || !q || this.phase !== 'answering' || !this.problem || q.items[q.cur]?.result !== 'pending') return base;
     const core = this.core;
     if (core.multiWindow) {
       this.voidCurrent('multiwindow');
@@ -171,10 +204,9 @@ export class ReviewSessionImpl implements ReviewSession {
     if (check.verdict === 'invalid') return { ...base, outcome: 'invalid', check, message: check.message };
     if (check.verdict === 'almost' && this.attempt === 1) {
       this.attempt = 2;
-      if (check.kind) {
-        core.noteAnswer(q.items[q.cur].topic, { kind: check.kind });
-        core.commit();
-      }
+      q.retried = true;
+      if (check.kind) core.noteAnswer(q.items[q.cur].topic, { kind: check.kind });
+      core.commit();
       return { ...base, outcome: 'almost', check, message: check.message };
     }
     const elapsed = this.elapsed(opts);
@@ -183,6 +215,7 @@ export class ReviewSessionImpl implements ReviewSession {
     const r = core.recW(id);
     const t = core.time();
     let res: SubmitResult;
+    q.reseed = false;
     if (this.mode === 'fix') {
       // «Corrige tus errores»: práctica con retroalimentación; no mueve el calendario de repasos.
       const ok = check.verdict === 'correct';
@@ -198,6 +231,7 @@ export class ReviewSessionImpl implements ReviewSession {
         res = { ...base, outcome: 'correct', check, credited: true };
       } else {
         this.tally.lapsed += 1;
+        core.noteResult(id);
         addMistake(core, id, this.problem.variant, check.kind);
         res = { ...base, outcome: 'incorrect', check, message: check.message, solution: this.problem.solution };
       }
@@ -208,6 +242,7 @@ export class ReviewSessionImpl implements ReviewSession {
       return res;
     }
     core.countReview();
+    core.noteResult();
     if (check.verdict === 'correct') {
       core.recordExercise(true, elapsed, id);
       core.noteVariant(id, this.problem.variant, true);
@@ -220,9 +255,11 @@ export class ReviewSessionImpl implements ReviewSession {
         core.addTrust(TRUST_DELTA.fastCorrect, 'fast-correct', id);
         core.log('fast-correct', id, { where: 'review' });
         r.verify = true;
+        this.tally.uncredited += 1;
         res = { ...base, outcome: 'correct', check, credited: false };
       } else if (core.clockAnomaly) {
         core.log('review-no-credit-clock', id);
+        this.tally.uncredited += 1;
         res = { ...base, outcome: 'correct', check, credited: false };
       } else {
         if (r.s === 'learned') {
@@ -236,7 +273,7 @@ export class ReviewSessionImpl implements ReviewSession {
         r.suspect = false;
         core.addTrust(TRUST_DELTA.cleanCorrect, 'clean-correct', id);
         this.tally.correct += 1;
-        this.tally.implicit += this.creditPrereqs(id, t);
+        this.creditPrereqs(id, t);
         noteCleanCorrect(core, id, this.problem.variant);
         core.noteAnswer(id, { clean: this.attempt === 1, elapsed, expected: expectedMs(this.problem) });
         res = { ...base, outcome: 'correct', check, credited: true };
@@ -254,7 +291,7 @@ export class ReviewSessionImpl implements ReviewSession {
   }
 
   /** Repaso implícito: un acierto en un tema avanzado da crédito parcial a sus prerrequisitos cercanos. */
-  private creditPrereqs(id: string, t: number): number {
+  private creditPrereqs(id: string, t: number): void {
     const core = this.core;
     const g = core.graph;
     const reach = g.ancestors(g.idx(id));
@@ -264,10 +301,11 @@ export class ReviewSessionImpl implements ReviewSession {
       const pid = g.ids[reach.idx[k]];
       const pr = core.state.topics[pid];
       if (!pr || (pr.s !== 'learned' && pr.s !== 'mastered')) continue;
-      if (implicitCredit(pr, reach.dist[k], t)) n++;
+      if (!implicitCredit(pr, reach.dist[k], t)) continue;
+      n++;
+      if (!this.tally.implicit.includes(pid)) this.tally.implicit.push(pid);
     }
     if (n > 0) core.log('implicit-review', id, { n });
-    return n;
   }
 
   private lapse(id: string, message: string | undefined, base: SubmitResult, kind?: ErrorKind): SubmitResult {
@@ -277,6 +315,7 @@ export class ReviewSessionImpl implements ReviewSession {
     r.lastPracticed = core.time();
     this.q!.items[this.q!.cur].result = 'wrong';
     this.tally.lapsed += 1;
+    core.noteResult(id);
     addMistake(core, id, this.problem!.variant, kind);
     if (this.mode === 'review' && !core.clockAnomaly) {
       noteReview(core.state, r, false, core.time());
@@ -290,7 +329,7 @@ export class ReviewSessionImpl implements ReviewSession {
   }
 
   showSolution(): SolutionStep[] {
-    if (this.phase === 'answering' && this.problem && this.q) {
+    if (!this.stale && this.phase === 'answering' && this.problem && this.q?.items[this.q.cur]?.result === 'pending') {
       const id = this.q.items[this.q.cur].topic;
       if (this.mode === 'review') this.core.countReview();
       this.core.recordExercise(false, this.elapsed(), id);
@@ -303,10 +342,10 @@ export class ReviewSessionImpl implements ReviewSession {
 
   next(): ReviewView {
     const q = this.q;
-    if (!q || this.phase === 'done') return this.getView();
+    if (this.stale || !q || this.phase === 'done') return this.getView();
     if (this.phase === 'answering') return this.getView();
     q.cur += 1;
-    q.voids = 0;
+    q.retried = false;
     this.lastResult = null;
     if (q.cur >= q.items.length) this.finish();
     else this.prepare();
@@ -315,7 +354,7 @@ export class ReviewSessionImpl implements ReviewSession {
   }
 
   reportFocusLost(): void {
-    if (this.phase === 'answering') this.voidCurrent('focus-lost');
+    if (!this.stale && this.phase === 'answering') this.voidCurrent('focus-lost');
   }
 
   private voidCurrent(why: string): void {
@@ -325,20 +364,20 @@ export class ReviewSessionImpl implements ReviewSession {
     core.state.integrity.voids += 1;
     core.addTrust(TRUST_DELTA.focusLost, why);
     core.log('voided', q.items[q.cur].topic, { why, where: 'review' });
+    // Siempre otros números, también al suspender.
+    q.items[q.cur].seed = core.seed();
+    q.reseed = false;
     if (q.voids >= MAX_VOIDS) {
       q.suspendedUntil = core.time() + SUSPEND_MS;
       this.problem = null;
       this.phase = 'suspended';
-    } else {
-      q.items[q.cur].seed = core.seed();
-      this.prepare();
-    }
+    } else this.prepare();
     core.commit();
   }
 
   private finish(): void {
     const core = this.core;
-    this.summary = { ...this.tally };
+    this.summary = { ...this.tally, implicit: this.tally.implicit.length };
     this.phase = 'done';
     this.problem = null;
     if (this.mode === 'review') core.state.review.active = null;

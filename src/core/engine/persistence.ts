@@ -13,6 +13,8 @@ export const KEY_SLOT = ['dominio.state.0', 'dominio.state.1'] as const;
 /** Constante de la aplicación; junto con la sal produce la clave de firma. */
 const APP_CONSTANT = 'dominio/estado/v1/7c1e5b0a-9f43-4d28-b6a1-0d2e8f5a3c97';
 
+const RETRY_MS = [1000, 5000, 30_000];
+
 export interface Envelope {
   g: number;
   s: string;
@@ -61,8 +63,14 @@ export class SignedStore {
   private dirty = false;
   private waiters: (() => void)[] = [];
   private pending: (() => { gen: number; data: string }) | null = null;
-  /** Se invoca si una escritura falla (el estado en memoria sigue siendo válido). */
+  /** Se invoca al empezar a fallar la escritura (el estado en memoria sigue siendo válido). */
   onError: ((e: unknown) => void) | null = null;
+  /** Se invoca con la primera escritura correcta después de un fallo. */
+  onRecover: (() => void) | null = null;
+  /** La última escritura falló. */
+  failing = false;
+  private retries = 0;
+  private timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private storage: StorageAdapter,
@@ -75,6 +83,8 @@ export class SignedStore {
   static async loadSalt(storage: StorageAdapter, makeSalt: () => string): Promise<{ salt: string; created: boolean }> {
     const existing = await storage.get(KEY_SALT);
     if (existing) return { salt: existing, created: false };
+    // Antes de escribir nada, que las ranuras también se puedan leer: un fallo de lectura no debe crear una sal nueva.
+    await Promise.all(KEY_SLOT.map((k) => storage.get(k)));
     const salt = makeSalt();
     await storage.set(KEY_SALT, salt);
     return { salt, created: true };
@@ -124,12 +134,29 @@ export class SignedStore {
         const env: Envelope = { g: gen, s: sign(this.key, data), d: data };
         try {
           await this.storage.set(KEY_SLOT[gen % 2], JSON.stringify(env));
+          this.retries = 0;
+          if (this.timer !== null) clearTimeout(this.timer);
+          this.timer = null;
+          if (this.failing) {
+            this.failing = false;
+            this.onRecover?.();
+          }
         } catch (e) {
-          this.onError?.(e);
+          const first = !this.failing;
+          this.failing = true;
+          if (first) this.onError?.(e);
         }
       }
     } finally {
       this.writing = false;
+      // Reintentos a 1 s, 5 s y 30 s; además, cada cambio nuevo vuelve a intentar.
+      if (this.failing && this.timer === null && this.retries < RETRY_MS.length) {
+        this.timer = setTimeout(() => {
+          this.timer = null;
+          this.dirty = true;
+          if (!this.writing) void this.run();
+        }, RETRY_MS[this.retries++]);
+      }
       const w = this.waiters;
       this.waiters = [];
       w.forEach((f) => f());

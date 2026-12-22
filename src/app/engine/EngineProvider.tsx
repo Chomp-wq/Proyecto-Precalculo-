@@ -42,6 +42,8 @@ export async function createAppEngine(): Promise<{ engine: Engine; clock: Truste
     entropy: Math.random,
     now: clock.now,
     uptime: clock.uptime,
+    clockSkew: () => clock.skew(),
+    resync: clock.resync,
   });
   // Una meta guardada con cursos que esta versión no incluye (p. ej. de una compilación de desarrollo) se recorta.
   restrictGoalToRelease(engine);
@@ -108,6 +110,7 @@ export function EngineProvider({ children, engine: given }: EngineProviderProps)
       void (clock ? clock.refresh() : Promise.resolve()).then(() => engine.tick());
     });
     const offHidden = onAppHidden(() => {
+      engine.reportAppHidden();
       void engine.flush();
       void clock?.persist();
     });

@@ -2,7 +2,7 @@
  * Integridad (anti-trampas) — reglas puras. El motor nunca acusa: solo pide
  * verificaciones y comprobaciones adicionales cuando la confianza baja.
  */
-import type { Problem } from '@/core/types';
+import type { CheckResult, ErrorKind, Problem } from '@/core/types';
 import type { TrustLevel } from './types';
 
 export const TRUST_DELTA = {
@@ -15,6 +15,7 @@ export const TRUST_DELTA = {
   cleanCorrect: +0.6,
   checkClean: +3,
   clockBack: -10,
+  clockFix: -5,
   tamper: -25,
 } as const;
 
@@ -53,4 +54,21 @@ export function checkThresholds(level: TrustLevel): { learned: number; days: num
   if (level === 'strict') return { learned: 5, days: 3, minForDays: 3 };
   if (level === 'watch') return { learned: 8, days: 5, minForDays: 4 };
   return { learned: 12, days: 7, minForDays: 5 };
+}
+
+/** Los únicos «casi» que valen como acierto cuando no hay retroalimentación. */
+export const FORGIVEN_KINDS: ReadonlySet<ErrorKind> = new Set<ErrorKind>(['missing-c', 'rounding']);
+
+/** Mismo mensaje para cualquier «casi» sin terminar: no dice si el valor está bien. */
+export const UNFINISHED_MESSAGE = 'Revisa que tu respuesta esté terminada como lo pide el ejercicio.';
+
+/**
+ * Calificación donde no se enseña el resultado (evaluaciones y verificación). 'unfinished': «casi» de forma
+ * (sin simplificar, sin factorizar, copiado del enunciado…); nunca cuenta como acierto.
+ */
+export function gradeSilently(r: CheckResult): 'correct' | 'wrong' | 'unfinished' | 'invalid' {
+  if (r.verdict === 'invalid') return 'invalid';
+  if (r.verdict === 'correct') return 'correct';
+  if (r.verdict !== 'almost') return 'wrong';
+  return r.kind && FORGIVEN_KINDS.has(r.kind) ? 'correct' : 'unfinished';
 }

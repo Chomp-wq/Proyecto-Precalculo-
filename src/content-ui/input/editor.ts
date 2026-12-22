@@ -21,6 +21,8 @@ export type EditAction =
    * contenido pegado al cursor (entonces solo se inserta `text`).
    */
   | { type: 'insert'; text: string; caret?: number; close?: string }
+  /** Tecla a/b: lo anterior al cursor pasa a ser el numerador y el cursor queda en el denominador. */
+  | { type: 'frac' }
   /** Deshacer: lo resuelve el campo (que guarda el historial); el reductor lo deja igual. */
   | { type: 'undo' }
   | { type: 'backspace' }
@@ -156,6 +158,58 @@ function openDepth(s: string): number {
   return d;
 }
 
+/** Dónde empieza lo que la tecla a/b toma como numerador: tras el último paréntesis abierto, coma, = o ∪. */
+function groupStart(before: string): number {
+  let depth = 0;
+  for (let i = before.length - 1; i >= 0; i--) {
+    const c = before[i]!;
+    if (c === ')' || c === ']' || c === '}') depth++;
+    else if (c === '(' || c === '[' || c === '{') {
+      if (depth === 0) return i + 1;
+      depth--;
+    } else if (depth === 0 && (c === ',' || c === '=')) return i + 1;
+    else if (depth === 0 && before.startsWith(' U ', i)) return i + 3;
+  }
+  return 0;
+}
+
+/** ¿Sin paréntesis el denominador se llevaría solo una parte? (una suma, otra fracción o `sen x`). */
+function needsParentheses(part: string): boolean {
+  let depth = 0;
+  let prev = '';
+  for (const u of unitsOf(part)) {
+    const t = u.text;
+    const bare = u.named && /^(a(rc)?)?(sinh?|senh?|cosh?|tanh?|cot|sec|csc|ln|log|sen)_?$/i.test(t);
+    if (depth === 0 && (bare || t === '/' || t === '±' || ((t === '+' || t === '-') && /[0-9A-Za-z)\]|!πθ]$/.test(prev)))) return true;
+    if (t.endsWith('(') || t === '[') depth++;
+    else if (t === ')' || t === ']') depth--;
+    if (t !== ' ') prev = t;
+  }
+  return false;
+}
+
+function fraction(text: string, cursor: number): EditState {
+  let start = groupStart(text.slice(0, cursor));
+  while (start < cursor && text[start] === ' ') start++;
+  const part = text.slice(start, cursor);
+  const rest = text.slice(cursor);
+  const pair = rest === '' || /^[)\]}+\-*/^,=\s]/.test(rest);
+  let next: string;
+  let caret: number;
+  if (!part.trim()) {
+    // Sin nada antes: fracción vacía y el cursor en el numerador.
+    next = text.slice(0, cursor) + (pair ? '()/()' : '/') + rest;
+    caret = cursor + (pair ? 1 : 0);
+  } else {
+    const top = needsParentheses(part) ? `(${part})` : part;
+    const head = text.slice(0, start) + top + (pair ? '/(' : '/');
+    next = head + (pair ? ')' : '') + rest;
+    caret = head.length;
+  }
+  if (next.length > MAX_LENGTH) return { text, cursor };
+  return { text: next, cursor: snapForward(next, caret) };
+}
+
 /** Estado inicial para un texto: cursor al final. */
 export const initialEdit = (text = ''): EditState => ({ text, cursor: text.length });
 
@@ -165,6 +219,8 @@ export function reduce(state: EditState, action: EditAction): EditState {
   switch (action.type) {
     case 'undo':
       return { text, cursor };
+    case 'frac':
+      return fraction(text, cursor);
     case 'insert': {
       const ins = action.text;
       if (!ins) return { text, cursor };

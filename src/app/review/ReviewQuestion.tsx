@@ -5,7 +5,7 @@ import type { SolutionStep, StudentAnswer } from '@/core/types';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
 import { Button, Chip, Dialog } from '@/ui';
 import { VOIDED_MESSAGE } from '../integrity';
-import { AnswerReveal, ExerciseLayout, FeedbackPanel, ProblemCard, SolutionSteps, problemSeed, useStopwatch } from '../problem';
+import { AnswerReveal, ExerciseLayout, FeedbackPanel, ProblemCard, ReportButton, SolutionSteps, problemSeed, useStopwatch, useTapGuard } from '../problem';
 import { useE2EExercise } from '../practice/e2e';
 import { afterFailure } from '../practice/keys';
 import s from '../practice/practice.module.css';
@@ -38,8 +38,12 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
 
   useE2EExercise(problem, setValue);
 
+  const step = `${view.phase}|${res?.outcome ?? ''}`;
+  const guard = useTapGuard(step);
+
   const submit = () => {
     if (!answering || !complete || value === undefined) return;
+    if (res?.outcome === 'almost' && guard.isBlocked()) return;
     const r = session.submit(value, { elapsedMs: stopwatch.elapsedMs() });
     onNotice(false);
     if (r.outcome === 'ignored') return;
@@ -80,6 +84,7 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
           label: fix ? 'Avance de la corrección' : 'Avance del repaso',
           text: `${Math.min(view.answered + 1, view.total)} de ${view.total}`,
         }}
+        step={step}
         banner={notice ? <FeedbackPanel verdict="voided" message={VOIDED_MESSAGE} /> : undefined}
         actions={
           answering ? (
@@ -129,6 +134,7 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
             <AnswerReveal answer={problem.answer} latex={problem.answerLatex} />
           </section>
         )}
+        {!answering && view.ref && <ReportButton problemRef={view.ref} answer={value ?? null} />}
       </ExerciseLayout>
       <Dialog
         open={confirm}

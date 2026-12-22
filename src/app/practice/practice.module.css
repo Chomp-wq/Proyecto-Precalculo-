@@ -15,6 +15,7 @@
 .offerTitle { font-weight: 700; }
 .topic { display: inline-flex; align-self: flex-start; }
 .noteInline { font-size: 14px; color: var(--text-2); }
+.resumed { font-size: 14px; font-weight: 600; color: var(--text-2); text-align: center; }
 
 /* Verificación de proceso */
 .verify { display: flex; flex-direction: column; gap: 14px; }

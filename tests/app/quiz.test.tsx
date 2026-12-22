@@ -1,12 +1,15 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QuestionReviewList, tapGuard } from '@/app/problem';
 import { QuizScreen } from '@/app/quiz/QuizScreen';
+import type { ReviewedQuestion } from '@/core/engine';
 import { MemoryStorage } from '../core/engine/helpers';
 import { Providers, onboard, realEngine } from './helpers';
 
 afterEach(() => {
   cleanup();
+  tapGuard.ms = 0;
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
 });
 
@@ -131,3 +134,67 @@ describe('QuizScreen (evaluación inicial) con motor real', () => {
     expect(screen.queryByText('¿Salir por ahora?')).toBeNull();
   }, T);
 });
+
+describe('evaluaciones: doble toque y revisión de preguntas', () => {
+  it('dos toques seguidos en «No lo sé todavía» registran una sola respuesta', async () => {
+    tapGuard.ms = 400;
+    const engine = await realEngine();
+    onboard(engine);
+    render(<Providers engine={engine}><QuizScreen kind="placement" /></Providers>);
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }));
+    await progressText();
+    await act(() => new Promise<void>((r) => setTimeout(r, 450)));
+    const skip = () => fireEvent.click(screen.getByRole('button', { name: 'No lo sé todavía' }));
+    await act(async () => void skip());
+    await screen.findByText(/^1 de \d+$/);
+    await act(async () => void skip()); // el segundo toque del doble toque cae en la pregunta nueva
+    await act(() => new Promise<void>((r) => setTimeout(r, 50)));
+    expect(engine.getSnapshot().placement.asked).toBe(1);
+  }, T);
+
+  const questions: ReviewedQuestion[] = (['correct', 'wrong', 'skip'] as const).map((result, i) => ({
+    topicId: 'reales/fracciones',
+    result,
+    answer: result === 'wrong' ? '7' : null,
+    problem: {
+      variant: 'a',
+      statement: `Pregunta número ${i}`,
+      answer: { kind: 'number', value: 3 },
+      solution: [{ text: `Paso de la ${i}` }],
+      hints: [],
+      seconds: 30,
+    },
+  }));
+
+  it('cada pregunta va plegada, con su resultado escrito, y la solución se dibuja al abrirla', () => {
+    render(<QuestionReviewList questions={questions} />);
+    for (const label of ['Correcta', 'Incorrecta', 'Sin contestar']) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.queryByText(/Pregunta número/)).toBeNull();
+    expect(screen.queryByText(/Paso de la/)).toBeNull();
+    const second = screen.getByRole('button', { name: /^2\./ });
+    fireEvent.click(second);
+    expect(second.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Pregunta número 1')).toBeTruthy();
+    expect(screen.getByText('Paso de la 1')).toBeTruthy();
+    expect(screen.getByText('Así contestaste')).toBeTruthy();
+    expect(screen.getByText('Respuesta correcta:')).toBeTruthy();
+    expect(screen.queryByText('Paso de la 0')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Borrador' })).toBeNull();
+    fireEvent.click(second);
+    expect(screen.queryByText('Paso de la 1')).toBeNull();
+  });
+
+  it('el resultado de la comprobación deja revisar lo contestado', async () => {
+    const engine = await realEngine();
+    onboard(engine);
+    const view = {
+      kind: 'check', answered: 3, total: 3, topicId: null, problem: null, done: true, suspended: false, resumeAfter: null, voided: 0,
+      summary: { asked: 3, confirmed: 1, toReview: 1, discovered: 0, byTopic: {}, questions },
+    } as const;
+    vi.spyOn(engine, 'startKnowledgeCheck').mockResolvedValue({ getView: () => view } as never);
+    render(<Providers engine={engine}><QuizScreen kind="check" /></Providers>);
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Empezar' })));
+    expect(screen.getByRole('region', { name: 'Revisa tus preguntas' })).toBeTruthy();
+  });
+});
+

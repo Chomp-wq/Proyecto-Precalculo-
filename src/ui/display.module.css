@@ -30,7 +30,7 @@
 .chip.tSuccess { background: var(--success-soft); color: var(--success); }
 .chip.tDanger { background: var(--danger-soft); color: var(--danger); }
 .chip.tWarning { background: var(--warning-soft); color: var(--warning); }
-button.chip { min-height: 36px; cursor: pointer; }
+button.chip { min-height: var(--tap); cursor: pointer; }
 button.chip[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); }
 button.chip:focus-visible { box-shadow: var(--focus); outline: none; }
 .badge { min-height: 20px; padding: 0 8px; font-size: 12px; }

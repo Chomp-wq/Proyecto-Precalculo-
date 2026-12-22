@@ -41,3 +41,5 @@
 .big { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .again { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; text-align: left; }
 .again li { padding: 8px 12px; border-radius: 10px; background: var(--warning-soft); font-size: 15px; }
+.ownNote { display: flex; flex-direction: column; gap: 2px; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
+.ownNoteLabel { font-size: 13px; font-weight: 700; color: var(--text-2); }

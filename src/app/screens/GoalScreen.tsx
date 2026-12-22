@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CourseId } from '@/core/types';
 import { COURSES, topicsOfCourse } from '@/curriculum/curriculum';
 import { DISABLED_COURSES, ENABLED_COURSES, enabledGoal, isCourseEnabled } from '@/config/release';
@@ -14,6 +14,8 @@ export interface GoalScreenProps {
   onSelect: (courses: CourseId[], mode: GoalMode) => void;
   onBack?: () => void;
   initialCourses?: CourseId[];
+  /** Aviso encima de las opciones (p. ej. deshacer un reinicio). */
+  notice?: ReactNode;
 }
 
 const MODES: { id: GoalMode; title: string; text: string }[] = [
@@ -25,7 +27,7 @@ const MODES: { id: GoalMode; title: string; text: string }[] = [
   { id: 'scratch', title: 'Empezar desde cero', text: 'Recorres los temas desde el principio, en orden.' },
 ];
 
-export function GoalScreen({ onSelect, onBack, initialCourses = [] }: GoalScreenProps) {
+export function GoalScreen({ onSelect, onBack, initialCourses = [], notice }: GoalScreenProps) {
   const [courses, setCourses] = useState<CourseId[]>(enabledGoal(initialCourses));
   const single = ENABLED_COURSES.length === 1;
   const [mode, setMode] = useState<GoalMode>('placement');
@@ -46,6 +48,7 @@ export function GoalScreen({ onSelect, onBack, initialCourses = [] }: GoalScreen
         </div>
       }
     >
+      {notice}
       <div className={s.group} role={single ? undefined : 'group'} aria-labelledby="goal-courses">
         <h2 id="goal-courses" className={s.sectionTitle}>
           {single ? 'Tu curso' : '¿Qué quieres aprender?'}

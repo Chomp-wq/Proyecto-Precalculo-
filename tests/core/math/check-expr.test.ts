@@ -22,7 +22,7 @@ describe('expr: correcta / incorrecta / invalid', () => {
   });
   it('invalid', () => {
     const s = E('x^2-1');
-    for (const a of ['', '  ', 'x^', '(x', 'sin x', 'x=1', '3,5x']) {
+    for (const a of ['', '  ', 'x^', '(x', 'sen x/2', 'x=1', '3,5x']) {
       const r = checkAnswer(s, a);
       expect(r.verdict).toBe('invalid');
       expect(r.message).toBeTruthy();

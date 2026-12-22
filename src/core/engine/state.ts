@@ -167,8 +167,23 @@ export interface QuizState {
   voids: number;
   suspendedUntil: number | null;
   startedAt: number;
-  /** Veces que se reintentó con 'almost' el ejercicio actual (solo repaso). */
+  /** El «casi» del ejercicio actual ya se gastó. */
   retried: boolean;
+  /** La app se ocultó con la pregunta pendiente: al reabrir sale con otros números. */
+  reseed?: boolean;
+  /** Cuenta acumulada de un repaso (sobrevive a salir y volver). */
+  tally?: ReviewTally;
+}
+
+export interface ReviewTally {
+  correct: number;
+  lapsed: number;
+  toReview: string[];
+  promoted: string[];
+  /** Prerrequisitos reforzados, sin repetir. */
+  implicit: string[];
+  fixed: string[];
+  uncredited: number;
 }
 
 export interface PlacementPersist {
@@ -180,12 +195,16 @@ export interface PlacementPersist {
   suspendedUntil: number | null;
   /** Semilla de cada pregunta contestada (para revisarlas al final). Las evaluaciones viejas no la traen. */
   seeds?: number[];
+  /** Ver `QuizState`. */
+  retried?: boolean;
+  reseed?: boolean;
 }
 
 /** Simulacro a medias: se guarda completo para poder retomarlo. */
 export interface MockState {
   units: string[];
-  items: { topic: string; seed: number; level: Level; variant?: string; answer: StudentAnswer | null }[];
+  /** `seen`: ya se mostró con esos números; si queda sin contestar y se sale de la app, cambia. */
+  items: { topic: string; seed: number; level: Level; variant?: string; answer: StudentAnswer | null; seen?: boolean }[];
   cur: number;
   startedAt: number;
   /** Hora límite (hora de confianza), o null sin reloj. */
@@ -252,6 +271,11 @@ export interface EngineState {
   mock: { active: MockState | null; history: MockRecord[] };
   practice: PracticePersist | null;
   lastBackupAt: number | null;
+  /**
+   * Cuenta de resultados de este dispositivo (fallos, comprobaciones, repasos). Un respaldo guarda el número que llevaba:
+   * si al restaurarlo aquí la cuenta es mayor, hubo resultados posteriores. No depende del reloj y no viaja como avance.
+   */
+  ledger: { n: number; failed: Record<string, number> };
 }
 
 export const EMPTY_WEIGHTS = (): ModalityWeights => ({ visual: 0.25, auditory: 0.25, reading: 0.25, kinesthetic: 0.25 });
@@ -336,6 +360,7 @@ export function initialState(now: number): EngineState {
     mock: { active: null, history: [] },
     practice: null,
     lastBackupAt: null,
+    ledger: { n: 0, failed: {} },
   };
 }
 

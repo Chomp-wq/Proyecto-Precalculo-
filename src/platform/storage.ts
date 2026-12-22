@@ -1,6 +1,7 @@
 /**
  * Almacenamiento clave–valor: `@capacitor/preferences` en el dispositivo y
- * `localStorage` en el navegador. Nunca lanza: si falla, se comporta como vacío.
+ * `localStorage` en el navegador. `get` y `set` propagan el error: confundir un fallo de lectura con «no hay nada»
+ * borraría el avance, y uno de escritura callado lo perdería. Quien no lo necesite lo captura en su sitio.
  */
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
@@ -13,21 +14,24 @@ export interface KeyValueStorage {
 
 const native = () => Capacitor.isNativePlatform();
 
+/** En Android `Preferences` guarda con `apply()`, que no avisa: cada tanto se relee lo del avance. */
+const READBACK_PREFIX = 'dominio.state.';
+const READBACK_EVERY = 20;
+let stateWrites = 0;
+
 export const storage: KeyValueStorage = {
   async get(key) {
-    try {
-      if (native()) return (await Preferences.get({ key })).value ?? null;
-      return window.localStorage.getItem(key);
-    } catch {
-      return null;
-    }
+    if (native()) return (await Preferences.get({ key })).value ?? null;
+    return window.localStorage.getItem(key);
   },
   async set(key, value) {
-    try {
-      if (native()) await Preferences.set({ key, value });
-      else window.localStorage.setItem(key, value);
-    } catch {
-      /* sin espacio o bloqueado: se ignora */
+    if (!native()) {
+      window.localStorage.setItem(key, value);
+      return;
+    }
+    await Preferences.set({ key, value });
+    if (key.startsWith(READBACK_PREFIX) && stateWrites++ % READBACK_EVERY === 0) {
+      if ((await Preferences.get({ key })).value !== value) throw new Error('No se guardó el avance.');
     }
   },
   async remove(key) {

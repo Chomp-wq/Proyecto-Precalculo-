@@ -18,9 +18,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let alive = true;
-    storage.get(KEY).then((v) => {
-      if (alive && v && (MODES as string[]).includes(v)) setModeState(v as ThemeMode);
-    });
+    storage.get(KEY).then(
+      (v) => {
+        if (alive && v && (MODES as string[]).includes(v)) setModeState(v as ThemeMode);
+      },
+      () => {}, // sin poder leerlo se sigue al sistema
+    );
     return () => {
       alive = false;
     };
@@ -34,7 +37,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setMode = useCallback((m: ThemeMode) => {
     setModeState(m);
-    void storage.set(KEY, m);
+    storage.set(KEY, m).catch(() => {}); // se aplica solo en esta sesión
   }, []);
 
   const value = useMemo(() => ({ mode, setMode }), [mode, setMode]);

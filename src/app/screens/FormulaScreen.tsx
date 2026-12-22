@@ -6,11 +6,16 @@ import type { TopicContent } from '@/core/types';
 import { TOPIC_BY_ID, UNITS } from '@/curriculum/curriculum';
 import { Button, Card, EmptyState, Spinner, Tabs, type TabItem } from '@/ui';
 import { useEngine, useSnapshot } from '../engine';
-import { norm, topicHref } from '../home/topicState';
+import { topicHref } from '../home/topicState';
 import { SearchBox } from '../map/SearchBox';
+import { makeDoc, searchDocs } from '../map/textSearch';
+import { useUrlState } from '../map/useUrlState';
+import { studyBlock } from '../studyBlock';
+import { StudyBlocked } from '../StudyBlocked';
 import { FormulaCards } from './FormulaCards';
 import { FormulaGlossary } from './FormulaGlossary';
-import { FAV_KEY, latexSearchText, matchesAll, readIds, useTopicContents } from './formulaData';
+import { FAV_KEY, latexSearchText, readIds, useTopicContents } from './formulaData';
+import { TopicNote } from './FormulaNote';
 import f from './formula.module.css';
 
 type Tab = 'formulas' | 'glosario' | 'tarjetas';
@@ -22,8 +27,8 @@ const TABS: TabItem<Tab>[] = [
 const PAGE = 30;
 
 function FormulaCard({
-  id, content, fav, onFav, onLesson,
-}: { id: string; content: TopicContent | undefined; fav: boolean; onFav: () => void; onLesson: () => void; }) {
+  id, content, note, fav, onFav, onLesson,
+}: { id: string; content: TopicContent | undefined; note: string; fav: boolean; onFav: () => void; onLesson: () => void; }) {
   const t = TOPIC_BY_ID.get(id)!;
   return (
     <Card className={f.card} data-testid={`formula-${id}`}>
@@ -47,18 +52,30 @@ function FormulaCard({
       ) : (
         <span className={f.muted}>Este tema no tiene fórmulas destacadas.</span>
       )}
+      <TopicNote text={note} />
     </Card>
   );
 }
 
-/** Formulario: fórmulas de los temas aprendidos (con búsqueda y favoritas), glosario y tarjetas de memoria. */
 export function FormulaScreen() {
+  const snap = useSnapshot();
+  const navigate = useNavigate();
+  const block = studyBlock(snap, 'el Formulario');
+  if (block) return <StudyBlocked block={block} />;
+  return <FormulaBody onEmpty={() => navigate('/inicio')} />;
+}
+
+/** Formulario: fórmulas de los temas aprendidos (con búsqueda y favoritas), glosario y tarjetas de memoria. */
+function FormulaBody({ onEmpty }: { onEmpty: () => void }) {
   const snap = useSnapshot();
   const engine = useEngine();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<Tab>('formulas');
-  const [query, setQuery] = useState('');
-  const [favOnly, setFavOnly] = useState(false);
+  const [rawTab, setRawTab] = useUrlState('tab');
+  const tab: Tab = TABS.find((t) => t.value === rawTab)?.value ?? 'formulas';
+  const setTab = (t: Tab) => setRawTab(t === 'formulas' ? '' : t);
+  const [query, setQuery] = useUrlState('q');
+  const [rawFav, setRawFav] = useUrlState('fav');
+  const favOnly = rawFav === '1';
   const [shown, setShown] = useState(PAGE);
   const [favs, setFavs] = useState<ReadonlySet<string>>(() => new Set(readIds(engine.getSetting(FAV_KEY))));
 
@@ -78,19 +95,28 @@ export function FormulaScreen() {
   );
 
   const groups = useMemo(() => {
-    const learned = new Set(ids);
-    return UNITS.map((u) => ({
-      unit: u,
-      topics: u.topics.filter((t) => {
-        if (!learned.has(t.id)) return false;
-        if (favOnly && !favs.has(t.id)) return false;
-        if (!query.trim()) return true;
-        const c = contents.get(t.id);
-        const hay = `${norm(t.title)} ${norm(u.title)} ${c ? c.lesson.formulas.map(latexSearchText).join(' ') : ''}`;
-        return matchesAll(hay, query);
-      }),
-    })).filter((g) => g.topics.length > 0);
-  }, [ids, favOnly, favs, query, contents]);
+    const list = ids.filter((id) => !favOnly || favs.has(id)).map((id) => TOPIC_BY_ID.get(id)!);
+    const unitOf = new Map(UNITS.map((u) => [u.id, u]));
+    let ranked = list;
+    if (query.trim()) {
+      ranked = searchDocs(
+        list,
+        (t) =>
+          makeDoc([
+            [t.title, 1],
+            [unitOf.get(t.unit)!.title, 0.45],
+            [contents.get(t.id)?.lesson.formulas.map(latexSearchText).join(' ') ?? '', 0.3],
+            [engine.getNote(t.id), 0.35],
+          ]),
+        query,
+      );
+    }
+    // Sin búsqueda, en el orden del curso; con búsqueda, primero la unidad del mejor resultado.
+    const units = query.trim() ? [...new Set(ranked.map((t) => t.unit))].map((id) => unitOf.get(id)!) : UNITS;
+    return units
+      .map((u) => ({ unit: u, topics: query.trim() ? ranked.filter((t) => t.unit === u.id) : u.topics.filter((t) => ranked.includes(t)) }))
+      .filter((g) => g.topics.length > 0);
+  }, [ids, favOnly, favs, query, contents, engine]);
 
   const total = groups.reduce((n, g) => n + g.topics.length, 0);
 
@@ -100,7 +126,7 @@ export function FormulaScreen() {
         icon={<BookOpenText size={28} aria-hidden={true} />}
         title="Tu formulario está vacío"
         text="Se llena solo: cada tema que aprendas agrega aquí sus fórmulas, su glosario y sus tarjetas de memoria."
-        action={<Button onClick={() => navigate('/inicio')}>Ir a estudiar</Button>}
+        action={<Button onClick={onEmpty}>Ir a estudiar</Button>}
       />
     );
   }
@@ -114,7 +140,7 @@ export function FormulaScreen() {
         <div role="tabpanel" id="fm-panel-formulas" aria-labelledby="fm-tab-formulas" className={f.stack}>
           <SearchBox value={query} onChange={(v) => { setQuery(v); setShown(PAGE); }} label="Buscar en el formulario" placeholder="Busca por tema, unidad o fórmula…" />
           <div className={f.chipRow}>
-            <button type="button" className={f.pill} aria-pressed={favOnly} onClick={() => { setFavOnly((v) => !v); setShown(PAGE); }}>
+            <button type="button" className={f.pill} aria-pressed={favOnly} onClick={() => { setRawFav(favOnly ? '' : '1'); setShown(PAGE); }}>
               <Star size={16} aria-hidden={true} fill={favOnly ? 'currentColor' : 'none'} /> Favoritas{favs.size ? ` (${favs.size})` : ''}
             </button>
           </div>
@@ -135,7 +161,7 @@ export function FormulaScreen() {
                     {g.unit.title}
                   </h2>
                   {list.map((t) => (
-                    <FormulaCard key={t.id} id={t.id} content={contents.get(t.id)} fav={favs.has(t.id)} onFav={() => toggleFav(t.id)} onLesson={() => navigate(topicHref(t.id))} />
+                    <FormulaCard key={t.id} id={t.id} content={contents.get(t.id)} note={engine.getNote(t.id).trim()} fav={favs.has(t.id)} onFav={() => toggleFav(t.id)} onLesson={() => navigate(topicHref(t.id))} />
                   ))}
                 </section>
               );
@@ -164,6 +190,7 @@ export function FormulaScreen() {
             favs={favs}
             getSetting={(k) => engine.getSetting(k)}
             setSetting={(k, v) => engine.setSetting(k, v)}
+            getNote={(id) => engine.getNote(id).trim()}
           />
         </div>
       )}

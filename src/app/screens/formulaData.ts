@@ -23,12 +23,6 @@ export function latexSearchText(latex: string): string {
   return `${norm(words)} ${norm(latex.replace(/\s+/g, ''))}`;
 }
 
-/** ¿Coinciden todas las palabras de la búsqueda con el texto? */
-export function matchesAll(haystack: string, query: string): boolean {
-  const tokens = norm(query).split(/\s+/).filter(Boolean);
-  return tokens.every((t) => haystack.includes(t));
-}
-
 const collator = new Intl.Collator('es', { sensitivity: 'base' });
 export const compareEs = (a: string, b: string): number => collator.compare(a, b);
 

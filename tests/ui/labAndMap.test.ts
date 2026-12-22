@@ -1,30 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { EngineSnapshot } from '@/core/engine';
 import { TOPICS } from '@/curriculum/curriculum';
-import { labBlock } from '@/app/lab/labGuard';
 import {
   bindFn, defaultState, limitInfo, notablePoints, derivatives, paramNames, riemannRects, riemannSum, sanitizeState, serializeState, valueTable,
 } from '@/app/lab/labModel';
 import { routeInfo } from '@/app/map/route';
 import { matchesFilter, searchTopics } from '@/app/map/search';
-import { buildGlossary, initialOf, latexSearchText, matchesAll } from '@/app/screens/formulaData';
+import { makeDoc, searchDocs } from '@/app/map/textSearch';
+import { buildGlossary, initialOf, latexSearchText } from '@/app/screens/formulaData';
 
-const snap = (over: Record<string, unknown> = {}) =>
-  ({ placement: { state: 'done' }, knowledgeCheck: { inProgress: false }, ...over }) as unknown as EngineSnapshot;
-
-describe('Laboratorio: bloqueo anti-trampas', () => {
-  it('queda libre sin nada pendiente', () => expect(labBlock(snap())).toBeNull());
-  it('se bloquea con evaluación activa o suspendida', () => {
-    expect(labBlock(snap({ placement: { state: 'active' } }))?.what).toBe('placement');
-    expect(labBlock(snap({ placement: { state: 'suspended' } }))?.what).toBe('placement');
-  });
-  it('se bloquea con una comprobación a medias', () => {
-    expect(labBlock(snap({ knowledgeCheck: { inProgress: true } }))?.what).toBe('check');
-  });
-  it('se bloquea con un repaso en curso (si el motor lo informa)', () => {
-    expect(labBlock(snap({ reviewInProgress: true }))?.what).toBe('review');
-  });
-});
+const found = (text: string, q: string) => searchDocs([text], (x) => makeDoc([[x, 1]]), q).length > 0;
 
 describe('Laboratorio: modelo', () => {
   it('detecta parámetros', () => {
@@ -45,7 +29,7 @@ describe('Laboratorio: modelo', () => {
     const f = bindFn('x^3-3*x', ['x'], {})!;
     const d = derivatives('x^3-3*x', {}, f);
     expect(d.f1(2)).toBeCloseTo(9, 6);
-    const kinds = notablePoints(f, d, -3, 3).map((p) => p.kind);
+    const kinds = notablePoints(f, -3, 3).map((p) => p.kind);
     expect(kinds).toContain('max');
     expect(kinds).toContain('min');
     expect(kinds).toContain('inflection');
@@ -98,11 +82,11 @@ describe('Mapa: búsqueda, filtros y ruta', () => {
 
 describe('Formulario: búsqueda y glosario', () => {
   it('encuentra fórmulas por su contenido', () => {
-    expect(matchesAll(latexSearchText(String.raw`\sqrt{a^2+b^2}`), 'raiz')).toBe(true);
-    expect(matchesAll(latexSearchText(String.raw`\frac{a}{b}`), 'fraccion')).toBe(true);
-    expect(matchesAll(latexSearchText(String.raw`\sin x`), 'sen')).toBe(true);
-    expect(matchesAll(latexSearchText(String.raw`\int x\,dx`), 'integral')).toBe(true);
-    expect(matchesAll(latexSearchText(String.raw`x^2`), 'cuadrado')).toBe(false);
+    expect(found(latexSearchText(String.raw`\sqrt{a^2+b^2}`), 'raiz')).toBe(true);
+    expect(found(latexSearchText(String.raw`\frac{a}{b}`), 'fraccion')).toBe(true);
+    expect(found(latexSearchText(String.raw`\sin x`), 'sen')).toBe(true);
+    expect(found(latexSearchText(String.raw`\int x\,dx`), 'integral')).toBe(true);
+    expect(found(latexSearchText(String.raw`x^2`), 'cuadrado')).toBe(false);
   });
   it('glosario alfabético, sin duplicados y con inicial sin acentos', () => {
     const mk = (terms: { term: string; def: string }[]) => ({ lesson: { reading: { terms } } }) as never;

@@ -1,11 +1,12 @@
 /**
  * Evaluaciones sin retroalimentación por pregunta: colocación inicial adaptativa y
- * comprobación de conocimiento. Ambas son reanudables (se persisten con la semilla de la
- * pregunta actual, así que al volver se regenera exactamente el mismo ejercicio).
+ * comprobación de conocimiento. Ambas son reanudables: se persisten con la semilla de la
+ * pregunta actual, así que al volver se regenera el mismo ejercicio, salvo que la app se haya
+ * ocultado con él pendiente (entonces sale con otros números).
  */
 import type { Problem, StudentAnswer, TopicContent } from '@/core/types';
 import type { EngineCore } from './core';
-import { isSuspiciouslyFast, TRUST_DELTA } from './integrity';
+import { expectedMs, gradeSilently, isSuspiciouslyFast, TRUST_DELTA, UNFINISHED_MESSAGE } from './integrity';
 import {
   applyResult,
   finalizePlacement,
@@ -15,11 +16,10 @@ import {
   type PlacementState,
 } from './placement';
 import { DAY_MS, reviewSuccess, scheduleFirst } from './srs';
-import { expectedMs } from './integrity';
 import { memoryFactor } from './memory';
 import { paceFactor } from './pace';
 import type { QuizItem, QuizState } from './state';
-import type { AnswerOpts, CheckSummary, PlacementSummary, QuizSession, QuizView } from './types';
+import type { AnswerOpts, CheckSummary, PlacementSummary, QuizSession, QuizView, ReviewedQuestion } from './types';
 
 const SUSPEND_MS = 10 * 60_000;
 const MAX_VOIDS = 3;
@@ -29,11 +29,19 @@ abstract class BaseQuiz implements QuizSession {
   protected startedAt = 0;
   protected summary: PlacementSummary | CheckSummary | null = null;
   protected done = false;
+  private readonly epoch: number;
 
   constructor(
     protected core: EngineCore,
     protected kind: 'placement' | 'check',
-  ) {}
+  ) {
+    this.epoch = core.epoch;
+  }
+
+  /** Se restauró o reinició el avance: esta sesión ya no escribe nada. */
+  protected get stale(): boolean {
+    return this.epoch !== this.core.epoch;
+  }
 
   abstract getView(): QuizView;
   abstract answer(answer: StudentAnswer, opts?: AnswerOpts): Promise<{ invalid: boolean; message?: string; view: QuizView }>;
@@ -42,15 +50,22 @@ abstract class BaseQuiz implements QuizSession {
   protected abstract voidCurrent(why: string): void;
 
   reportFocusLost(): void {
-    if (this.done || !this.problem) return;
+    if (this.stale || this.done || !this.problem) return;
     this.voidCurrent('focus-lost');
   }
 
-  /** Compara con la respuesta correcta; null si no se pudo interpretar. */
-  protected grade(answer: StudentAnswer): { result: 'correct' | 'wrong'; message?: string } | null {
-    const r = this.core.deps.check(this.problem!.answer, answer);
-    if (r.verdict === 'invalid') return null;
-    return { result: r.verdict === 'incorrect' ? 'wrong' : 'correct', message: r.message };
+  /**
+   * Compara con la respuesta correcta. `message`: hay que corregir la entrada (no se pudo leer o, una sola vez por
+   * pregunta, está sin terminar).
+   */
+  protected grade(answer: StudentAnswer, slot: { retried?: boolean }): { result: 'correct' | 'wrong' } | { message: string } {
+    const g = gradeSilently(this.core.deps.check(this.problem!.answer, answer));
+    if (g === 'invalid') return { message: 'No pudimos leer tu respuesta; revísala.' };
+    if (g !== 'unfinished') return { result: g };
+    if (slot.retried) return { result: 'wrong' };
+    slot.retried = true;
+    this.core.commit();
+    return { message: UNFINISHED_MESSAGE };
   }
 
   protected elapsed(opts?: AnswerOpts): number {
@@ -88,8 +103,17 @@ export class PlacementSession extends BaseQuiz {
       core.commit();
     }
     core.active = s;
+    s.applyReseed();
     await s.loadCurrent();
     return s;
+  }
+
+  private applyReseed(): void {
+    const pl = this.pl;
+    if (!pl.reseed) return;
+    pl.reseed = false;
+    if (pl.cur) pl.cur = { topic: pl.cur.topic, seed: this.core.seed() };
+    this.core.commit();
   }
 
   private get pl() {
@@ -109,7 +133,7 @@ export class PlacementSession extends BaseQuiz {
       if (!pl.cur) {
         const q = nextQuestion(this.core.graph, this.st, undefined, this.blocked);
         if (q === null) {
-          this.finish();
+          await this.finish();
           return;
         }
         pl.cur = { topic: q, seed: this.core.seed() };
@@ -118,8 +142,10 @@ export class PlacementSession extends BaseQuiz {
       const id = this.core.graph.ids[pl.cur.topic];
       try {
         this.content = await this.core.content(id);
+        if (this.stale) return;
         break;
       } catch {
+        if (this.stale) return;
         this.blocked.add(pl.cur.topic);
         this.core.markUnavailable(id);
         pl.cur = null;
@@ -132,6 +158,9 @@ export class PlacementSession extends BaseQuiz {
   getView(): QuizView {
     const pl = this.pl;
     const g = this.core.graph;
+    if (this.stale) {
+      return { kind: 'placement', answered: 0, total: this.st.max, topicId: null, problem: null, done: true, suspended: false, resumeAfter: null, voided: 0, summary: this.summary };
+    }
     return {
       kind: 'placement',
       answered: pl.asked.length,
@@ -148,19 +177,19 @@ export class PlacementSession extends BaseQuiz {
 
   async answer(answer: StudentAnswer, opts?: AnswerOpts) {
     const noop = (invalid = false, message?: string) => ({ invalid, message, view: this.getView() });
-    if (this.done || !this.problem || !this.pl.cur) return noop();
+    if (this.stale || this.done || !this.problem || !this.pl.cur) return noop();
     if (this.core.multiWindow) {
       this.voidCurrent('multiwindow');
       await this.loadCurrent();
       return noop();
     }
-    const g = this.grade(answer);
-    if (!g) return noop(true, 'No pudimos leer tu respuesta; revísala.');
+    const g = this.grade(answer, this.pl);
+    if ('message' in g) return noop(true, g.message);
     return this.record(g.result, this.elapsed(opts), noop);
   }
 
   async skip() {
-    if (this.done || !this.problem || !this.pl.cur) return this.getView();
+    if (this.stale || this.done || !this.problem || !this.pl.cur) return this.getView();
     await this.record('skip', 0, () => ({}) as never);
     return this.getView();
   }
@@ -177,6 +206,13 @@ export class PlacementSession extends BaseQuiz {
     }
     if (result !== 'skip') core.recordExercise(result === 'correct', elapsed);
     applyResult(core.graph, this.st, topic, result);
+    // Las evaluaciones empezadas antes de guardar semillas se rellenan con -1 (no se pueden revisar).
+    const seeds = (pl.seeds ??= []);
+    while (seeds.length < pl.asked.length) seeds.push(-1);
+    seeds.push(pl.cur!.seed);
+    core.noteResult();
+    pl.retried = false;
+    pl.reseed = false;
     pl.asked.push(topic);
     pl.results.push(result);
     pl.cur = null;
@@ -200,8 +236,11 @@ export class PlacementSession extends BaseQuiz {
       core.addTrust(TRUST_DELTA.suspendedSession, 'suspended');
       core.log('placement-suspended');
       this.problem = null;
-    } else {
-      pl.cur = { topic: pl.cur.topic, seed: core.seed() };
+    }
+    // Siempre otros números, también al suspender.
+    pl.cur = { topic: pl.cur.topic, seed: core.seed() };
+    pl.reseed = false;
+    if (pl.voids < MAX_VOIDS) {
       this.problem = core.generate(this.content!, pl.cur.seed, 2);
       this.startedAt = core.deps.uptime();
     }
@@ -210,7 +249,7 @@ export class PlacementSession extends BaseQuiz {
 
   async resume(): Promise<QuizView> {
     const pl = this.pl;
-    if (pl.suspendedUntil !== null && this.core.time() >= pl.suspendedUntil) {
+    if (!this.stale && pl.suspendedUntil !== null && this.core.time() >= pl.suspendedUntil) {
       pl.suspendedUntil = null;
       pl.voids = 0;
       pl.status = 'active';
@@ -221,7 +260,27 @@ export class PlacementSession extends BaseQuiz {
     return this.getView();
   }
 
-  private finish(): void {
+  /** Las preguntas contestadas, regeneradas con su semilla para revisarlas. */
+  private async questions(): Promise<ReviewedQuestion[]> {
+    const { asked, results, seeds } = this.pl;
+    const out: ReviewedQuestion[] = [];
+    for (let k = 0; k < asked.length; k++) {
+      const seed = seeds?.[k];
+      if (seed === undefined || seed < 0) continue;
+      const topicId = this.core.graph.ids[asked[k]];
+      try {
+        const problem = this.core.generate(await this.core.content(topicId), seed, 2);
+        out.push({ topicId, problem, result: results[k], answer: null });
+      } catch {
+        /* sin contenido: se omite */
+      }
+    }
+    return out;
+  }
+
+  private async finish(): Promise<void> {
+    const questions = await this.questions();
+    if (this.stale) return;
     const core = this.core;
     const g = core.graph;
     const t = core.time();
@@ -242,7 +301,7 @@ export class PlacementSession extends BaseQuiz {
     const scope = [...this.st.scope];
     const p: Record<string, number> = {};
     for (const i of scope) p[g.ids[i]] = Math.round(this.st.p[i] * 1000) / 1000;
-    this.summary = { asked: this.st.asked.length, mastered: mastered.size, scope: scope.length, p, questions: [] };
+    this.summary = { asked: this.st.asked.length, mastered: mastered.size, scope: scope.length, p, questions };
     this.pl.status = 'done';
     this.pl.cur = null;
     this.pl.voids = 0;
@@ -318,9 +377,20 @@ export class CheckSession extends BaseQuiz {
       core.commit();
     }
     core.active = s;
-    await s.loadAll(chk.active);
-    if (chk.active.items.length === 0) s.finish();
-    else s.prepare();
+    const q = chk.active;
+    await s.loadAll(q);
+    if (s.stale) return s;
+    if (q.cur >= q.items.length) {
+      s.finish();
+      core.commit();
+      return s;
+    }
+    if (q.reseed) {
+      q.reseed = false;
+      q.items[q.cur].seed = core.seed();
+      core.commit();
+    }
+    s.prepare();
     return s;
   }
 
@@ -367,6 +437,9 @@ export class CheckSession extends BaseQuiz {
 
   getView(): QuizView {
     const q = this.q;
+    if (this.stale) {
+      return { kind: 'check', answered: 0, total: 0, topicId: null, problem: null, done: true, suspended: false, resumeAfter: null, voided: 0, summary: this.summary };
+    }
     return {
       kind: 'check',
       answered: q ? q.cur : this.summary ? (this.summary as CheckSummary).asked : 0,
@@ -383,19 +456,19 @@ export class CheckSession extends BaseQuiz {
 
   async answer(answer: StudentAnswer, opts?: AnswerOpts) {
     const noop = (invalid = false, message?: string) => ({ invalid, message, view: this.getView() });
-    if (this.done || !this.problem || !this.q) return noop();
+    if (this.stale || this.done || !this.problem || !this.q) return noop();
     if (this.core.multiWindow) {
       this.voidCurrent('multiwindow');
       return noop();
     }
-    const g = this.grade(answer);
-    if (!g) return noop(true, 'No pudimos leer tu respuesta; revísala.');
+    const g = this.grade(answer, this.q);
+    if ('message' in g) return noop(true, g.message);
     this.record(g.result, this.elapsed(opts));
     return noop();
   }
 
   async skip() {
-    if (this.done || !this.problem || !this.q) return this.getView();
+    if (this.stale || this.done || !this.problem || !this.q) return this.getView();
     this.record('skip', 0);
     return this.getView();
   }
@@ -414,7 +487,8 @@ export class CheckSession extends BaseQuiz {
     }
     if (result !== 'skip' && it.result !== 'held') core.recordExercise(result === 'correct', elapsed);
     q.cur += 1;
-    q.voids = 0;
+    q.retried = false;
+    q.reseed = false;
     if (q.cur >= q.items.length) this.finish();
     else this.prepare();
     core.commit();
@@ -433,16 +507,16 @@ export class CheckSession extends BaseQuiz {
       core.addTrust(TRUST_DELTA.suspendedSession, 'suspended');
       core.log('check-suspended');
       this.problem = null;
-    } else {
-      q.items[q.cur].seed = core.seed();
-      this.prepare();
     }
+    q.items[q.cur].seed = core.seed();
+    q.reseed = false;
+    if (q.voids < MAX_VOIDS) this.prepare();
     core.commit();
   }
 
   async resume(): Promise<QuizView> {
     const q = this.q;
-    if (q && q.suspendedUntil !== null && this.core.time() >= q.suspendedUntil) {
+    if (!this.stale && q && q.suspendedUntil !== null && this.core.time() >= q.suspendedUntil) {
       q.suspendedUntil = null;
       q.voids = 0;
       q.items[q.cur].seed = this.core.seed();
@@ -488,6 +562,7 @@ export class CheckSession extends BaseQuiz {
           core.toReview(it.topic, 'check-failed');
           toReview++;
           byTopic[it.topic] = 'review';
+          core.noteResult(it.topic);
         } else {
           r.p = Math.max(0.1, r.p - 0.1);
           byTopic[it.topic] = 'unchanged';
@@ -500,8 +575,20 @@ export class CheckSession extends BaseQuiz {
     c.lastAt = t;
     c.forced = false;
     c.active = null;
-    core.addTrust(TRUST_DELTA.checkClean, 'check-done');
-    this.summary = { asked: q.items.length, confirmed, toReview, discovered, byTopic, questions: [] };
+    // Sin preguntas no hay nada que premiar (se podría repetir sin fin).
+    if (q.items.length) {
+      core.addTrust(TRUST_DELTA.checkClean, 'check-done');
+      core.noteResult();
+    }
+    const questions: ReviewedQuestion[] = [];
+    for (const it of q.items) {
+      const content = this.contents.get(it.topic);
+      if (!content || it.result === 'pending') continue;
+      // «held» fue un acierto que no se cuenta.
+      const result = it.result === 'held' ? 'correct' : it.result;
+      questions.push({ topicId: it.topic, problem: core.generate(content, it.seed, 2), result, answer: null });
+    }
+    this.summary = { asked: q.items.length, confirmed, toReview, discovered, byTopic, questions };
     this.done = true;
     this.problem = null;
     if (core.active === this) core.active = null;

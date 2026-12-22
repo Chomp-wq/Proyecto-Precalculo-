@@ -9,6 +9,8 @@ import { Gate } from './Gate';
 import { guardGeneral, guardGoal, guardPlacement, guardStyle, guardStyleResult, guardWelcome, startRoute } from './guards';
 import { GlobalGuards } from './integrity';
 import { LiveUpdateHost } from './LiveUpdateHost';
+import { ErrorBoundary } from './ErrorBoundary';
+import { ReminderHost } from './safety/ReminderHost';
 import { GoalEditor } from './profile/GoalEditor';
 import { IntegrityScreen } from './profile/IntegrityScreen';
 import { GoalRoute, StyleResultRoute, StyleRoute, WelcomeRoute } from './OnboardingRoutes';
@@ -101,16 +103,19 @@ export function AppRoutes() {
 
 export function App() {
   return (
-    <ThemeProvider>
-      <ToastProvider>
-        <EngineProvider>
-          <GlobalGuards />
-          <LiveUpdateHost />
-          <HashRouter>
-            <AppRoutes />
-          </HashRouter>
-        </EngineProvider>
-      </ToastProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <ToastProvider>
+          <EngineProvider>
+            <GlobalGuards />
+            <LiveUpdateHost />
+            <ReminderHost />
+            <HashRouter>
+              <AppRoutes />
+            </HashRouter>
+          </EngineProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }

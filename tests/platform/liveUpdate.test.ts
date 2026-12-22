@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ALLOWED_HOSTS,
   CHECK_INTERVAL_MS,
@@ -290,5 +290,67 @@ describe('controlador', () => {
     const lu = createLiveUpdate({ app: OTA_APP, buildVersion: '1.0.0', plugin: p, storage: fakeStorage() });
     await lu.init();
     expect(lu.getState().status).toEqual({ kind: 'ready', version: '1.0.3' });
+  });
+});
+
+describe('solo con Wi-Fi e información de la versión', () => {
+  const make = (net: () => string | undefined, st = fakeStorage()) => {
+    const { p, calls } = fakePlugin({ manifest: man({ version: '1.0.1', size: 2048, notes: 'Mejoras' }) });
+    const lu = createLiveUpdate({ app: OTA_APP, buildVersion: '1.0.0', plugin: p, storage: st, connection: net, now: () => 5 });
+    return { lu, calls, st };
+  };
+
+  it('apagado por omisión: descarga aun con datos móviles y expone la versión encontrada', async () => {
+    const { lu, calls } = make(() => 'cellular');
+    await lu.init();
+    expect(lu.getState().wifiOnly).toBe(false);
+    expect(lu.getState().info).toBeNull();
+    await lu.checkNow();
+    expect(calls).toContain('download:1.0.1');
+    expect(lu.getState().info).toEqual({ version: '1.0.1', size: 2048, notes: 'Mejoras' });
+  });
+
+  it('encendido y con datos móviles: avisa, no descarga y vuelve a intentar sin esperar 6 h', async () => {
+    let net = 'cellular';
+    const { lu, calls } = make(() => net);
+    await lu.init();
+    await lu.setWifiOnly(true);
+    await lu.autoCheck();
+    expect(calls).toEqual(['check']);
+    expect(lu.getState().status).toEqual({ kind: 'waiting-wifi', version: '1.0.1' });
+    expect(lu.getState().info?.version).toBe('1.0.1');
+    net = 'wifi';
+    await lu.autoCheck();
+    expect(calls).toContain('download:1.0.1');
+  });
+
+  it('sin navigator.connection descarga; el ajuste se recuerda', async () => {
+    const st = fakeStorage();
+    const a = make(() => undefined, st);
+    await a.lu.init();
+    await a.lu.setWifiOnly(true);
+    await a.lu.checkNow();
+    expect(a.calls).toContain('download:1.0.1');
+    const b = make(() => 'wifi', st);
+    await b.lu.init();
+    expect(b.lu.getState().wifiOnly).toBe(true);
+  });
+
+  it('al apagarlo mientras esperaba, descarga', async () => {
+    const { lu, calls } = make(() => 'cellular');
+    await lu.setWifiOnly(true);
+    await lu.checkNow();
+    await lu.setWifiOnly(false);
+    await vi.waitFor(() => expect(calls).toContain('download:1.0.1'));
+  });
+
+  it('un almacenamiento que falla no deja errores sin atrapar', async () => {
+    const st = fakeStorage();
+    st.set = async () => Promise.reject(new Error('lleno'));
+    const { lu } = make(() => 'wifi', st);
+    await expect(lu.setAuto(false)).resolves.toBeUndefined();
+    await expect(lu.setWifiOnly(true)).resolves.toBeUndefined();
+    await lu.checkNow();
+    expect(lu.getState().status.kind).toBe('ready');
   });
 });

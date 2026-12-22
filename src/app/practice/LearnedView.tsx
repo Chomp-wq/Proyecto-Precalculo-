@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { Feel } from '@/core/engine';
 import { Button } from '@/ui';
 import { lessonPath } from '../lesson/status';
+import { TapGuard } from '../problem';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
 import s from './practice.module.css';
 
@@ -64,40 +65,42 @@ export function LearnedView({ title, fastTrack, reaffirm, unlocked, nextId, onNe
       ? `Resolviste «${title}» con seguridad desde el principio, así que lo damos por aprendido.`
       : `Aprendiste «${title}». Lo repasaremos más adelante para que no se te olvide.`;
   return (
-    <div className={s.achieve} role="status">
-      <div className={s.medal}>
-        <Award size={36} aria-hidden={true} />
-      </div>
-      <h2 className={s.achieveTitle}>{heading}</h2>
-      <p className={s.achieveText}>{text}</p>
-      {unlocked.length > 0 && (
-        <section className={s.unlocked} aria-label="Temas desbloqueados">
-          <strong>{unlocked.length === 1 ? 'Se desbloqueó un tema' : `Se desbloquearon ${unlocked.length} temas`}</strong>
-          <ul>
-            {unlocked.slice(0, 6).map((id) => (
-              <li key={id}>
-                <Link to={lessonPath(id)}>{TOPIC_BY_ID.get(id)?.title ?? id}</Link>
-              </li>
-            ))}
-          </ul>
-          {unlocked.length > 6 && <span className={s.muted}>y {unlocked.length - 6} más</span>}
-        </section>
-      )}
-      {!reaffirm && <FeelQuestion onRate={onRate} />}
-      <div className={s.btnCol}>
-        {nextId && (
-          <Button size="lg" block onClick={onNext}>
-            Siguiente tema
-          </Button>
+    <TapGuard>
+      <div className={s.achieve} role="status">
+        <div className={s.medal}>
+          <Award size={36} aria-hidden={true} />
+        </div>
+        <h2 className={s.achieveTitle}>{heading}</h2>
+        <p className={s.achieveText}>{text}</p>
+        {unlocked.length > 0 && (
+          <section className={s.unlocked} aria-label="Temas desbloqueados">
+            <strong>{unlocked.length === 1 ? 'Se desbloqueó un tema' : `Se desbloquearon ${unlocked.length} temas`}</strong>
+            <ul>
+              {unlocked.slice(0, 6).map((id) => (
+                <li key={id}>
+                  <Link to={lessonPath(id)}>{TOPIC_BY_ID.get(id)?.title ?? id}</Link>
+                </li>
+              ))}
+            </ul>
+            {unlocked.length > 6 && <span className={s.muted}>y {unlocked.length - 6} más</span>}
+          </section>
         )}
-        <Button size="lg" block variant={nextId ? 'secondary' : 'primary'} onClick={onHome}>
-          Volver al inicio
-        </Button>
-        <Button block variant="ghost" icon={<Flame size={18} aria-hidden={true} />} onClick={onChallenge}>
-          Modo reto
-        </Button>
-        <span className={s.muted}>El modo reto trae ejercicios de nivel 3. Es opcional y no afecta tu dominio.</span>
+        {!reaffirm && <FeelQuestion onRate={onRate} />}
+        <div className={s.btnCol}>
+          {nextId && (
+            <Button size="lg" block onClick={onNext}>
+              Siguiente tema
+            </Button>
+          )}
+          <Button size="lg" block variant={nextId ? 'secondary' : 'primary'} onClick={onHome}>
+            Volver al inicio
+          </Button>
+          <Button block variant="ghost" icon={<Flame size={18} aria-hidden={true} />} onClick={onChallenge}>
+            Modo reto
+          </Button>
+          <span className={s.muted}>El modo reto trae ejercicios de nivel 3. Es opcional y no afecta tu dominio.</span>
+        </div>
       </div>
-    </div>
+    </TapGuard>
   );
 }

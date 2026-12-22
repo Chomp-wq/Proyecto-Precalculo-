@@ -14,6 +14,7 @@ import { SignedStore } from './persistence';
 import { checkThresholds, clampTrust, trustLevel, TRUST_DELTA } from './integrity';
 import { normalizeState, initialState, emptyTopic, type EngineState, type Outcome, type TopicRecord } from './state';
 import { attributeOutcome, type ChangeGate } from './profile';
+import { parseUndo, UNDO_KEY, type UndoRecord } from './safety';
 import type { EngineDeps, EngineSnapshot, KnowledgeCheckStatus, LogEntry, TopicStatus, TrustLevel } from './types';
 import type { CourseId } from '@/core/types';
 
@@ -21,6 +22,7 @@ import type { CourseId } from '@/core/types';
 const CLOCK_TOLERANCE_MS = 5 * 60_000;
 const LOG_LIMIT = 500;
 const MAX_EXERCISE_MS = 10 * 60_000;
+const DEVICE_SETTINGS = ['a11y', 'reminder'];
 
 export interface ActiveRun {
   reportFocusLost(): void;
@@ -33,6 +35,14 @@ export class EngineCore {
   clockAnomaly = false;
   multiWindow = false;
   active: ActiveRun | null = null;
+  /** Cambia al restaurar o reiniciar: las sesiones abiertas antes ya no escriben nada. */
+  epoch = 0;
+  /** Sesión de práctica que se está guardando en `state.practice`. */
+  practice: { readonly topicId: string } | null = null;
+  /** Se está corrigiendo el reloj: durante ese rato un «retroceso» es lo esperado. */
+  fixingClock = false;
+  undo: UndoRecord | null = null;
+  undoWrite: Promise<unknown> = Promise.resolve();
   snapCache: { snap: EngineSnapshot; validUntil: number } | null = null;
   private listeners = new Set<() => void>();
   private contentCache = new Map<string, Promise<TopicContent>>();
@@ -60,7 +70,12 @@ export class EngineCore {
     const now = deps.now();
     core.state = loaded.data ? normalizeState(loaded.data, now) : initialState(now);
     core.state.seq = Math.max(core.state.seq, loaded.gen);
-    core.store.onError = () => core.log('storage-error');
+    core.store.onError = () => {
+      core.log('storage-error');
+      core.notify();
+    };
+    core.store.onRecover = () => core.notify();
+    core.undo = parseUndo(await deps.storage.get(UNDO_KEY));
     if (loaded.status === 'restored') {
       core.log('tamper-restored');
       core.addTrust(TRUST_DELTA.tamper, 'tamper');
@@ -120,8 +135,9 @@ export class EngineCore {
 
   /** Hora efectiva: nunca retrocede. Si el reloj de pared va atrás se marca la anomalía. */
   time(): number {
-    const wall = this.deps.now();
     const clock = this.state.clock;
+    if (this.fixingClock) return clock.lastNow;
+    const wall = this.deps.now();
     if (wall + CLOCK_TOLERANCE_MS < clock.lastNow) {
       this.clockAnomaly = true;
       if (!clock.anomalyLogged) {
@@ -137,6 +153,15 @@ export class EngineCore {
     return Math.max(wall, clock.lastNow);
   }
 
+  /** Cuánto va adelantada la app respecto a la fecha del teléfono (ms). */
+  aheadMs(): number {
+    return this.time() - (this.deps.now() - (this.deps.clockSkew?.() ?? 0));
+  }
+
+  get storageFailing(): boolean {
+    return this.store.failing;
+  }
+
   /** Día local (entero de días desde 1970). */
   dayKey(t: number): number {
     const off = new Date(t).getTimezoneOffset() * 60_000;
@@ -150,15 +175,34 @@ export class EngineCore {
     next.seq = cur.seq;
     next.clock = cur.clock;
     next.log = cur.log;
+    next.ledger = cur.ledger;
+    next.lastBackupAt = cur.lastBackupAt;
+    next.installedAt = cur.installedAt;
     next.pledgeAt = cur.pledgeAt ?? next.pledgeAt;
     next.integrity = { ...next.integrity, trust: keepTrust };
     next.clock.lastNow = Math.max(cur.clock.lastNow, this.deps.now());
+    // Ajustes del aparato: si el respaldo no los trae, se quedan los que hay.
+    for (const k of DEVICE_SETTINGS) if (next.settings[k] === undefined && cur.settings[k] !== undefined) next.settings[k] = cur.settings[k];
     this.state = next;
-    this.active = null;
-    this.scopeCache = null;
-    this.snapCache = null;
+    this.endSessions();
     this.log('backup-imported', undefined, { learned: Object.values(next.topics).filter((r) => r.s === 'learned' || r.s === 'mastered').length });
     this.commit();
+  }
+
+  /** Deja sin efecto las sesiones abiertas. */
+  endSessions(): void {
+    this.epoch += 1;
+    this.active = null;
+    this.practice = null;
+    this.scopeCache = null;
+    this.snapCache = null;
+  }
+
+  /** Anota un resultado (ver `EngineState.ledger`); `failed`: tema que se falló. */
+  noteResult(failed?: string): void {
+    const l = this.state.ledger;
+    l.n += 1;
+    if (failed) l.failed[failed] = l.n;
   }
 
   /* ------------------------------ observabilidad --------------------------- */
@@ -166,6 +210,13 @@ export class EngineCore {
   subscribe(l: () => void): () => void {
     this.listeners.add(l);
     return () => this.listeners.delete(l);
+  }
+
+  /** Avisa a los suscriptores sin guardar (p. ej. cambió el estado del guardado). */
+  notify(): void {
+    this.version++;
+    this.snapCache = null;
+    for (const l of [...this.listeners]) l();
   }
 
   /** Marca el estado como cambiado: invalida la instantánea, guarda y avisa. */
@@ -185,8 +236,9 @@ export class EngineCore {
     return r;
   }
 
-  flush(): Promise<void> {
-    return this.store.flush();
+  async flush(): Promise<void> {
+    await this.undoWrite;
+    await this.store.flush();
   }
 
   async wipeStorage(): Promise<void> {

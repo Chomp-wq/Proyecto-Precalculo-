@@ -90,6 +90,12 @@ async function run(scheme) {
   }
   await page.getByRole('searchbox').fill('regla de la cadena');
   await page.getByRole('button', { name: /regla de la cadena/i }).first().waitFor();
+  // La búsqueda se conserva al abrir algo y volver.
+  await page.locator('button[aria-label^="Ver la ruta de"]').first().click();
+  await page.waitForSelector('text=Tu camino');
+  await page.goBack();
+  await page.getByRole('searchbox').waitFor();
+  assert.equal(await page.getByRole('searchbox').inputValue(), 'regla de la cadena');
 
   // La lección de un tema de cálculo se abre (bloqueado: solo se puede leer).
   await page.goto(URL_BASE + '#/tema/calculo-vectorial/stokes');

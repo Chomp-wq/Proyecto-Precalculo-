@@ -2,7 +2,7 @@
  * Vista previa en LaTeX de lo que el estudiante escribió, tal como lo entiende el motor.
  * Nunca lanza: devuelve `empty`, `ok` (con el LaTeX) o `error` (con un mensaje para mostrar).
  */
-import { toLatex, tryParse } from '@/core/math';
+import { parseSetText, toLatex, tryParse } from '@/core/math';
 import type { MathMode } from './editor';
 
 export type PreviewResult =
@@ -67,13 +67,19 @@ function equationLatex(text: string): string {
 }
 
 function setLatex(text: string): string {
-  const items = splitTop(text, (c) => c === ',');
-  return items
+  // Lo mismo que entiende la calificación: «vacío», ∅ y las llaves de alrededor.
+  const parsed = parseSetText(text);
+  if ('none' in parsed) return '\\varnothing';
+  const t = text.trim();
+  const braces = t.startsWith('{') && t.endsWith('}');
+  const items = splitTop(braces ? t.slice(1, -1) : t, (c) => c === ',' || c === ';');
+  const list = items
     .map((it, i) => {
       if (!it.trim()) return fail(i === items.length - 1 ? 'Falta un valor después de la coma' : 'Hay una coma de más');
       return pmLatex(it);
     })
     .join(',\\ ');
+  return braces ? `\\left\\{${list}\\right\\}` : list;
 }
 
 function endpointLatex(text: string): string {
@@ -85,7 +91,7 @@ function intervalPieceLatex(raw: string): string {
   const s = raw.trim();
   if (!s) return fail('Falta un intervalo junto a la unión ∪');
   if (s === 'R') return '\\mathbb{R}';
-  if (s === 'vacio' || s === '∅') return '\\varnothing';
+  if (/^(vac[ií]o|∅|ø)$/i.test(s)) return '\\varnothing';
   const first = s[0]!;
   const last = s[s.length - 1]!;
   if (first === '{') {
@@ -107,7 +113,7 @@ function intervalPieceLatex(raw: string): string {
 }
 
 function intervalLatex(text: string): string {
-  return splitTop(text, (c) => c === 'U' || c === '∪').map(intervalPieceLatex).join(' \\cup ');
+  return splitTop(text, (c) => c === 'U' || c === 'u' || c === '∪').map(intervalPieceLatex).join(' \\cup ');
 }
 
 export function previewOf(text: string, mode: MathMode = 'expr'): PreviewResult {

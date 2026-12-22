@@ -1,0 +1,3 @@
+.box { height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; text-align: center; }
+.actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.detail { width: 100%; max-width: var(--max-w); flex: none; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }

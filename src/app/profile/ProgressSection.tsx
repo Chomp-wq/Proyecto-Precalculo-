@@ -15,6 +15,15 @@ export function etaText(days: number): string {
   return 'Más de 2 años a este ritmo';
 }
 
+/** La misma estimación dentro de una frase: «unos» con días y meses, «unas» con semanas. */
+export function etaSentence(days: number): string {
+  if (days <= 0) return 'Ya la completaste.';
+  const eta = etaText(days);
+  if (days >= 700) return 'A este ritmo te faltarían más de 2 años para terminar tu meta.';
+  const when = eta === 'Mañana' ? 'un día' : eta.replace('≈ ', days > 10 && days < 60 ? 'unas ' : 'unos ');
+  return `A este ritmo terminarías tu meta en ${when}.`;
+}
+
 export function PaceCard({ pace }: { pace: PaceView }) {
   return (
     <Card className={s.section} aria-labelledby="prof-pace">
@@ -24,11 +33,11 @@ export function PaceCard({ pace }: { pace: PaceView }) {
       <div className={s.tiles}>
         <div className={s.tile}>
           <span className={s.tileValue}>{pace.learnedPerWeek}</span>
-          <span className={s.tileLabel}>temas nuevos por semana</span>
+          <span className={s.tileLabel}>{pace.learnedPerWeek === 1 ? 'tema nuevo por semana' : 'temas nuevos por semana'}</span>
         </div>
         <div className={s.tile}>
           <span className={s.tileValue}>{pace.remaining}</span>
-          <span className={s.tileLabel}>temas para terminar tu meta</span>
+          <span className={s.tileLabel}>{pace.remaining === 1 ? 'tema para terminar tu meta' : 'temas para terminar tu meta'}</span>
         </div>
       </div>
       <p className={s.para}>
@@ -36,7 +45,7 @@ export function PaceCard({ pace }: { pace: PaceView }) {
           ? 'Completaste tu meta.'
           : pace.etaDays === null
             ? 'Aprende algunos temas y calcularemos cuánto te falta según tu ritmo real.'
-            : `A este ritmo terminarías tu meta en ${etaText(pace.etaDays).replace('≈ ', 'unas ').replace('Mañana', 'un día')}.`}
+            : etaSentence(pace.etaDays)}
       </p>
       <span className={s.muted}>Se calcula con tus últimos {pace.windowDays} días.</span>
     </Card>
@@ -70,7 +79,7 @@ export function WeeklySection({ stats }: { stats: StatsView }) {
       <div className={s.tiles}>
         <div className={s.tile}>
           <span className={s.tileValue}>{last.exercises}</span>
-          <span className={s.tileLabel}>ejercicios esta semana</span>
+          <span className={s.tileLabel}>{last.exercises === 1 ? 'ejercicio esta semana' : 'ejercicios esta semana'}</span>
         </div>
         <div className={s.tile}>
           <span className={s.tileValue}>{last.exercises > 0 ? `${Math.round(last.accuracy * 100)}%` : '—'}</span>

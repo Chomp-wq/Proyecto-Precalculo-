@@ -3,12 +3,13 @@ import type { CourseId, Modality } from '@/core/types';
 import { MODALITIES, type StyleResult } from '@/curriculum/styleTest';
 import { EngineCore } from './core';
 import { decodeBackup, encodeBackup, summarizeState } from './backup';
+import { fixClock, importBackup, markAppHidden, resetClock, saveUndo, undoReplace } from './safety';
 import { areaOfTopic } from './areas';
 import { setExam } from './exam';
 import { buildPlan } from './lesson';
 import { noteProfileChanges, undoNotice } from './notices';
 import { activeMistakes } from './mistakes';
-import { openMock } from './mock';
+import { openMock, staleMock } from './mock';
 import { DAILY_GOAL_KEY, readDailyGoal } from './plan';
 import { applyVote, fixModality, rankModalities, recomputeEffective, resetFormats } from './profile';
 import { CheckSession, PlacementSession } from './quiz';
@@ -95,7 +96,11 @@ class EngineImpl implements Engine {
     this.core.mutate((s) => {
       const changed = !s.goal || [...s.goal].sort().join() !== [...courses].sort().join();
       this.core.setGoalState(courses);
-      if (changed && (s.placement.status === 'active' || s.placement.status === 'suspended')) s.placement = emptyPlacement();
+      const pl = s.placement;
+      if (changed && (pl.status === 'active' || pl.status === 'suspended')) {
+        // Cambiar de meta empieza otra evaluación, pero no perdona las salidas ni la pausa.
+        s.placement = { ...emptyPlacement(), status: pl.status === 'suspended' ? 'suspended' : 'none', voids: pl.voids, suspendedUntil: pl.suspendedUntil };
+      }
       this.core.log('goal', undefined, { goal: courses.join(',') });
     });
   }
@@ -276,13 +281,21 @@ class EngineImpl implements Engine {
     if (active) this.core.active?.reportFocusLost();
   }
 
-  // 2.2: pendiente (ver docs/PLAN_2_2.md).
-  reportAppHidden(): void {}
+  logError(message: string): void {
+    this.core.mutate(() => this.core.log('app-error', undefined, { message: message.slice(0, 200) }));
+  }
 
-  async fixClock(): Promise<void> {}
+  reportAppHidden(): void {
+    markAppHidden(this.core);
+    staleMock(this.core);
+  }
 
-  async undoReplace(): Promise<{ ok: true } | { ok: false; message: string }> {
-    return { ok: false, message: 'No hay nada que deshacer.' };
+  fixClock(): Promise<void> {
+    return fixClock(this.core);
+  }
+
+  undoReplace(): Promise<{ ok: true } | { ok: false; message: string }> {
+    return undoReplace(this.core);
   }
 
   getNote(id: string): string {
@@ -313,7 +326,12 @@ class EngineImpl implements Engine {
 
   resetProgress(): void {
     const core = this.core;
+    void saveUndo(core, 'reset').then((ok) => {
+      if (!ok) core.log('storage-error');
+    });
     core.mutate((s: EngineState) => {
+      // Una comprobación abandonada al reiniciar también cuenta si luego se restaura una copia anterior.
+      if (s.check.active) core.noteResult();
       s.goal = null;
       core.invalidateScope();
       s.placement = emptyPlacement();
@@ -324,18 +342,27 @@ class EngineImpl implements Engine {
       s.stats = { days: {}, totalExercises: 0, totalCorrect: 0, totalMs: 0, units: {} };
       s.learnedOrder = [];
       s.lastTopic = null;
+      s.exam = null;
+      s.mock = { active: null, history: [] };
+      s.practice = null;
       s.adapt = emptyAdapt();
       const p = s.profile;
       resetFormats(p);
       if (!p.locks.modality) p.effective = { ...p.declared };
       p.primary = rankModalities(p.effective)[0];
-      core.active = null;
+      core.endSessions();
       core.log('reset-progress');
     });
+    void resetClock(core);
   }
 
-  exportBackup(): Promise<string> {
-    return encodeBackup(this.core.state, this.core.deps.now());
+  async exportBackup(): Promise<string> {
+    const at = this.core.time();
+    const code = await encodeBackup(this.core.state, at);
+    this.core.mutate((s) => {
+      s.lastBackupAt = at;
+    });
+    return code;
   }
 
   async previewBackup(code: string): Promise<BackupPreview> {
@@ -348,13 +375,8 @@ class EngineImpl implements Engine {
     };
   }
 
-  async importBackup(code: string): Promise<{ ok: true } | { ok: false; message: string }> {
-    const r = await decodeBackup(code, this.core.deps.now());
-    if (!r.ok) return { ok: false, message: r.message };
-    this.core.replaceProgress(r.state);
-    this.core.refreshAvailability();
-    await this.core.flush();
-    return { ok: true };
+  importBackup(code: string): Promise<{ ok: true } | { ok: false; message: string }> {
+    return importBackup(this.core, code);
   }
 
   flush(): Promise<void> {

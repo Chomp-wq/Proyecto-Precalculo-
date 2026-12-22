@@ -24,6 +24,34 @@ export function toDegrees(n: Node): Node {
   }
 }
 
+/** `sin(pi)` da 1.2e-16 y `tan(pi/2)`, 1.6e16: un seno o coseno así de chico es cero. */
+const ZERO = 1e-12;
+
+function exactTrig(n: Node, scope: Record<string, number>): Node {
+  const go = (x: Node): Node => exactTrig(x, scope);
+  switch (n.k) {
+    case 'neg': return { k: 'neg', a: go(n.a) };
+    case 'fact': return { k: 'fact', a: go(n.a) };
+    case 'bin': return { k: 'bin', op: n.op, a: go(n.a), b: go(n.b) };
+    case 'call': {
+      const args = n.args.map(go);
+      if (!TRIG.has(n.fn)) return { k: 'call', fn: n.fn, args };
+      const x = evaluate(args[0]!, scope);
+      const snap = (v: number): number => (Math.abs(v) < ZERO && Math.abs(x) > 1 ? 0 : v);
+      const s = snap(Math.sin(x));
+      const c = snap(Math.cos(x));
+      const div = (a: number, b: number): number => (b === 0 ? NaN : a / b);
+      const value = n.fn === 'sin' ? s : n.fn === 'cos' ? c : n.fn === 'tan' ? div(s, c) : n.fn === 'cot' ? div(c, s) : n.fn === 'sec' ? div(1, c) : div(1, s);
+      return num(value);
+    }
+    default: return n;
+  }
+}
+
+/** Como en el cuaderno (1.2×10⁻⁷): la forma `1.2e-7` de JavaScript se leería como 1.2·e − 7. */
+const scientific = (text: string): string =>
+  text.replace(/e([+-])(\d+)$/, (_, sign: string, exp: string) => `×10${sign === '-' ? '⁻' : ''}${[...exp].map((d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]).join('')}`);
+
 export type CalcOutcome = { ok: true; value: number; text: string } | { ok: false; message: string };
 
 /** Variable interna que representa `Ans` (el analizador no conoce palabras sueltas). */
@@ -39,7 +67,8 @@ export function calculate(text: string, opts: { degrees: boolean; ans: number | 
   if (free.some((v) => v !== ANS_VAR)) return { ok: false, message: 'La calculadora solo evalúa números, sin letras' };
   if (free.includes(ANS_VAR) && opts.ans === null) return { ok: false, message: 'Todavía no hay una respuesta anterior (Ans)' };
   const node = opts.degrees ? toDegrees(r.node) : r.node;
-  const value = evaluate(node, opts.ans === null ? {} : { [ANS_VAR]: opts.ans });
+  const scope: Record<string, number> = opts.ans === null ? {} : { [ANS_VAR]: opts.ans };
+  const value = evaluate(exactTrig(node, scope), scope);
   if (Number.isNaN(value)) return { ok: false, message: 'No está definido (o no es un número real)' };
-  return { ok: true, value, text: formatNumber(value, 10) };
+  return { ok: true, value, text: scientific(formatNumber(value, 10)) };
 }

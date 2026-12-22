@@ -43,6 +43,8 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
   const [learned, setLearned] = useState<{ fast: boolean } | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
   const [watchSeen, setWatchSeen] = useState(false);
+  /** Número del ejercicio con el que se retomó una práctica a medias (null si empezó de cero). */
+  const resumedAt = useRef<number | null>(null);
   /** Ejercicio en el que sale el aviso de hábito: el primero donde ese descuido puede ocurrir. */
   const watchAt = useRef<number | null>(null);
   const sessionRef = useRef<TopicSession | null>(null);
@@ -65,7 +67,9 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
         }
         mine = sess;
         sessionRef.current = sess;
-        setView(sess.getView());
+        const first = sess.getView();
+        resumedAt.current = first.resumed ? first.exerciseNumber : null;
+        setView(first);
         setBoot({ kind: 'ready', session: sess });
       },
       (e: unknown) => {
@@ -103,13 +107,19 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
   }, [snap.version, boot.kind, learned]);
 
   const back = useGoBack();
+  // Se pregunta antes de salir si hay un ejercicio abierto o algo que resumir.
+  const worthAsking = exerciseOpen || (!!view && !learned && view.tally.done > 0);
   const askExit = () => {
-    if (exerciseOpen) setConfirmExit(true);
+    if (worthAsking) setConfirmExit(true);
     else back();
   };
   useBackHandler(() => {
     if (boot.kind !== 'ready') return false;
-    if (exerciseOpen) {
+    if (confirmExit) {
+      setConfirmExit(false);
+      return true;
+    }
+    if (worthAsking) {
       setConfirmExit(true);
       return true;
     }
@@ -251,6 +261,7 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
         onLearned={() => setLearned({ fast: session.getView().fastTrack })}
         onFailure={onFailure}
         hintAck={hintAck}
+        resumed={resumedAt.current === view.exerciseNumber}
         watchFor={!watchSeen && view.exerciseNumber === watchAt.current && view.phase === 'answering' ? plan.watchFor : null}
         onWatchSeen={() => setWatchSeen(true)}
         onBack={askExit}
@@ -266,10 +277,24 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
           back();
         }}
       >
-        El ejercicio en pantalla no se calificará. Tu avance anterior queda guardado.
+        {view.tally.done > 0 && <SessionSummary view={view} />}
+        <p>{exerciseOpen ? 'El ejercicio en pantalla no se calificará. ' : ''}Tu avance queda guardado.</p>
       </Dialog>
     </FullScreen>
   );
 }
 
-
+/** Resumen corto de la sesión al salir. */
+function SessionSummary({ view }: { view: TopicSessionView }) {
+  const { done, firstTry, minutes } = view.tally;
+  const left = Math.max(0, view.target - view.streak);
+  const min = Math.round(minutes);
+  return (
+    <p>
+      En esta sesión: {done} {done === 1 ? 'ejercicio' : 'ejercicios'}, {firstTry} a la primera, en {min < 1 ? 'menos de 1' : min} min.{' '}
+      {view.mastered || left === 0
+        ? 'Este tema ya quedó confirmado.'
+        : `Para dominar el tema te ${left === 1 ? 'falta 1 acierto seguido' : `faltan ${left} aciertos seguidos`}.`}
+    </p>
+  );
+}

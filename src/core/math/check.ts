@@ -104,13 +104,20 @@ const unknownVarMsg = (vs: string[]): string =>
     ? `Usaste la variable "${vs[0]}", que no corresponde a este ejercicio.`
     : `Usaste las variables ${vs.map((v) => `"${v}"`).join(', ')}, que no corresponden a este ejercicio.`;
 
+/** Mensaje genérico de una expresión incorrecta (checkProblem puede cambiarlo por uno más concreto). */
+export const MSG_NOT_EQUIVALENT = 'Esa expresión no es equivalente a lo que se pide. Revisa tus pasos.';
+
 const DOMAIN_MSG = 'Tu expresión no está definida en todo el dominio (¿falta un valor absoluto?)';
+
+/** La constante de integración que escribió: C, c, K o k, con o sin subíndice (la tecla C₁). */
+const integrationConstant = (used: string[], allowed: string[]): string | undefined =>
+  used.find((v) => /^[CcKk](_\d+)?$/.test(v) && !allowed.includes(v));
 
 function plusCCheck(spec: ExprAnswer, s: Node, e: Node): CheckResult {
   const eVars = variables(e);
   const allowed = uniq([...eVars, ...(spec.vars ?? [])]).sort();
   const sVars = variables(s);
-  const cName = ['C', 'c', 'K', 'k'].find((n) => sVars.includes(n) && !allowed.includes(n));
+  const cName = integrationConstant(sVars, allowed);
   const unknown = sVars.filter((v) => v !== cName && !allowed.includes(v));
   if (unknown.length) return wrong(unknownVarMsg(unknown));
   const xvar = allowed.includes('x') ? 'x' : (allowed[0] ?? 'x');
@@ -165,7 +172,7 @@ const sameConstant = (a: number, b: number, mag: number): boolean => closeEnough
 function upToConstantCheck(spec: ExprAnswer, s: Node, e: Node): CheckResult {
   const allowed = uniq([...variables(e), ...(spec.vars ?? [])]).sort();
   const sVars = variables(s);
-  const cName = ['C', 'c', 'K', 'k'].find((n) => sVars.includes(n) && !allowed.includes(n));
+  const cName = integrationConstant(sVars, allowed);
   const unknown = sVars.filter((v) => v !== cName && !allowed.includes(v));
   if (unknown.length) return wrong(unknownVarMsg(unknown));
   const S = compile(s, cName ? [...allowed, cName] : allowed);
@@ -239,7 +246,7 @@ function checkExpr(spec: ExprAnswer, answer: StudentAnswer): CheckResult {
   }
   if (spec.on && equalOnRelation(s, e, toNode(spec.on.relation), { vars: spec.vars, solveFor: spec.on.solveFor, domain: spec.domain })) return OK;
   if (d.agreeWhereBothDefined) return almost(DOMAIN_MSG);
-  return wrong('Esa expresión no es equivalente a lo que se pide. Revisa tus pasos.');
+  return wrong(MSG_NOT_EQUIVALENT);
 }
 
 /* ------------------------------------------------------------------ */
@@ -966,8 +973,11 @@ export function checkAnswer(spec: AnswerSpec, answer: StudentAnswer): CheckResul
 /*  canonicalAnswer                                                     */
 /* ------------------------------------------------------------------ */
 
+/** Cuando se pide fracción, hay denominadores como 2949120 (cotas de Taylor). */
+const FRACTION_MAX_DEN = 1e9;
+
 /** Fracción p/q por fracciones continuas (q ≤ 1e6). */
-export function toFraction(value: number): { p: number; q: number } | null {
+export function toFraction(value: number, maxDen = 1e6): { p: number; q: number } | null {
   if (!Number.isFinite(value)) return null;
   const sign = value < 0 ? -1 : 1;
   const x0 = Math.abs(value);
@@ -977,9 +987,10 @@ export function toFraction(value: number): { p: number; q: number } | null {
     const a = Math.floor(x);
     const h2 = a * h1 + h0;
     const k2 = a * k1 + k0;
-    if (k2 > 1e6) break;
+    if (k2 > maxDen) break;
     h0 = h1; h1 = h2; k0 = k1; k1 = k2;
-    if (Math.abs(h1 / k1 - x0) <= 1e-12 * Math.max(1, x0)) return { p: sign * h1, q: k1 };
+    // Con denominadores grandes la cercanía se mide en relativo, para no quedarse con otra fracción.
+    if (Math.abs(h1 / k1 - x0) <= 1e-12 * (maxDen > 1e6 ? x0 : Math.max(1, x0))) return { p: sign * h1, q: k1 };
     const frac = x - a;
     if (frac < 1e-13) break;
     x = 1 / frac;
@@ -1037,7 +1048,7 @@ export function canonicalAnswer(spec: AnswerSpec): StudentAnswer {
       if (spec.special) return spec.special;
       if (spec.exact) return spec.exact;
       if (spec.fraction) {
-        const f = toFraction(spec.value);
+        const f = toFraction(spec.value, FRACTION_MAX_DEN);
         if (f) return f.q === 1 ? String(f.p) : `${f.p}/${f.q}`;
       }
       return formatNumber(spec.value, 12);
@@ -1099,7 +1110,7 @@ function describeSimple(spec: SimpleAnswer): RichText {
       else if (spec.special === 'dne') return 'No existe';
       else if (spec.exact) body = safeLatex(spec.exact);
       else if (spec.fraction) {
-        const f = toFraction(spec.value);
+        const f = toFraction(spec.value, FRACTION_MAX_DEN);
         body = f && f.q !== 1 ? `${f.p < 0 ? '-' : ''}${r`\frac`}{${Math.abs(f.p)}}{${f.q}}` : formatNumber(spec.value, 10);
       } else body = formatNumber(spec.value, 10);
       return `$${body}$${spec.unit ? ' ' + spec.unit : ''}`;

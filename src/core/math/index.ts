@@ -25,7 +25,7 @@ export { simplify, diff } from './simplify';
 export { nDeriv, nIntegrate, nLimit, formatNumber } from './numeric';
 export type { IntervalPiece, IntervalSet } from './intervals';
 export { parseIntervals, intervalsToLatex, normalizeIntervals, intervalsEqual } from './intervals';
-export { checkAnswer, canonicalAnswer, describeAnswer, isAnswerComplete } from './check';
+export { checkAnswer, canonicalAnswer, describeAnswer, isAnswerComplete, parseSetText } from './check';
 export { checkProblem, diagnoseWrong } from './diagnose';
 export { nIntegrateInfo } from './numeric';
 export type { IntegralInfo } from './numeric';

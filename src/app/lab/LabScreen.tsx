@@ -1,5 +1,5 @@
 import { FlaskConical, Maximize2, Minus, Plus, Trash2, Undo2 } from 'lucide-react';
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MathField, MathInputProvider, MathKeyboardDock } from '@/content-ui/input';
 import { useMathInputState } from '@/content-ui/input/context';
@@ -8,15 +8,17 @@ import { sampleParametric } from '@/content-ui/figures/sampling';
 import { niceStep } from '@/content-ui/figures/ticks';
 import { Tex } from '@/content-ui/richtext';
 import type { SpaceSpec } from '@/core/types';
-import { Button, Card, EmptyState, Screen, SegmentedControl, TopBar, cx } from '@/ui';
+import { Button, Card, Screen, SegmentedControl, TopBar, cx } from '@/ui';
 import { useEngine, useSnapshot } from '../engine';
-import { labBlock } from './labGuard';
+import { studyBlock } from '../studyBlock';
+import { StudyBlocked } from '../StudyBlocked';
 import {
   EXAMPLES, FN_COLORS, INDEP, MAX_FNS, NOTABLE_LABEL, PARAM_RANGE, SETTING_KEY, analyze, bindFn, clampView, defaultState,
-  derivatives, exactArea, fitY, fmt, limitInfo, newFn, notablePoints, paramNames, parseNumber, resolveParams,
+  derivatives, defaultTools, exactArea, fitY, fmt, fmtPi, limitInfo, limitVerdict, newFn, parseLimitPoint, snapSlider, notablePoints, paramNames, parseNumber, resolveParams,
   riemannRects, riemannSum, sanitizeState, serializeState, unknownNames, valueTable, withParams,
   type Derivative, type LabMode, type LabState, type LabTools, type RiemannMethod, type View,
 } from './labModel';
+import { SavedGraphs } from './SavedGraphs';
 import { PlotView, type Curve, type Overlay, type TapInfo } from './PlotView';
 import s from './lab.module.css';
 
@@ -103,17 +105,11 @@ function Slider({
 export function LabScreen() {
   const snap = useSnapshot();
   const navigate = useNavigate();
-  const block = labBlock(snap);
-  const top = <TopBar title="Laboratorio" onBack={() => navigate(-1)} />;
+  const block = studyBlock(snap, 'el Laboratorio');
   if (block) {
     return (
-      <Screen top={top}>
-        <EmptyState
-          icon={<FlaskConical size={28} aria-hidden={true} />}
-          title={block.title}
-          text={block.text}
-          action={<Button onClick={() => navigate(block.href)}>{block.cta}</Button>}
-        />
+      <Screen top={<TopBar title="Laboratorio" onBack={() => navigate(-1)} />}>
+        <StudyBlocked block={block} />
       </Screen>
     );
   }
@@ -134,6 +130,8 @@ function LabBody() {
   const [tabStart, setTabStart] = useState(-4);
   const [tabStep, setTabStep] = useState(1);
   const drafts = useRef<Partial<Record<LabMode, LabState>>>({});
+  /** Lo que había antes de cargar o limpiar, para poder deshacer. */
+  const [undo, setUndo] = useState<{ label: string; state: LabState; tool: ToolTab } | null>(null);
 
   /* ------------------------- guardado sin bloquear ------------------------- */
   useEffect(() => {
@@ -157,7 +155,7 @@ function LabBody() {
   const paramKey = JSON.stringify(params);
   const unknown = useMemo(() => unknownNames({ mode, fns }), [mode, fns]);
 
-  const plotH = 280;
+  const plotH = usePlotHeight();
   const view$ = useDeferredValue(view);
 
   /* ------------------------------ curvas ------------------------------ */
@@ -211,7 +209,7 @@ function LabBody() {
     }
     if (tools.area) o.area = { a: tools.a, b: tools.b };
     if (tools.riemann) o.rects = riemannRects(selF, tools.a, tools.b, tools.n, tools.method);
-    if (tools.points) o.notables = notablePoints(selF, deriv, view$.xmin, view$.xmax);
+    if (tools.points) o.notables = notablePoints(selF, view$.xmin, view$.xmax);
     return o;
   }, [mode, selF, deriv, sel.color, tools, view$]);
 
@@ -251,6 +249,7 @@ function LabBody() {
   const switchMode = (m: LabMode) => {
     if (m === mode) return;
     drafts.current[mode] = state;
+    setUndo(null);
     const next = drafts.current[m] ?? MODE_DEFAULT[m]();
     setTap(null);
     setState({ ...next, params: { ...state.params, ...next.params } });
@@ -287,17 +286,16 @@ function LabBody() {
     setView(equalize({ xmin: xmin - mx, xmax: xmax + mx, ymin: ymin - my, ymax: ymax + my }, plotW, plotH));
   };
 
-  const loadExample = (id: string) => {
-    const ex = EXAMPLES.find((e) => e.id === id);
-    if (!ex) return;
-    const st = ex.make();
+  /** Cambia toda la gráfica (ejemplo, guardada o limpia) dejando la anterior a un toque. */
+  const replace = (st: LabState, label: string) => {
+    setUndo({ label, state, tool });
     if (st.mode === 'param' || st.mode === 'polar') st.view = equalize(st.view, plotW, plotH);
     setTap(null);
     drafts.current = {};
     setState(st);
     // Lleva la vista arriba para ver la gráfica y sus controles.
     (document.activeElement as HTMLElement | null)?.blur?.();
-    document.querySelector('main')?.scrollTo({ top: 0 });
+    document.querySelector('main')?.scrollTo?.({ top: 0 });
     if (st.tools.area) setTool('area');
     else if (st.tools.riemann) setTool('rie');
     else if (st.tools.points) setTool('pts');
@@ -305,8 +303,27 @@ function LabBody() {
     else setTool('tan');
   };
 
-  const setFn = (i: number, p: Partial<LabState['fns'][number]>) =>
+  const loadExample = (id: string) => {
+    const ex = EXAMPLES.find((e) => e.id === id);
+    if (ex) replace(ex.make(), `Cargaste «${ex.title}».`);
+  };
+
+  const clear = () => replace({ ...MODE_DEFAULT[mode](), fns: [newFn(0)], params: {}, tools: defaultTools() }, 'Limpiaste la gráfica.');
+
+  const restore = () => {
+    if (!undo) return;
+    setTap(null);
+    drafts.current = {};
+    setState(undo.state);
+    setTool(undo.tool);
+    setUndo(null);
+  };
+
+  // Al seguir escribiendo, «Deshacer» ya no aplica: borraría lo nuevo.
+  const setFn = (i: number, p: Partial<LabState['fns'][number]>) => {
+    if (p.expr !== undefined || p.expr2 !== undefined) setUndo(null);
     setState((st) => ({ ...st, fns: st.fns.map((f, k) => (k === i ? { ...f, ...p } : f)) }));
+  };
   const addFn = () =>
     setState((st) => {
       if (st.fns.length >= MAX_FNS) return st;
@@ -341,7 +358,7 @@ function LabBody() {
             spaceSpec ? <SpaceView spec={spaceSpec} /> : <div className={s.placeholder} style={{ height: plotH }}>Escribe z = f(x, y) para ver la superficie.</div>
           ) : (
             <div className={s.plotBox}>
-              <PlotView
+              <PlotArea
                 view={view}
                 onView={setView}
                 height={plotH}
@@ -367,6 +384,13 @@ function LabBody() {
             <p className={s.readout} role="status" aria-live="polite" data-testid="lab-readout">{tapText}</p>
           )}
         </Stage>
+
+        {undo && (
+          <div className={s.undo} role="status">
+            <span>{undo.label}</span>
+            <Button variant="secondary" onClick={restore}>Deshacer</Button>
+          </div>
+        )}
 
         <SegmentedControl<LabMode> options={MODES} value={mode} onChange={switchMode} label="Tipo de gráfica" />
 
@@ -409,11 +433,16 @@ function LabBody() {
               )}
             </div>
           ))}
-          {canAdd && (
-            <Button variant="secondary" icon={<Plus size={18} aria-hidden="true" />} onClick={addFn}>
-              Agregar función
-            </Button>
-          )}
+          <div className={s.fnActions}>
+            {canAdd && (
+              <Button variant="secondary" icon={<Plus size={18} aria-hidden="true" />} onClick={addFn}>
+                Agregar función
+              </Button>
+            )}
+            {fns.some((f) => f.expr.trim() || f.expr2.trim()) && (
+              <Button variant="ghost" onClick={clear}>Limpiar</Button>
+            )}
+          </div>
           {unknown.length > 0 && (
             <p className={s.warn} role="status">
               No conozco {unknown.length === 1 ? 'el símbolo' : 'los símbolos'} {unknown.join(', ')}; lo uso como {unknown.length === 1 ? 'un parámetro' : 'parámetros'} con valor 1.
@@ -503,6 +532,8 @@ function LabBody() {
           </section>
         )}
 
+        <SavedGraphs current={state} onLoad={(st, name) => replace(st, `Abriste «${name}».`)} />
+
         <section className={s.card} aria-label="Ejemplos">
           <h2 className={s.h2}>Ejemplos para tocar</h2>
           <ul className={s.examples}>
@@ -520,7 +551,7 @@ function LabBody() {
         <Card flat>
           <p className={s.help}>
             Arrastra para mover, pellizca (o usa la rueda) para acercar y toca para leer coordenadas. Se guarda lo último que dibujaste.
-            El Laboratorio se pausa durante evaluaciones, comprobaciones y repasos.
+            El Laboratorio se pausa durante evaluaciones, comprobaciones, repasos y simulacros.
           </p>
           <Button variant="ghost" onClick={() => navigate('/formulario')}>Abrir el formulario</Button>
         </Card>
@@ -546,8 +577,10 @@ function Stage({ children, free }: { children: ReactNode; free?: boolean }) {
       const top = (free ? main.getBoundingClientRect().top : (ref.current?.getBoundingClientRect().bottom ?? 0)) + 6;
       const bottom = dock.getBoundingClientRect().top - 6;
       const r = row.getBoundingClientRect();
-      if (r.bottom > bottom) main.scrollTop += r.bottom - bottom;
-      else if (r.top < top) main.scrollTop -= top - r.top;
+      // Con letra grande (zoom) las medidas en pantalla no son las del desplazamiento.
+      const k = main.offsetWidth ? main.getBoundingClientRect().width / main.offsetWidth : 1;
+      if (r.bottom > bottom) main.scrollTop += (r.bottom - bottom) / k;
+      else if (r.top < top) main.scrollTop -= (top - r.top) / k;
     }, 320);
     return () => clearTimeout(t);
   }, [activeId, free]);
@@ -556,6 +589,27 @@ function Stage({ children, free }: { children: ReactNode; free?: boolean }) {
       {children}
     </div>
   );
+}
+
+/** Con el teclado abierto la gráfica se hace más baja (y sigue midiendo bien los toques). */
+function PlotArea(props: ComponentProps<typeof PlotView>) {
+  const { active } = useMathInputState();
+  return <PlotView {...props} height={active ? Math.min(200, props.height) : props.height} />;
+}
+
+/** Altura de la gráfica: deja sitio a lo demás en pantallas bajas o con letra grande. */
+function usePlotHeight(): number {
+  const measure = () => {
+    const zoom = parseFloat(document.documentElement.style.zoom) || 1;
+    return Math.round(Math.min(280, Math.max(150, (window.innerHeight / zoom) * 0.48 - 56)));
+  };
+  const [h, setH] = useState(measure);
+  useEffect(() => {
+    const on = () => setH(measure());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return h;
 }
 
 /* ====================================================================== */
@@ -595,7 +649,7 @@ function ToolPanel(p: ToolPanelProps) {
     return (
       <div className={s.panel}>
         <Toggle on={tools.tangent} onChange={(v) => patchTools({ tangent: v })}>Mostrar recta {tools.h > 0 ? 'secante' : 'tangente'}</Toggle>
-        <Slider label="Punto x₀" value={tools.x0} min={lo} max={hi} step={step} onChange={(v) => patchTools({ x0: v })} shown={`x₀ = ${fmt(tools.x0, 2)}`} />
+        <Slider label="Punto x₀" value={tools.x0} min={lo} max={hi} step={step} onChange={(v) => patchTools({ x0: snapSlider(v, step) })} shown={`x₀ = ${fmtPi(tools.x0)}`} />
         <Slider label="Separación h (0 = tangente)" value={tools.h} min={0} max={3} step={0.05} onChange={(v) => patchTools({ h: v })} shown={`h = ${fmt(tools.h, 2)}`} />
         <dl className={s.stats}>
           <div><dt>f(x₀)</dt><dd data-testid="lab-y0">{fmt(y0, 4)}</dd></div>
@@ -635,8 +689,8 @@ function ToolPanel(p: ToolPanelProps) {
         ) : (
           <Toggle on={tools.riemann} onChange={(v) => patchTools({ riemann: v })}>Dibujar rectángulos de Riemann</Toggle>
         )}
-        <Slider label="Extremo a" value={tools.a} min={lo} max={hi} step={step} onChange={(v) => patchTools({ a: v })} shown={`a = ${fmt(tools.a, 2)}`} />
-        <Slider label="Extremo b" value={tools.b} min={lo} max={hi} step={step} onChange={(v) => patchTools({ b: v })} shown={`b = ${fmt(tools.b, 2)}`} />
+        <Slider label="Extremo a" value={tools.a} min={lo} max={hi} step={step} onChange={(v) => patchTools({ a: snapSlider(v, step) })} shown={`a = ${fmtPi(tools.a)}`} />
+        <Slider label="Extremo b" value={tools.b} min={lo} max={hi} step={step} onChange={(v) => patchTools({ b: snapSlider(v, step) })} shown={`b = ${fmtPi(tools.b)}`} />
         {tool === 'rie' && (
           <>
             <Slider label="Rectángulos n" value={tools.n} min={1} max={100} step={1} onChange={(v) => patchTools({ n: v })} shown={`n = ${tools.n}`} />
@@ -697,15 +751,8 @@ function ToolPanel(p: ToolPanelProps) {
   }
 
   // límite
-  const c = parseNumber(p.limitText);
+  const c = parseLimitPoint(p.limitText);
   const info = c !== null ? limitInfo(f, c) : null;
-  let verdict = '';
-  if (info) {
-    const same = (Number.isNaN(info.l) && Number.isNaN(info.r)) ? false : info.l === info.r || Math.abs(info.l - info.r) < 1e-6 * Math.max(1, Math.abs(info.l));
-    if (same && !Number.isNaN(info.both)) verdict = `El límite es ${fmt(info.both, 5)}.`;
-    else if (same && !Number.isNaN(info.l)) verdict = `El límite es ${fmt(info.l, 5)}.`;
-    else verdict = `No existe: por la izquierda se acerca a ${fmt(info.l, 4)} y por la derecha a ${fmt(info.r, 4)}.`;
-  }
   return (
     <div className={s.panel}>
       <div className={s.limitRow}>
@@ -713,22 +760,39 @@ function ToolPanel(p: ToolPanelProps) {
         <div className={s.rangeField}>
           <MathField value={p.limitText} onChange={p.setLimitText} compact preview={false} ariaLabel="Punto al que se acerca x" mode="expr" vars={[]} />
         </div>
+        <button type="button" className={s.chip} aria-label="x tiende a menos infinito" onClick={() => p.setLimitText('-inf')}>−∞</button>
+        <button type="button" className={s.chip} aria-label="x tiende a infinito" onClick={() => p.setLimitText('inf')}>∞</button>
       </div>
       {info ? (
         <>
           <table className={s.table} data-testid="lab-limit">
-            <thead><tr><th scope="col">x</th><th scope="col">f(x)</th><th scope="col">x</th><th scope="col">f(x)</th></tr></thead>
-            <tbody>
-              {info.left.map((l, i) => (
-                <tr key={i}><td>{fmt(l.x, 5)}</td><td>{fmt(l.y, 5)}</td><td>{fmt(info.right[i]!.x, 5)}</td><td>{fmt(info.right[i]!.y, 5)}</td></tr>
-              ))}
-            </tbody>
+            {Number.isFinite(info.at) ? (
+              <>
+                <thead><tr><th scope="col">x</th><th scope="col">f(x)</th><th scope="col">x</th><th scope="col">f(x)</th></tr></thead>
+                <tbody>
+                  {info.left.map((l, i) => (
+                    <tr key={i}><td>{fmt(l.x, 5)}</td><td>{fmt(l.y, 5)}</td><td>{fmt(info.right[i]!.x, 5)}</td><td>{fmt(info.right[i]!.y, 5)}</td></tr>
+                  ))}
+                </tbody>
+              </>
+            ) : (
+              <>
+                <thead><tr><th scope="col">x</th><th scope="col">f(x)</th></tr></thead>
+                <tbody>
+                  {info.right.map((r) => (
+                    <tr key={r.x}><td>{fmt(r.x)}</td><td>{fmt(r.y, 6)}</td></tr>
+                  ))}
+                </tbody>
+              </>
+            )}
           </table>
-          <p className={s.verdict} role="status">{verdict}</p>
-          <p className={s.muted}>Izquierda: x se acerca por abajo. Derecha: por arriba.</p>
+          <p className={s.verdict} role="status">{limitVerdict(info)}</p>
+          <p className={s.muted}>
+            {Number.isFinite(info.at) ? 'Izquierda: x se acerca por abajo. Derecha: por arriba.' : `x crece sin parar hacia ${info.at > 0 ? '∞' : '−∞'}.`}
+          </p>
         </>
       ) : (
-        <p className={s.muted}>Escribe el número al que se acerca x, por ejemplo 0 o 2.</p>
+        <p className={s.muted}>Escribe el número al que se acerca x (por ejemplo 0 o 2), o toca ∞.</p>
       )}
     </div>
   );

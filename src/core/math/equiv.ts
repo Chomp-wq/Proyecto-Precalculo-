@@ -1,4 +1,4 @@
-import { type Node } from './ast';
+import { type Node, walk } from './ast';
 import { compile, variables } from './evaluate';
 import { toNode } from './parser';
 
@@ -42,7 +42,12 @@ const DEFAULT_RANGES: [number, number][] = [
   [-3, -0.2],
 ];
 
-export const INTEGER_VARS = ['n', 'k', 'm'];
+/** `n` cuenta términos; `k` y `m` suelen ser parámetros, así que alternan enteros y reales (también negativos). */
+export const INTEGER_VARS = ['n'];
+const OFTEN_INTEGER = ['k', 'm'];
+
+/** Puntos lejanos: ahí se distinguen |x + 5| de x + 5, o √(x−2)·√(x+2) de √(x²−4). */
+const FAR_RANGES: [number, number][] = [[-60, -6], [6, 60]];
 
 /** Puntos de muestreo deterministas (una fila por punto, una columna por variable). */
 export function samplePoints(vars: string[], opts: EquivOpts = {}, count?: number): number[][] {
@@ -57,7 +62,7 @@ export function samplePoints(vars: string[], opts: EquivOpts = {}, count?: numbe
       const dom = opts.domain?.[name];
       if (dom) {
         row.push(dom[0] + rng() * (dom[1] - dom[0]));
-      } else if (ints.has(name)) {
+      } else if (ints.has(name) || (!opts.integerVars && OFTEN_INTEGER.includes(name) && i % 2 === 0)) {
         row.push(1 + Math.floor(rng() * 12));
       } else {
         const r = DEFAULT_RANGES[(i + Math.floor(rng() * DEFAULT_RANGES.length)) % DEFAULT_RANGES.length]!;
@@ -105,12 +110,57 @@ export function compareExpr(student: string | Node, expected: string | Node, opt
   const minPoints = allowed.length === 0 ? 1 : 6;
   const agree = both >= minPoints && !mismatch;
   const share = valid === 0 ? 1 : undef / valid;
+  const far = agree ? farCheck(sNode, eNode, fs, fe, allowed, opts) : 'ok';
   return {
-    equal: agree && share <= 0.3,
-    agreeWhereBothDefined: agree,
+    equal: agree && share <= 0.3 && far === 'ok',
+    agreeWhereBothDefined: agree && far !== 'differ',
     studentUndefinedShare: share,
     unknownVars: [],
   };
+}
+
+/** Con exponenciales, restar dos valores enormes pierde todas las cifras (cosh²x − sinh²x): lejos no se prueba. */
+function growsFast(node: Node): boolean {
+  let r = false;
+  walk(node, (n) => {
+    if (n.k === 'call' && (n.fn === 'exp' || n.fn === 'sinh' || n.fn === 'cosh' || n.fn === 'tanh')) r = true;
+    if (n.k === 'bin' && n.op === '^' && variables(n.b).length > 0) r = true;
+  });
+  return r;
+}
+
+/**
+ * Comparación lejos del origen, para las variables sin dominio declarado. 'differ': valen distinto en algún punto;
+ * 'undefined': de un lado (con una sola variable) la del estudiante no existe donde la esperada sí.
+ */
+function farCheck(
+  sNode: Node,
+  eNode: Node,
+  fs: (...v: number[]) => number,
+  fe: (...v: number[]) => number,
+  vars: string[],
+  opts: EquivOpts,
+): 'ok' | 'differ' | 'undefined' {
+  const free = (v: string): boolean => !opts.domain?.[v] && !(opts.integerVars ?? INTEGER_VARS).includes(v);
+  if (!vars.some(free) || growsFast(sNode) || growsFast(eNode)) return 'ok';
+  const near = samplePoints(vars, opts, 40);
+  const rng = makeRng(19680812);
+  let result: 'ok' | 'undefined' = 'ok';
+  for (const [lo, hi] of FAR_RANGES) {
+    let defined = 0;
+    let missing = 0;
+    for (const row of near) {
+      const p = row.map((x, j) => (free(vars[j]!) ? lo + rng() * (hi - lo) : x));
+      const e = fe(...p);
+      if (!Number.isFinite(e) || Math.abs(e) > 1e12) continue;
+      defined++;
+      const s = fs(...p);
+      if (!Number.isFinite(s)) missing++;
+      else if (!closeEnough(s, e)) return 'differ';
+    }
+    if (vars.length === 1 && defined >= 8 && missing >= 0.9 * defined) result = 'undefined';
+  }
+  return result;
 }
 
 /** ¿Son equivalentes las dos expresiones? (falso si alguna no se puede interpretar). */

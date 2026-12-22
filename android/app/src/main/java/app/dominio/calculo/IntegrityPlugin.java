@@ -23,6 +23,8 @@ public class IntegrityPlugin extends Plugin {
 
     private boolean secure = true;
     private boolean overlaysHidden = false;
+    /** La web la permite solo al tocar un campo marcado con data-allow-select (para pegar y seleccionar). */
+    private volatile boolean longPressAllowed = false;
     private Activity.ScreenCaptureCallback captureCallback;
 
     /** Aplica FLAG_SECURE, ocultación de superposiciones y filtro de toques. Se llama desde MainActivity. */
@@ -44,7 +46,7 @@ public class IntegrityPlugin extends Plugin {
         }
     }
 
-    /** Endurece la vista del WebView: sin pulsación larga, sin háptica, sin toques tapados. */
+    /** Endurece la vista del WebView: sin pulsación larga (salvo en campos permitidos), sin háptica, sin toques tapados. */
     void hardenViews(Activity activity) {
         try {
             View root = activity.getWindow().getDecorView();
@@ -52,9 +54,9 @@ public class IntegrityPlugin extends Plugin {
             View web = getBridge() != null ? getBridge().getWebView() : null;
             if (web != null) {
                 web.setFilterTouchesWhenObscured(true);
-                web.setLongClickable(false);
                 web.setHapticFeedbackEnabled(false);
-                web.setOnLongClickListener(v -> true);
+                // true = la pulsación larga se consume y no aparece ningún menú.
+                web.setOnLongClickListener(v -> !longPressAllowed);
             }
         } catch (Throwable ignored) {
         }
@@ -174,6 +176,12 @@ public class IntegrityPlugin extends Plugin {
         } catch (Throwable t) {
             call.reject("No se pudo leer el reloj");
         }
+    }
+
+    @PluginMethod
+    public void setLongPress(PluginCall call) {
+        longPressAllowed = Boolean.TRUE.equals(call.getBoolean("allowed", false));
+        call.resolve();
     }
 
     /** Solo en depuración: permite quitar FLAG_SECURE para tomar capturas. En release se ignora. */

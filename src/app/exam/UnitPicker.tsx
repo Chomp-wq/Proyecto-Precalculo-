@@ -1,0 +1,50 @@
+import { COURSES, unitsOfCourse } from '@/curriculum/curriculum';
+import type { EngineSnapshot } from '@/core/engine';
+import { Button } from '@/ui';
+import s from './exam.module.css';
+
+/** Cursos de la meta con sus unidades que ya tienen algún tema disponible. */
+export function examCourses(snap: Pick<EngineSnapshot, 'goal' | 'available'>) {
+  return COURSES.filter((c) => snap.goal.includes(c.id))
+    .map((c) => ({ ...c, units: unitsOfCourse(c.id).filter((u) => u.topics.some((t) => snap.available[t.id] !== false)) }))
+    .filter((c) => c.units.length > 0);
+}
+
+/** Quita las unidades que no se pueden mostrar (p. ej. de un curso que ya no está en la meta). */
+export function onlyListed(courses: ReturnType<typeof examCourses>, units: string[]): string[] {
+  const listed = new Set(courses.flatMap((c) => c.units.map((u) => u.id)));
+  return units.filter((id) => listed.has(id));
+}
+
+export interface UnitPickerProps {
+  courses: ReturnType<typeof examCourses>;
+  value: string[];
+  onChange: (units: string[]) => void;
+}
+
+export function UnitPicker({ courses, value, onChange }: UnitPickerProps) {
+  const all = courses.flatMap((c) => c.units.map((u) => u.id));
+  const every = all.length > 0 && all.every((id) => value.includes(id));
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : all.filter((x) => x === id || value.includes(x)));
+  return (
+    <div className={s.units}>
+      <div className={s.unitsHead}>
+        <span className={s.h3}>Unidades que entran</span>
+        <Button variant="ghost" size="sm" onClick={() => onChange(every ? [] : all)}>
+          {every ? 'Quitar todas' : 'Elegir todas'}
+        </Button>
+      </div>
+      {courses.map((c) => (
+        <fieldset key={c.id} className={s.group}>
+          <legend className={s.legend}>{c.title}</legend>
+          {c.units.map((u) => (
+            <label key={u.id} className={s.check}>
+              <input type="checkbox" checked={value.includes(u.id)} onChange={() => toggle(u.id)} />
+              <span>{u.title}</span>
+            </label>
+          ))}
+        </fieldset>
+      ))}
+    </div>
+  );
+}

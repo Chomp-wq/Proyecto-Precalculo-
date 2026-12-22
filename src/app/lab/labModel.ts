@@ -7,6 +7,7 @@ import {
   type Node,
 } from '@/core/math';
 import type { ColorName } from '@/core/types';
+import type { NotableKind } from './notable';
 
 /* ------------------------------------------------------------------ */
 /*  Estado                                                              */
@@ -213,6 +214,18 @@ export interface Derivative {
   tex2: string | null;
 }
 
+/** ¿Vale 0 (salvo redondeo) en todos los puntos de muestra donde está definida? */
+function vanishes(g: (x: number) => number): boolean {
+  let seen = 0;
+  for (let i = 0; i < 60; i++) {
+    const y = g(-9.87 + i * 0.335);
+    if (!Number.isFinite(y)) continue;
+    if (Math.abs(y) > 1e-8) return false;
+    seen++;
+  }
+  return seen > 10;
+}
+
 /** Derivada simbólica si se puede; si no, numérica. Los parámetros quedan fijos. */
 export function derivatives(expr: string, params: Record<string, number>, f: (x: number) => number): Derivative {
   const a = analyze(expr, ['x']);
@@ -241,74 +254,17 @@ export function derivatives(expr: string, params: Record<string, number>, f: (x:
     const c = compile(d2, ['x', ...names]);
     f2 = (x) => c(x, ...pv);
     tex2 = tex(simplify(d2));
+    // Con |u| la segunda derivada puede quedar como una fracción enorme que en realidad vale 0.
+    if (/abs|\|/.test(expr) && vanishes(f2)) tex2 = '0';
   }
   return { f1, f2, tex1, tex2 };
 }
 
 /* ------------------------------------------------------------------ */
-/*  Raíces, extremos e inflexiones                                      */
+/*  Raíces, extremos e inflexiones (ver `notable.ts`)                   */
 /* ------------------------------------------------------------------ */
 
-const fin = Number.isFinite;
-
-/** Ceros de `g` en [a, b] por cambio de signo + bisección; descarta asíntotas. */
-export function findZeros(g: (x: number) => number, a: number, b: number, n = 600): number[] {
-  const out: number[] = [];
-  if (!(b > a)) return out;
-  const safe = (x: number) => {
-    try { return g(x); } catch { return NaN; }
-  };
-  const dx = (b - a) / n;
-  let px = a;
-  let py = safe(a);
-  let scale = 0;
-  const ys: number[] = [];
-  for (let i = 0; i <= n; i++) {
-    const y = safe(a + i * dx);
-    if (fin(y)) ys.push(Math.abs(y));
-  }
-  ys.sort((p, q) => p - q);
-  scale = ys.length ? ys[Math.floor(ys.length * 0.5)]! : 1;
-  const tol = 1e-6 * Math.max(1, scale);
-  for (let i = 1; i <= n; i++) {
-    const x = a + i * dx;
-    const y = safe(x);
-    if (fin(py) && fin(y)) {
-      if (py === 0) out.push(px);
-      else if (py * y < 0) {
-        let lo = px;
-        let hi = x;
-        let ylo = py;
-        for (let k = 0; k < 60; k++) {
-          const m = (lo + hi) / 2;
-          const ym = safe(m);
-          if (!fin(ym)) break;
-          if (ym === 0) { lo = hi = m; break; }
-          if (ylo * ym < 0) hi = m;
-          else { lo = m; ylo = ym; }
-        }
-        const r = (lo + hi) / 2;
-        const yr = safe(r);
-        if (fin(yr) && Math.abs(yr) <= tol * Math.max(1, Math.abs(r) ) + 1e-6) out.push(r);
-      }
-    }
-    px = x;
-    py = y;
-  }
-  const last = safe(b);
-  if (last === 0) out.push(b);
-  // quita repetidos muy cercanos
-  const uniq: number[] = [];
-  for (const r of out.sort((p, q) => p - q)) if (!uniq.length || Math.abs(r - uniq[uniq.length - 1]!) > dx * 0.5) uniq.push(r);
-  return uniq;
-}
-
-export type NotableKind = 'zero' | 'max' | 'min' | 'inflection';
-export interface Notable {
-  kind: NotableKind;
-  x: number;
-  y: number;
-}
+export { notablePoints, type Notable, type NotableKind } from './notable';
 
 export const NOTABLE_LABEL: Record<NotableKind, string> = {
   zero: 'Cero',
@@ -317,32 +273,7 @@ export const NOTABLE_LABEL: Record<NotableKind, string> = {
   inflection: 'Inflexión',
 };
 
-/** Ceros, máximos, mínimos e inflexiones dentro de [a, b]. */
-export function notablePoints(f: (x: number) => number, d: Derivative, a: number, b: number): Notable[] {
-  const out: Notable[] = [];
-  const at = (x: number) => {
-    try { return f(x); } catch { return NaN; }
-  };
-  for (const x of findZeros(f, a, b)) out.push({ kind: 'zero', x, y: 0 });
-  const span = b - a;
-  const eps = span * 1e-4;
-  for (const x of findZeros(d.f1, a, b)) {
-    const y = at(x);
-    if (!fin(y)) continue;
-    const l = d.f1(x - eps);
-    const r = d.f1(x + eps);
-    if (l > 0 && r < 0) out.push({ kind: 'max', x, y });
-    else if (l < 0 && r > 0) out.push({ kind: 'min', x, y });
-  }
-  for (const x of findZeros(d.f2, a, b)) {
-    const y = at(x);
-    if (!fin(y)) continue;
-    const l = d.f2(x - eps);
-    const r = d.f2(x + eps);
-    if (l * r < 0) out.push({ kind: 'inflection', x, y });
-  }
-  return out.slice(0, 40);
-}
+const fin = Number.isFinite;
 
 /* ------------------------------------------------------------------ */
 /*  Área y sumas de Riemann                                             */
@@ -393,9 +324,17 @@ export function valueTable(f: (x: number) => number, start: number, step: number
   return out;
 }
 
+export interface LimitRow {
+  x: number;
+  y: number;
+}
+
 export interface LimitInfo {
-  left: { h: number; x: number; y: number }[];
-  right: { h: number; x: number; y: number }[];
+  /** Punto al que tiende x (puede ser ±∞). */
+  at: number;
+  /** Valores por la izquierda y por la derecha. En el infinito solo hay una tabla: `right`. */
+  left: LimitRow[];
+  right: LimitRow[];
   /** Límite por la izquierda y por la derecha, y el global. */
   l: number;
   r: number;
@@ -403,21 +342,54 @@ export interface LimitInfo {
 }
 
 export function limitInfo(f: (x: number) => number, c: number): LimitInfo {
+  const row = (x: number): LimitRow => {
+    let y = NaN;
+    try { y = f(x); } catch { /* indefinido */ }
+    return { x, y };
+  };
+  if (!fin(c)) {
+    const v = nLimit(f, c);
+    return { at: c, left: [], right: [1, 2, 3, 4, 5].map((k) => row(Math.sign(c) * 10 ** k)), l: v, r: v, both: v };
+  }
   const hs = [0.1, 0.01, 0.001, 0.0001];
-  const row = (sign: number) =>
-    hs.map((h) => {
-      const x = c + sign * h;
-      let y = NaN;
-      try { y = f(x); } catch { /* indefinido */ }
-      return { h, x, y };
-    });
   return {
-    left: row(-1),
-    right: row(1),
+    at: c,
+    left: hs.map((h) => row(c - h)),
+    right: hs.map((h) => row(c + h)),
     l: nLimit(f, c, 'left'),
     r: nLimit(f, c, 'right'),
     both: nLimit(f, c, 'both'),
   };
+}
+
+/** La conclusión en palabras. */
+export function limitVerdict(i: LimitInfo): string {
+  const none = (rows: LimitRow[]) => rows.every((r) => Number.isNaN(r.y));
+  if (!fin(i.at)) {
+    if (!Number.isNaN(i.both)) return `El límite es ${fmt(i.both, 5)}.`;
+    if (none(i.right)) return `La función no está definida para valores ${i.at > 0 ? 'grandes' : 'muy negativos'} de x.`;
+    return 'No existe: f(x) no se acerca a ningún número.';
+  }
+  const side = (v: number) => (Number.isNaN(v) ? 'no se acerca a ningún número' : `tiende a ${fmt(v, 5)}`);
+  const noLeft = none(i.left);
+  const noRight = none(i.right);
+  if (noLeft && noRight) return 'La función no está definida cerca de ahí, así que no hay límite.';
+  if (noLeft) return `La función no está definida por la izquierda; por la derecha ${side(i.r)}.`;
+  if (noRight) return `La función no está definida por la derecha; por la izquierda ${side(i.l)}.`;
+  const same = i.l === i.r || Math.abs(i.l - i.r) < 1e-6 * Math.max(1, Math.abs(i.l));
+  if (same) return `El límite es ${fmt(Number.isNaN(i.both) ? i.l : i.both, 5)}.`;
+  return `No existe: por la izquierda ${side(i.l)} y por la derecha ${side(i.r)}.`;
+}
+
+/** Punto de un límite: un número o ±∞ (`inf`, `∞`, `-inf`). `null` si no se entiende. */
+export function parseLimitPoint(text: string): number | null {
+  if (!text.trim()) return null;
+  try {
+    const v = evaluate(text);
+    return Number.isNaN(v) ? null : v;
+  } catch {
+    return null;
+  }
 }
 
 /** Texto de un número para mostrar (decimal limpio con signo menos tipográfico). */
@@ -436,6 +408,23 @@ export function parseNumber(text: string): number | null {
   } catch {
     return null;
   }
+}
+
+/** Paso de deslizador que además permite caer justo en múltiplos de π/2. */
+export function snapSlider(v: number, step: number): number {
+  const k = Math.round(v / (Math.PI / 2));
+  const exact = k * (Math.PI / 2);
+  if (k !== 0 && Math.abs(exact - v) <= step / 2 + 1e-9) return exact;
+  return Math.round(v * 1e9) / 1e9;
+}
+
+/** Como `fmt`, pero escribe los múltiplos de π/2 con π. */
+export function fmtPi(v: number, decimals = 2): string {
+  const k = Math.round(v / (Math.PI / 2));
+  if (k === 0 || Math.abs(v - k * (Math.PI / 2)) > 1e-9) return fmt(v, decimals);
+  const num = k % 2 === 0 ? k / 2 : k;
+  const head = num === 1 ? '' : num === -1 ? '−' : String(num).replace('-', '−');
+  return k % 2 === 0 ? `${head}π` : `${head}π/2`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -519,7 +508,7 @@ export const EXAMPLES: LabExample[] = [
     make: () => base({
       fns: [fn(0, 'sin(x)')],
       view: { xmin: -1, xmax: 7.5, ymin: -2, ymax: 2 },
-      tools: { ...defaultTools(), area: true, a: 0, b: Math.PI },
+      tools: { ...defaultTools(), area: true, a: 0, b: 2 * Math.PI },
     }),
   },
   {
@@ -654,3 +643,31 @@ export const SETTING_KEY = 'lab.last';
 
 /** Estado ya limpio para guardar (sin referencias a objetos vivos). */
 export const serializeState = (s: LabState): unknown => JSON.parse(JSON.stringify(s));
+
+/* ------------------------------------------------------------------ */
+/*  Gráficas guardadas con nombre                                       */
+/* ------------------------------------------------------------------ */
+
+export const SAVED_KEY = 'lab.saved';
+export const MAX_SAVED = 20;
+export const MAX_NAME = 40;
+
+export interface SavedGraph {
+  id: number;
+  name: string;
+  state: LabState;
+}
+
+/** Lista válida a partir de lo guardado (descarta lo que no sirva). */
+export function readSaved(raw: unknown): SavedGraph[] {
+  if (!Array.isArray(raw)) return [];
+  const out: SavedGraph[] = [];
+  for (const item of raw) {
+    const o = (item ?? {}) as Record<string, unknown>;
+    const state = sanitizeState(o.state);
+    const name = str(o.name, '', MAX_NAME).trim();
+    if (state && name) out.push({ id: out.length, name, state });
+    if (out.length === MAX_SAVED) break;
+  }
+  return out;
+}

@@ -7,3 +7,6 @@ export { useStopwatch, Stopwatch, type StopwatchApi } from './useStopwatch';
 export { problemSeed } from './seed';
 export { QuestionReviewList, type QuestionReviewListProps } from './QuestionReviewList';
 export { ReportsCard } from './ReportsCard';
+export { TapGuard, useTapGuard, tapGuard, type TapGuardApi } from './tapGuard';
+export { ReportButton } from './ReportButton';
+export { REPORTS_KEY, REPORTS_MAX, readReports, addReport, reportsText, type Report } from './reports';

@@ -1,0 +1,15 @@
+/* Hoja de borrador. Compatible con Chrome 90. */
+.overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 90; display: flex; flex-direction: column; background: var(--bg); padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
+.head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 4px 16px; }
+.head h2 { font-size: 18px; font-weight: 700; }
+.statement { flex: 0 1 auto; max-height: 34%; min-height: 0; overflow-y: auto; padding: 0 16px 10px; display: flex; flex-direction: column; gap: 8px; }
+.sheet {
+  flex: 1 1 0; width: 100%; min-height: 160px; display: block; touch-action: none; cursor: crosshair; color: var(--text);
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 24px 24px;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+}
+.tools { flex: none; display: flex; gap: 6px; padding: 8px; }
+.tools > * { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 2px; font-size: 13px; }
+.tools .active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }

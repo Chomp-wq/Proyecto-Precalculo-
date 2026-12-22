@@ -1,3 +1,13 @@
+/*
+ * SINTAXIS DE ENTRADA (lo que teclea el estudiante y lo que usan las respuestas del contenido)
+ *  - Operaciones + - * / ^ !, paréntesis o corchetes, |x|, multiplicación implícita (2x, x(x+1)).
+ *  - Constantes pi (π), e, inf (∞); variables de una letra o griegas, con subíndice (x_1, C_2; C1 = C_1).
+ *  - Funciones con paréntesis: sqrt(x), root(3, x), abs(x), sin(x) o sen(x), log_2(x), sen^2(x).
+ *  - Como en el cuaderno (trigonométricas, ln, log, log_2): sen x, 2sen x, sen 2x, sen²x, ln x^2 = ln(x^2).
+ *    El argumento sin paréntesis es un solo término (número, variables, constantes y sus potencias) y se corta
+ *    en + − / = , otra función o un paréntesis que cierra. Si es ambiguo (sen x/2, sen x·y, sen 2(x+1)) es un
+ *    error que muestra las dos lecturas. sqrt, abs, root, cbrt y exp siempre llevan paréntesis.
+ */
 import { MathSyntaxError } from './errors';
 import {
   type ConstName,
@@ -56,6 +66,9 @@ const POWERABLE = new Set<FnName>([
   'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'asin', 'acos', 'atan', 'acot', 'asec', 'acsc',
   'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh', 'exp', 'ln', 'log',
 ]);
+
+/** Funciones que se pueden escribir sin paréntesis, como en el cuaderno: `sen x`, `ln x`, `log_2 x`. */
+const BARE = new Set<FnName>([...POWERABLE, 'logb'].filter((f) => f !== 'exp') as FnName[]);
 
 const GREEK_SYMBOLS: Record<string, string> = {
   'θ': 'theta', 'φ': 'phi', 'α': 'alpha', 'β': 'beta', 'γ': 'gamma',
@@ -275,7 +288,7 @@ const INVERSE_HINT: Record<string, string> = {
 
 class Parser {
   private i = 0;
-  constructor(private toks: Tok[]) {}
+  constructor(private toks: Tok[], private src: string) {}
 
   private cur(): Tok { return this.toks[this.i]!; }
   private peekPrev(): Tok | undefined { return this.toks[this.i - 1]; }
@@ -428,6 +441,63 @@ class Parser {
     }
   }
 
+  /** ¿`e^x`, `e^(2x)`…? Es una exponencial (otra función), no una letra más del argumento. */
+  private isExpAt(k: number): boolean {
+    const t = this.toks[k]!;
+    const hat = this.toks[k + 1];
+    return t.t === 'const' && t.name === 'e' && hat?.t === 'op' && hat.v === '^' && this.toks[k + 2]?.t !== 'num';
+  }
+
+  private isFactorAt(k: number): boolean {
+    const t = this.toks[k]!;
+    // La unidad imaginaria no entra en el argumento: `sen x i` es sen(x)·i.
+    if (t.t === 'const' && t.name === 'i') return false;
+    return (t.t === 'num' || t.t === 'var' || t.t === 'const') && !this.isExpAt(k);
+  }
+
+  private startsBareArg(): boolean {
+    let k = this.i;
+    const t = this.toks[k]!;
+    if (t.t === 'op' && t.v === '-') k++;
+    const a = this.toks[k]!;
+    return a.t === 'num' || a.t === 'var' || a.t === 'const' || a.t === 'func';
+  }
+
+  /**
+   * Argumento sin paréntesis: un solo término (un número, variables y constantes con sus potencias, como `2πx^2`).
+   * Se corta en + − / = , otra función o un paréntesis que cierra. Si lo que sigue podría pertenecer al argumento
+   * (`sen x/2`, `sen x·y`, `sen 2(x+1)`), no se adivina: se piden paréntesis.
+   */
+  private parseBareArg(f: Tok & { t: 'func' }): Node {
+    const t = this.cur();
+    const neg = t.t === 'op' && t.v === '-';
+    if (neg) this.i++;
+    const from = this.cur().pos;
+    const nested = this.cur().t === 'func';
+    let arg = this.parsePow();
+    if (!nested) {
+      while (this.cur().t !== 'num' && this.isFactorAt(this.i)) arg = mkBin('*', arg, this.parsePow());
+    }
+    if (neg) arg = mkNeg(arg);
+
+    const next = this.cur();
+    const explicit = next.t === 'op' && (next.v === '*' || next.v === '/');
+    const doubtful = explicit
+      ? this.isFactorAt(this.i + 1)
+      : next.t === 'num' || next.t === 'lp' || next.t === 'bo';
+    if (doubtful) {
+      const name = f.raw === 'sin' ? 'sen' : f.raw;
+      const a = (neg ? '-' : '') + this.src.slice(from, next.pos).trim();
+      if (explicit) this.i++;
+      const start = this.cur().pos;
+      this.parsePow();
+      const rest = this.src.slice(start, this.cur().pos).trim();
+      const op = explicit ? (next.v === '*' ? '·' : '/') : '';
+      throw new MathSyntaxError(`Pon paréntesis para que se entienda: ¿${name}(${a})${op}${rest} o ${name}(${a}${op}${rest})?`, next.pos);
+    }
+    return arg;
+  }
+
   private parseFunc(): Node {
     const f = this.cur() as Tok & { t: 'func' };
     this.i++;
@@ -474,6 +544,11 @@ class Parser {
       const node = f.fn === 'logb' ? mkCall('logb', base!, arg) : mkCall(f.fn, arg);
       return power ? mkBin('^', node, power) : node;
     }
+    if (open.t !== 'lp' && BARE.has(f.fn) && this.startsBareArg()) {
+      const arg = this.parseBareArg(f);
+      const node = f.fn === 'logb' ? mkCall('logb', base!, arg) : mkCall(f.fn, arg);
+      return power ? mkBin('^', node, power) : node;
+    }
     if (open.t !== 'lp') {
       const ex = f.fn === 'logb' ? 'log_2(x)' : f.fn === 'root' ? 'root(3, x)' : `${f.raw}(x)`;
       throw new MathSyntaxError(`Escribe el argumento entre paréntesis: ${ex}`, open.pos);
@@ -511,7 +586,7 @@ export function parse(input: string, opts: ParseOpts = {}): Node {
   if (input.length > 1000) throw new MathSyntaxError('La expresión es demasiado larga', 0);
   const src = normalizeInput(input);
   const toks = lex(src, opts);
-  return new Parser(toks).parseAll();
+  return new Parser(toks, src).parseAll();
 }
 
 export function tryParse(

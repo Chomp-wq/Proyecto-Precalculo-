@@ -221,3 +221,24 @@ describe('rendimiento (371 temas)', () => {
     expect(rig.engine.getSnapshot().goalProgress.total).toBe(g.scopeOf(['precalculo', 'diferencial', 'integral', 'multivariable']).size);
   });
 });
+
+describe('meta que se achica', () => {
+  it('un tema a medias de un curso que ya no está en la meta no se propone como «Continuar»', async () => {
+    const outside = unitsOfCourse('diferencial')[0].topics[0].id;
+    // Solo dos temas con contenido: así el de diferencial no pide prerrequisitos.
+    const rig = await onboarded({ available: (id) => id === ids[0] || id === outside });
+    rig.engine.setGoal(['precalculo', 'diferencial']);
+    const s = await rig.engine.startTopic(outside);
+    solveBad(s);
+    s.finish();
+    expect(rig.engine.getSnapshot().continueLearning.map((c) => c.id)).toEqual([outside]);
+    rig.engine.setGoal(['precalculo']);
+    const snap = rig.engine.getSnapshot();
+    expect(snap.continueLearning).toEqual([]);
+    expect(snap.next).toBe(ids[0]);
+    expect(snap.plan.flatMap((p) => (p.kind === 'topic' ? [p.topicId] : []))).toEqual([ids[0]]);
+    // Al volver a la meta de antes, sigue donde se quedó.
+    rig.engine.setGoal(['precalculo', 'diferencial']);
+    expect(rig.engine.getSnapshot().continueLearning.map((c) => c.id)).toEqual([outside]);
+  });
+});

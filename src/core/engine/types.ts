@@ -823,7 +823,7 @@ export interface Engine {
   startKnowledgeCheck(): Promise<QuizSession>;
 
   /* examen */
-  /** Guarda (o quita, con null) el examen que se prepara. Solo unidades con temas disponibles dentro de la meta. */
+  /** Guarda (o quita, con null) el examen que se prepara. Solo unidades con temas disponibles; pueden quedar fuera de la meta. */
   setExam(exam: ExamConfig | null): void;
   /** Empieza un simulacro o retoma el que quedó a medias (entonces ignora `opts`). Lanza `EngineError('unavailable')` si no hay temas suficientes. */
   startMock(opts: MockOptions): Promise<MockSession>;
@@ -839,6 +839,9 @@ export interface Engine {
   undoAdaptation(id: string): void;
   /** Acepta (o descarta) la propuesta de meta diaria; no se repite en 14 días. */
   answerGoalHint(accept: boolean): void;
+
+  /** Anota en la bitácora una falla de la app (sin datos personales). */
+  logError(message: string): void;
 
   /* integridad */
   reportFocusLost(): void;

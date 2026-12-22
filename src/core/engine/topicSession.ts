@@ -2,14 +2,18 @@
  * Sesión de práctica de un tema: ejercicios nuevos con semilla fresca, niveles,
  * reintento con «casi», pistas, dominio (vía normal y rápida), verificación de proceso,
  * sugerencias tras fallos seguidos y señales de integridad.
+ *
+ * La sesión se guarda en `state.practice` con cada cambio y se retoma durante 24 h: se conserva lo que decide el
+ * dominio y el ejercicio abierto se cambia por otro de la misma variante y nivel.
  */
 import type { ErrorKind, Level, Problem, SolutionStep, StudentAnswer, TopicContent } from '@/core/types';
 import type { EngineCore } from './core';
 import { SLIP_KINDS } from './habits';
-import { isSuspiciouslyFast, expectedMs, TRUST_DELTA, verifyProbability } from './integrity';
+import { isSuspiciouslyFast, expectedMs, gradeSilently, TRUST_DELTA, UNFINISHED_MESSAGE, verifyProbability } from './integrity';
 import { addMistake, noteCleanCorrect } from './mistakes';
 import { paceFactor } from './pace';
 import { expectedSuccess } from './predict';
+import { DAY_MS } from './srs';
 import type {
   SubmitResult,
   Suggestion,
@@ -27,6 +31,38 @@ const VARIETY_TARGET = 3;
 const VARIETY_GIVE_UP = 9;
 /** Tras un fallo se insiste en la misma variante hasta este número de ejercicios seguidos. */
 const MAX_INSIST = 2;
+/** Cuánto se puede retomar una práctica a medias. */
+const RESUME_MS = DAY_MS;
+const MAX_EXERCISE_MS = 10 * 60_000;
+
+/** Lo que se conserva tal cual al retomar. */
+const KEPT = [
+  'baseLevel', 'challenge', 'exerciseNumber', 'streak', 'streakLevels', 'failStreak', 'consecFails', 'fails', 'guidedUsed',
+  'guidedPending', 'slipUsed', 'everFailed', 'failedVariant', 'insisted', 'variantsHonored', 'expected', 'warmups', 'easyOk',
+  'answered', 'firstTries', 'ms', 'recorded', 'recordedFirst', 'log', 'fastTrack', 'voided',
+] as const;
+
+interface Saved {
+  /** Estado del tema al guardar: si cambió por otra vía, la práctica ya no vale. */
+  status: string;
+  kept: Record<string, unknown>;
+  ex: {
+    phase: TopicSessionView['phase'];
+    level: Level;
+    variant?: string;
+    attempt: 1 | 2;
+    hintsUsed: number;
+    notedKind?: ErrorKind;
+    verify?: { reason: VerificationView['reason']; wrong: number; retried: boolean; heldLevel: Level };
+  };
+}
+
+function savedPractice(core: EngineCore, topicId: string): Saved | null {
+  const p = core.state.practice;
+  if (!p || p.topic !== topicId || core.time() - p.at >= RESUME_MS) return null;
+  const d = p.data as unknown as Saved;
+  return d?.kept && d.ex && d.status === core.rec(topicId).s ? d : null;
+}
 
 interface ExerciseLog {
   clean: boolean;
@@ -40,6 +76,8 @@ interface Verification {
   steps: VerificationStep[];
   current: number;
   wrong: number;
+  /** El «casi» del paso actual ya se gastó. */
+  retried: boolean;
   /** Nivel del ejercicio cuyo crédito está en espera (si aplica). */
   heldLevel: Level;
 }
@@ -76,7 +114,7 @@ export class TopicSessionImpl implements TopicSession {
   private insisted = 0;
   private variantsHonored = true;
   /** Éxito esperado antes de practicar: fija el arranque y es la vara del resultado. */
-  private readonly expected: number;
+  private expected: number;
   /** Aciertos necesarios en nivel 1 antes de subir. */
   private warmups: number;
   private easyOk = 0;
@@ -91,6 +129,16 @@ export class TopicSessionImpl implements TopicSession {
   private slipUsed = false;
   /** Tipo de descuido ya anotado en el «casi» de este ejercicio, para no contarlo dos veces. */
   private notedKind: ErrorKind | undefined;
+  /** Variante pedida para el ejercicio en pantalla. */
+  private wanted: string | undefined;
+  private guidedWanted: string | undefined;
+  private ms = 0;
+  /** Cuánto de la sesión ya se registró para el perfil (ejercicios y aciertos a la primera). */
+  private recorded = 0;
+  private recordedFirst = 0;
+  private resumed = false;
+  private readonly epoch: number;
+  private readonly target: number;
 
   constructor(
     private core: EngineCore,
@@ -99,21 +147,80 @@ export class TopicSessionImpl implements TopicSession {
     opts: { challenge?: boolean } = {},
   ) {
     const rec = core.rec(topicId);
+    this.epoch = core.epoch;
+    this.target = rec.s === 'review' || rec.s === 'learned' || rec.s === 'mastered' ? 2 : TARGET_STREAK;
     this.expected = expectedSuccess(core, topicId);
     this.warmups = this.expected < 0.5 ? 2 : 1;
     this.baseLevel = rec.s === 'review' || rec.s === 'learned' || rec.s === 'mastered' || this.expected >= 0.85 ? 2 : 1;
     this.challenge = !!opts.challenge;
-    // Un tema ya aprendido sin sospechas no necesita dominarse otra vez.
-    this.newExercise();
     core.active = this;
+    core.practice = this;
+    const saved = savedPractice(core, topicId);
+    if (saved) this.restore(saved, !!opts.challenge);
+    else this.newExercise();
+    this.commit();
+    // Abrir y salir sin contestar no es «seguir donde te quedaste».
+    this.resumed = !!saved && this.answered > 0;
+  }
+
+  private restore(d: Saved, challenge: boolean): void {
+    const self = this as unknown as Record<string, unknown>;
+    for (const k of KEPT) if (d.kept[k] !== undefined) self[k] = d.kept[k];
+    this.challenge = this.challenge || challenge;
+    const ex = d.ex;
+    if (ex.phase === 'answering') {
+      this.newExercise(false, ex.variant, ex.level);
+      this.attempt = ex.attempt;
+      this.notedKind = ex.notedKind;
+      this.hintsUsed = Math.min(ex.hintsUsed, this.problem.hints?.length ?? 0);
+    } else if (ex.phase === 'verifying' && ex.verify) {
+      // La comprobación pendiente no se esquiva saliendo: otra, con los fallos que ya llevaba.
+      this.newExercise(false, ex.variant, ex.level);
+      this.startVerification(ex.verify.reason);
+      Object.assign(this.verification!, { wrong: ex.verify.wrong, retried: ex.verify.retried, heldLevel: ex.verify.heldLevel });
+    } else {
+      // Ya calificado (o guiado): se sigue con el que venía.
+      if (this.guidedPending) this.prepareGuided();
+      if (!this.guidedPending || !this.newGuided()) this.newExercise(true, ex.phase === 'guided' ? ex.variant : undefined);
+      this.guidedPending = false;
+    }
+  }
+
+  private get stale(): boolean {
+    return this.epoch !== this.core.epoch;
+  }
+
+  /** Guarda la sesión (si es la vigente) y el resto del estado. */
+  private commit(): void {
+    const core = this.core;
+    this.resumed = false;
+    if (core.practice === this) {
+      const self = this as unknown as Record<string, unknown>;
+      const v = this.verification;
+      const data: Saved = {
+        status: core.rec(this.topicId).s,
+        kept: Object.fromEntries(KEPT.map((k) => [k, self[k]])),
+        ex: {
+          phase: this.phase,
+          level: this.level,
+          variant: this.wanted,
+          attempt: this.attempt,
+          hintsUsed: this.hintsUsed,
+          notedKind: this.notedKind,
+          ...(v ? { verify: { reason: v.reason, wrong: v.wrong, retried: v.retried, heldLevel: v.heldLevel } } : {}),
+        },
+      };
+      core.state.practice = this.mastered ? null : { topic: this.topicId, at: core.time(), data: data as unknown as Record<string, unknown> };
+    }
+    core.commit();
   }
 
   /* --------------------------------- ejercicios ---------------------------- */
 
-  private newExercise(count = true, variant?: string): void {
-    this.level = this.challenge ? 3 : this.baseLevel;
+  private newExercise(count = true, variant?: string, level?: Level): void {
+    this.level = level ?? (this.challenge ? 3 : this.baseLevel);
     this.seed = this.core.seed();
-    const wanted = variant ?? this.pickVariant();
+    const wanted = (this.wanted = variant ?? this.pickVariant());
     this.problem = this.core.generate(this.content, this.seed, this.level, wanted);
     // Un contenido que ignora la variante pedida no puede cumplir la exigencia de variedad.
     if (wanted && this.problem.variant !== wanted) this.variantsHonored = false;
@@ -184,16 +291,16 @@ export class TopicSessionImpl implements TopicSession {
       hintsTotal: this.problem.hints?.length ?? 0,
       solutionShown: this.solutionShown,
       streak: this.streak,
-      target: this.core.rec(this.topicId).s === 'review' ? 2 : TARGET_STREAK,
+      target: this.target,
       mastered: this.mastered,
       fastTrack: this.fastTrack,
       challenge: this.challenge,
       voided: this.voided,
       lastResult: this.lastResult,
       suggestion: this.suggestion,
-      resumed: false,
-      ref: { topic: this.topicId, level: this.level, seed: this.seed, variant: this.problem.variant },
-      tally: { done: this.answered, firstTry: this.firstTries, minutes: 0 },
+      resumed: this.resumed,
+      ref: { topic: this.topicId, level: this.level, seed: this.seed, variant: this.wanted },
+      tally: { done: this.answered, firstTry: this.firstTries, minutes: Math.round(this.ms / 60_000) },
       verification: v
         ? { statement: v.problem.statement, steps: v.steps, current: v.current, reason: v.reason }
         : null,
@@ -212,13 +319,13 @@ export class TopicSessionImpl implements TopicSession {
   }
 
   startGuided(): TopicSessionView {
-    return this.canGuide() ? this.advance(true) : this.getView();
+    return !this.stale && this.canGuide() ? this.advance(true) : this.getView();
   }
 
   finishGuided(): TopicSessionView {
-    if (this.phase !== 'guided') return this.getView();
+    if (this.stale || this.phase !== 'guided') return this.getView();
     this.newExercise(true, this.problem.variant);
-    this.core.commit();
+    this.commit();
     return this.getView();
   }
 
@@ -228,8 +335,10 @@ export class TopicSessionImpl implements TopicSession {
     if (!this.guidedLeft()) return;
     for (let k = 0; k < 6; k++) {
       const seed = this.core.seed();
-      const problem = this.core.generate(this.content, seed, this.baseLevel, k < 3 ? (this.failedVariant ?? undefined) : undefined);
+      const variant = k < 3 ? (this.failedVariant ?? undefined) : undefined;
+      const problem = this.core.generate(this.content, seed, this.baseLevel, variant);
       if (!problem.solution.some((s) => s.ask)) continue;
+      this.guidedWanted = variant;
       this.guidedReady = { problem, seed, level: this.baseLevel };
       return;
     }
@@ -239,6 +348,7 @@ export class TopicSessionImpl implements TopicSession {
     const g = this.guidedReady;
     if (!g) return false;
     this.problem = g.problem;
+    this.wanted = this.guidedWanted;
     this.seed = g.seed;
     this.level = g.level;
     this.guidedReady = null;
@@ -256,25 +366,28 @@ export class TopicSessionImpl implements TopicSession {
     this.lastResult = null;
     this.guidedPending = false;
     if (!guided || !this.newGuided()) this.newExercise();
-    this.core.commit();
+    this.commit();
     return this.getView();
   }
 
   setChallenge(on: boolean): void {
+    if (this.stale) return;
     this.challenge = on;
+    this.commit();
   }
 
   hint(): string | null {
-    if (this.phase !== 'answering') return null;
+    if (this.stale || this.phase !== 'answering') return null;
     const h = this.problem.hints?.[this.hintsUsed];
     if (h === undefined) return null;
     this.hintsUsed += 1;
     this.core.log('hint', this.topicId, { n: this.hintsUsed });
-    this.core.commit();
+    this.commit();
     return h;
   }
 
   showSolution(): SolutionStep[] {
+    if (this.stale) return [];
     if (this.phase === 'answering') {
       this.solutionShown = true;
       this.core.addTrust(TRUST_DELTA.solutionViewed, 'solution-viewed', this.topicId);
@@ -284,12 +397,12 @@ export class TopicSessionImpl implements TopicSession {
     } else if (this.phase === 'feedback') {
       this.solutionShown = true;
     } else if (this.phase === 'guided') return [];
-    this.core.commit();
+    this.commit();
     return this.problem.solution;
   }
 
   next(): TopicSessionView {
-    if (this.phase === 'verifying') return this.getView();
+    if (this.stale || this.phase === 'verifying') return this.getView();
     if (this.phase === 'guided') return this.finishGuided();
     return this.advance(this.guidedPending);
   }
@@ -298,7 +411,7 @@ export class TopicSessionImpl implements TopicSession {
 
   submit(answer: StudentAnswer, opts?: { elapsedMs?: number }): SubmitResult {
     const base: SubmitResult = { outcome: 'ignored', credited: false, verificationRequired: false, learned: false, fastTrack: false };
-    if (this.phase !== 'answering') return base;
+    if (this.stale || this.phase !== 'answering') return base;
     if (this.core.multiWindow) {
       this.voidExercise('multiwindow');
       return this.remember({ ...base, outcome: 'voided', message: 'La app estaba en multiventana: este ejercicio se anuló y tienes uno nuevo.' });
@@ -313,7 +426,7 @@ export class TopicSessionImpl implements TopicSession {
       this.notedKind = check.kind;
       if (check.kind) this.core.noteAnswer(this.topicId, { kind: check.kind });
       this.core.log('almost', this.topicId);
-      this.core.commit();
+      this.commit();
       return this.remember({ ...base, outcome: 'almost', check, message: check.message });
     }
     if (check.verdict === 'correct') return this.remember(this.onCorrect(elapsed, check));
@@ -330,7 +443,7 @@ export class TopicSessionImpl implements TopicSession {
       ...(slip ? { slip } : {}),
       ...(this.guidedPending ? { guidedNext: true } : {}),
     };
-    this.core.commit();
+    this.commit();
     return this.remember(res);
   }
 
@@ -350,6 +463,7 @@ export class TopicSessionImpl implements TopicSession {
     rec.correct += 1;
     rec.lastPracticed = t;
     core.recordExercise(true, elapsed, this.topicId);
+    this.addTime(elapsed);
     this.phase = 'feedback';
     core.noteVariant(this.topicId, this.problem.variant, !usedHelp && !suspicious);
     this.failedVariant = null;
@@ -362,7 +476,7 @@ export class TopicSessionImpl implements TopicSession {
       // Con pistas: no suma a la racha ni la reinicia.
       this.log.push({ clean: false, level: this.level, credited: false });
       core.log('correct-with-hint', this.topicId);
-      core.commit();
+      this.commit();
       return res;
     }
     if (suspicious) {
@@ -372,7 +486,7 @@ export class TopicSessionImpl implements TopicSession {
       this.log.push({ clean: false, level: this.level, credited: false });
       this.startVerification('fast');
       res.verificationRequired = true;
-      core.commit();
+      this.commit();
       return res;
     }
     core.addTrust(TRUST_DELTA.cleanCorrect, 'clean-correct', this.topicId);
@@ -385,11 +499,11 @@ export class TopicSessionImpl implements TopicSession {
       this.log[this.log.length - 1].credited = false;
       this.startVerification('random');
       res.verificationRequired = true;
-      core.commit();
+      this.commit();
       return res;
     }
     this.applyCredit(this.level, res);
-    core.commit();
+    this.commit();
     return res;
   }
 
@@ -402,8 +516,9 @@ export class TopicSessionImpl implements TopicSession {
     const rec = this.core.recW(this.topicId);
     rec.streak = this.streak;
     rec.recentFails = Math.max(0, rec.recentFails - 0.5);
-    if (res) res.credited = true;
+    // Ya dominado (reto o práctica extra): no hay nada a lo que sumar.
     if (this.mastered) return;
+    if (res) res.credited = true;
     if (level === 1) this.easyOk += 1;
     if (this.baseLevel < 2 && this.easyOk >= this.warmups) this.baseLevel = 2;
     const isReview = rec.s === 'review';
@@ -457,6 +572,10 @@ export class TopicSessionImpl implements TopicSession {
     if (firstTry) this.firstTries += 1;
   }
 
+  private addTime(elapsed: number): void {
+    this.ms += Math.min(Math.max(elapsed, 0), MAX_EXERCISE_MS);
+  }
+
   /** Devuelve true si el fallo se trató como descuido. */
   private registerFailure(elapsed: number, why: 'wrong' | 'solution', kind?: ErrorKind): boolean {
     const core = this.core;
@@ -464,6 +583,7 @@ export class TopicSessionImpl implements TopicSession {
     rec.attempts += 1;
     rec.lastPracticed = core.time();
     core.recordExercise(false, elapsed, this.topicId);
+    this.addTime(elapsed);
     this.log.push({ clean: false, level: this.level, credited: false });
     this.everFailed = true;
     this.countAnswer(false);
@@ -474,6 +594,7 @@ export class TopicSessionImpl implements TopicSession {
       core.log('challenge-miss', this.topicId);
       return false;
     }
+    core.noteResult(this.topicId);
     addMistake(core, this.topicId, this.problem.variant, kind);
     this.failedVariant = this.problem.variant;
     // Un descuido con la idea clara (una sola vez por sesión) conserva un acierto de la racha.
@@ -540,27 +661,35 @@ export class TopicSessionImpl implements TopicSession {
       .filter((s) => s.ask)
       .map((s) => ({ prompt: s.ask!.prompt, answer: s.ask!.answer }));
     if (steps.length === 0) steps = [{ prompt: problem.statement, answer: problem.answer as VerificationStep['answer'] }];
-    this.verification = { reason, problem, steps, current: 0, wrong: 0, heldLevel: this.level };
+    this.verification = { reason, problem, steps, current: 0, wrong: 0, retried: false, heldLevel: this.level };
     this.phase = 'verifying';
     this.core.log('verify-start', this.topicId, { reason });
   }
 
   submitVerificationStep(answer: StudentAnswer): VerifyStepResult {
     const v = this.verification;
-    if (this.phase !== 'verifying' || !v) return { outcome: 'invalid', done: false };
+    if (this.stale || this.phase !== 'verifying' || !v) return { outcome: 'invalid', done: false };
     const step = v.steps[v.current];
     const check = this.core.deps.check(step.answer, answer);
-    if (check.verdict === 'invalid') return { outcome: 'invalid', message: check.message, done: false };
-    const ok = check.verdict === 'correct' || check.verdict === 'almost';
+    const grade = gradeSilently(check);
+    if (grade === 'invalid') return { outcome: 'invalid', message: check.message, done: false };
+    if (grade === 'unfinished' && !v.retried) {
+      v.retried = true;
+      this.commit();
+      return { outcome: 'invalid', message: UNFINISHED_MESSAGE, done: false };
+    }
+    const ok = grade === 'correct';
+    const message = ok ? undefined : grade === 'unfinished' ? UNFINISHED_MESSAGE : check.message;
+    v.retried = false;
     if (!ok) v.wrong += 1;
     v.current += 1;
     if (v.current < v.steps.length) {
-      this.core.commit();
-      return { outcome: ok ? 'correct' : 'incorrect', message: check.message, done: false };
+      this.commit();
+      return { outcome: ok ? 'correct' : 'incorrect', message, done: false };
     }
     const allowed = v.steps.length >= 4 ? 1 : 0;
     const passed = v.wrong <= allowed;
-    const res: VerifyStepResult = { outcome: ok ? 'correct' : 'incorrect', message: check.message, done: true, passed };
+    const res: VerifyStepResult = { outcome: ok ? 'correct' : 'incorrect', message, done: true, passed };
     const core = this.core;
     const rec = core.recW(this.topicId);
     this.verification = null;
@@ -591,13 +720,14 @@ export class TopicSessionImpl implements TopicSession {
       this.fastTrack = false;
       this.lastResult = { outcome: 'incorrect', credited: false, verificationRequired: false, learned: false, fastTrack: false, message: 'No pudimos confirmar el proceso; sigue practicando y lo intentamos de nuevo.' };
     }
-    core.commit();
+    this.commit();
     return res;
   }
 
   /* ------------------------------- integridad ------------------------------ */
 
   reportFocusLost(): void {
+    if (this.stale) return;
     if (this.phase === 'answering') this.voidExercise('focus-lost');
     // Durante un guiado no hay nada que anular ni penalizar.
     else if (this.phase === 'verifying' && this.verification) {
@@ -605,8 +735,10 @@ export class TopicSessionImpl implements TopicSession {
       this.core.addTrust(TRUST_DELTA.focusLost, 'focus-lost', this.topicId);
       this.core.state.integrity.voids += 1;
       this.voided += 1;
+      const { wrong, retried, heldLevel } = this.verification;
       this.startVerification(reason);
-      this.core.commit();
+      Object.assign(this.verification!, { wrong, retried, heldLevel });
+      this.commit();
     }
   }
 
@@ -619,7 +751,7 @@ export class TopicSessionImpl implements TopicSession {
     this.voided += 1;
     this.newExercise(false);
     this.lastResult = { outcome: 'voided', credited: false, verificationRequired: false, learned: false, fastTrack: false, message: 'Saliste de la app durante el ejercicio: se anuló y aquí tienes uno nuevo.' };
-    core.commit();
+    this.commit();
   }
 
   /* ---------------------------------- cierre ------------------------------- */
@@ -628,6 +760,11 @@ export class TopicSessionImpl implements TopicSession {
     const core = this.core;
     const failed = !this.mastered && this.everFailed;
     const firstOk = this.log[0]?.clean ?? false; // primer ejercicio correcto a la primera
+    const fresh = this.answered > this.recorded;
+    const n = fresh ? this.answered - this.recorded : this.answered;
+    const first = fresh ? this.firstTries - this.recordedFirst : this.firstTries;
+    this.recorded = this.answered;
+    this.recordedFirst = this.firstTries;
     core.setOutcome(this.topicId, {
       score: 0.5 * (firstOk ? 1 : 0) + 0.5 * (this.mastered && this.exercisesToMaster <= 4 ? 1 : 0),
       firstOk,
@@ -635,18 +772,21 @@ export class TopicSessionImpl implements TopicSession {
       exercises: this.exerciseNumber,
       failed,
       // El primer ejercicio es el que mejor mide la explicación; la proporción quita ruido.
-      result: 0.25 * (firstOk ? 1 : 0) + 0.75 * (this.answered ? this.firstTries / this.answered : 0),
+      // Si ya se había registrado parte de la sesión, solo cuenta lo nuevo.
+      result: 0.25 * (firstOk ? 1 : 0) + 0.75 * (n ? first / n : 0),
       expected: this.expected,
     });
   }
 
   finish(): void {
-    if (this.finished) return;
+    if (this.finished || this.stale) return;
     this.finished = true;
     const core = this.core;
-    if (!this.mastered && this.exerciseNumber >= 2 && !core.state.profile.outcomes[this.topicId]) this.recordOutcome();
+    // Otra sesión del mismo tema tomó el relevo (retomó esta): ella registra.
+    if (core.practice !== this && core.practice?.topicId === this.topicId) return;
+    if (!this.mastered && this.exerciseNumber >= 2 && this.answered > this.recorded && !core.state.profile.outcomes[this.topicId]) this.recordOutcome();
     core.attributeTopic(this.topicId);
     if (core.active === this) core.active = null;
-    core.commit();
+    this.commit();
   }
 }

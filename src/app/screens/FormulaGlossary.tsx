@@ -3,8 +3,10 @@ import { RichTextView } from '@/content-ui/richtext';
 import type { TopicContent } from '@/core/types';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
 import { Button, Card, EmptyState, Spinner } from '@/ui';
-import { norm, topicHref } from '../home/topicState';
+import { topicHref } from '../home/topicState';
 import { SearchBox } from '../map/SearchBox';
+import { makeDoc, searchDocs } from '../map/textSearch';
+import { useUrlState } from '../map/useUrlState';
 import { buildGlossary, initialOf } from './formulaData';
 import f from './formula.module.css';
 
@@ -14,26 +16,27 @@ const PAGE = 60;
 export function FormulaGlossary({
   ids, contents, loading, onLesson,
 }: { ids: readonly string[]; contents: ReadonlyMap<string, TopicContent>; loading: boolean; onLesson: (href: string) => void; }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useUrlState('gq');
   const [shown, setShown] = useState(PAGE);
   const all = useMemo(() => buildGlossary(contents, ids), [contents, ids]);
-  const q = norm(query);
+  const searching = !!query.trim();
+  // Con búsqueda, por relevancia; sin ella, alfabético y con su inicial.
   const list = useMemo(
-    () => (q ? all.filter((e) => norm(e.term).includes(q) || e.defs.some((d) => norm(d.def).includes(q))) : all),
-    [all, q],
+    () => searchDocs(all, (e) => makeDoc([[e.term, 1], [e.defs.map((d) => d.def).join(' '), 0.3]]), query),
+    [all, query],
   );
   const visible = list.slice(0, shown);
 
   const groups = useMemo(() => {
     const out: { letter: string; items: typeof visible }[] = [];
     for (const e of visible) {
-      const l = initialOf(e.term);
+      const l = searching ? '' : initialOf(e.term);
       const last = out[out.length - 1];
       if (last && last.letter === l) last.items.push(e);
       else out.push({ letter: l, items: [e] });
     }
     return out;
-  }, [visible]);
+  }, [visible, searching]);
 
   return (
     <div className={f.stack}>
@@ -50,8 +53,8 @@ export function FormulaGlossary({
             {list.length} {list.length === 1 ? 'término' : 'términos'}{loading ? ' · cargando más…' : ''}
           </p>
           {groups.map((g) => (
-            <section key={g.letter} aria-label={`Letra ${g.letter}`}>
-              <h2 className={f.letter}>{g.letter}</h2>
+            <section key={g.letter || 'res'} aria-label={g.letter ? `Letra ${g.letter}` : 'Resultados'}>
+              {g.letter && <h2 className={f.letter}>{g.letter}</h2>}
               <div className={f.dl}>
                 {g.items.map((e) => (
                   <Card key={e.term} className={f.entry}>

@@ -7,7 +7,9 @@ import { createEngine } from '@/core/engine';
 const engine = await createEngine({ storage, content, check, createRng, now, uptime, entropy });
 ```
 
-- `storage`: `{ get, set, remove }` asíncrono (Preferences de Capacitor o localStorage).
+- `storage`: `{ get, set, remove }` asíncrono (Preferences de Capacitor o localStorage). `get` y `set` **propagan** el error:
+  si una lectura falla al abrir, `createEngine` rechaza sin crear sal ni escribir.
+- `clockSkew?()` / `resync?()` (opcionales, del reloj de confianza): ver «Dominio 2.2».
 - `content.loadTopic(id)`: devuelve el `TopicContent` (el motor lo guarda en caché). `content.hasTopic?(id)` (opcional, síncrono):
   si falta, todos los temas existen. Ver «Temas sin contenido».
 - `check(spec, answer)` viene de `core/math`; `createRng(seed)` de `core/gen`.
@@ -102,7 +104,7 @@ const res = s.submit(answer, { elapsedMs });  // SubmitResult
 
 Otros métodos: `s.hint()` (quita el crédito de ese ejercicio, no reinicia la racha), `s.showSolution()` (cuenta como
 fallo), `s.next()` (ejercicio nuevo; semilla fresca), `s.setChallenge(true)` (nivel 3, sus fallos no penalizan),
-`s.finish()` al salir (registra el resultado para adaptar el perfil). La sesión de práctica no se persiste a medias.
+`s.finish()` al salir (registra el resultado para adaptar el perfil y deja la sesión retomable).
 
 Dominio: 3 aciertos con crédito seguidos (los dos últimos en nivel ≥ 2); vía rápida con 2; en `review` bastan 2.
 Primer repaso: 3 días si salió con soltura, 1 si costó (por la memoria personal).
@@ -163,7 +165,6 @@ engine.resetProgress();// borra avance y meta; conserva compromiso, estilo, apun
 - `snap.status` y `snap.available` cubren los 371 temas (lectura gratuita).
 
 ## 8. Limitaciones conocidas
-- Las sesiones de práctica de tema no se reanudan a medias (colocación, comprobación y repaso sí).
 - Los días se miden en hora local del dispositivo.
 - `check` debe ser síncrono y puro; `loadTopic` puede ser lento solo la primera vez por tema.
 
@@ -206,3 +207,36 @@ engine.resetProgress();// borra avance y meta; conserva compromiso, estilo, apun
 
 ### Accesibilidad
 - `src/ui/a11y.ts`: tamaño de letra normal/grande/muy grande (`zoom` 1/1.15/1.3, escala también fórmulas y controles), reducir movimiento y contraste alto. Se guardan con `setSetting('a11y')` y se reflejan en `localStorage` para aplicarse al arrancar sin parpadeo.
+
+## Dominio 2.2: seguridad del avance, antitrampas y retomar
+
+### Guardado, respaldo y reloj (`snap.safety`)
+- `storageFailing`: la última escritura falló. Se reintenta a 1 s, 5 s, 30 s y con cada cambio. `flush()` no rechaza.
+- `lastBackupAt`, `backupDue` (≥ 5 temas aprendidos practicando y 30 días sin `exportBackup()`).
+- `undo { kind: 'import' | 'reset', at, learned }`: copia previa (clave `dominio.undo`), 7 días. `await undoReplace()` la restaura una vez.
+  `importBackup` no restaura si no puede guardar esa copia. Reiniciar o restaurar sin avance no la pisa.
+- `clockAheadDays` > 0: ofrecer `await fixClock()`. Recorre todas las fechas (menos el día del examen), resta 5 de confianza y, con
+  ≥ 5 temas aprendidos, deja una comprobación obligatoria. `resetProgress()` también corrige el reloj.
+- El respaldo lleva `exam` y `mock.history`; no lleva práctica, simulacro a medias, `lastBackupAt` ni la cuenta del dispositivo.
+  `a11y` y `reminder` del aparato se conservan si el código no los trae.
+- Restaurar en la misma instalación (`installedAt`) con resultados posteriores al código: conserva los errores por corregir, los temas
+  fallados quedan `suspect` (o siguen en `review`) y la comprobación queda obligatoria. La evaluación inicial no se repite y lo que esté
+  a medias sigue a medias. Los resultados se cuentan en `state.ledger` (no depende del reloj).
+- Restaurar o reiniciar deja sin efecto las sesiones abiertas (`core.epoch`): sus métodos ya no escriben.
+
+### Evaluaciones y repaso
+- Un «casi» de forma no cuenta: la primera vez `answer()` devuelve `invalid` con «Revisa que tu respuesta esté terminada como lo pide el
+  ejercicio.» y la segunda es fallo. Solo valen `missing-c` y `rounding` (`gradeSilently` en `integrity.ts`). Igual en la verificación.
+- Las anulaciones se cuentan por sesión; cambiar de meta no quita la pausa de la evaluación.
+- `engine.reportAppHidden()` (siempre que la app se oculta; lo hace `EngineProvider`): la pregunta pendiente sale con otros números al
+  reabrir. No cuenta como anulación.
+- Repaso: al reabrir se sigue en el primer ejercicio sin calificar; el «casi» gastado y la cuenta del resumen se conservan.
+  `summary.uncredited` son aciertos que no sumaron.
+- `summary.questions` (colocación y comprobación): `{ topicId, problem, result, answer: null }`, solo al terminar.
+
+### Retomar la práctica
+`startTopic(mismo tema)` dentro de 24 h sigue donde iba (`view.resumed` en la primera vista): racha, número, nivel, fallos, pista, «casi»
+y verificación pendiente. El ejercicio abierto se cambia por otro de la misma variante y nivel; uno ya calificado queda cerrado.
+Se descarta al aprender el tema, al empezar otro o si el estado del tema cambió. `view.ref.variant` es la variante pedida;
+`view.tally` es `{ done, firstTry, minutes }`; `view.target` se fija al abrir.
+

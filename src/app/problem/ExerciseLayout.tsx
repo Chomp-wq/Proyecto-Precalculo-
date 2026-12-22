@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { MathInputProvider, MathKeyboardDock } from '@/content-ui/input';
 import { useMathInputState } from '@/content-ui/input/context';
 import { ProgressBar, TopBar } from '@/ui';
+import { useTapGuard } from './tapGuard';
 import s from './problem.module.css';
 
 export interface ExerciseLayoutProps {
@@ -17,6 +18,8 @@ export interface ExerciseLayoutProps {
   banner?: ReactNode;
   /** Barra de acciones fija (botones «Enviar», «Siguiente»…); queda sobre el teclado. */
   actions?: ReactNode;
+  /** Cambia cuando las acciones pasan a ser otras (otra fase): se ignoran un instante para evitar el doble toque. */
+  step?: unknown;
   /** Contenido desplazable (normalmente `ProblemCard`, retroalimentación y solución). */
   children?: ReactNode;
 }
@@ -34,7 +37,8 @@ export function ExerciseLayout(props: ExerciseLayoutProps) {
   );
 }
 
-function Inner({ title, onBack, topActions, progress, banner, actions, children }: ExerciseLayoutProps) {
+function Inner({ title, onBack, topActions, progress, banner, actions, step, children }: ExerciseLayoutProps) {
+  const guard = useTapGuard(step);
   const { active } = useMathInputState();
   const scroller = useRef<HTMLDivElement>(null);
   const activeId = active?.id ?? null;
@@ -61,7 +65,7 @@ function Inner({ title, onBack, topActions, progress, banner, actions, children 
   }, [activeId]);
 
   return (
-    <div className={s.layout}>
+    <div className={s.layout} onKeyDownCapture={guard.onKeyDownCapture}>
       <TopBar title={title} onBack={onBack} actions={topActions} />
       {progress && (
         <div className={s.progressWrap}>
@@ -79,7 +83,9 @@ function Inner({ title, onBack, topActions, progress, banner, actions, children 
       </div>
       {actions && (
         <div className={`${s.actions} ${active ? s.actionsKbd : s.actionsPlain}`}>
-          <div className={s.actionsInner}>{actions}</div>
+          <div className={s.actionsInner} aria-disabled={guard.blocked || undefined} onClickCapture={guard.onClickCapture}>
+            {actions}
+          </div>
         </div>
       )}
       <MathKeyboardDock />

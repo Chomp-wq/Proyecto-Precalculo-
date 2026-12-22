@@ -11,6 +11,15 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
     // Color del WebView antes de pintar (tema claro).
     backgroundColor: '#F6F6FB',
+    // La versión web se compila para Chrome 90; con un WebView anterior quedaría en blanco.
+    minWebViewVersion: 90,
+  },
+  server: {
+    // Página estática (public/webview.html) que explica cómo actualizar el WebView.
+    errorPath: 'webview.html',
+  },
+  plugins: {
+    LocalNotifications: { smallIcon: 'ic_stat_dominio', iconColor: '#4338CA' },
   },
 };
 

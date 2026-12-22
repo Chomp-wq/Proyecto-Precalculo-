@@ -1,6 +1,6 @@
 import { FlaskConical } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import type { CourseId } from '@/core/types';
 import { COURSES, UNIT_BY_ID, unitsOfCourse } from '@/curriculum/curriculum';
 import { COMING_SOON_LABEL, DISABLED_COURSES, ENABLED_COURSES, isCourseEnabled } from '@/config/release';
@@ -11,6 +11,7 @@ import { FILTERS, enabledTopics, matchesFilter, searchTopics, type StateFilter }
 import { SearchBox } from '../map/SearchBox';
 import { TopicListRow } from '../map/TopicListRow';
 import { useTopicOpener } from '../map/TopicOpener';
+import { useUrlState } from '../map/useUrlState';
 import s from '../map/map.module.css';
 import shared from '../home/shared.module.css';
 
@@ -26,9 +27,11 @@ const PAGE = 40;
 export function MapScreen() {
   const snap = useSnapshot();
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<StateFilter>('all');
+  const [query, setQuery] = useUrlState('q');
+  const [rawFilter, setRawFilter] = useUrlState('f');
+  const filter: StateFilter = FILTERS.find((f) => f.id === rawFilter)?.id ?? 'all';
+  const setFilter = (f: StateFilter) => setRawFilter(f === 'all' ? '' : f);
+  const [curso, setCurso] = useUrlState('curso');
   const [shown, setShown] = useState(PAGE);
   const opener = useTopicOpener();
 
@@ -37,7 +40,7 @@ export function MapScreen() {
     const ids = COURSES.map((c) => c.id).filter(isCourseEnabled);
     return [...ids.filter((id) => snap.goal.includes(id)), ...ids.filter((id) => !snap.goal.includes(id))];
   }, [snap.goal]);
-  const asked = params.get('curso') as CourseId | null;
+  const asked = curso as CourseId | '';
   const course: CourseId = asked && order.includes(asked) ? asked : order[0];
   const inGoal = snap.goal.includes(course);
   const meta = COURSES.find((c) => c.id === course)!;
@@ -131,7 +134,7 @@ export function MapScreen() {
             <Tabs<CourseId>
               tabs={tabs}
               value={course}
-              onChange={(c) => setParams({ curso: c }, { replace: true })}
+              onChange={setCurso}
               label="Cursos"
               idPrefix="map"
               className={s.tabs}

@@ -18,7 +18,7 @@ export type MainAction =
       minutes?: number;
       /** El motor propone un rodeo en vez de insistir en el tema atorado. */
       detour?: 'reinforce' | 'change-of-air';
-      /** Tema atorado, para quien quiera seguir con él. */
+      /** Tema atorado (o a medias, si el examen pide otro), para quien quiera seguir con él. */
       stuck?: { topicId: string; title: string; href: string };
     }
   | { kind: 'empty'; complete: boolean };
@@ -61,7 +61,9 @@ export function mainAction(snap: Input): MainAction {
   const detour = reason && (reason.kind === 'reinforce' || reason.kind === 'change-of-air') ? reason.kind : undefined;
   const minutes = (id: string) => snap.plan.flatMap((p) => (p.kind === 'topic' && p.topicId === id ? [p.minutes] : []))[0];
 
-  if (cont && !detour) {
+  // Con un examen a la vista, su tema va antes que el que quedó a medias (queda como segunda opción).
+  const examFirst = reason?.kind === 'exam' && next?.id !== cont?.id;
+  if (cont && !detour && !examFirst) {
     return {
       kind: 'continue',
       topicId: cont.id,
@@ -93,7 +95,7 @@ export function mainAction(snap: Input): MainAction {
       href: topicHref(next.id),
       minutes: minutes(next.id),
       detour,
-      stuck: detour && cont && cont.id !== next.id ? { topicId: cont.id, title: cont.title, href: topicHref(cont.id) } : undefined,
+      stuck: (detour || examFirst) && cont && cont.id !== next.id ? { topicId: cont.id, title: cont.title, href: topicHref(cont.id) } : undefined,
     };
   }
   return { kind: 'empty', complete: snap.goalProgress.total > 0 && snap.goalProgress.pct >= 100 };

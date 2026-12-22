@@ -291,6 +291,33 @@ try {
   await shoot(page, 'ajustes-reiniciar');
   await page.getByRole('button', { name: 'Cancelar' }).click();
 
+  step('360 px con letra Muy grande: nada se sale y los segmentos miden 44 px');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.evaluate(() => window.__dominio.engine.setSetting('a11y', { fontSize: 'xlarge', reduceMotion: true, highContrast: false }));
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const [name, hash, ready] of [
+      ['inicio', '#/inicio', 'text=Avance de tu meta'],
+      ['perfil', '#/perfil', 'text=Tu forma de aprender'],
+      ['ajustes', '#/ajustes', 'text=Acerca de'],
+    ]) {
+      await go(page, hash, ready);
+      const bad = await page.evaluate(() => {
+        const main = document.querySelector('main');
+        const edge = main.getBoundingClientRect().right + 1;
+        const out = [...main.querySelectorAll('button, input, label, [role=radio]')]
+          .filter((el) => el.getBoundingClientRect().right > edge)
+          .map((el) => `se sale: ${el.textContent}`);
+        const small = [...main.querySelectorAll('[role=radio]')]
+          .filter((el) => el.offsetHeight > 0 && el.offsetHeight < 44)
+          .map((el) => `bajo: ${el.textContent}`);
+        return [...out, ...small, ...(main.scrollWidth > main.clientWidth + 1 ? ['desplazamiento horizontal'] : [])];
+      });
+      await shoot(page, `360-grande-${name}-${scheme}`, { tall: true });
+      assert.deepEqual(bad, [], `${name}: ${bad.join(', ')}`);
+    }
+  }
+
   const real = errors.filter((e) => !/speechSynthesis|favicon/i.test(e));
   assert.deepEqual(real, [], `errores de consola:\n${real.join('\n')}`);
   await context.close();

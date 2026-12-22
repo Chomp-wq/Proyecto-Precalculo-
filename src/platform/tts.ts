@@ -4,20 +4,38 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
+import { DeviceFilesNative, hasDeviceFiles } from './deviceFiles';
+import { onAppHidden } from './lifecycle';
 
 export interface SpeakOptions {
   /** 1 = normal. */
   rate?: number;
   /** Se llama al terminar de leer todo el texto (no si se cancela con `stop`). */
   onEnd?: () => void;
+  /** Se llama si la lectura se corta porque la app se ocultó. */
+  onInterrupted?: () => void;
 }
 
 const PREFERRED = ['es-MX', 'es-US', 'es-ES'];
 let speaking = false;
 /** Se incrementa en cada `speak`/`stop` para invalidar lecturas anteriores. */
 let token = 0;
+let interrupted: (() => void) | undefined;
 
 const native = () => Capacitor.isNativePlatform();
+let watching = false;
+
+/** La lectura no sigue con la app oculta. Se conecta la primera vez que se lee. */
+function stopWhenHidden(): void {
+  if (watching || typeof document === 'undefined') return;
+  watching = true;
+  onAppHidden(() => {
+    if (!speaking) return;
+    const notify = interrupted;
+    stop();
+    notify?.();
+  });
+}
 
 /** Parte un texto en trozos de a lo más `max` caracteres, cortando en oraciones. */
 export function splitSentences(text: string, max = 200): string[] {
@@ -99,8 +117,10 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<void
     opts.onEnd?.();
     return;
   }
+  stopWhenHidden();
   const mine = ++token;
   speaking = true;
+  interrupted = opts.onInterrupted;
   const rate = opts.rate ?? 1;
   const finish = () => {
     if (mine !== token) return;
@@ -135,4 +155,36 @@ export async function speak(text: string, opts: SpeakOptions = {}): Promise<void
     }
     synth.speak(u);
   });
+}
+
+const isSpanish = (lang: string) => lang.toLowerCase().startsWith('es');
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** ¿Hay alguna voz en español? El motor de voz tarda en cargar: se le dan unos momentos. */
+export async function hasSpanishVoice(): Promise<boolean> {
+  if (!isAvailable()) return false;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await wait(500);
+    try {
+      const langs = native()
+        ? (await TextToSpeech.getSupportedLanguages()).languages
+        : window.speechSynthesis.getVoices().map((v) => v.lang);
+      if (langs.length) return langs.some(isSpanish);
+    } catch {
+      /* todavía no está listo */
+    }
+  }
+  return false;
+}
+
+/** Abre la instalación de voces de Android; false si no se puede (p. ej. en el navegador). */
+export async function openVoiceInstall(): Promise<boolean> {
+  if (!native()) return false;
+  try {
+    if (hasDeviceFiles()) return (await DeviceFilesNative.openVoiceInstall()).ok;
+    await TextToSpeech.openInstall();
+    return true;
+  } catch {
+    return false;
+  }
 }

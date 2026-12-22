@@ -1,0 +1,7 @@
+.help { display: flex; flex-direction: column; gap: 16px; }
+.title { margin: 0 0 6px; font-size: 1rem; }
+.table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.table th { text-align: left; font-size: 0.75rem; font-weight: 600; color: var(--text-2); padding: 2px 4px; }
+.table td { border-top: 1px solid var(--border); padding: 8px 4px; overflow-x: auto; vertical-align: middle; }
+.typed { font-family: 'STIX Two Text', 'Cambria Math', 'Times New Roman', Georgia, serif; font-size: 1.1rem; overflow-wrap: anywhere; }
+.note { margin: 6px 4px 0; font-size: 0.875rem; color: var(--text-2); }

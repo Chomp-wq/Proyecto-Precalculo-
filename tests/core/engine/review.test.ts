@@ -223,7 +223,8 @@ describe('comprobación de conocimiento', () => {
     for (let guard = 0; guard < 30 && !q.getView().done; guard++) {
       const v = q.getView();
       const res = await q.answer(wrong.has(v.topicId!) ? wrongAnswer(v.problem!) : correctAnswer(v.problem!), { elapsedMs: 30_000 });
-      if (/correct|incorrect|verdict/i.test(JSON.stringify(res))) leak = true;
+      // Mientras no termina no se dice nada; al final el resumen sí trae los resultados para revisarlos.
+      if (!res.view.done && /correct|incorrect|verdict/i.test(JSON.stringify(res))) leak = true;
     }
     expect(leak).toBe(false);
     const snap = rig.engine.getSnapshot();

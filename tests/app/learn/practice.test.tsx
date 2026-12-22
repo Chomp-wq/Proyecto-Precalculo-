@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { VOIDED_MESSAGE } from '@/app/integrity';
 import { resetTrackers } from '@/app/lesson/usage';
 import { PracticeRoute } from '@/app/practice/PracticeScreen';
-import { EngineError, type Engine } from '@/core/engine';
+import { REPORTS_KEY, ReportsCard, reportsText, tapGuard, type Report } from '@/app/problem';
+import { EngineError, type Engine, type TopicSessionView } from '@/core/engine';
 import { canonicalAnswer } from '@/core/math';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
 import { Shell, currentProblem, fillAnswer, firstReady, fractionGen, learn, learnRig, mockPerf, wrongFor } from './helpers';
@@ -21,6 +22,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  tapGuard.ms = 0;
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
   delete (window as unknown as Record<string, unknown>)['__dominio'];
 });
@@ -399,3 +401,175 @@ describe('práctica: estados previos', () => {
     perf.restore();
   });
 });
+
+const pause = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
+
+/** Añade a la vista lo que el motor informa al retomar una práctica y la cuenta de la sesión. */
+function withView(engine: Engine, extra: (v: TopicSessionView) => Partial<TopicSessionView>): void {
+  const start = engine.startTopic.bind(engine);
+  vi.spyOn(engine, 'startTopic').mockImplementation(async (id, opts) => {
+    const sess = await start(id, opts);
+    const get = sess.getView.bind(sess);
+    sess.getView = () => {
+      const v = get();
+      return { ...v, ...extra(v) };
+    };
+    return sess;
+  });
+}
+
+describe('práctica: doble toque', () => {
+  it('un segundo toque donde estaba «Comprobar» no se salta la retroalimentación (tampoco con Enter sostenido)', async () => {
+    tapGuard.ms = 400;
+    const perf = mockPerf();
+    const rig = await learnRig({ generate: fractionGen });
+    renderPractice(rig.engine);
+    await exercise();
+    await pause(450);
+    const first = currentProblem();
+    await answer(perf, () => wrongFor(currentProblem()));
+    const next = screen.getByRole('button', { name: 'Intentar otro' });
+    expect(next.closest('[aria-disabled="true"]')).toBeTruthy();
+    fireEvent.click(next);
+    expect(screen.getByText('No es correcto')).toBeTruthy();
+    expect(currentProblem()).toBe(first);
+    await pause(450);
+    // Enter que sigue presionado: no activa el botón.
+    expect(fireEvent.keyDown(next, { key: 'Enter', repeat: true })).toBe(false);
+    expect(next.closest('[aria-disabled="true"]')).toBeNull();
+    await click('Intentar otro');
+    expect(currentProblem()).not.toBe(first);
+  });
+});
+
+describe('práctica: textos, retomar y salir', () => {
+  it('en modo reto el acierto no dice que suma al dominio', async () => {
+    const perf = mockPerf();
+    const rig = await learnRig({ generate: fractionGen });
+    await learn(rig, TOPIC);
+    withView(rig.engine, () => ({ challenge: true }));
+    renderPractice(rig.engine);
+    await exercise();
+    await answer(perf, right);
+    expect(await screen.findByText('Reto superado. Los retos no cambian tu dominio.')).toBeTruthy();
+    expect(screen.queryByText('Este acierto suma a tu dominio.')).toBeNull();
+  });
+
+  it('un tema que no existe tiene salida', async () => {
+    const rig = await learnRig();
+    renderPractice(rig.engine, 'no/existe');
+    expect(screen.getByText('No encontramos este tema')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Atrás' })).toBeTruthy();
+    await click('Ir al mapa');
+    expect(screen.getByTestId('where').textContent).toBe('/mapa');
+  });
+
+  it('al retomar avisa una vez, y al salir resume la sesión', async () => {
+    const perf = mockPerf();
+    const rig = await learnRig({ generate: fractionGen });
+    withView(rig.engine, (v) => ({ resumed: v.exerciseNumber === 1, tally: { done: 3, firstTry: 2, minutes: 4.2 } }));
+    renderPractice(rig.engine);
+    await exercise();
+    expect(screen.getByText('Seguimos donde te quedaste.')).toBeTruthy();
+    await answer(perf, right);
+    await click('Siguiente');
+    expect(screen.queryByText('Seguimos donde te quedaste.')).toBeNull();
+    await click('Atrás');
+    expect(screen.getByRole('alertdialog').textContent).toMatch(/3 ejercicios, 2 a la primera, en 4 min\. Para dominar el tema te faltan 2 aciertos seguidos\./);
+  });
+
+  it('si la verificación se anula y empieza otra, el campo queda vacío', async () => {
+    const perf = mockPerf();
+    const rig = await learnRig({ generate: fractionGen });
+    rig.engine.getSnapshot();
+    withVerification(rig.engine);
+    renderPractice(rig.engine);
+    await exercise();
+    await answer(perf, right);
+    await screen.findByText('Muéstranos cómo lo hiciste');
+    await act(async () => fillAnswer('3'));
+    const cont = () => screen.getByRole('button', { name: 'Continuar' }) as HTMLButtonElement;
+    expect(cont().disabled).toBe(false);
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(cont().disabled).toBe(true);
+  });
+});
+
+/** Tras el primer acierto se pide la verificación de proceso (como con la confianza baja). */
+function withVerification(engine: Engine): void {
+  const start = engine.startTopic.bind(engine);
+  vi.spyOn(engine, 'startTopic').mockImplementation(async (id, opts) => {
+    const sess = await start(id, opts);
+    const submit = sess.submit.bind(sess);
+    sess.submit = (a, o) => {
+      const r = submit(a, o);
+      (sess as unknown as { startVerification(reason: string): void }).startVerification('random');
+      return r;
+    };
+    return sess;
+  });
+}
+
+describe('práctica: borrador y reportes', () => {
+  it('el borrador se conserva al cerrarlo y empieza en blanco en el siguiente ejercicio', async () => {
+    const perf = mockPerf();
+    const rig = await learnRig({ generate: fractionGen });
+    renderPractice(rig.engine);
+    await exercise();
+    await click('Borrador');
+    const sheet = () => screen.getByLabelText('Hoja para hacer cuentas');
+    expect(within(screen.getByRole('dialog', { name: 'Borrador' })).getByText(/entre 4 como fracción/)).toBeTruthy();
+    fireEvent.pointerDown(sheet(), { pointerId: 1, clientX: 10, clientY: 10, button: 0 });
+    fireEvent.pointerMove(sheet(), { pointerId: 1, clientX: 40, clientY: 40 });
+    fireEvent.pointerUp(sheet(), { pointerId: 1 });
+    expect(sheet().getAttribute('data-strokes')).toBe('1');
+    await click('Cerrar el borrador');
+    expect(screen.queryByLabelText('Hoja para hacer cuentas')).toBeNull();
+    await click('Borrador');
+    expect(sheet().getAttribute('data-strokes')).toBe('1');
+    await click('Limpiar');
+    expect((screen.getByRole('button', { name: 'Limpiar' }) as HTMLButtonElement).disabled).toBe(true);
+    await click('Deshacer'); // deshace el «Limpiar»
+    expect(sheet().getAttribute('data-strokes')).toBe('1');
+    await click('Cerrar el borrador');
+    await answer(perf, right);
+    await click('Siguiente');
+    await click('Borrador');
+    expect(sheet().getAttribute('data-strokes')).toBe('0');
+  });
+
+  it('reportar solo aparece sin respuesta pendiente; guarda lo necesario para repetir el ejercicio', async () => {
+    const perf = mockPerf();
+    const rig = await learnRig({ generate: fractionGen });
+    renderPractice(rig.engine);
+    await exercise();
+    expect(screen.queryByRole('button', { name: 'Reportar este ejercicio' })).toBeNull();
+    await answer(perf, () => wrongFor(currentProblem()));
+    await click('Reportar este ejercicio');
+    fireEvent.change(screen.getByLabelText('¿Qué viste raro? (opcional)'), { target: { value: '  se ve raro  ' } });
+    await click('Guardar reporte');
+    expect(screen.getByText(/Reporte guardado/)).toBeTruthy();
+    const [r] = rig.engine.getSetting<Report[]>(REPORTS_KEY)!;
+    expect(r!.ref.topic).toBe(TOPIC);
+    expect(r!.note).toBe('se ve raro');
+    expect(r!.answer).not.toBeNull();
+    for (const part of [`Tema: ${TOPIC}`, `Nivel: ${r!.ref.level}`, `Semilla: ${r!.ref.seed}`, `Variante: ${r!.ref.variant}`, `Versión: ${r!.version}`]) {
+      expect(reportsText([r!])).toContain(part);
+    }
+    cleanup();
+    render(
+      <Shell engine={rig.engine} at="/ajustes" path="/ajustes">
+        <ReportsCard />
+      </Shell>,
+    );
+    expect(screen.getByText('Ejercicios reportados (1)')).toBeTruthy();
+    await click('Borrar reportes');
+    await click('Borrar');
+    expect(screen.queryByText(/Ejercicios reportados/)).toBeNull();
+    expect(rig.engine.getSetting(REPORTS_KEY)).toEqual([]);
+  });
+});
+

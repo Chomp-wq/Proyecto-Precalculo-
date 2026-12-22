@@ -26,6 +26,7 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this);
         registerPlugin(IntegrityPlugin.class);
         registerPlugin(LiveUpdatePlugin.class);
+        registerPlugin(DeviceFilesPlugin.class);
         // Antes de que Capacitor lea la ruta web guardada: reversión automática y limpieza por APK nuevo.
         LiveUpdatePlugin.prepareBoot(this);
         try {

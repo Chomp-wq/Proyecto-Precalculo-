@@ -10,9 +10,9 @@ import { Button, Dialog, IconButton } from '@/ui';
 import { VOIDED_MESSAGE } from '../integrity';
 import { LessonSheet } from '../lesson/LessonSheet';
 import { lessonPath } from '../lesson/status';
-import { AnswerReveal, ExerciseLayout, FeedbackPanel, ProblemCard, SolutionSteps, problemSeed, useStopwatch } from '../problem';
+import { AnswerReveal, ExerciseLayout, FeedbackPanel, ProblemCard, ReportButton, SolutionSteps, problemSeed, useStopwatch, useTapGuard } from '../problem';
 import { useE2EExercise } from './e2e';
-import { afterFailure } from './keys';
+import { afterFailure, objectKey } from './keys';
 import { VerificationBody } from './VerificationBody';
 import s from './practice.module.css';
 
@@ -34,13 +34,15 @@ export interface ExerciseScreenProps {
   /** Aviso de hábito para este ejercicio (null si no toca). */
   watchFor: HabitView | null;
   onWatchSeen: () => void;
+  /** La práctica se retomó y este es el ejercicio con el que se siguió. */
+  resumed?: boolean;
 }
 
 type Confirm = 'hint' | 'solution' | null;
 type Sheet = 'lesson' | 'alt' | null;
 
 /** Un ejercicio de la práctica: se vuelve a montar con cada ejercicio nuevo, así el campo empieza en blanco. */
-export function ExerciseScreen({ session, view, topicId, content, plan, notice, onNotice, onView, onLearned, onFailure, hintAck, onBack, watchFor, onWatchSeen }: ExerciseScreenProps) {
+export function ExerciseScreen({ session, view, topicId, content, plan, notice, onNotice, onView, onLearned, onFailure, hintAck, onBack, watchFor, onWatchSeen, resumed }: ExerciseScreenProps) {
   const navigate = useNavigate();
   const problem = view.problem;
   const meta = TOPIC_BY_ID.get(topicId);
@@ -59,6 +61,14 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
   const [vValue, setVValue] = useState<StudentAnswer | undefined>(undefined);
   const [vMsg, setVMsg] = useState<string | null>(null);
   const [vDone, setVDone] = useState<{ passed: boolean; learned: boolean } | null>(null);
+  /** Si la verificación se anuló y empezó otra, lo escrito no vale para la nueva. */
+  const vSteps = view.verification?.steps;
+  const [vFor, setVFor] = useState(vSteps);
+  if (vSteps && vSteps !== vFor) {
+    setVFor(vSteps);
+    setVValue(undefined);
+    setVMsg(null);
+  }
 
   const verifying = view.phase === 'verifying' && !!view.verification;
   const complete = isAnswerComplete(problem.answer, value);
@@ -73,8 +83,14 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
 
   const refresh = () => onView(session.getView());
 
+  // Fase de la pantalla: al cambiar, los botones que aparecen ignoran el doble toque.
+  const step = `${view.phase}|${res?.outcome ?? ''}|${view.verification?.current ?? ''}|${vDone ? 1 : 0}`;
+  const guard = useTapGuard(step);
+
   const submit = () => {
     if (!answering || !complete || value === undefined) return;
+    // Tras un «casi», un segundo toque en «Listo» reenviaría lo mismo y gastaría el reintento.
+    if (res?.outcome === 'almost' && guard.isBlocked()) return;
     const r = session.submit(value, { elapsedMs: stopwatch.elapsedMs() });
     onNotice(false);
     if (r.outcome === 'ignored') return;
@@ -99,7 +115,7 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
     refresh();
   };
   const askHint = () => {
-    if (hintAck.current) takeHint();
+    if (hintAck.current || view.challenge) takeHint();
     else setConfirm('hint');
   };
 
@@ -220,7 +236,7 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
   } else if (verifying && view.verification) {
     body = (
       <>
-        <VerificationBody view={view.verification} value={vValue} onChange={(v) => { setVValue(v); setVMsg(null); }} onSubmit={submitVerification} />
+        <VerificationBody key={objectKey(view.verification.steps)} view={view.verification} value={vValue} onChange={(v) => { setVValue(v); setVMsg(null); }} onSubmit={submitVerification} />
         {vMsg && <FeedbackPanel verdict="invalid" message={vMsg} />}
       </>
     );
@@ -246,7 +262,7 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
               <Lightbulb size={18} aria-hidden={true} /> Pista {hints.length} de {view.hintsTotal}
             </span>
             <RichTextView text={hints[hints.length - 1]!} />
-            <span className={s.noteInline}>Con pista, este ejercicio ya no suma a tu dominio.</span>
+            <span className={s.noteInline}>{view.challenge ? 'Los retos no cambian tu dominio.' : 'Con pista, este ejercicio ya no suma a tu dominio.'}</span>
           </div>
         )}
         {answering && res?.outcome === 'almost' && <FeedbackPanel verdict="almost" message={res.message} />}
@@ -254,7 +270,17 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
         {!answering && outcome === 'correct' && (
           <FeedbackPanel
             verdict="correct"
-            message={credited ? 'Este acierto suma a tu dominio.' : view.hintsUsed > 0 ? 'Usaste una pista, así que este acierto no suma al dominio.' : 'Este acierto no sumó al dominio esta vez.'}
+            message={
+              view.challenge
+                ? 'Reto superado. Los retos no cambian tu dominio.'
+                : view.mastered && !res?.learned
+                  ? 'Este tema ya quedó confirmado en esta práctica.'
+                  : credited
+                    ? 'Este acierto suma a tu dominio.'
+                    : view.hintsUsed > 0
+                      ? 'Usaste una pista, así que este acierto no suma al dominio.'
+                      : 'Este acierto no sumó al dominio esta vez.'
+            }
           />
         )}
         {!answering && outcome === 'incorrect' && !view.solutionShown && (
@@ -299,6 +325,7 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
             </Button>
           </section>
         )}
+        {!answering && <ReportButton problemRef={view.ref} answer={value ?? null} />}
       </>
     );
   }
@@ -316,21 +343,31 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
           label: 'Dominio del tema',
           text: view.challenge ? 'Modo reto · no afecta tu dominio' : `Dominio: ${view.streak} de ${view.target} aciertos seguidos`,
         }}
-        // Un solo aviso arriba: la anulación manda sobre el consejo.
+        // Un solo aviso de peso arriba: la anulación manda sobre el consejo; «seguimos» es una línea breve.
         banner={
           notice ? (
             <FeedbackPanel verdict="voided" message={VOIDED_MESSAGE} />
-          ) : watchFor ? (
-            <aside className={s.watch} aria-label="Ojo con esto">
-              <strong>Ojo con esto</strong>
-              <RichTextView text={watchFor.tip} />
-              <Button variant="secondary" onClick={onWatchSeen}>
-                Entendido
-              </Button>
-            </aside>
-          ) : undefined
+          ) : (
+            <>
+              {resumed && answering && (
+                <p className={s.resumed} role="status">
+                  Seguimos donde te quedaste.
+                </p>
+              )}
+              {watchFor && (
+                <aside className={s.watch} aria-label="Ojo con esto">
+                  <strong>Ojo con esto</strong>
+                  <RichTextView text={watchFor.tip} />
+                  <Button variant="secondary" onClick={onWatchSeen}>
+                    Entendido
+                  </Button>
+                </aside>
+              )}
+            </>
+          )
         }
         actions={actions}
+        step={step}
       >
         {body}
       </ExerciseLayout>

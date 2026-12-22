@@ -215,7 +215,9 @@ try {
     let signs = 0;
     for (let n = 0; n < 60 && e.getSnapshot().adapt.habits.length === 0; n++) {
       const s = e.getSnapshot();
-      const id = Object.keys(s.status).filter((x) => ['ready', 'learned', 'learning'].includes(s.status[x]) && s.available[x] !== false)[n % 12];
+      const ids = Object.keys(s.status).filter((x) => ['ready', 'learned', 'learning'].includes(s.status[x]) && s.available[x] !== false);
+      // Puede haber menos de 12 temas abiertos.
+      const id = ids[n % Math.min(12, ids.length)];
       const ses = await e.startTopic(id);
       const p = ses.getView().problem;
       if (p.answer.kind === 'number' && p.answer.value !== 0) {

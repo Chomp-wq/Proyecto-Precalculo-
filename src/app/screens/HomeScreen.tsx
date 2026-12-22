@@ -1,10 +1,12 @@
-import { ArrowRight, BookMarked, CheckCircle2, ChevronRight, ClipboardList, Flame, Play, ShieldCheck, Sparkles, Target } from 'lucide-react';
+import { ArrowRight, BookMarked, CheckCircle2, ChevronRight, ClipboardList, Timer, Flame, Play, ShieldCheck, Sparkles, Target } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
 import type { PlanItem } from '@/core/engine';
 import { Badge, Button, Card, cx, EmptyState, ModalityBadge, ProgressBar, ProgressRing, Sheet } from '@/ui';
+import { ExamCard } from '../exam/ExamCard';
 import { AdaptationCard } from '../home/AdaptationCard';
+import { BackupDueCard } from '../home/BackupDueCard';
 import { useEngine, useSnapshot } from '../engine';
 import { DailyGoalPicker } from '../home/DailyGoalPicker';
 import { mainAction } from '../home/mainAction';
@@ -60,6 +62,16 @@ function planRows(plan: PlanItem[]): PlanRow[] {
         title: `${it.resume ? 'Continúa' : 'Aprende'}: ${t.title}`,
         sub: unitTitle(t.unit),
         href: topicHref(it.topicId),
+      });
+    } else if (it.kind === 'mock') {
+      const when = it.daysLeft <= 0 ? 'es hoy' : it.daysLeft === 1 ? 'es mañana' : `es en ${it.daysLeft} días`;
+      rows.push({
+        key: 'mock',
+        minutes: it.minutes,
+        icon: <Timer size={20} aria-hidden={true} />,
+        title: 'Haz un simulacro',
+        sub: `«${it.name}» ${when}`,
+        href: '/examen',
       });
     } else if (it.kind === 'check') {
       rows.push({
@@ -161,6 +173,9 @@ export function HomeScreen() {
   const stuck = action.kind === 'next' ? action.stuck : undefined;
   const detour = action.kind === 'next' ? action.detour : undefined;
   const minutes = action.kind === 'continue' || action.kind === 'next' ? action.minutes : undefined;
+  const forExam = action.kind === 'next' && snap.nextReason?.kind === 'exam';
+  // Un solo aviso a la vez: seguridad (la franja del armazón) > examen > cursos nuevos > adaptación > respaldo.
+  const noticeFree = !snap.safety.storageFailing && snap.safety.clockAheadDays <= 0 && !snap.exam;
   const recommended = snap.recommended.filter((id) => TOPIC_BY_ID.has(id) && id !== heroId && id !== stuck?.topicId).slice(0, 5);
 
   return (
@@ -206,7 +221,9 @@ export function HomeScreen() {
                     ? 'Para destrabarte'
                     : detour === 'change-of-air'
                       ? 'Cambio de aire'
-                      : 'Lo que sigue'}
+                      : forExam
+                        ? 'Para tu examen'
+                        : 'Lo que sigue'}
           </span>
           <h2 id="home-main-title" className={s.heroTitle}>
             {action.title}
@@ -229,9 +246,9 @@ export function HomeScreen() {
         </Card>
       )}
 
-      {!snap.needsPlacement && <NewCoursesCard />}
-      {/* Una tarjeta de aviso a la vez, siempre debajo de la acción principal. */}
-      {!newsVisible && <AdaptationCard />}
+      <ExamCard />
+      {noticeFree && (newsVisible ? <NewCoursesCard /> : <AdaptationCard />)}
+      <BackupDueCard show={noticeFree && !newsVisible && !snap.adapt.unseen && snap.safety.backupDue} />
 
       {!snap.needsPlacement && <TodayCard heroId={heroId} stuckId={stuck?.topicId ?? null} />}
 
@@ -242,10 +259,10 @@ export function HomeScreen() {
             <span className={s.goalTitle}>Avance de tu meta</span>
             <span className={s.counts}>
               <span>
-                <b>{gp.mastered}</b> dominados
+                <b>{gp.mastered}</b> {gp.mastered === 1 ? 'dominado' : 'dominados'}
               </span>
               <span>
-                <b>{gp.learned}</b> aprendidos
+                <b>{gp.learned}</b> {gp.learned === 1 ? 'aprendido' : 'aprendidos'}
               </span>
               <span>
                 <b>{gp.learning + gp.review}</b> en curso
@@ -253,7 +270,7 @@ export function HomeScreen() {
             </span>
             <span className={s.counts}>
               <span>
-                <b>{gp.mastered + gp.learned}</b> de <b>{gp.total}</b> temas
+                <b>{gp.mastered + gp.learned}</b> de <b>{gp.total}</b> {gp.total === 1 ? 'tema' : 'temas'}
               </span>
             </span>
           </div>
@@ -280,6 +297,12 @@ export function HomeScreen() {
             })}
           </Card>
         </section>
+      )}
+
+      {!snap.exam && !snap.needsPlacement && (
+        <button type="button" className={s.link} onClick={() => navigate('/examen')}>
+          Preparar un examen
+        </button>
       )}
 
       <button type="button" className={s.link} onClick={() => navigate('/laboratorio')}>

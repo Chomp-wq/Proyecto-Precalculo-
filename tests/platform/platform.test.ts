@@ -19,6 +19,16 @@ describe('storage (web)', () => {
     await storage.remove('k');
     expect(await storage.get('k')).toBeNull();
   });
+  it('get y set propagan el error', async () => {
+    const full = () => {
+      throw new Error('lleno');
+    };
+    vi.spyOn(window.localStorage, 'getItem').mockImplementation(full);
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(full);
+    await expect(storage.get('k')).rejects.toThrow('lleno');
+    await expect(storage.set('k', 'v')).rejects.toThrow('lleno');
+    vi.restoreAllMocks();
+  });
 });
 
 describe('splitSentences', () => {

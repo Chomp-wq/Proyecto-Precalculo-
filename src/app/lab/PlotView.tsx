@@ -54,6 +54,8 @@ export interface PlotViewProps {
 
 const col = (c: ColorName) => `var(--c-${c})`;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** Con valores enormes (xˣˣ) las coordenadas se desbordan y el SVG se llena de errores. */
+const bound = (px: number) => clamp(px, -1e7, 1e7);
 
 const MARK_PATH: Record<NotableKind, (x: number, y: number) => string> = {
   zero: (x, y) => `M${x - 5} ${y - 5}h10v10h-10z`,
@@ -73,6 +75,14 @@ interface Ptr {
   y: number;
 }
 
+/**
+ * Posición del puntero en las unidades del dibujo (W × H). Con letra grande la app usa zoom y las medidas
+ * de pantalla (`clientX`, el rectángulo) salen escaladas.
+ */
+export function toLocal(e: { clientX: number; clientY: number }, r: { left: number; top: number; width: number; height: number }, W: number, H: number): Ptr {
+  return { x: (e.clientX - r.left) * (r.width ? W / r.width : 1), y: (e.clientY - r.top) * (r.height ? H / r.height : 1) };
+}
+
 /** Gráfica interactiva: arrastre para mover, pellizco o rueda para acercar, toque para leer. */
 export const PlotView = memo(function PlotView({ view, onView, height, curves, overlay, tap, onTap, onPickX, onSize, alt }: PlotViewProps) {
   const [ref, W] = useWidth<HTMLDivElement>();
@@ -85,8 +95,8 @@ export const PlotView = memo(function PlotView({ view, onView, height, curves, o
 
   const dx = view.xmax - view.xmin;
   const dy = view.ymax - view.ymin;
-  const tx = (x: number) => ((x - view.xmin) / dx) * W;
-  const ty = (y: number) => H - ((y - view.ymin) / dy) * H;
+  const tx = (x: number) => bound(((x - view.xmin) / dx) * W);
+  const ty = (y: number) => bound(H - ((y - view.ymin) / dy) * H);
 
   /* ------------------------------ curvas ------------------------------ */
 
@@ -98,7 +108,7 @@ export const PlotView = memo(function PlotView({ view, onView, height, curves, o
     const toPx = (st: Pt[][]): Pt[][] => {
       const out: Pt[][] = [];
       for (const line of st) {
-        const px = line.map(([x, y]) => [(x - view.xmin) * sx, H - (y - view.ymin) * sy] as Pt);
+        const px = line.map(([x, y]) => [bound((x - view.xmin) * sx), bound(H - (y - view.ymin) * sy)] as Pt);
         for (const c of clipPolyline(px, rect)) out.push(c);
       }
       return out;
@@ -120,7 +130,7 @@ export const PlotView = memo(function PlotView({ view, onView, height, curves, o
     const sy = H / (view.ymax - view.ymin);
     const out: Pt[][] = [];
     for (const line of raw) {
-      const px = line.map(([x, y]) => [(x - view.xmin) * sx, H - (y - view.ymin) * sy] as Pt);
+      const px = line.map(([x, y]) => [bound((x - view.xmin) * sx), bound(H - (y - view.ymin) * sy)] as Pt);
       for (const c of clipPolyline(px, { l: -2, t: -2, r: W + 2, b: H + 2 })) out.push(c);
     }
     return strokesToPath(out);
@@ -205,8 +215,8 @@ export const PlotView = memo(function PlotView({ view, onView, height, curves, o
   } | null>(null);
 
   const local = (e: { clientX: number; clientY: number }): Ptr => {
-    const r = svgRef.current!.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    const { W: w, H: h } = sizeRef.current;
+    return toLocal(e, svgRef.current!.getBoundingClientRect(), w, h);
   };
 
   const begin = () => {
@@ -317,11 +327,9 @@ export const PlotView = memo(function PlotView({ view, onView, height, curves, o
     if (!el) return;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      const r = el.getBoundingClientRect();
-      const px = e.clientX - r.left;
-      const py = e.clientY - r.top;
       const v = viewRef.current;
       const { W: w, H: h } = sizeRef.current;
+      const { x: px, y: py } = toLocal(e, el.getBoundingClientRect(), w, h);
       const k = Math.exp(clamp(e.deltaY, -200, 200) * 0.0015);
       const cx = v.xmin + (px / w) * (v.xmax - v.xmin);
       const cy = v.ymax - (py / h) * (v.ymax - v.ymin);
@@ -363,9 +371,16 @@ export const PlotView = memo(function PlotView({ view, onView, height, curves, o
   const tg = overlay?.tangent;
   let tangentLine: { x1: number; y1: number; x2: number; y2: number } | null = null;
   if (tg && Number.isFinite(tg.m) && Number.isFinite(tg.y0)) {
-    const xa = view.xmin;
-    const xb = view.xmax;
-    tangentLine = { x1: tx(xa), y1: ty(tg.y0 + tg.m * (xa - tg.x0)), x2: tx(xb), y2: ty(tg.y0 + tg.m * (xb - tg.x0)) };
+    // Solo el tramo que se ve: con pendientes enormes los extremos de la ventana caen en el infinito.
+    let xa = view.xmin;
+    let xb = view.xmax;
+    if (tg.m !== 0) {
+      const p = tg.x0 + (view.ymin - tg.y0) / tg.m;
+      const q = tg.x0 + (view.ymax - tg.y0) / tg.m;
+      xa = clamp(Math.min(p, q), view.xmin, view.xmax);
+      xb = clamp(Math.max(p, q), view.xmin, view.xmax);
+    }
+    if (xb >= xa) tangentLine = { x1: tx(xa), y1: ty(tg.y0 + tg.m * (xa - tg.x0)), x2: tx(xb), y2: ty(tg.y0 + tg.m * (xb - tg.x0)) };
   }
 
   return (

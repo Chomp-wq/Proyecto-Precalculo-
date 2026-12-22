@@ -1,10 +1,11 @@
 /** Pantallas del recorrido inicial conectadas al motor. */
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { CourseId } from '@/core/types';
-import { MODALITIES, type StyleResult } from '@/curriculum/styleTest';
+import { MODALITIES, type StyleAnswers, type StyleResult } from '@/curriculum/styleTest';
 import { useEngine, useSnapshot } from './engine';
 import { markCoursesSeen } from './release/newCourses';
+import { UndoCard } from './safety/UndoCard';
 import { GoalScreen, type GoalMode } from './screens/GoalScreen';
 import { StyleResultScreen } from './screens/StyleResultScreen';
 import { StyleTestScreen } from './screens/StyleTestScreen';
@@ -28,6 +29,10 @@ export function WelcomeRoute() {
   );
 }
 
+/** Cuestionario a medias, para retomarlo si Android cierra la app. */
+const STYLE_DRAFT = 'styleDraft';
+type StyleDraft = { answers: StyleAnswers; index: number };
+
 export function StyleRoute() {
   const engine = useEngine();
   const snap = useSnapshot();
@@ -39,10 +44,15 @@ export function StyleRoute() {
     onboarding: snap.needsStyleTest || snap.needsGoal || !!(location.state as StyleNavState | null)?.onboarding,
   });
   const { retake, onboarding } = first.current;
+  const [draft] = useState(() => engine.getSetting<StyleDraft>(STYLE_DRAFT));
   return (
     <StyleTestScreen
       onExit={retake ? () => navigate(-1) : undefined}
+      initialAnswers={draft?.answers}
+      initialIndex={draft?.index}
+      onProgress={(answers, index) => engine.setSetting(STYLE_DRAFT, { answers, index } satisfies StyleDraft)}
       onComplete={(result) => {
+        engine.setSetting(STYLE_DRAFT, undefined);
         engine.setStyleResult(result);
         navigate(onboarding ? '/estilo/resultado' : '/perfil', { replace: true });
       }}
@@ -80,6 +90,7 @@ export function GoalRoute() {
   const navigate = useNavigate();
   return (
     <GoalScreen
+      notice={<UndoCard only="reset" />}
       initialCourses={snap.goal}
       onBack={() => (snap.goal.length > 0 ? navigate(-1) : navigate('/estilo/resultado'))}
       onSelect={(courses: CourseId[], mode: GoalMode) => {

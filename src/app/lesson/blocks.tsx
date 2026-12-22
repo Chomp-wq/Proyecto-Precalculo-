@@ -173,6 +173,11 @@ export function AuditoryContent({ block }: { block: AuditoryBlock }) {
     [],
   );
 
+  /** La app se ocultó mientras leía: queda en pausa, en el mismo párrafo. */
+  const interrupted = () => {
+    run.current++;
+    setState('paused');
+  };
   const goTo = (k: number, id: number) => {
     if (id !== run.current) return;
     if (k >= chunks.length) {
@@ -183,7 +188,7 @@ export function AuditoryContent({ block }: { block: AuditoryBlock }) {
     }
     posRef.current = k;
     setPos(k);
-    void tts.speak(chunks[k]!, { rate, onEnd: () => goTo(k + 1, id) });
+    void tts.speak(chunks[k]!, { rate, onEnd: () => goTo(k + 1, id), onInterrupted: interrupted });
   };
   const play = (from: number) => {
     const id = ++run.current;
