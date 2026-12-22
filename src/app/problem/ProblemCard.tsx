@@ -18,13 +18,18 @@ export interface ProblemCardProps {
   result?: CheckResult;
   /** «Listo» / Enter en el último campo. */
   onSubmit?: () => void;
+  /** Solo para leer (ejercicio guiado): sin campo de respuesta, salvo que el enunciado dependa de las opciones. */
+  readOnly?: boolean;
 }
+
+/** Tipos cuyo enunciado no se entiende sin ver las opciones o los incisos. */
+const WITH_OPTIONS = new Set(['choice', 'multichoice', 'order', 'multi']);
 
 /**
  * Enunciado + figura + campo de respuesta (+ calculadora si `problem.calc`).
  * Debe estar dentro de un `MathInputProvider` (`ExerciseLayout` ya lo incluye).
  */
-export function ProblemCard({ problem, value, onChange, seed, disabled, result, onSubmit }: ProblemCardProps) {
+export function ProblemCard({ problem, value, onChange, seed, disabled, result, onSubmit, readOnly }: ProblemCardProps) {
   const [calc, setCalc] = useState(false);
   return (
     <Card className={s.card} aria-label="Ejercicio">
@@ -36,17 +41,19 @@ export function ProblemCard({ problem, value, onChange, seed, disabled, result, 
           <FigureView figure={problem.figure} />
         </div>
       )}
-      <div className={s.answer}>
-        <AnswerInput
-          spec={problem.answer}
-          value={value}
-          onChange={onChange}
-          seed={seed}
-          disabled={disabled}
-          result={result}
-          onSubmit={onSubmit}
-        />
-      </div>
+      {(!readOnly || WITH_OPTIONS.has(problem.answer.kind)) && (
+        <div className={s.answer}>
+          <AnswerInput
+            spec={problem.answer}
+            value={value}
+            onChange={onChange}
+            seed={seed}
+            disabled={disabled || readOnly}
+            result={result}
+            onSubmit={onSubmit}
+          />
+        </div>
+      )}
       {problem.calc && (
         <>
           <div className={s.calcRow}>

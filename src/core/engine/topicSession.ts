@@ -3,10 +3,13 @@
  * reintento con «casi», pistas, dominio (vía normal y rápida), verificación de proceso,
  * sugerencias tras fallos seguidos y señales de integridad.
  */
-import type { Level, Problem, SolutionStep, StudentAnswer, TopicContent } from '@/core/types';
+import type { ErrorKind, Level, Problem, SolutionStep, StudentAnswer, TopicContent } from '@/core/types';
 import type { EngineCore } from './core';
+import { SLIP_KINDS } from './habits';
 import { isSuspiciouslyFast, expectedMs, TRUST_DELTA, verifyProbability } from './integrity';
 import { addMistake, noteCleanCorrect } from './mistakes';
+import { paceFactor } from './pace';
+import { expectedSuccess } from './predict';
 import type {
   SubmitResult,
   Suggestion,
@@ -72,6 +75,22 @@ export class TopicSessionImpl implements TopicSession {
   private failedVariant: string | null = null;
   private insisted = 0;
   private variantsHonored = true;
+  /** Éxito esperado antes de practicar: fija el arranque y es la vara del resultado. */
+  private readonly expected: number;
+  /** Aciertos necesarios en nivel 1 antes de subir. */
+  private warmups: number;
+  private easyOk = 0;
+  /** Ejercicios normales resueltos y cuántos a la primera. */
+  private answered = 0;
+  private firstTries = 0;
+  private fails = 0;
+  private guidedUsed = 0;
+  private guidedPending = false;
+  /** Guiado ya preparado tras el último fallo: solo se ofrece si de verdad hay uno con preguntas por paso. */
+  private guidedReady: { problem: Problem; seed: number; level: Level } | null = null;
+  private slipUsed = false;
+  /** Tipo de descuido ya anotado en el «casi» de este ejercicio, para no contarlo dos veces. */
+  private notedKind: ErrorKind | undefined;
 
   constructor(
     private core: EngineCore,
@@ -80,7 +99,9 @@ export class TopicSessionImpl implements TopicSession {
     opts: { challenge?: boolean } = {},
   ) {
     const rec = core.rec(topicId);
-    this.baseLevel = rec.s === 'review' || rec.s === 'learned' || rec.s === 'mastered' ? 2 : 1;
+    this.expected = expectedSuccess(core, topicId);
+    this.warmups = this.expected < 0.5 ? 2 : 1;
+    this.baseLevel = rec.s === 'review' || rec.s === 'learned' || rec.s === 'mastered' || this.expected >= 0.85 ? 2 : 1;
     this.challenge = !!opts.challenge;
     // Un tema ya aprendido sin sospechas no necesita dominarse otra vez.
     this.newExercise();
@@ -89,10 +110,10 @@ export class TopicSessionImpl implements TopicSession {
 
   /* --------------------------------- ejercicios ---------------------------- */
 
-  private newExercise(count = true): void {
+  private newExercise(count = true, variant?: string): void {
     this.level = this.challenge ? 3 : this.baseLevel;
     this.seed = this.core.seed();
-    const wanted = this.pickVariant();
+    const wanted = variant ?? this.pickVariant();
     this.problem = this.core.generate(this.content, this.seed, this.level, wanted);
     // Un contenido que ignora la variante pedida no puede cumplir la exigencia de variedad.
     if (wanted && this.problem.variant !== wanted) this.variantsHonored = false;
@@ -100,6 +121,7 @@ export class TopicSessionImpl implements TopicSession {
     this.hintsUsed = 0;
     this.solutionShown = false;
     this.suspicious = false;
+    this.notedKind = undefined;
     this.phase = 'answering';
     this.startedAt = this.core.deps.uptime();
     this.verification = null;
@@ -153,7 +175,7 @@ export class TopicSessionImpl implements TopicSession {
     return {
       topicId: this.topicId,
       phase: this.phase,
-      canGuide: false,
+      canGuide: this.canGuide(),
       exerciseNumber: this.exerciseNumber,
       level: this.level,
       problem: this.problem,
@@ -175,11 +197,63 @@ export class TopicSessionImpl implements TopicSession {
     };
   }
 
+  /* ---------------------------------- guiado ------------------------------- */
+
+  /** Máximo un guiado por cada 2 ejercicios fallados (redondeando hacia arriba). */
+  private guidedLeft(): boolean {
+    return !this.mastered && this.guidedUsed < Math.ceil(this.fails / 2);
+  }
+
+  private canGuide(): boolean {
+    return this.phase === 'feedback' && this.lastResult?.outcome === 'incorrect' && !!this.guidedReady && this.guidedLeft();
+  }
+
   startGuided(): TopicSessionView {
-    return this.getView();
+    return this.canGuide() ? this.advance(true) : this.getView();
   }
 
   finishGuided(): TopicSessionView {
+    if (this.phase !== 'guided') return this.getView();
+    this.newExercise(true, this.problem.variant);
+    this.core.commit();
+    return this.getView();
+  }
+
+  /** Busca un ejercicio con preguntas por paso: de la variante fallada y, si no hay, de cualquiera del tema. */
+  private prepareGuided(): void {
+    this.guidedReady = null;
+    if (!this.guidedLeft()) return;
+    for (let k = 0; k < 6; k++) {
+      const seed = this.core.seed();
+      const problem = this.core.generate(this.content, seed, this.baseLevel, k < 3 ? (this.failedVariant ?? undefined) : undefined);
+      if (!problem.solution.some((s) => s.ask)) continue;
+      this.guidedReady = { problem, seed, level: this.baseLevel };
+      return;
+    }
+  }
+
+  private newGuided(): boolean {
+    const g = this.guidedReady;
+    if (!g) return false;
+    this.problem = g.problem;
+    this.seed = g.seed;
+    this.level = g.level;
+    this.guidedReady = null;
+    this.attempt = 1;
+    this.hintsUsed = 0;
+    this.solutionShown = false;
+    this.phase = 'guided';
+    this.guidedUsed += 1;
+    this.core.log('guided', this.topicId);
+    return true;
+  }
+
+  private advance(guided: boolean): TopicSessionView {
+    this.suggestion = null;
+    this.lastResult = null;
+    this.guidedPending = false;
+    if (!guided || !this.newGuided()) this.newExercise();
+    this.core.commit();
     return this.getView();
   }
 
@@ -206,18 +280,15 @@ export class TopicSessionImpl implements TopicSession {
       this.lastResult = { outcome: 'incorrect', credited: false, verificationRequired: false, learned: false, fastTrack: false, solution: this.problem.solution, suggestion: this.suggestion ?? undefined };
     } else if (this.phase === 'feedback') {
       this.solutionShown = true;
-    }
+    } else if (this.phase === 'guided') return [];
     this.core.commit();
     return this.problem.solution;
   }
 
   next(): TopicSessionView {
     if (this.phase === 'verifying') return this.getView();
-    this.suggestion = null;
-    this.lastResult = null;
-    this.newExercise();
-    this.core.commit();
-    return this.getView();
+    if (this.phase === 'guided') return this.finishGuided();
+    return this.advance(this.guidedPending);
   }
 
   /* ---------------------------------- respuestas --------------------------- */
@@ -236,13 +307,15 @@ export class TopicSessionImpl implements TopicSession {
     }
     if (check.verdict === 'almost' && this.attempt === 1) {
       this.attempt = 2;
+      this.notedKind = check.kind;
+      if (check.kind) this.core.noteAnswer(this.topicId, { kind: check.kind });
       this.core.log('almost', this.topicId);
       this.core.commit();
       return this.remember({ ...base, outcome: 'almost', check, message: check.message });
     }
     if (check.verdict === 'correct') return this.remember(this.onCorrect(elapsed, check));
     // incorrecto (o segundo «casi»)
-    this.registerFailure(elapsed, 'wrong');
+    const slip = this.registerFailure(elapsed, 'wrong', check.kind);
     this.phase = 'feedback';
     const res: SubmitResult = {
       ...base,
@@ -251,6 +324,8 @@ export class TopicSessionImpl implements TopicSession {
       message: check.message,
       solution: this.problem.solution,
       suggestion: this.suggestion ?? undefined,
+      ...(slip ? { slip } : {}),
+      ...(this.guidedPending ? { guidedNext: true } : {}),
     };
     this.core.commit();
     return this.remember(res);
@@ -266,7 +341,7 @@ export class TopicSessionImpl implements TopicSession {
     const rec = core.recW(this.topicId);
     const t = core.time();
     const usedHelp = this.hintsUsed > 0;
-    const suspicious = !usedHelp && isSuspiciouslyFast(this.problem, elapsed);
+    const suspicious = !usedHelp && isSuspiciouslyFast(this.problem, elapsed, paceFactor(core.state));
     this.suspicious = suspicious;
     rec.attempts += 1;
     rec.correct += 1;
@@ -278,6 +353,7 @@ export class TopicSessionImpl implements TopicSession {
     this.insisted = 0;
     const res: SubmitResult = { outcome: 'correct', check, credited: false, verificationRequired: false, learned: false, fastTrack: false };
     const cleanFirst = this.attempt === 1 && !usedHelp && !suspicious;
+    this.countAnswer(cleanFirst);
 
     if (usedHelp) {
       // Con pistas: no suma a la racha ni la reinicia.
@@ -298,6 +374,7 @@ export class TopicSessionImpl implements TopicSession {
     }
     core.addTrust(TRUST_DELTA.cleanCorrect, 'clean-correct', this.topicId);
     noteCleanCorrect(core, this.topicId, this.problem.variant);
+    core.noteAnswer(this.topicId, { clean: cleanFirst, elapsed, expected: expectedMs(this.problem) });
     rec.p = rec.p + (1 - rec.p) * 0.3;
     this.log.push({ clean: cleanFirst, level: this.level, credited: true });
     // En nivel «watch» una parte de los aciertos exige comprobar el proceso.
@@ -324,7 +401,8 @@ export class TopicSessionImpl implements TopicSession {
     rec.recentFails = Math.max(0, rec.recentFails - 0.5);
     if (res) res.credited = true;
     if (this.mastered) return;
-    this.baseLevel = this.baseLevel < 2 ? 2 : this.baseLevel;
+    if (level === 1) this.easyOk += 1;
+    if (this.baseLevel < 2 && this.easyOk >= this.warmups) this.baseLevel = 2;
     const isReview = rec.s === 'review';
     const learnedAlready = rec.s === 'learned' || rec.s === 'mastered';
     const needed = isReview || learnedAlready ? 2 : TARGET_STREAK;
@@ -359,7 +437,7 @@ export class TopicSessionImpl implements TopicSession {
       rec.p = Math.max(rec.p, 0.85);
       core.log('practice-confirmed', this.topicId);
     } else {
-      core.learn(this.topicId, { fast });
+      core.learn(this.topicId, { fast, smooth: fast || (!this.everFailed && this.exerciseNumber <= 4) });
     }
     rec.verify = false;
     if (res) {
@@ -369,7 +447,15 @@ export class TopicSessionImpl implements TopicSession {
     this.recordOutcome();
   }
 
-  private registerFailure(elapsed: number, why: 'wrong' | 'solution'): void {
+  /** Los retos y lo que se practica ya con el tema dominado no dicen nada de la explicación. */
+  private countAnswer(firstTry: boolean): void {
+    if (this.level === 3 || this.mastered) return;
+    this.answered += 1;
+    if (firstTry) this.firstTries += 1;
+  }
+
+  /** Devuelve true si el fallo se trató como descuido. */
+  private registerFailure(elapsed: number, why: 'wrong' | 'solution', kind?: ErrorKind): boolean {
     const core = this.core;
     const rec = core.recW(this.topicId);
     rec.attempts += 1;
@@ -377,24 +463,36 @@ export class TopicSessionImpl implements TopicSession {
     core.recordExercise(false, elapsed, this.topicId);
     this.log.push({ clean: false, level: this.level, credited: false });
     this.everFailed = true;
+    this.countAnswer(false);
     core.noteVariant(this.topicId, this.problem.variant, false);
+    core.noteAnswer(this.topicId, { kind: kind === this.notedKind ? undefined : kind });
     if (this.level === 3 && this.challenge) {
       // Los retos son opcionales: no afectan al dominio.
       core.log('challenge-miss', this.topicId);
-      return;
+      return false;
     }
-    addMistake(core, this.topicId, this.problem.variant);
+    addMistake(core, this.topicId, this.problem.variant, kind);
     this.failedVariant = this.problem.variant;
-    this.streak = 0;
-    this.streakLevels = [];
-    rec.streak = 0;
+    // Un descuido con la idea clara (una sola vez por sesión) conserva un acierto de la racha.
+    const slip =
+      !this.slipUsed && !!kind && SLIP_KINDS.has(kind) && this.attempt === 1 && this.hintsUsed === 0 && this.streak >= 2 && this.expected >= 0.6;
+    if (slip) this.slipUsed = true;
+    this.streak = slip ? 1 : 0;
+    this.streakLevels = slip ? this.streakLevels.slice(-1) : [];
+    rec.streak = this.streak;
     rec.p *= 0.7;
     rec.recentFails += 1;
     this.failStreak += 1;
     this.consecFails += 1;
+    this.fails += 1;
+    // Automático solo cuando ya hay dos fallos por cada guiado.
+    this.guidedPending = this.consecFails >= 2 && !this.mastered && this.guidedUsed < Math.floor(this.fails / 2);
     if (this.consecFails >= 2 && this.baseLevel > 1 && rec.s !== 'review' && rec.s !== 'learned' && rec.s !== 'mastered') this.baseLevel = 1;
-    core.log('incorrect', this.topicId, { why });
+    this.prepareGuided();
+    if (!this.guidedReady) this.guidedPending = false;
+    core.log('incorrect', this.topicId, slip ? { why, slip } : { why });
     if (this.failStreak >= 3) this.onThreeFailures();
+    return slip;
   }
 
   private onThreeFailures(): void {
@@ -402,6 +500,7 @@ export class TopicSessionImpl implements TopicSession {
     const rec = core.recW(this.topicId);
     this.failStreak = 0;
     rec.failRounds += 1;
+    if (rec.failRounds >= 2) rec.stuckAt = core.time();
     if (rec.s === 'learned' || rec.s === 'mastered') {
       core.toReview(this.topicId, 'three-failures');
       this.suggestion = { kind: 'reread' };
@@ -497,6 +596,7 @@ export class TopicSessionImpl implements TopicSession {
 
   reportFocusLost(): void {
     if (this.phase === 'answering') this.voidExercise('focus-lost');
+    // Durante un guiado no hay nada que anular ni penalizar.
     else if (this.phase === 'verifying' && this.verification) {
       const reason = this.verification.reason;
       this.core.addTrust(TRUST_DELTA.focusLost, 'focus-lost', this.topicId);
@@ -531,6 +631,9 @@ export class TopicSessionImpl implements TopicSession {
       fast: this.mastered && this.exercisesToMaster <= 4,
       exercises: this.exerciseNumber,
       failed,
+      // El primer ejercicio es el que mejor mide la explicación; la proporción quita ruido.
+      result: 0.25 * (firstOk ? 1 : 0) + 0.75 * (this.answered ? this.firstTries / this.answered : 0),
+      expected: this.expected,
     });
   }
 

@@ -1,5 +1,6 @@
 import { BookOpenText, Settings, ShieldCheck, ClipboardList } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, Card, ListItem } from '@/ui';
 import { useEngine, useSnapshot } from '../engine';
 import { NotesSection } from '../profile/NotesSection';
@@ -14,6 +15,11 @@ export function ProfileScreen() {
   const engine = useEngine();
   const snap = useSnapshot();
   const navigate = useNavigate();
+  const section = (useLocation().state as { section?: string } | null)?.section;
+  useEffect(() => {
+    // Se llega desde «Cómo me adapto a ti» para ajustar el orden y el ritmo.
+    if (section === 'prefs') document.getElementById('prof-pref')?.scrollIntoView?.();
+  }, [section]);
   return (
     <>
       <CourseUnits courses={snap.courses} goal={snap.goal} />

@@ -3,14 +3,17 @@ import type { CourseId, Modality } from '@/core/types';
 import { MODALITIES, type StyleResult } from '@/curriculum/styleTest';
 import { EngineCore } from './core';
 import { decodeBackup, encodeBackup, summarizeState } from './backup';
+import { areaOfTopic } from './areas';
 import { buildPlan } from './lesson';
+import { noteProfileChanges, undoNotice } from './notices';
 import { activeMistakes } from './mistakes';
 import { DAILY_GOAL_KEY, readDailyGoal } from './plan';
-import { applyVote, fixModality, rankModalities, recomputeEffective } from './profile';
+import { applyVote, fixModality, rankModalities, recomputeEffective, resetFormats } from './profile';
 import { CheckSession, PlacementSession } from './quiz';
 import { ReviewSessionImpl } from './review';
-import { dueReviews, getSnapshot, topicInfo } from './snapshot';
-import { emptyPlacement, emptyProfile, type EngineState } from './state';
+import { dueReviews, getSnapshot, goalHintOf, topicInfo } from './snapshot';
+import { emptyAdapt, emptyPlacement, type EngineState } from './state';
+import { DAY_MS } from './srs';
 import { TopicSessionImpl } from './topicSession';
 import type {
   BackupPreview,
@@ -19,6 +22,7 @@ import type {
   Engine,
   EngineDeps,
   EngineSnapshot,
+  Feel,
   LessonPlan,
   LessonUsage,
   LogEntry,
@@ -69,11 +73,13 @@ class EngineImpl implements Engine {
       p.effective = { ...r.declared };
       p.approach = r.approach;
       p.pacing = r.pacing;
-      p.arms = emptyProfile().arms;
       p.locks = { modality: false, approach: false, pacing: false };
-      p.approachSignals = { fastNoTheory: 0, failNoTheory: 0 };
-      p.usage = {};
-      p.outcomes = {};
+      const observed = p.observedTopics;
+      resetFormats(p);
+      p.observedTopics = observed;
+      // Los avisos de formato, orden y ritmo ya no aplican; memoria y hábitos se conservan.
+      s.adapt.notices = s.adapt.notices.filter((n) => !n.undoable);
+      for (const k of ['modality', 'area', 'approach', 'pacing'] as const) delete s.adapt.lastNotice[k];
       p.primary = rankModalities(p.effective)[0];
       this.core.log('style-set', undefined, { primary: p.primary });
     });
@@ -107,7 +113,7 @@ class EngineImpl implements Engine {
 
   planLesson(id: string): LessonPlan {
     if (!this.core.graph.has(id)) throw new EngineError('unknown-topic', `Tema desconocido: ${id}`);
-    return buildPlan(id, this.core.state.profile, this.core.rec(id));
+    return buildPlan(this.core, id);
   }
 
   reportLessonUsage(id: string, usage: LessonUsage): void {
@@ -122,6 +128,7 @@ class EngineImpl implements Engine {
           total += v;
         }
       }
+      if (usage.steps && usage.steps.total > 0) u.steps = { seen: usage.steps.seen, total: usage.steps.total };
       this.core.recordStudyMs(total + (usage.examplesMs ?? 0));
       this.core.attributeTopic(id);
     });
@@ -130,7 +137,7 @@ class EngineImpl implements Engine {
   rateBlock(id: string, modality: Modality, helpful: boolean): void {
     if (!this.core.graph.has(id)) return;
     this.core.mutate((s) => {
-      applyVote(s.profile, modality, helpful);
+      noteProfileChanges(s, this.core.time(), applyVote(s.profile, modality, helpful, areaOfTopic(id), this.core.gate));
       this.core.log('rate-block', id, { modality, helpful });
     });
   }
@@ -202,15 +209,50 @@ class EngineImpl implements Engine {
   releasePreference(dim: 'modality' | 'approach' | 'pacing'): void {
     this.core.mutate((s) => {
       s.profile.locks[dim] = false;
-      if (dim === 'modality') recomputeEffective(s.profile);
+      if (dim !== 'modality') return;
+      s.profile.areaLocks = {};
+      noteProfileChanges(s, this.core.time(), recomputeEffective(s.profile, this.core.gate));
     });
   }
 
-  // PROVISIONAL: los implementa el agente del motor (docs/ADAPTACION.md).
-  rateTopic(): void {}
-  seeAdaptation(): void {}
-  undoAdaptation(): void {}
-  answerGoalHint(): void {}
+  /** Solo mueve el primer repaso de un tema recién aprendido, siempre desde la base (no acumula). */
+  rateTopic(id: string, feel: Feel): void {
+    if (!this.core.graph.has(id) || !this.core.state.topics[id]) return;
+    this.core.mutate((s) => {
+      const r = s.topics[id];
+      const now = this.core.time();
+      s.adapt.feels = [...s.adapt.feels.filter((f) => f.topic !== id), { topic: id, feel }].slice(-8);
+      this.core.log('rate-topic', id, { feel });
+      const pending = r.s === 'learned' && r.firstDays > 0 && r.learnedAt !== null && r.lastReview === r.learnedAt;
+      // Un repaso que ya toca no se pospone.
+      if (!pending || r.due === null || r.due <= now) return;
+      r.stability = feel === 'easy' ? Math.round(r.firstDays * 1.5) : feel === 'hard' ? 1 : r.firstDays;
+      r.due = r.learnedAt! + r.stability * DAY_MS;
+    });
+  }
+
+  seeAdaptation(id: string): void {
+    this.core.mutate((s) => {
+      const n = s.adapt.notices.find((x) => x.id === id);
+      if (n) n.seen = true;
+    });
+  }
+
+  undoAdaptation(id: string): void {
+    this.core.mutate((s) => {
+      undoNotice(s, id);
+      this.core.log('adaptation-undone');
+    });
+  }
+
+  answerGoalHint(accept: boolean): void {
+    const hint = goalHintOf(this.core);
+    if (!hint) return;
+    this.core.mutate((s) => {
+      if (accept) s.settings[DAILY_GOAL_KEY] = hint.to;
+      s.adapt.goalHintAt = this.core.time();
+    });
+  }
 
   reportFocusLost(): void {
     this.core.active?.reportFocusLost();
@@ -260,12 +302,9 @@ class EngineImpl implements Engine {
       s.stats = { days: {}, totalExercises: 0, totalCorrect: 0, totalMs: 0, units: {} };
       s.learnedOrder = [];
       s.lastTopic = null;
+      s.adapt = emptyAdapt();
       const p = s.profile;
-      p.arms = emptyProfile().arms;
-      p.usage = {};
-      p.outcomes = {};
-      p.approachSignals = { fastNoTheory: 0, failNoTheory: 0 };
-      p.observedTopics = 0;
+      resetFormats(p);
       if (!p.locks.modality) p.effective = { ...p.declared };
       p.primary = rankModalities(p.effective)[0];
       core.active = null;

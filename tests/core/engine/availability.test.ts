@@ -125,7 +125,7 @@ describe('temas sin contenido', () => {
       if (rig.engine.getSnapshot().knowledgeCheck.mandatory) break;
       if (rig.engine.getSnapshot().status[id] === 'ready') await learnFast(rig, id);
     }
-    rig.clock.days(2);
+    rig.clock.days(4);
     const r = await rig.engine.startReview();
     expect(r.getView().total).toBeGreaterThan(0);
     for (const id of loaded) expect(has(id)).toBe(true);
@@ -182,7 +182,7 @@ describe('fallo de carga en ejecución', () => {
     expect(seen).not.toContain(ids[3]);
     expect(seen).not.toContain(ids[5]);
     expect(seen.length).toBeGreaterThanOrEqual(10);
-    rig.clock.days(2);
+    rig.clock.days(4);
     fail.add(ids[0]);
     await rig.reopen();
     const r = await rig.engine.startReview();

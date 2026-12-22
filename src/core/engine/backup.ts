@@ -100,6 +100,7 @@ export function backupPayload(state: EngineState, now: number): Payload {
       placement: p,
       topics,
       profile: state.profile,
+      adapt: state.adapt,
       integrity: state.integrity,
       check: { learnedSince: state.check.learnedSince, sinceAt: state.check.sinceAt, lastAt: state.check.lastAt, forced: state.check.forced },
       review: { day: state.review.day, count: state.review.count },

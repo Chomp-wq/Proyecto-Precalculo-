@@ -92,3 +92,13 @@
 .courseSummary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-height: var(--tap); justify-content: center; }
 .courseSummary::-webkit-details-marker { display: none; }
 .courseSummary:focus-visible { box-shadow: var(--focus); outline: none; border-radius: 8px; }
+
+/* Cómo me adapto a ti */
+.formats { display: flex; flex-direction: column; gap: 8px; }
+.formatRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.areaCell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.items li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; line-height: 1.5; }
+.items li:last-child { border-bottom: 0; padding-bottom: 0; }
+.trend { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-2); }
+.undo { padding-left: 0; padding-right: 8px; }

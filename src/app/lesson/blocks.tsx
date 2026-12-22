@@ -104,7 +104,7 @@ export function BlockCard({ topicId, modality, open, onToggle, recommended, expl
           <ModalityBadge modality={modality} />
           <span className={s.blockTags}>
             {recommended && <Chip tone="primary">Recomendado para ti</Chip>}
-            {explore && <Chip>Para probar algo distinto</Chip>}
+            {explore && <Chip>Probemos distinto</Chip>}
           </span>
         </span>
         <ChevronDown size={22} aria-hidden={true} className={cx(s.chev, open && s.chevOpen)} />
@@ -112,6 +112,7 @@ export function BlockCard({ topicId, modality, open, onToggle, recommended, expl
       </button>
       {open && (
         <div className={s.blockBody}>
+          {explore && <p className={s.muted}>Es una prueba: así vemos si este formato también te ayuda.</p>}
           {children}
           <RateRow topicId={topicId} modality={modality} />
         </div>

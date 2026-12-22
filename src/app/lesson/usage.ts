@@ -78,7 +78,21 @@ export function flushUsage(engine: Engine, topicId: string): void {
   if (u) engine.reportLessonUsage(topicId, u);
 }
 
+const stepsSent = new Set<string>();
+
+/**
+ * Al pasar a practicar desde una lección por pasos: cuántos se vieron, junto al tiempo pendiente.
+ * Los pasos se reportan una sola vez por tema mientras la app esté abierta.
+ */
+export function reportSteps(engine: Engine, topicId: string, seen: number, total: number): void {
+  if (stepsSent.has(topicId)) return;
+  stepsSent.add(topicId);
+  const u = trackers.get(topicId)?.take();
+  engine.reportLessonUsage(topicId, { blocks: {}, ...u, steps: { seen, total } });
+}
+
 /** Solo pruebas: olvida los medidores. */
 export function resetTrackers(): void {
   trackers.clear();
+  stepsSent.clear();
 }

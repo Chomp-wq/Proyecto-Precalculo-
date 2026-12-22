@@ -1,7 +1,12 @@
 /** Plan de lección personalizado según perfil e historial del tema. */
 import type { Modality } from '@/core/types';
-import { exploreCandidate, rankModalities } from './profile';
-import type { ProfileState, TopicRecord } from './state';
+import { areaOfTopic } from './areas';
+import type { EngineCore } from './core';
+import { habitViews } from './habits';
+import { activeMistakes } from './mistakes';
+import { recallOf } from './predict';
+import { areaPrimaryOf, exploreCandidate, rankModalities } from './profile';
+import type { TopicRecord } from './state';
 import type { LessonPlan, Stage } from './types';
 
 export function exampleModeFor(m: Modality): 'read' | 'guided' | 'narrated' {
@@ -19,8 +24,35 @@ export function isStruggling(rec: TopicRecord): boolean {
   return rec.recentFails >= 2 || rec.failRounds >= 1 || rec.s === 'review';
 }
 
-export function buildPlan(topicId: string, profile: ProfileState, rec: TopicRecord): LessonPlan {
-  const rank = rankModalities(profile.effective);
+/** Prerrequisitos directos que conviene recordar antes de empezar (máx. 2). */
+function refreshList(core: EngineCore, topicId: string): LessonPlan['refresh'] {
+  const now = core.time();
+  const failed = new Set(activeMistakes(core).map((m) => m.topic));
+  return core.effPrereqs[core.graph.idx(topicId)]
+    .map((i) => core.graph.ids[i])
+    .flatMap((id) => {
+      const r = core.state.topics[id];
+      if (!r || r.s === 'none') return [];
+      const recall = recallOf(r, now);
+      const reason = failed.has(id) ? ('mistakes' as const) : r.p < 0.6 ? ('weak' as const) : recall < 0.85 ? ('forgotten' as const) : null;
+      return reason ? [{ topicId: id, reason, recall }] : [];
+    })
+    .sort((a, b) => a.recall - b.recall)
+    .slice(0, 2)
+    .map(({ topicId, reason }) => ({ topicId, reason }));
+}
+
+/** Cada cuántos temas se propone un formato distinto: más al principio y cuando anda flojo. */
+function explorePeriod(observed: number, recent: number): number {
+  return observed < 12 ? 3 : recent < 0.65 ? 4 : 8;
+}
+
+export function buildPlan(core: EngineCore, topicId: string): LessonPlan {
+  const profile = core.state.profile;
+  const rec = core.rec(topicId);
+  const area = areaOfTopic(topicId);
+  const first = areaPrimaryOf(profile, area);
+  const rank = [first, ...rankModalities(profile.effective).filter((m) => m !== first)];
   const primary = rank[0];
   const secondary = rank[1];
   const others = rank.slice(2);
@@ -55,10 +87,12 @@ export function buildPlan(topicId: string, profile: ProfileState, rec: TopicReco
     after = [block(secondary, true)];
   }
   const alternatives = approach === 'theory-first' && !shortPath ? others : [secondary, ...others];
-  const explore = hashString(topicId) % 6 === profile.observedTopics % 6 ? exploreCandidate(profile, alternatives) : null;
+  const period = explorePeriod(profile.observedTopics, core.state.adapt.recent);
+  const explore = hashString(topicId) % period === profile.observedTopics % period ? exploreCandidate(profile, alternatives) : null;
   if (explore) {
     const i = stages.findIndex((s) => s.kind === 'practice');
-    stages.splice(i, 0, { kind: 'block', modality: explore, open: false, explore: true });
+    // Abierto, salvo que la persona haya fijado su formato.
+    stages.splice(i, 0, { kind: 'block', modality: explore, open: !profile.locks.modality, explore: true });
   }
   return {
     topicId,
@@ -73,9 +107,9 @@ export function buildPlan(topicId: string, profile: ProfileState, rec: TopicReco
     explore,
     theoryOnTap,
     shortPath,
-    area: 'algebra',
-    areaBased: false,
-    refresh: [],
-    watchFor: null,
+    area,
+    areaBased: first !== rankModalities(profile.effective)[0],
+    refresh: refreshList(core, topicId),
+    watchFor: habitViews(core.state, area)[0] ?? null,
   };
 }

@@ -18,17 +18,20 @@ Punto de partida medido (`tests/core/engine/adapt.sim.test.ts`): cuando el cuest
 - **Éxito esperado** `expectedSuccess(core, topicId)` en `predict.ts`: 0–1, combina el acierto suavizado de la persona en la unidad, en el área y
   global (con previas tipo Beta), el estado de los prerrequisitos (recuerdo estimado) y los fallos recientes en el propio tema.
 - Cada tema practicado aporta a los formatos usados la **diferencia** `resultado − esperado`, repartida por tiempo. Evidencia neutra = sin cambio.
-- Se acumula con olvido lento (≈ 0.97 por tema), general y **por área** (con encogimiento hacia lo general mientras haya pocos datos).
+- Se acumula con olvido lento (0.99 por observación), general y **por área** (con encogimiento hacia lo general mientras haya pocos datos).
+- El efecto se mide contra la media de todos los formatos, así un sesgo de «lo esperado» no pesa. Un voto «me sirvió» es una
+  preferencia frente a los demás: lo que gana uno lo ceden, repartido, los otros.
 - Peso = cuestionario × exp(G · efecto). El peso del cuestionario se diluye conforme hay datos propios.
 - **Explorar de verdad:** los primeros temas prueban formatos distintos con más frecuencia (≈ 1 de cada 3 en los primeros 12 temas, luego ≈ 1 de cada 8;
-  más si el resultado reciente es flojo). El bloque explorado sale **abierto**, marcado como «probemos distinto», y el formato principal sigue disponible.
+  1 de cada 4 si el acierto reciente es flojo). El bloque explorado sale **abierto** (cerrado si la persona fijó su formato), marcado como «probemos distinto», y el formato principal sigue disponible.
 - Histéresis: la principal no cambia por ruido; tras un cambio hay un periodo de calma.
 - `LessonPlan.primary/secondary` usan los pesos **del área** del tema; `areaBased` lo indica.
 
 ## 2. Orden y ritmo
 - `approach`: se conserva la regla actual (señales con y sin teoría).
 - `pacing`: hoy no cambia nunca. Con `LessonUsage.steps`: si en modo por pasos salta a practicar antes de la mitad y le va bien (3 veces de las últimas 4),
-  pasa a 'global'; si en 'global' falla los primeros ejercicios 3 veces de las últimas 4, pasa a 'sequential'.
+  pasa a 'global'; si en 'global' falla el primero Y rinde 0.15 por debajo de lo esperado 3 veces de las últimas 4, pasa a 'sequential'
+  (con «falla el primero» a secas, los 6 estudiantes simulados neutros cambiaban por puro azar).
 
 ## 3. Ritmo personal (`pace.ts`)
 - Media móvil de `ln(tiempo / esperado)` solo con aciertos limpios, a la primera, sin pistas y **no** sospechosos; factor acotado a [0.6, 1.8]; se usa con ≥ 8 datos.
@@ -43,7 +46,7 @@ Punto de partida medido (`tests/core/engine/adapt.sim.test.ts`): cuando el cuest
 
 ## 5. Práctica con apoyo (`topicSession.ts`)
 - **Ejercicio guiado:** tras 2 fallos seguidos, el siguiente ejercicio es de la misma variante y se resuelve paso a paso con las preguntas `ask` de la
-  solución (95 % de los ejercicios las tienen; si no hay, se da uno normal). No suma ni resta, no cuenta en la estadística de aciertos y al terminar viene uno normal.
+  solución (95 % de los ejercicios las tienen). Se prepara al fallar: si no hay uno con preguntas, no se ofrece. No suma ni resta, no cuenta en la estadística de aciertos y al terminar viene uno normal.
   También se puede pedir tras cualquier fallo (`canGuide`). Máx. 1 guiado por cada 2 ejercicios normales fallados.
 - **Descuido:** si el fallo trae `kind` de descuido ('sign', 'factor', 'constant', 'order', 'rounding', 'missing-c'), es a la primera, la racha era ≥ 2 y el éxito esperado ≥ 0.6,
   la racha baja a 1 en vez de 0 (`slip`). Como máximo una vez por sesión. Siguen haciendo falta los 3 aciertos, los dos últimos en nivel ≥ 2 y la variedad.
@@ -56,10 +59,29 @@ Punto de partida medido (`tests/core/engine/adapt.sim.test.ts`): cuando el cuest
 
 ## 7. Qué sigue (`snapshot.ts`)
 - `recommend` suma un ajuste por éxito esperado (lo ideal ≈ 0.8: reto alcanzable).
-- **Atasco:** un tema en curso con ≥ 2 rondas de fallos deja de salir siempre primero: durante 20 h se propone reforzar el prerrequisito flojo o un tema accesible de otra
+- **Atasco** (termina al reforzar un prerrequisito): un tema en curso con ≥ 2 rondas de fallos deja de salir siempre primero: durante 20 h se propone reforzar el prerrequisito flojo o un tema accesible de otra
   unidad (`nextReason.kind` 'reinforce' o 'change-of-air'). Sigue en «Continuar» para quien quiera insistir.
 - `LessonPlan.refresh`: hasta 2 prerrequisitos con recuerdo estimado < 0.85, `p` bajo o errores vigentes.
 - Minutos estimados en cada renglón del plan y propuesta de meta diaria (`goalHint`) si lo que practica difiere mucho de su meta en las últimas 2 semanas.
 
 ## 8. Transparencia
 Pantalla «Cómo me adapto a ti» (`/perfil/adaptacion`) y aviso en Inicio por cada cambio, con «Entendido» y «Prefiero como antes».
+
+## 9. Medición
+`tests/core/engine/adapt.sim.test.ts` simula estudiantes con una realidad oculta (90 días o 80 temas). Dos juegos de semillas:
+
+| | 2.0 | 2.1 | 2.1, otras semillas |
+| --- | --- | --- | --- |
+| Cuestionario equivocado: descubre el formato real (+30 puntos de acierto) | 0/20 | 19/20 | 17/20 |
+| … y lo usa primero en los últimos 20 temas | 0 % | 88 % | 72 % |
+| … aciertos a la primera | 49 % | 60 % | 59 % |
+| Cuestionario acertado: lo conserva | 100 % | 100 % | 100 % |
+| Olvida el doble de rápido: acierto en repasos | 80 % | 85 % | 85 % |
+| Memoria normal: retenido al final | 84 % | 88 % | 89 % |
+| Memoria doble: repasos | 715 | 671 | 680 |
+
+- El descubrimiento tarda unos 50 temas. Con ventajas menores (+10 o +20 puntos) lo descubre en 3 y 5 de cada 10; si ningún formato
+  ayuda más, casi no cambia nada (0.3 avisos por persona en 80 temas).
+- Con memoria doble la meta era 15 % menos de repasos y se logró 6 %: con ~88 % de aciertos cada repaso da poca información.
+- Son estudiantes simulados, no personas: falta comprobarlo con uso real.
+- `tests/core/engine/exploit.test.ts`: 400 sesiones con acciones al azar; aprender exige siempre los mismos aciertos.

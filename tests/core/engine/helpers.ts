@@ -238,6 +238,12 @@ export function solveBad(s: TopicSession, elapsedMs = 30_000) {
   return s.submit(wrongAnswer(s.getView().problem), { elapsedMs });
 }
 
+/** Siguiente ejercicio normal: si toca uno guiado, se da por visto. */
+export function nextNormal(s: TopicSession) {
+  s.next();
+  return s.finishGuided();
+}
+
 /** Primer tema raíz (sin prerrequisitos) del currículo. */
 export const ROOT = TOPICS.find((t) => t.prereqs.length === 0)!.id;
 

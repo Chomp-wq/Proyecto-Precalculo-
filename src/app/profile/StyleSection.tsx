@@ -1,12 +1,14 @@
 import { MODALITIES, MODALITY_INFO } from '@/curriculum/styleTest';
+import { useNavigate } from 'react-router-dom';
 import type { ProfileView } from '@/core/engine';
-import { Badge, Card, ModalityBadge, ProgressBar } from '@/ui';
+import { Badge, Button, Card, ModalityBadge, ProgressBar } from '@/ui';
 import s from './profile.module.css';
 
 const pct = (w: number) => `${Math.round(w * 100)}%`;
 
 /** «Tu forma de aprender»: lo declarado frente a la estimación actual, con el porqué de cada modalidad. */
 export function StyleSection({ profile }: { profile: ProfileView }) {
+  const navigate = useNavigate();
   const ordered = [...MODALITIES].sort((a, b) => profile.effective[b] - profile.effective[a]);
   return (
     <Card className={s.section} aria-labelledby="prof-style">
@@ -50,6 +52,9 @@ export function StyleSection({ profile }: { profile: ProfileView }) {
           );
         })}
       </div>
+      <Button variant="secondary" onClick={() => navigate('/perfil/adaptacion')}>
+        Cómo me adapto a ti
+      </Button>
     </Card>
   );
 }

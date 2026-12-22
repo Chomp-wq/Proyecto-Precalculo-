@@ -52,3 +52,12 @@
 .tile { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px; border-radius: var(--radius-card); background: var(--surface-2); text-align: center; }
 .tileNum { font-size: 28px; font-weight: 800; }
 .tileText { font-size: 13px; color: var(--text-2); }
+
+/* Adaptación: ejercicio guiado, aviso de hábito y «¿cómo se te hizo?». */
+.guidedHead { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: var(--radius-card); background: var(--primary-soft); }
+.guidedHead h2 { font-size: 18px; font-weight: 700; }
+.watch { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--radius-card); background: var(--warning-soft); border: 1px solid var(--warning); }
+.watch button { align-self: flex-end; }
+.feel { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.feelRow { display: flex; gap: 8px; }
+.feelRow > * { flex: 1 1 0; min-width: 0; }

@@ -4,7 +4,7 @@
  */
 import { DAY_MS } from './srs';
 import type { DayRecord } from './state';
-import type { DailyGoal, DailyProgress, PaceView, UnitStat, WeekStat } from './types';
+import type { DailyGoal, DailyProgress, GoalHint, PaceView, UnitStat, WeekStat } from './types';
 
 export const DAILY_GOAL_KEY = 'dailyGoal';
 export const DEFAULT_DAILY_GOAL: DailyGoal = { kind: 'minutes', n: 10 };
@@ -109,5 +109,26 @@ export function paceOf(days: Record<string, DayRecord>, today: number, firstDay:
     remaining,
     etaDays: remaining === 0 ? 0 : perDay > 0 ? Math.ceil(remaining / perDay) : null,
     windowDays: window,
+  };
+}
+
+/** Si lo que se practica en 2 semanas queda muy lejos de la meta diaria, propone otra más realista. */
+export function goalSuggestion(goal: DailyGoal, days: Record<string, DayRecord>, today: number): GoalHint | null {
+  const values: number[] = [];
+  for (let k = 1; k <= 14; k++) {
+    const d = days[String(today - k)];
+    if (d && d.exercises > 0) values.push(goal.kind === 'minutes' ? d.minutes : d.exercises);
+  }
+  if (values.length < 5) return null;
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  if (mean >= 0.5 * goal.n && mean <= 1.8 * goal.n) return null;
+  const choices: readonly number[] = goal.kind === 'minutes' ? MINUTE_CHOICES : EXERCISE_CHOICES;
+  const n = [...choices].sort((a, b) => Math.abs(a - mean) - Math.abs(b - mean))[0];
+  if (n === goal.n || n > goal.n !== mean > goal.n) return null;
+  const unit = goal.kind === 'minutes' ? 'minutos' : 'ejercicios';
+  return {
+    from: goal,
+    to: { kind: goal.kind, n },
+    why: `En las últimas dos semanas sueles hacer unos ${Math.round(mean)} ${unit} al día. Una meta de ${n} se ajusta mejor a eso.`,
   };
 }

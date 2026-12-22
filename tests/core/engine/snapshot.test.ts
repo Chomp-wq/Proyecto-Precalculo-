@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COURSES, TOPICS, UNITS, unitsOfCourse } from '@/curriculum/curriculum';
 import { curriculumGraph } from '@/core/engine/graph';
-import { learnFast, learnTopo, makeRig, mulberry32, onboarded, runQuiz, solveBad, solveOk, styleResult, topoOrder } from './helpers';
+import { learnFast, learnTopo, makeRig, mulberry32, onboarded, runQuiz, solveBad, solveOk, styleResult, topoOrder, nextNormal } from './helpers';
 
 const g = curriculumGraph();
 const ids = topoOrder();
@@ -48,7 +48,7 @@ describe('estado observable', () => {
     await learnFast(rig, ids[0]);
     const a = rig.engine.getSnapshot();
     expect(a.dueReviews).toEqual([]);
-    rig.clock.days(2);
+    rig.clock.days(4);
     let calls = 0;
     rig.engine.subscribe(() => calls++);
     rig.engine.tick();
@@ -115,7 +115,7 @@ describe('estado observable', () => {
     solveBad(s);
     s.next();
     solveBad(s);
-    s.next();
+    nextNormal(s);
     solveBad(s);
     expect(rig.engine.getSnapshot().status[ids[0]]).toBe('review');
     expect(rig.engine.getSnapshot().recommended).toContain(ids[0]);

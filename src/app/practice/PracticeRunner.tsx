@@ -13,6 +13,7 @@ import { flushUsage } from '../lesson/usage';
 import { ExerciseLayout } from '../problem';
 import { ExerciseScreen } from './ExerciseScreen';
 import { FullScreen, StateScreen, useGoBack } from './FullScreen';
+import { GuidedScreen } from './GuidedScreen';
 import { LearnedView } from './LearnedView';
 import { objectKey } from './keys';
 import s from './practice.module.css';
@@ -22,6 +23,9 @@ type Boot =
   | { kind: 'loading' }
   | { kind: 'ready'; session: TopicSession }
   | { kind: 'error'; code: 'locked' | 'check-required' | 'unavailable' | 'unknown-topic' | 'other'; message: string };
+
+/** Respuestas que se eligen o se acomodan: ahí un descuido de signo o de coeficiente no puede ocurrir. */
+const NO_WORK: ReadonlySet<string> = new Set(['choice', 'multichoice', 'order']);
 
 /** Práctica de un tema sobre `engine.startTopic`. */
 export function PracticeRunner({ topicId }: { topicId: string }) {
@@ -38,6 +42,9 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
   const [notice, setNotice] = useState(false);
   const [learned, setLearned] = useState<{ fast: boolean } | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
+  const [watchSeen, setWatchSeen] = useState(false);
+  /** Ejercicio en el que sale el aviso de hábito: el primero donde ese descuido puede ocurrir. */
+  const watchAt = useRef<number | null>(null);
   const sessionRef = useRef<TopicSession | null>(null);
   const before = useRef<{ status: Record<string, string>; learned: boolean } | null>(null);
   const failures = useRef(0);
@@ -78,7 +85,8 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
     };
   }, [engine, topicId, attempt]);
 
-  const exerciseOpen = boot.kind === 'ready' && !!view && !learned && view.phase !== 'feedback';
+  // El ejercicio guiado no se califica: ni guardia ni confirmación al salir.
+  const exerciseOpen = boot.kind === 'ready' && !!view && !learned && view.phase !== 'feedback' && view.phase !== 'guided';
   useExerciseGuard({
     active: exerciseOpen,
     onVoided: () => {
@@ -201,6 +209,7 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
             title={title}
             fastTrack={learned.fast}
             reaffirm={!!b?.learned}
+            onRate={(feel) => engine.rateTopic(topicId, feel)}
             unlocked={unlocked}
             nextId={nextId}
             onNext={() => nextId && navigate(lessonPath(nextId))}
@@ -213,6 +222,16 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
             }}
           />
         </ExerciseLayout>
+      </FullScreen>
+    );
+  }
+
+  if (plan.watchFor && view.phase === 'answering' && !NO_WORK.has(view.problem.answer.kind)) watchAt.current ??= view.exerciseNumber;
+
+  if (view.phase === 'guided') {
+    return (
+      <FullScreen>
+        <GuidedScreen key={objectKey(view.problem)} session={session} view={view} topicId={topicId} onView={setView} onBack={back} />
       </FullScreen>
     );
   }
@@ -232,6 +251,8 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
         onLearned={() => setLearned({ fast: session.getView().fastTrack })}
         onFailure={onFailure}
         hintAck={hintAck}
+        watchFor={!watchSeen && view.exerciseNumber === watchAt.current && view.phase === 'answering' ? plan.watchFor : null}
+        onWatchSeen={() => setWatchSeen(true)}
         onBack={askExit}
       />
       <Dialog

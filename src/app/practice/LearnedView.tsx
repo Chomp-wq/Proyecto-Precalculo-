@@ -1,5 +1,7 @@
 import { Award, Flame } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import type { Feel } from '@/core/engine';
 import { Button } from '@/ui';
 import { lessonPath } from '../lesson/status';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
@@ -16,10 +18,45 @@ export interface LearnedViewProps {
   onNext: () => void;
   onHome: () => void;
   onChallenge: () => void;
+  onRate: (feel: Feel) => void;
+}
+
+const FEELS: { feel: Feel; label: string; after: string }[] = [
+  { feel: 'easy', label: 'Fácil', after: 'Lo repasaremos un poco después.' },
+  { feel: 'ok', label: 'Justo', after: 'El repaso queda en su fecha normal.' },
+  { feel: 'hard', label: 'Difícil', after: 'Lo repasaremos mañana.' },
+];
+
+/** Pregunta opcional de un toque; se puede cambiar. */
+function FeelQuestion({ onRate }: { onRate: (feel: Feel) => void }) {
+  const [feel, setFeel] = useState<Feel | null>(null);
+  return (
+    <div className={s.feel} role="group" aria-label="¿Cómo se te hizo?">
+      <strong>¿Cómo se te hizo?</strong>
+      <div className={s.feelRow}>
+        {FEELS.map((f) => (
+          <Button
+            key={f.feel}
+            variant={feel === f.feel ? 'primary' : 'secondary'}
+            aria-pressed={feel === f.feel}
+            onClick={() => {
+              setFeel(f.feel);
+              onRate(f.feel);
+            }}
+          >
+            {f.label}
+          </Button>
+        ))}
+      </div>
+      <span className={s.muted} role="status">
+        {FEELS.find((f) => f.feel === feel)?.after}
+      </span>
+    </div>
+  );
 }
 
 /** Pantalla de logro, sobria: qué se aprendió y qué sigue. */
-export function LearnedView({ title, fastTrack, reaffirm, unlocked, nextId, onNext, onHome, onChallenge }: LearnedViewProps) {
+export function LearnedView({ title, fastTrack, reaffirm, unlocked, nextId, onNext, onHome, onChallenge, onRate }: LearnedViewProps) {
   const heading = reaffirm ? 'Tema reafirmado' : fastTrack ? 'Ya lo sabías' : 'Tema aprendido';
   const text = reaffirm
     ? `Confirmaste que dominas «${title}».`
@@ -46,6 +83,7 @@ export function LearnedView({ title, fastTrack, reaffirm, unlocked, nextId, onNe
           {unlocked.length > 6 && <span className={s.muted}>y {unlocked.length - 6} más</span>}
         </section>
       )}
+      {!reaffirm && <FeelQuestion onRate={onRate} />}
       <div className={s.btnCol}>
         {nextId && (
           <Button size="lg" block onClick={onNext}>

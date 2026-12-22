@@ -127,6 +127,9 @@ describe('simulación de la adaptación', () => {
       out(`memoria x${k}: repasos=${mean(rs.map((r) => r.reviews)).toFixed(0)} acierto 2.ª mitad=${(100 * mean(rs.map((r) => r.lateRate))).toFixed(1)}% retenido al final=${(100 * mean(rs.map((r) => r.retained))).toFixed(1)}% temas=${mean(rs.map((r) => r.topics)).toFixed(0)}`);
     }
     expect(res[1]!.every((r) => r.rate > 0.7)).toBe(true);
+    // En la 2.0 (mismo calendario para todos): 80 % de acierto con mala memoria y 715 repasos con buena.
+    expect(mean(res[0.5]!.map((r) => r.lateRate))).toBeGreaterThan(0.83);
+    expect(mean(res[2]!.map((r) => r.reviews))).toBeLessThan(700);
   }, 120_000);
 
   it('formato: descubre el que de verdad sirve aunque el cuestionario diga otra cosa', async () => {
@@ -142,6 +145,7 @@ describe('simulación de la adaptación', () => {
     out(`formato distinto al declarado: lo descubre ${found.length}/${all.length}, en ${mean(found.map((x) => x.first!)).toFixed(1)} temas; usado en los últimos 20: ${(100 * mean(all.map((x) => x.last))).toFixed(0)}%; acierto a la primera ${(100 * mean(all.map((x) => x.hits))).toFixed(1)}%`);
     const same = await Promise.all([1, 2, 3, 4, 5].flatMap((sd) => (['visual', 'reading'] as Modality[]).map((m) => modalitySim(m, m, 80, sd * 23))));
     out(`formato igual al declarado: usado en los últimos 20: ${(100 * mean(same.map((x) => x.last))).toFixed(0)}%`);
-    expect(all.length).toBe(20);
+    expect(found.length).toBeGreaterThanOrEqual(15);
+    expect(mean(same.map((x) => x.last))).toBeGreaterThan(0.9);
   }, 120_000);
 });

@@ -17,11 +17,11 @@ async function doReview(rig: Awaited<ReturnType<typeof onboarded>>, ok: (id: str
 }
 
 describe('repaso espaciado', () => {
-  it('programa el primer repaso a 1 día y la escalera 3, 7, 16, 35, 75', async () => {
+  it('programa el primer repaso a 3 días si salió con soltura y luego la escalera 3, 7, 16, 35, 75', async () => {
     const rig = await onboarded();
     await learnFast(rig, ROOT);
     const t0 = rig.clock.wall;
-    expect(rig.engine.getTopic(ROOT).due).toBe(t0 + 86_400_000);
+    expect(rig.engine.getTopic(ROOT).due).toBe(t0 + 3 * 86_400_000);
     expect(rig.engine.getDueReviews()).toEqual([]);
     const seen: number[] = [];
     let status = '';
@@ -34,7 +34,9 @@ describe('repaso espaciado', () => {
       seen.push(rig.engine.getTopic(ROOT).stability);
       status = rig.engine.getTopic(ROOT).status;
     }
-    expect(seen).toEqual(LADDER.slice(1));
+    expect(seen.slice(0, 4)).toEqual(LADDER.slice(1, 5));
+    // Con 5 repasos acertados la memoria personal ya estira el intervalo.
+    expect(seen[4]).toBeGreaterThan(75);
     expect(status).toBe('mastered');
     expect(LADDER).toEqual([1, 3, 7, 16, 35, 75]);
   });
@@ -42,7 +44,7 @@ describe('repaso espaciado', () => {
   it('acierto: «aprendido» pasa a «dominado»; la rapidez ajusta el intervalo', async () => {
     const rig = await onboarded();
     await learnFast(rig, ROOT);
-    rig.clock.days(1.1);
+    rig.clock.days(3.1);
     expect(rig.engine.getTopic(ROOT).status).toBe('learned');
     await doReview(rig, () => true, 25_000); // rápido (mitad del esperado o menos)
     expect(rig.engine.getTopic(ROOT).status).toBe('mastered');
@@ -51,7 +53,7 @@ describe('repaso espaciado', () => {
 
     const rig2 = await onboarded();
     await learnFast(rig2, ROOT);
-    rig2.clock.days(1.1);
+    rig2.clock.days(3.1);
     await doReview(rig2, () => true, 120_000); // lento
     expect(rig2.engine.getTopic(ROOT).stability).toBeLessThanOrEqual(fast);
   });
@@ -93,7 +95,7 @@ describe('repaso espaciado', () => {
   it('máximo 10 temas por sesión, uno por tema vencido, en nivel 2', async () => {
     const rig = await onboarded();
     await learnTopo(rig, 11);
-    rig.clock.days(2);
+    rig.clock.days(4);
     expect(rig.engine.getDueReviews().length).toBe(11);
     const r = await rig.engine.startReview();
     expect(r.getView().total).toBe(10);
@@ -106,7 +108,7 @@ describe('repaso espaciado', () => {
   it('«casi» permite un reintento y la solución se muestra tras fallar', async () => {
     const rig = await onboarded();
     await learnFast(rig, ROOT);
-    rig.clock.days(2);
+    rig.clock.days(4);
     const r = await rig.engine.startReview();
     expect(r.submit(ALMOST).outcome).toBe('almost');
     expect(r.submit(ALMOST).outcome).toBe('incorrect');
@@ -117,7 +119,7 @@ describe('repaso espaciado', () => {
   it('el reloj hacia atrás no concede crédito de repaso y se registra la señal', async () => {
     const rig = await onboarded();
     await learnFast(rig, ROOT);
-    rig.clock.days(2);
+    rig.clock.days(4);
     await rig.engine.flush();
     expect(rig.engine.getDueReviews()).toContain(ROOT);
     const trustBefore = rig.engine.getSnapshot().integrity.trust;
@@ -142,7 +144,7 @@ describe('repaso espaciado', () => {
   it('con el reloj atrás, responder un repaso vencido no hace crecer el intervalo', async () => {
     const rig = await onboarded();
     await learnFast(rig, ROOT);
-    rig.clock.days(2);
+    rig.clock.days(4);
     const r = await rig.engine.startReview(); // sesión abierta con el reloj normal
     rig.clock.wall -= 5 * 86_400_000; // luego retrocede el reloj
     const before = rig.engine.getTopic(ROOT).stability;

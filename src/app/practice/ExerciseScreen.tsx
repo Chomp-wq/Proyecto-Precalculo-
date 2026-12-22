@@ -2,7 +2,7 @@ import { BookOpen, Lightbulb } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RichTextView } from '@/content-ui/richtext';
-import type { LessonPlan, SubmitResult, TopicSession, TopicSessionView } from '@/core/engine';
+import type { HabitView, LessonPlan, SubmitResult, TopicSession, TopicSessionView } from '@/core/engine';
 import { isAnswerComplete } from '@/core/math';
 import type { SolutionStep, StudentAnswer, TopicContent } from '@/core/types';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
@@ -31,13 +31,16 @@ export interface ExerciseScreenProps {
   /** El aviso de «las pistas quitan crédito» ya se confirmó en esta sesión. */
   hintAck: { current: boolean };
   onBack: () => void;
+  /** Aviso de hábito para este ejercicio (null si no toca). */
+  watchFor: HabitView | null;
+  onWatchSeen: () => void;
 }
 
 type Confirm = 'hint' | 'solution' | null;
 type Sheet = 'lesson' | 'alt' | null;
 
 /** Un ejercicio de la práctica: se vuelve a montar con cada ejercicio nuevo, así el campo empieza en blanco. */
-export function ExerciseScreen({ session, view, topicId, content, plan, notice, onNotice, onView, onLearned, onFailure, hintAck, onBack }: ExerciseScreenProps) {
+export function ExerciseScreen({ session, view, topicId, content, plan, notice, onNotice, onView, onLearned, onFailure, hintAck, onBack, watchFor, onWatchSeen }: ExerciseScreenProps) {
   const navigate = useNavigate();
   const problem = view.problem;
   const meta = TOPIC_BY_ID.get(topicId);
@@ -142,6 +145,8 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
   const solutionVisible = solution !== null;
   const inFeedback = !answering && !verifying && !vDone;
   const showSolutionBtn = inFeedback && !solutionVisible;
+  const guidedNext = outcome === 'incorrect' && !!(res?.guidedNext || view.lastResult?.guidedNext);
+  const offerGuided = outcome === 'incorrect' && !guidedNext && view.canGuide;
 
   /* --------------------------------- acciones -------------------------------- */
   let actions: ReactNode;
@@ -180,8 +185,20 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
             Ver solución
           </Button>
         )}
+        {offerGuided && (
+          <Button
+            variant="secondary"
+            aria-label="Hacer uno paso a paso"
+            onClick={() => {
+              onNotice(false);
+              onView(session.startGuided());
+            }}
+          >
+            Paso a paso
+          </Button>
+        )}
         <Button className={s.rowMain} size="lg" onClick={next}>
-          {outcome === 'incorrect' ? 'Intentar otro' : 'Siguiente'}
+          {guidedNext ? 'Vamos paso a paso' : outcome === 'incorrect' ? 'Intentar otro' : 'Siguiente'}
         </Button>
       </div>
     );
@@ -240,7 +257,11 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
             message={credited ? 'Este acierto suma a tu dominio.' : view.hintsUsed > 0 ? 'Usaste una pista, así que este acierto no suma al dominio.' : 'Este acierto no sumó al dominio esta vez.'}
           />
         )}
-        {!answering && outcome === 'incorrect' && !view.solutionShown && <FeedbackPanel verdict="incorrect" message={afterFailure(res?.message)} />}
+        {!answering && outcome === 'incorrect' && !view.solutionShown && (
+          <FeedbackPanel verdict="incorrect" message={afterFailure(res?.message)}>
+            {res?.slip && <p>Fue un descuido: conservas parte de tu avance.</p>}
+          </FeedbackPanel>
+        )}
         {!answering && outcome === 'incorrect' && view.solutionShown && (
           <FeedbackPanel verdict="info" message={view.challenge ? 'Aquí tienes la solución. Los retos no afectan tu dominio.' : 'Aquí tienes la solución. Este ejercicio cuenta como fallo; con el siguiente puedes retomar el ritmo.'} />
         )}
@@ -295,7 +316,20 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
           label: 'Dominio del tema',
           text: view.challenge ? 'Modo reto · no afecta tu dominio' : `Dominio: ${view.streak} de ${view.target} aciertos seguidos`,
         }}
-        banner={notice ? <FeedbackPanel verdict="voided" message={VOIDED_MESSAGE} /> : undefined}
+        // Un solo aviso arriba: la anulación manda sobre el consejo.
+        banner={
+          notice ? (
+            <FeedbackPanel verdict="voided" message={VOIDED_MESSAGE} />
+          ) : watchFor ? (
+            <aside className={s.watch} aria-label="Ojo con esto">
+              <strong>Ojo con esto</strong>
+              <RichTextView text={watchFor.tip} />
+              <Button variant="secondary" onClick={onWatchSeen}>
+                Entendido
+              </Button>
+            </aside>
+          ) : undefined
+        }
         actions={actions}
       >
         {body}

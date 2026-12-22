@@ -229,6 +229,7 @@ try {
     ['mapa-integral', '#/mapa?curso=integral', 'text=no está en tu meta'],
     ['unidad', null, 'text=Leyenda'],
     ['perfil', '#/perfil', 'text=Tu forma de aprender'],
+    ['adaptacion', '#/perfil/adaptacion', 'text=Tu memoria'],
     ['formulario', '#/formulario', '.katex'],
     ['ajustes', '#/ajustes', 'text=Acerca de'],
     ['integridad', '#/integridad', 'text=La verdad sobre sus límites'],

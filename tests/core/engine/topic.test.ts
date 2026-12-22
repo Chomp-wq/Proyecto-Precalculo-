@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOPICS } from '@/curriculum/curriculum';
 import { curriculumGraph } from '@/core/engine/graph';
-import { ALMOST, INVALID, correctAnswer, learnFast, learnTopo, onboarded, solveBad, solveOk, topoOrder, wrongAnswer } from './helpers';
+import { ALMOST, INVALID, correctAnswer, learnFast, learnTopo, onboarded, solveBad, solveOk, topoOrder, wrongAnswer, nextNormal } from './helpers';
 
 const g = curriculumGraph();
 const ROOT = topoOrder()[0];
@@ -193,7 +193,7 @@ describe('sesión de tema: dominio', () => {
     solveBad(s);
     s.next();
     solveBad(s);
-    s.next();
+    nextNormal(s);
     const r = solveBad(s);
     expect(r.suggestion).toBeDefined();
     expect(['reread', 'prereq']).toContain(r.suggestion!.kind);
@@ -206,9 +206,9 @@ describe('sesión de tema: dominio', () => {
     // el segundo ciclo de 3 fallos ya apunta al prerrequisito más débil
     s.next();
     solveBad(s);
-    s.next();
+    nextNormal(s);
     solveBad(s);
-    s.next();
+    nextNormal(s);
     const r2 = solveBad(s);
     expect(r2.suggestion).toEqual({ kind: 'prereq', topicId: weak });
   });
@@ -220,7 +220,7 @@ describe('sesión de tema: dominio', () => {
     solveBad(s);
     s.next();
     solveBad(s);
-    s.next();
+    nextNormal(s);
     solveBad(s);
     expect(rig.engine.getTopic(ROOT).status).toBe('review');
     s.finish();
@@ -276,7 +276,7 @@ describe('sesión de tema: dominio', () => {
       solveBad(ss);
       ss.next();
       solveBad(ss);
-      ss.next();
+      nextNormal(ss);
       solveBad(ss);
       expect(rig.engine.getSnapshot().status[g.ids[pre]]).toBe('review');
       expect(rig.engine.getSnapshot().status[dependentReady]).toBe('locked');

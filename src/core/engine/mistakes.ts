@@ -2,6 +2,7 @@
  * Errores por corregir: variantes de un tema donde se falló. Se guardan con tope y caducidad,
  * y salen de la lista al acertar 2 veces seguidas esa variante.
  */
+import type { ErrorKind } from '@/core/types';
 import type { EngineCore } from './core';
 import { DAY_MS } from './srs';
 import type { MistakeRec } from './state';
@@ -20,7 +21,7 @@ export function pruneMistakes(list: MistakeRec[], now: number): MistakeRec[] {
   return fresh.sort((a, b) => b.at - a.at).slice(0, MISTAKES_MAX);
 }
 
-export function addMistake(core: EngineCore, topic: string, variant: string): void {
+export function addMistake(core: EngineCore, topic: string, variant: string, kind?: ErrorKind): void {
   const t = core.time();
   const list = core.state.mistakes;
   const found = list.find((m) => m.topic === topic && m.variant === variant);
@@ -28,7 +29,8 @@ export function addMistake(core: EngineCore, topic: string, variant: string): vo
     found.at = t;
     found.fails += 1;
     found.streak = 0;
-  } else list.push({ topic, variant, at: t, fails: 1, streak: 0 });
+    if (kind) found.kind = kind;
+  } else list.push({ topic, variant, at: t, fails: 1, streak: 0, ...(kind ? { kind } : {}) });
   core.state.mistakes = pruneMistakes(list, t);
 }
 

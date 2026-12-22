@@ -10,6 +10,7 @@ import { LiveUpdateHost } from './LiveUpdateHost';
 import { GoalEditor } from './profile/GoalEditor';
 import { IntegrityScreen } from './profile/IntegrityScreen';
 import { GoalRoute, StyleResultRoute, StyleRoute, WelcomeRoute } from './OnboardingRoutes';
+import { AdaptScreen } from './screens/AdaptScreen';
 import { CheckScreen } from './screens/CheckScreen';
 import { DevUiScreen } from './screens/DevUiScreen';
 import { EvaluationScreen } from './screens/EvaluationScreen';
@@ -81,6 +82,7 @@ export function AppRoutes() {
         <Route path="/repaso" element={general(<ReviewScreen />)} />
         <Route path="/comprobacion" element={general(<CheckScreen />)} />
         <Route path="/perfil" element={general(<ProfileScreen />)} />
+        <Route path="/perfil/adaptacion" element={general(<AdaptScreen />)} />
         <Route path="/ajustes" element={general(<SettingsScreen />)} />
         <Route path="/formulario" element={general(<FormulaScreen />)} />
         <Route path="/laboratorio" element={general(<Suspense fallback={<Spinner label="Abriendo el Laboratorio" />}><LabScreen /></Suspense>)} />

@@ -1,11 +1,14 @@
 /** Sesión de repaso espaciado: un ejercicio de nivel 2 por tema vencido (máx. 10). */
-import type { Problem, SolutionStep, StudentAnswer, TopicContent } from '@/core/types';
+import type { ErrorKind, Problem, SolutionStep, StudentAnswer, TopicContent } from '@/core/types';
 import type { EngineCore } from './core';
+import { habitViews } from './habits';
 import { expectedMs, isSuspiciouslyFast, TRUST_DELTA } from './integrity';
+import { memoryFactor, noteReview } from './memory';
+import { paceFactor } from './pace';
 import { activeMistakes, addMistake, FIX_MAX, noteCleanCorrect } from './mistakes';
 import { dueReviews } from './snapshot';
 import { implicitCredit, reviewLapse, reviewSuccess, speedFactor } from './srs';
-import type { QuizState } from './state';
+import type { MistakeRec, QuizState } from './state';
 import type { AnswerOpts, ReviewSession, ReviewSummary, ReviewView, SubmitResult } from './types';
 
 export const REVIEW_MAX = 10;
@@ -33,7 +36,10 @@ export class ReviewSessionImpl implements ReviewSession {
   static async openFix(core: EngineCore): Promise<ReviewSession> {
     const s = new ReviewSessionImpl(core, 'fix');
     // Un error por tema y variante; de temas distintos primero para no repetir el mismo tema seguido.
-    const list = activeMistakes(core).slice(0, FIX_MAX);
+    // Primero los errores del hábito activo.
+    const habits = new Set(habitViews(core.state).map((h) => h.kind));
+    const first = (m: MistakeRec) => (m.kind && habits.has(m.kind) ? 0 : 1);
+    const list = activeMistakes(core).sort((a, b) => first(a) - first(b)).slice(0, FIX_MAX);
     s.local = {
       items: list.map((m) => ({ topic: m.topic, seed: core.seed(), src: 'fix' as const, variant: m.variant, result: 'pending' as const })),
       cur: 0,
@@ -164,6 +170,10 @@ export class ReviewSessionImpl implements ReviewSession {
     if (check.verdict === 'invalid') return { ...base, outcome: 'invalid', check, message: check.message };
     if (check.verdict === 'almost' && this.attempt === 1) {
       this.attempt = 2;
+      if (check.kind) {
+        core.noteAnswer(q.items[q.cur].topic, { kind: check.kind });
+        core.commit();
+      }
       return { ...base, outcome: 'almost', check, message: check.message };
     }
     const elapsed = this.elapsed(opts);
@@ -187,9 +197,10 @@ export class ReviewSessionImpl implements ReviewSession {
         res = { ...base, outcome: 'correct', check, credited: true };
       } else {
         this.tally.lapsed += 1;
-        addMistake(core, id, this.problem.variant);
+        addMistake(core, id, this.problem.variant, check.kind);
         res = { ...base, outcome: 'incorrect', check, message: check.message, solution: this.problem.solution };
       }
+      core.noteAnswer(id, ok ? { clean: this.attempt === 1, elapsed, expected: expectedMs(this.problem) } : { kind: check.kind });
       this.phase = 'feedback';
       this.lastResult = res;
       core.commit();
@@ -203,7 +214,7 @@ export class ReviewSessionImpl implements ReviewSession {
       r.correct += 1;
       r.lastPracticed = t;
       it.result = 'correct';
-      if (isSuspiciouslyFast(this.problem, elapsed)) {
+      if (isSuspiciouslyFast(this.problem, elapsed, paceFactor(core.state))) {
         core.state.integrity.fastFlags += 1;
         core.addTrust(TRUST_DELTA.fastCorrect, 'fast-correct', id);
         core.log('fast-correct', id, { where: 'review' });
@@ -217,19 +228,23 @@ export class ReviewSessionImpl implements ReviewSession {
           r.s = 'mastered';
           this.tally.promoted.push(id);
         }
-        reviewSuccess(r, t, speedFactor(elapsed, expectedMs(this.problem)));
+        noteReview(core.state, r, true, t);
+        // La rapidez se mide contra el ritmo propio: nadie pierde intervalo por tomarse su tiempo.
+        reviewSuccess(r, t, speedFactor(elapsed, expectedMs(this.problem) * paceFactor(core.state)), memoryFactor(core.state));
         r.p = Math.max(r.p, 0.9);
         r.suspect = false;
         core.addTrust(TRUST_DELTA.cleanCorrect, 'clean-correct', id);
         this.tally.correct += 1;
         this.tally.implicit += this.creditPrereqs(id, t);
         noteCleanCorrect(core, id, this.problem.variant);
+        core.noteAnswer(id, { clean: this.attempt === 1, elapsed, expected: expectedMs(this.problem) });
         res = { ...base, outcome: 'correct', check, credited: true };
       }
     } else {
       core.recordExercise(false, elapsed, id);
       core.noteVariant(id, this.problem.variant, false);
-      res = this.lapse(id, check.message, base);
+      core.noteAnswer(id, { kind: check.kind });
+      res = this.lapse(id, check.message, base, check.kind);
     }
     this.phase = 'feedback';
     this.lastResult = res;
@@ -254,16 +269,17 @@ export class ReviewSessionImpl implements ReviewSession {
     return n;
   }
 
-  private lapse(id: string, message: string | undefined, base: SubmitResult): SubmitResult {
+  private lapse(id: string, message: string | undefined, base: SubmitResult, kind?: ErrorKind): SubmitResult {
     const core = this.core;
     const r = core.recW(id);
     r.attempts += 1;
     r.lastPracticed = core.time();
     this.q!.items[this.q!.cur].result = 'wrong';
     this.tally.lapsed += 1;
-    addMistake(core, id, this.problem!.variant);
+    addMistake(core, id, this.problem!.variant, kind);
     if (this.mode === 'review' && !core.clockAnomaly) {
-      reviewLapse(r, core.time());
+      noteReview(core.state, r, false, core.time());
+      reviewLapse(r, core.time(), memoryFactor(core.state));
       if (r.consecLapses >= 2) {
         core.toReview(id, 'two-lapses');
         this.tally.toReview.push(id);

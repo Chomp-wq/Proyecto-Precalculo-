@@ -1,9 +1,9 @@
 /**
  * Estado persistido del motor, valores por omisión y migraciones de esquema.
  */
-import type { CourseId, Modality, ModalityWeights } from '@/core/types';
+import type { CourseId, ErrorKind, Modality, ModalityWeights } from '@/core/types';
 import type { PlacementResult } from './placement';
-import type { Approach, LogEntry, Pacing } from './types';
+import type { AdaptationNotice, Approach, Area, Feel, LogEntry, Pacing } from './types';
 
 export const SCHEMA_VERSION = 2;
 export const MODALITY_LIST: Modality[] = ['visual', 'auditory', 'reading', 'kinesthetic'];
@@ -35,6 +35,10 @@ export interface TopicRecord {
   sessions: number;
   /** Intentos y aciertos limpios por variante del ejercicio (para insistir en la que más se falla). */
   variants: Record<string, VariantStat>;
+  /** Intervalo (días) del primer repaso al aprenderlo; base de «¿cómo se te hizo?». */
+  firstDays: number;
+  /** Última vez que se atoró (2 o más rondas de fallos): durante unas horas se propone otra cosa. */
+  stuckAt: number | null;
 }
 
 export interface VariantStat {
@@ -51,10 +55,13 @@ export interface MistakeRec {
   fails: number;
   /** Aciertos limpios seguidos desde el último fallo; con 2 sale de la lista. */
   streak: number;
+  /** Tipo de descuido del último fallo, si se reconoció. */
+  kind?: ErrorKind;
 }
 
 export interface Usage {
   ms: Partial<Record<Modality, number>>;
+  steps?: { seen: number; total: number };
 }
 
 export interface Outcome {
@@ -64,7 +71,62 @@ export interface Outcome {
   fast: boolean;
   exercises: number;
   failed: boolean;
+  /** Proporción de ejercicios acertados a la primera y lo que se esperaba antes de practicar. */
+  result?: number;
+  expected?: number;
 }
+
+/** Suma de diferencias «resultado − esperado» (`d`) y observaciones (`n`) por formato. */
+export type FormatEvidence = Record<Modality, { d: number; n: number }>;
+
+export const emptyFormats = (): FormatEvidence => ({
+  visual: { d: 0, n: 0 },
+  auditory: { d: 0, n: 0 },
+  reading: { d: 0, n: 0 },
+  kinesthetic: { d: 0, n: 0 },
+});
+
+export interface HabitRec {
+  /** Peso actual: sube con cada error y baja con los aciertos limpios. */
+  w: number;
+  count: number;
+  topics: string[];
+  /** Número de ejercicio de las últimas apariciones (tendencia). */
+  seen: number[];
+  active: boolean;
+}
+
+export interface NoticeRec extends AdaptationNotice {
+  /** Valor anterior, para deshacer. */
+  prev?: string;
+  area?: Area;
+}
+
+export interface AdaptState {
+  memory: { lnk: number; n: number; ok: number; noticed: boolean };
+  pace: { mean: number; n: number; noticed: boolean };
+  habits: Partial<Record<ErrorKind, HabitRec>>;
+  notices: NoticeRec[];
+  seq: number;
+  lastNotice: Partial<Record<AdaptationNotice['kind'], number>>;
+  /** Últimas respuestas a «¿cómo se te hizo?» (máx. 8). */
+  feels: { topic: string; feel: Feel }[];
+  /** Acierto reciente (media móvil), para explorar más cuando anda flojo. */
+  recent: number;
+  goalHintAt: number | null;
+}
+
+export const emptyAdapt = (): AdaptState => ({
+  memory: { lnk: 0, n: 0, ok: 0, noticed: false },
+  pace: { mean: 0, n: 0, noticed: false },
+  habits: {},
+  notices: [],
+  seq: 0,
+  lastNotice: {},
+  feels: [],
+  recent: 0.7,
+  goalHintAt: null,
+});
 
 export interface ProfileState {
   hasStyle: boolean;
@@ -79,6 +141,14 @@ export interface ProfileState {
   observedTopics: number;
   usage: Record<string, Usage>;
   outcomes: Record<string, Outcome>;
+  fx: FormatEvidence;
+  areaFx: Partial<Record<Area, FormatEvidence>>;
+  /** Formato propio de un área cuando difiere del general. */
+  areaPrimary: Partial<Record<Area, Modality>>;
+  areaLocks: Partial<Record<Area, boolean>>;
+  /** `observedTopics` en el último cambio de principal (periodo de calma). */
+  lastSwitch: number | null;
+  stepSignals: boolean[];
 }
 
 export interface QuizItem {
@@ -155,6 +225,7 @@ export interface EngineState {
   /** Orden en que se aprendieron los temas (para el formulario). */
   learnedOrder: string[];
   log: LogEntry[];
+  adapt: AdaptState;
 }
 
 export const EMPTY_WEIGHTS = (): ModalityWeights => ({ visual: 0.25, auditory: 0.25, reading: 0.25, kinesthetic: 0.25 });
@@ -181,6 +252,8 @@ export function emptyTopic(): TopicRecord {
     recentFails: 0,
     sessions: 0,
     variants: {},
+    firstDays: 0,
+    stuckAt: null,
   };
 }
 
@@ -198,6 +271,12 @@ export function emptyProfile(): ProfileState {
     observedTopics: 0,
     usage: {},
     outcomes: {},
+    fx: emptyFormats(),
+    areaFx: {},
+    areaPrimary: {},
+    areaLocks: {},
+    lastSwitch: null,
+    stepSignals: [],
   };
 }
 
@@ -226,6 +305,7 @@ export function initialState(now: number): EngineState {
     lastTopic: null,
     learnedOrder: [],
     log: [],
+    adapt: emptyAdapt(),
   };
 }
 
@@ -269,6 +349,9 @@ export function normalizeState(raw: unknown, now: number): EngineState {
   st.topics = topics;
   st.profile = merge(emptyProfile(), s.profile);
   st.mistakes = Array.isArray(s.mistakes) ? (s.mistakes as MistakeRec[]).filter((m) => m && typeof m.topic === 'string' && typeof m.variant === 'string') : [];
+  st.adapt = merge(emptyAdapt(), s.adapt);
+  st.adapt.notices = Array.isArray(st.adapt.notices) ? st.adapt.notices.filter((n) => n && typeof n.id === 'string').slice(0, 12) : [];
+  st.adapt.feels = Array.isArray(st.adapt.feels) ? st.adapt.feels.slice(-8) : [];
   st.notes = { ...((s.notes as Record<string, string>) ?? {}) };
   st.settings = { ...((s.settings as Record<string, unknown>) ?? {}) };
   st.log = Array.isArray(s.log) ? (s.log as LogEntry[]).slice(-500) : [];

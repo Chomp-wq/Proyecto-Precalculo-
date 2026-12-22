@@ -33,7 +33,7 @@ describe('diagnóstico de errores (checkProblem)', () => {
     s.finish();
     // Repaso
     await learnFast({ engine } as unknown as Rig, ids[1]).catch(() => undefined);
-    rig.clock.days(2);
+    rig.clock.days(4);
     engine.tick();
     const rv = await engine.startReview();
     const v = rv.getView();
@@ -220,7 +220,7 @@ describe('repaso: prioridad, tope diario y repaso implícito', () => {
     // Un tema aprendido con un prerrequisito directo también aprendido.
     const adv = learned.find((id) => g.prereqs[g.idx(id)].some((p) => learned.includes(g.ids[p])))!;
     const pre = g.ids[g.prereqs[g.idx(adv)].find((p) => learned.includes(g.ids[p]))!];
-    rig.clock.days(2);
+    rig.clock.days(4);
     rig.engine.tick();
     const preDue0 = rig.engine.getTopic(pre).due!;
     expect(rig.engine.getDueReviews()).toContain(pre);
@@ -299,7 +299,7 @@ describe('plan de hoy', () => {
     const s = await rig.engine.startTopic(rig.engine.getSnapshot().next!);
     solveBad(s);
     s.finish();
-    rig.clock.days(2);
+    rig.clock.days(4);
     rig.engine.tick();
     const kinds = rig.engine.getSnapshot().plan.map((p) => p.kind);
     expect(kinds.slice(0, 3)).toEqual(['review', 'fix', 'topic']);

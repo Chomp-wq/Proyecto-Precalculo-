@@ -4,12 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
 import type { PlanItem } from '@/core/engine';
 import { Badge, Button, Card, cx, EmptyState, ModalityBadge, ProgressBar, ProgressRing, Sheet } from '@/ui';
+import { AdaptationCard } from '../home/AdaptationCard';
 import { useEngine, useSnapshot } from '../engine';
 import { DailyGoalPicker } from '../home/DailyGoalPicker';
 import { mainAction } from '../home/mainAction';
 import { TopicRow } from '../home/StateIcon';
 import { STATE_LABEL, topicHref, uiState, unitTitle } from '../home/topicState';
 import { NewCoursesCard } from '../release/NewCoursesCard';
+import { newCourses } from '../release/newCourses';
 import s from '../home/home.module.css';
 import shared from '../home/shared.module.css';
 
@@ -21,6 +23,8 @@ interface PlanRow {
   title: string;
   sub: string;
   href: string;
+  topicId?: string;
+  minutes?: number;
 }
 
 function planRows(plan: PlanItem[]): PlanRow[] {
@@ -29,6 +33,7 @@ function planRows(plan: PlanItem[]): PlanRow[] {
     if (it.kind === 'review') {
       rows.push({
         key: 'review',
+        minutes: it.minutes,
         icon: <BookMarked size={20} aria-hidden={true} />,
         warn: true,
         title: `Repasar ${it.count} ${it.count === 1 ? 'tema' : 'temas'}`,
@@ -38,6 +43,7 @@ function planRows(plan: PlanItem[]): PlanRow[] {
     } else if (it.kind === 'fix') {
       rows.push({
         key: 'fix',
+        minutes: it.minutes,
         icon: <Target size={20} aria-hidden={true} />,
         title: 'Corrige tus errores',
         sub: `${it.count} ${it.count === 1 ? 'ejercicio nuevo' : 'ejercicios nuevos'} de lo que fallaste`,
@@ -48,6 +54,8 @@ function planRows(plan: PlanItem[]): PlanRow[] {
       if (!t) continue;
       rows.push({
         key: `topic-${it.topicId}`,
+        topicId: it.topicId,
+        minutes: it.minutes,
         icon: <Play size={18} aria-hidden={true} fill="currentColor" />,
         title: `${it.resume ? 'Continúa' : 'Aprende'}: ${t.title}`,
         sub: unitTitle(t.unit),
@@ -69,14 +77,14 @@ function planRows(plan: PlanItem[]): PlanRow[] {
 }
 
 /** «Hoy toca»: meta diaria con avance y una lista corta de lo que conviene hacer. */
-function TodayCard({ heroId }: { heroId: string | null }) {
+function TodayCard({ heroId, stuckId }: { heroId: string | null; stuckId: string | null }) {
   const snap = useSnapshot();
   const engine = useEngine();
   const navigate = useNavigate();
   const [edit, setEdit] = useState(false);
-  const { daily, plan, stats } = snap;
-  // El tema principal ya está arriba, en la tarjeta grande: no se repite en la lista.
-  const rows = planRows(plan).filter((r) => r.key !== 'placement' && r.key !== `topic-${heroId}`);
+  const { daily, plan, stats, goalHint } = snap;
+  // Los temas de la tarjeta grande ya están arriba: no se repiten en la lista.
+  const rows = planRows(plan).filter((r) => r.key !== 'placement' && !(r.topicId && (r.topicId === heroId || r.topicId === stuckId)));
   const unit = daily.goal.kind === 'minutes' ? 'min' : daily.goal.n === 1 ? 'ejercicio' : 'ejercicios';
   const graceRecent = stats.graceDay !== null && stats.streakDays > 0 && stats.today.day - stats.graceDay <= 2;
   return (
@@ -99,6 +107,19 @@ function TodayCard({ heroId }: { heroId: string | null }) {
         <ProgressBar value={daily.pct} label="Avance de la meta de hoy" tone={daily.reached ? 'success' : 'primary'} />
         {graceRecent && <span className={s.grace}>Tu día de gracia de la semana mantuvo viva tu racha.</span>}
       </div>
+      {goalHint && (
+        <div className={s.hint} role="group" aria-label="Propuesta de meta diaria">
+          <span className={s.hintText}>{goalHint.why}</span>
+          <div className={s.actions}>
+            <Button variant="secondary" onClick={() => engine.answerGoalHint(true)}>
+              Cambiar a {goalHint.to.n} {goalHint.to.kind === 'minutes' ? 'min' : goalHint.to.n === 1 ? 'ejercicio' : 'ejercicios'}
+            </Button>
+            <Button variant="ghost" onClick={() => engine.answerGoalHint(false)}>
+              Dejarla así
+            </Button>
+          </div>
+        </div>
+      )}
       {rows.length > 0 ? (
         <ul className={s.plan}>
           {rows.map((r) => (
@@ -109,6 +130,7 @@ function TodayCard({ heroId }: { heroId: string | null }) {
                   <span className={s.planTitle}>{r.title}</span>
                   <span className={s.planSub}>{r.sub}</span>
                 </span>
+                {!!r.minutes && <span className={s.planMin}>≈ {r.minutes} min</span>}
                 <ChevronRight size={20} aria-hidden={true} />
               </button>
             </li>
@@ -130,11 +152,16 @@ function TodayCard({ heroId }: { heroId: string | null }) {
 /** Inicio: responde a «¿qué hago ahora?» con una sola acción principal. */
 export function HomeScreen() {
   const snap = useSnapshot();
+  const engine = useEngine();
   const navigate = useNavigate();
   const action = mainAction(snap);
+  const newsVisible = !snap.needsPlacement && newCourses(engine).length > 0;
   const { stats, goalProgress: gp } = snap;
   const heroId = action.kind === 'continue' || action.kind === 'next' ? action.topicId : null;
-  const recommended = snap.recommended.filter((id) => TOPIC_BY_ID.has(id) && id !== heroId).slice(0, 5);
+  const stuck = action.kind === 'next' ? action.stuck : undefined;
+  const detour = action.kind === 'next' ? action.detour : undefined;
+  const minutes = action.kind === 'continue' || action.kind === 'next' ? action.minutes : undefined;
+  const recommended = snap.recommended.filter((id) => TOPIC_BY_ID.has(id) && id !== heroId && id !== stuck?.topicId).slice(0, 5);
 
   return (
     <>
@@ -169,22 +196,44 @@ export function HomeScreen() {
       ) : (
         <Card tone="soft" className={s.hero} aria-labelledby="home-main-title">
           <span className={s.eyebrow}>
-            {action.kind === 'placement' ? 'Para empezar' : action.kind === 'check' ? 'Antes de seguir' : action.kind === 'continue' ? 'Continuar' : 'Lo que sigue'}
+            {action.kind === 'placement'
+              ? 'Para empezar'
+              : action.kind === 'check'
+                ? 'Antes de seguir'
+                : action.kind === 'continue'
+                  ? 'Continuar'
+                  : detour === 'reinforce'
+                    ? 'Para destrabarte'
+                    : detour === 'change-of-air'
+                      ? 'Cambio de aire'
+                      : 'Lo que sigue'}
           </span>
           <h2 id="home-main-title" className={s.heroTitle}>
             {action.title}
           </h2>
-          {'unit' in action && <span className={s.heroUnit}>{action.unit}</span>}
+          {'unit' in action && (
+            <span className={s.heroUnit}>
+              {action.unit}
+              {!!minutes && ` · ≈ ${minutes} min`}
+            </span>
+          )}
           <p className={s.heroWhy}>{action.why}</p>
           <Button size="lg" block className={s.heroBtn} icon={<ArrowRight size={20} aria-hidden={true} />} onClick={() => navigate(action.href)}>
             {action.cta}
           </Button>
+          {stuck && (
+            <Button variant="ghost" block className={s.stuckBtn} onClick={() => navigate(stuck.href)}>
+              Seguir con {stuck.title}
+            </Button>
+          )}
         </Card>
       )}
 
       {!snap.needsPlacement && <NewCoursesCard />}
+      {/* Una tarjeta de aviso a la vez, siempre debajo de la acción principal. */}
+      {!newsVisible && <AdaptationCard />}
 
-      {!snap.needsPlacement && <TodayCard heroId={heroId} />}
+      {!snap.needsPlacement && <TodayCard heroId={heroId} stuckId={stuck?.topicId ?? null} />}
 
       {gp.total > 0 && (
         <Card className={s.goal}>
@@ -237,7 +286,7 @@ export function HomeScreen() {
         Laboratorio: graficador y herramientas
       </button>
 
-      <Card onClick={() => navigate('/perfil')} className={s.style} aria-label="Tu forma de aprender: ver perfil">
+      <Card onClick={() => navigate('/perfil/adaptacion')} className={s.style} aria-label="Tu forma de aprender: ver cómo me adapto a ti">
         <span className={s.h2}>Tu forma de aprender</span>
         <span className={s.styleRow}>
           <ModalityBadge modality={snap.profile.primary} />

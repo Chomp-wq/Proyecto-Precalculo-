@@ -55,6 +55,18 @@ for (let v = q.getView(); !v.done; v = q.getView()) {
 `answer()` nunca dice si fue correcta. La barra de progreso es `answered / total` (total = máximo, termina antes si ya no hay
 incertidumbre útil).
 
+## 2.1 Adaptación
+
+La especificación está en `docs/ADAPTACION.md`. Lo que la interfaz usa:
+- `snap.adapt { pace, memory, areas, habits, notices, unseen }`, `snap.nextReason`, `snap.goalHint`, minutos de `snap.plan`
+  ajustados al ritmo propio.
+- `engine.seeAdaptation(id)`, `undoAdaptation(id)` (restaura y fija), `rateTopic(id, feel)`, `answerGoalHint(accept)`.
+- `planLesson`: `area`, `areaBased`, `refresh`, `watchFor`; el bloque `explore` viene abierto. Reporta `steps` en `reportLessonUsage`.
+- Práctica: con `res.guidedNext`, `next()` abre `view.phase === 'guided'` (paso a paso, no cuenta; `finishGuided()` o `next()`
+  siguen). `view.canGuide` + `startGuided()` lo piden tras un fallo. `res.slip` marca un descuido.
+
+Módulos: `areas`, `predict` (éxito esperado), `profile` (formato, orden, ritmo), `pace`, `memory`, `habits`, `notices`.
+
 ## 3. Un tema: lección y práctica
 
 ```ts
@@ -66,7 +78,7 @@ const plan = engine.planLesson(topicId);
 - `approach`: theory-first / practice-first (`plan.theoryOnTap`: teoría a un toque) / balanced
   (`plan.afterFirstFailure`: añade el bloque secundario tras el primer fallo).
 - `plan.reveal`: `'steps'` (revelar por pasos) u `'overview'` (panorama primero).
-- `plan.explore`: ≈ 1 de cada 6 temas sugiere un bloque poco probado; `plan.shortPath` en temas `review`.
+- `plan.explore`: ≈ 1 de cada 3 temas al principio (luego ≈ 1 de cada 8) sugiere un bloque poco probado; `plan.shortPath` en temas `review`.
 
 Mientras el estudiante estudia, reporta (alimenta el perfil):
 ```ts
@@ -93,6 +105,7 @@ fallo), `s.next()` (ejercicio nuevo; semilla fresca), `s.setChallenge(true)` (ni
 `s.finish()` al salir (registra el resultado para adaptar el perfil). La sesión de práctica no se persiste a medias.
 
 Dominio: 3 aciertos con crédito seguidos (los dos últimos en nivel ≥ 2); vía rápida con 2; en `review` bastan 2.
+Primer repaso: 3 días si salió con soltura, 1 si costó (por la memoria personal).
 
 ### Verificación de proceso (cuando `view.phase === 'verifying'`)
 ```ts

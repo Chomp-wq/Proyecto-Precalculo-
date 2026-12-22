@@ -3,9 +3,9 @@
  * segura con la correcta (signo contrario, factor constante, recíproco, grados por radianes,
  * coordenadas intercambiadas…) y devuelve una pista que no revela el valor correcto.
  */
-import type { AnswerSpec, CheckResult, EquationAnswer, ExprAnswer, IntervalAnswer, Problem, RichText, SetAnswer, SimpleAnswer, StudentAnswer, TupleAnswer } from '../types';
+import type { AnswerSpec, CheckResult, EquationAnswer, ErrorKind, ExprAnswer, IntervalAnswer, Problem, RichText, SetAnswer, SimpleAnswer, StudentAnswer, TupleAnswer } from '../types';
 import type { Node } from './ast';
-import { checkAnswer, parseSetText } from './check';
+import { checkAnswer, parseSetText, sharedKind } from './check';
 import { closeEnough, samplePoints } from './equiv';
 import { compile, evalReal, evaluateComplex, variables } from './evaluate';
 import { type IntervalSet, intervalsEqual, normalizeIntervals, parseIntervals } from './intervals';
@@ -22,13 +22,23 @@ const isStr = (a: unknown): a is string => typeof a === 'string';
 
 type Relation = 'neg' | 'factor' | 'const' | 'recip' | 'deg2rad' | 'rad2deg';
 
-const MSG: Record<Relation, string> = {
-  neg: 'Tu respuesta tiene el signo contrario al correcto: revisa los signos paso a paso.',
-  factor: 'Tu respuesta difiere de la correcta solo por un factor numérico constante: revisa los coeficientes.',
-  const: 'Tu respuesta difiere de la correcta solo en una constante sumada: revisa el término independiente.',
-  recip: 'Tu respuesta parece ser el recíproco de la correcta: revisa qué va en el numerador y qué en el denominador.',
-  deg2rad: 'Parece que mezclaste grados y radianes: revisa en qué unidad trabajas.',
-  rad2deg: 'Parece que mezclaste grados y radianes: revisa en qué unidad trabajas.',
+/** Una pista con su tipo de descuido. */
+interface Diagnosis {
+  kind: ErrorKind;
+  message: string;
+}
+
+const hint = (kind: ErrorKind, message: string): Diagnosis => ({ kind, message });
+
+const ANGLE_HINT = hint('angle-unit', 'Parece que mezclaste grados y radianes: revisa en qué unidad trabajas.');
+
+const HINTS: Record<Relation, Diagnosis> = {
+  neg: hint('sign', 'Tu respuesta tiene el signo contrario al correcto: revisa los signos paso a paso.'),
+  factor: hint('factor', 'Tu respuesta difiere de la correcta solo por un factor numérico constante: revisa los coeficientes.'),
+  const: hint('constant', 'Tu respuesta difiere de la correcta solo en una constante sumada: revisa el término independiente.'),
+  recip: hint('reciprocal', 'Tu respuesta parece ser el recíproco de la correcta: revisa qué va en el numerador y qué en el denominador.'),
+  deg2rad: ANGLE_HINT,
+  rad2deg: ANGLE_HINT,
 };
 
 /** Pares (estudiante, correcta) finitos en puntos de muestreo. */
@@ -101,7 +111,7 @@ function derivCompiled(n: Node, v: string, names: string[]): ((...a: number[]) =
 }
 
 /** ¿Derivó en lugar de integrar (o integró en lugar de derivar)? Solo una variable. */
-function calculusSwap(spec: ExprAnswer, s: Node, e: Node, ctx: DiagnoseContext): string | null {
+function calculusSwap(spec: ExprAnswer, s: Node, e: Node, ctx: DiagnoseContext): Diagnosis | null {
   const names = uniq([...variables(e), ...(spec.vars ?? [])]).sort();
   if (names.length !== 1 || variables(s).some((v) => v !== names[0])) return null;
   const v = names[0]!;
@@ -122,13 +132,13 @@ function calculusSwap(spec: ExprAnswer, s: Node, e: Node, ctx: DiagnoseContext):
   if (spec.plusC) {
     // la correcta es una antiderivada: ¿el estudiante escribió su derivada (el integrando o más)?
     const dF = derivCompiled(e, v, names);
-    if (dF && cmp(S, dF) && !cmp(dF, F)) return 'Tu respuesta parece la derivada de la correcta: aquí hay que integrar, no derivar.';
+    if (dF && cmp(S, dF) && !cmp(dF, F)) return hint('derive-integrate', 'Tu respuesta parece la derivada de la correcta: aquí hay que integrar, no derivar.');
     return null;
   }
   if (!ctx.derivative) return null;
   // la correcta es una derivada: ¿la derivada del estudiante es la correcta (o sea, integró)?
   const dS = derivCompiled(s, v, names);
-  if (dS && cmp(dS, F) && !cmp(S, F)) return 'Tu respuesta parece una antiderivada de la correcta: aquí hay que derivar, no integrar.';
+  if (dS && cmp(dS, F) && !cmp(S, F)) return hint('derive-integrate', 'Tu respuesta parece una antiderivada de la correcta: aquí hay que derivar, no integrar.');
   return null;
 }
 
@@ -136,16 +146,16 @@ function calculusSwap(spec: ExprAnswer, s: Node, e: Node, ctx: DiagnoseContext):
 /*  Escalares                                                           */
 /* ------------------------------------------------------------------ */
 
-function scalarMessage(sv: number, ev: number): string | null {
+function diagnoseScalar(sv: number, ev: number): Diagnosis | null {
   if (!Number.isFinite(sv) || !Number.isFinite(ev)) return null;
   const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
-  if (ev !== 0 && near(sv, -ev)) return MSG.neg;
+  if (ev !== 0 && near(sv, -ev)) return HINTS.neg;
   if (Math.abs(ev) > 1e-9 && Math.abs(sv) > 1e-9) {
-    if (Math.abs(Math.abs(ev) - 1) > 1e-9 && near(sv, 1 / ev)) return MSG.recip;
-    if (near(sv, (ev * 180) / Math.PI) || near(sv, (ev * Math.PI) / 180)) return MSG.deg2rad;
-    if (near(sv, ev * Math.PI) || near(sv, ev / Math.PI)) return 'Revisa si te falta o te sobra un factor π.';
+    if (Math.abs(Math.abs(ev) - 1) > 1e-9 && near(sv, 1 / ev)) return HINTS.recip;
+    if (near(sv, (ev * 180) / Math.PI) || near(sv, (ev * Math.PI) / 180)) return ANGLE_HINT;
+    if (near(sv, ev * Math.PI) || near(sv, ev / Math.PI)) return hint('factor', 'Revisa si te falta o te sobra un factor π.');
     for (const k of [2, 3, 4, 10]) {
-      if (near(sv, ev * k) || near(sv, ev / k)) return 'Tu valor y el correcto difieren por un factor entero sencillo: revisa si te sobra o te falta un coeficiente.';
+      if (near(sv, ev * k) || near(sv, ev / k)) return hint('factor', 'Tu valor y el correcto difieren por un factor entero sencillo: revisa si te sobra o te falta un coeficiente.');
     }
     if (near(sv, ev * ev) && Math.abs(ev - 1) > 1e-9) return null;
   }
@@ -175,7 +185,7 @@ function reflect(a: IntervalSet): IntervalSet {
   return normalizeIntervals(a.pieces.map((p) => ({ lo: -p.hi, hi: -p.lo, loClosed: p.hiClosed, hiClosed: p.loClosed })));
 }
 
-function diagnoseInterval(spec: IntervalAnswer, text: string): string | null {
+function diagnoseInterval(spec: IntervalAnswer, text: string): Diagnosis | null {
   let s: IntervalSet;
   let c: IntervalSet;
   try {
@@ -185,10 +195,10 @@ function diagnoseInterval(spec: IntervalAnswer, text: string): string | null {
     return null;
   }
   if (intervalsEqual(s, complement(c)) && c.pieces.length > 0) {
-    return 'Escribiste justo el complemento: revisa si se pide donde la condición se cumple o donde no se cumple.';
+    return hint('complement', 'Escribiste justo el complemento: revisa si se pide donde la condición se cumple o donde no se cumple.');
   }
   const r = reflect(c);
-  if (!intervalsEqual(r, c) && intervalsEqual(s, r)) return 'Parece que cambiaste el signo de los extremos: revisa la dirección de la desigualdad al despejar.';
+  if (!intervalsEqual(r, c) && intervalsEqual(s, r)) return hint('complement', 'Parece que cambiaste el signo de los extremos: revisa la dirección de la desigualdad al despejar.');
   return null;
 }
 
@@ -203,7 +213,7 @@ const numOf = (t: unknown): number => {
   return evalReal(r.node, {});
 };
 
-function diagnoseSet(spec: SetAnswer, answer: StudentAnswer): string | null {
+function diagnoseSet(spec: SetAnswer, answer: StudentAnswer): Diagnosis | null {
   if (spec.vars && spec.vars.length) return null;
   if (!isStr(answer)) return null;
   const parsed = parseSetText(answer);
@@ -214,20 +224,20 @@ function diagnoseSet(spec: SetAnswer, answer: StudentAnswer): string | null {
   const same = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)) + (spec.tol ?? 0);
   const has = (arr: number[], x: number): boolean => arr.some((y) => same(x, y));
   if (spec.ordered) {
-    if (sv.length === ev.length && sv.every((x, i) => has([ev[ev.length - 1 - i]!], x)) && !sv.every((x, i) => same(x, ev[i]!))) return 'Tienes los valores en orden inverso.';
+    if (sv.length === ev.length && sv.every((x, i) => has([ev[ev.length - 1 - i]!], x)) && !sv.every((x, i) => same(x, ev[i]!))) return hint('order', 'Tienes los valores en orden inverso.');
     return null;
   }
   if (sv.every((x) => has(ev, -x)) && ev.every((x) => has(sv.map((y) => -y), x)) && !ev.every((x) => has(sv, x))) {
-    return 'Tus valores tienen el signo contrario a los correctos: revisa los signos.';
+    return hint('sign', 'Tus valores tienen el signo contrario a los correctos: revisa los signos.');
   }
   const missing = ev.filter((x) => !has(sv, x));
   const extra = sv.filter((x) => !has(ev, x));
-  if (missing.length && !extra.length) return 'Vas bien, pero faltan soluciones: revisa si perdiste alguna al resolver (por ejemplo, el caso negativo o una raíz).';
-  if (extra.length && !missing.length) return 'Todas las soluciones correctas están en tu lista, pero sobra alguna: compruébalas en la ecuación original.';
+  if (missing.length && !extra.length) return hint('missing-solutions', 'Vas bien, pero faltan soluciones: revisa si perdiste alguna al resolver (por ejemplo, el caso negativo o una raíz).');
+  if (extra.length && !missing.length) return hint('extra-solutions', 'Todas las soluciones correctas están en tu lista, pero sobra alguna: compruébalas en la ecuación original.');
   return null;
 }
 
-function diagnoseTuple(spec: TupleAnswer, answer: StudentAnswer): string | null {
+function diagnoseTuple(spec: TupleAnswer, answer: StudentAnswer): Diagnosis | null {
   if (!Array.isArray(answer) || (spec.match && spec.match !== 'exact')) return null;
   const sv = (answer as unknown[]).map(numOf);
   const ev = spec.values.map((v) => numOf(v));
@@ -237,16 +247,16 @@ function diagnoseTuple(spec: TupleAnswer, answer: StudentAnswer): string | null 
     const sw = ev.slice();
     [sw[0], sw[1]] = [ev[1]!, ev[0]!];
     if (sw.every((x, i) => same(sv[i]!, x)) && !ev.every((x, i) => same(sv[i]!, x))) {
-      return spec.brackets === 'angle'
+      return hint('order', spec.brackets === 'angle'
         ? 'Parece que intercambiaste las componentes: revisa cuál va en cada posición.'
-        : 'Parece que intercambiaste las coordenadas: revisa cuál va primero y cuál después.';
+        : 'Parece que intercambiaste las coordenadas: revisa cuál va primero y cuál después.');
     }
-    if (ev.some((x) => Math.abs(x) > 1e-9) && sv.every((x, i) => same(x, -ev[i]!))) return 'Todas tus componentes tienen el signo contrario: revisa el sentido.';
+    if (ev.some((x) => Math.abs(x) > 1e-9) && sv.every((x, i) => same(x, -ev[i]!))) return hint('sign', 'Todas tus componentes tienen el signo contrario: revisa el sentido.');
   }
   return null;
 }
 
-function diagnoseMatrix(rows: string[][], answer: StudentAnswer): string | null {
+function diagnoseMatrix(rows: string[][], answer: StudentAnswer): Diagnosis | null {
   if (!Array.isArray(answer) || rows.length === 0) return null;
   const R = rows.length;
   const C = rows[0]!.length;
@@ -257,13 +267,13 @@ function diagnoseMatrix(rows: string[][], answer: StudentAnswer): string | null 
   if (sv.flat().some(Number.isNaN) || ev.flat().some(Number.isNaN)) return null;
   const same = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
   if (R === C && sv.length === R && sv.every((r, i) => r.every((x, j) => same(x, ev[j]![i]!))) && !sv.every((r, i) => r.every((x, j) => same(x, ev[i]![j]!)))) {
-    return 'Parece que escribiste la transpuesta: revisa qué es fila y qué es columna.';
+    return hint('order', 'Parece que escribiste la transpuesta: revisa qué es fila y qué es columna.');
   }
-  if (sv.every((r, i) => r.every((x, j) => same(x, -ev[i]![j]!))) && ev.flat().some((x) => Math.abs(x) > 1e-9)) return 'Todas tus entradas tienen el signo contrario: revisa los signos.';
+  if (sv.every((r, i) => r.every((x, j) => same(x, -ev[i]![j]!))) && ev.flat().some((x) => Math.abs(x) > 1e-9)) return hint('sign', 'Todas tus entradas tienen el signo contrario: revisa los signos.');
   return null;
 }
 
-function diagnoseComplex(spec: { re: string; im: string }, answer: StudentAnswer): string | null {
+function diagnoseComplex(spec: { re: string; im: string }, answer: StudentAnswer): Diagnosis | null {
   if (!isStr(answer)) return null;
   const sa = tryParse(answer, { complex: true });
   if (!sa.ok) return null;
@@ -272,9 +282,9 @@ function diagnoseComplex(spec: { re: string; im: string }, answer: StudentAnswer
   const re = numOf(spec.re);
   const im = numOf(spec.im);
   const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
-  if (near(zs.re, re) && near(zs.im, -im) && im !== 0) return 'Escribiste el conjugado: revisa el signo de la parte imaginaria.';
-  if (near(zs.re, im) && near(zs.im, re) && re !== im) return 'Parece que intercambiaste la parte real y la imaginaria.';
-  if (near(zs.re, -re) && near(zs.im, -im)) return 'Tu número es el opuesto del correcto: revisa los signos.';
+  if (near(zs.re, re) && near(zs.im, -im) && im !== 0) return hint('sign', 'Escribiste el conjugado: revisa el signo de la parte imaginaria.');
+  if (near(zs.re, im) && near(zs.im, re) && re !== im) return hint('order', 'Parece que intercambiaste la parte real y la imaginaria.');
+  if (near(zs.re, -re) && near(zs.im, -im)) return hint('sign', 'Tu número es el opuesto del correcto: revisa los signos.');
   return null;
 }
 
@@ -291,7 +301,7 @@ function evalComplexSafe(n: Node): { re: number; im: number } | null {
 /*  Despachador                                                         */
 /* ------------------------------------------------------------------ */
 
-function diagnoseExpr(spec: ExprAnswer, answer: StudentAnswer, ctx: DiagnoseContext): string | null {
+function diagnoseExpr(spec: ExprAnswer, answer: StudentAnswer, ctx: DiagnoseContext): Diagnosis | null {
   if (!isStr(answer)) return null;
   const r = tryParse(answer);
   if (!r.ok) return null;
@@ -307,13 +317,13 @@ function diagnoseExpr(spec: ExprAnswer, answer: StudentAnswer, ctx: DiagnoseCont
     const ed = derivCompiled(e, names[0]!, names);
     if (!sd || !ed) return null;
     const rel = relateExprs(toNode(toExpr(diff(r.node, names[0]!))), toNode(toExpr(diff(e, names[0]!))), { vars: spec.vars, domain: spec.domain }, false);
-    return rel === 'neg' || rel === 'factor' ? MSG[rel] : null;
+    return rel === 'neg' || rel === 'factor' ? HINTS[rel] : null;
   }
   const rel = relateExprs(r.node, e, { vars: spec.vars, domain: spec.domain }, false);
-  return rel ? MSG[rel] : null;
+  return rel ? HINTS[rel] : null;
 }
 
-function diagnoseEquation(spec: EquationAnswer, answer: StudentAnswer): string | null {
+function diagnoseEquation(spec: EquationAnswer, answer: StudentAnswer): Diagnosis | null {
   if (!isStr(answer) || (spec.form ?? 'implicit') !== 'explicit') return null;
   const parts = answer.split('=');
   if (parts.length !== 2) return null;
@@ -324,14 +334,14 @@ function diagnoseEquation(spec: EquationAnswer, answer: StudentAnswer): string |
   const other = toExpr(l.node) === key ? rr.node : toExpr(rr.node) === key ? l.node : null;
   if (!other) return null;
   const rel = relateExprs(other, toNode(spec.rhs), { vars: spec.vars }, false);
-  return rel ? MSG[rel] : null;
+  return rel ? HINTS[rel] : null;
 }
 
-function diagnoseSimple(spec: SimpleAnswer, answer: StudentAnswer, ctx: DiagnoseContext): string | null {
+function diagnoseSimple(spec: SimpleAnswer, answer: StudentAnswer, ctx: DiagnoseContext): Diagnosis | null {
   switch (spec.kind) {
     case 'number': {
       if (spec.special || !isStr(answer)) return null;
-      return scalarMessage(numOf(answer), spec.value);
+      return diagnoseScalar(numOf(answer), spec.value);
     }
     case 'expr': return diagnoseExpr(spec, answer, ctx);
     case 'equation': return diagnoseEquation(spec, answer);
@@ -344,9 +354,9 @@ function diagnoseSimple(spec: SimpleAnswer, answer: StudentAnswer, ctx: Diagnose
       if (!Array.isArray(answer) || answer.length !== spec.items.length) return null;
       const a = answer as number[];
       const n = a.length;
-      if (a.every((x, i) => x === n - 1 - i)) return 'Tienes los elementos en el orden inverso: revisa cuál va primero.';
+      if (a.every((x, i) => x === n - 1 - i)) return hint('order', 'Tienes los elementos en el orden inverso: revisa cuál va primero.');
       const diffs = a.map((x, i) => (x === i ? -1 : i)).filter((i) => i >= 0);
-      if (diffs.length === 2 && diffs[1]! === diffs[0]! + 1) return 'Hay dos elementos consecutivos intercambiados: casi lo tienes.';
+      if (diffs.length === 2 && diffs[1]! === diffs[0]! + 1) return hint('order', 'Hay dos elementos consecutivos intercambiados: casi lo tienes.');
       return null;
     }
     default: return null;
@@ -359,24 +369,31 @@ export interface DiagnoseContext {
   derivative?: boolean;
 }
 
-/** Pista específica para una respuesta incorrecta, o `null` si no hay una de la que se esté seguro. */
-export function diagnoseWrong(spec: AnswerSpec, answer: StudentAnswer, ctx: DiagnoseContext = {}): RichText | null {
+/** Pista (y tipo) para una respuesta incorrecta. En 'multi' el tipo solo va si lo comparten las partes falladas. */
+function diagnose(spec: AnswerSpec, answer: StudentAnswer, ctx: DiagnoseContext): { kind?: ErrorKind; message: string } | null {
   try {
-    if (spec.kind === 'multi') {
-      if (!Array.isArray(answer)) return null;
-      for (let i = 0; i < spec.parts.length; i++) {
-        const part = spec.parts[i]!;
-        const a = (answer as StudentAnswer[])[i] as StudentAnswer;
-        if (checkAnswer(part.answer, a).verdict !== 'incorrect') continue;
-        const m = diagnoseSimple(part.answer, a, ctx);
-        if (m) return `Parte ${i + 1}: ${m}`;
-      }
-      return null;
+    if (spec.kind !== 'multi') return diagnoseSimple(spec, answer, ctx);
+    if (!Array.isArray(answer)) return null;
+    let message: string | null = null;
+    const kinds: (ErrorKind | undefined)[] = [];
+    for (let i = 0; i < spec.parts.length; i++) {
+      const part = spec.parts[i]!;
+      const a = (answer as StudentAnswer[])[i] as StudentAnswer;
+      const res = checkAnswer(part.answer, a);
+      if (res.verdict === 'correct') continue;
+      const d = res.verdict === 'incorrect' ? diagnoseSimple(part.answer, a, ctx) : null;
+      kinds.push(d?.kind ?? res.kind);
+      if (d) message ??= `Parte ${i + 1}: ${d.message}`;
     }
-    return diagnoseSimple(spec, answer, ctx);
+    return message === null ? null : { kind: sharedKind(kinds), message };
   } catch {
     return null;
   }
+}
+
+/** Pista específica para una respuesta incorrecta, o `null` si no hay una de la que se esté seguro. */
+export function diagnoseWrong(spec: AnswerSpec, answer: StudentAnswer, ctx: DiagnoseContext = {}): RichText | null {
+  return diagnose(spec, answer, ctx)?.message ?? null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -445,14 +462,15 @@ export function sameAsTrap(spec: AnswerSpec, trap: StudentAnswer, answer: Studen
 /**
  * Califica un problema: `checkAnswer` más, si la respuesta es 'incorrect', el mensaje de la primera
  * trampa del autor que coincida con lo que escribió el estudiante o, si no, el diagnóstico genérico.
+ * El tipo de descuido (`kind`) sale siempre del diagnóstico genérico.
  */
 export function checkProblem(problem: Pick<Problem, 'answer' | 'traps' | 'oracle'>, answer: StudentAnswer): CheckResult {
   const res = checkAnswer(problem.answer, answer);
   if (res.verdict !== 'incorrect') return res;
-  for (const t of problem.traps ?? []) {
-    if (sameAsTrap(problem.answer, t.answer, answer)) return { ...res, message: t.message };
-  }
   const oracles = problem.oracle === undefined ? [] : Array.isArray(problem.oracle) ? problem.oracle : [problem.oracle];
-  const d = diagnoseWrong(problem.answer, answer, { derivative: oracles.some((o) => o.kind === 'derivative') });
-  return d ? { ...res, message: d } : res;
+  const d = diagnose(problem.answer, answer, { derivative: oracles.some((o) => o.kind === 'derivative') });
+  const trap = (problem.traps ?? []).find((t) => sameAsTrap(problem.answer, t.answer, answer));
+  const message = trap?.message ?? d?.message;
+  const kind = d?.kind ?? res.kind;
+  return { ...res, ...(message === undefined ? {} : { message }), ...(kind ? { kind } : {}) };
 }

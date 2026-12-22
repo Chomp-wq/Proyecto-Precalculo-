@@ -1,16 +1,21 @@
 /** Construcción de la instantánea observable (`getSnapshot`). */
-import { COURSES, UNITS } from '@/curriculum/curriculum';
+import { COURSES, TOPIC_BY_ID, UNITS } from '@/curriculum/curriculum';
 import { explanations, rankModalities } from './profile';
 import type { EngineCore } from './core';
 import { DAY_MS } from './srs';
 import { checkThresholds } from './integrity';
 import { activeMistakes, FIX_MAX } from './mistakes';
-import { computeStreak, dailyProgress, DAILY_GOAL_KEY, paceOf, readDailyGoal, unitStrengths, weeklyStats } from './plan';
+import { computeStreak, dailyProgress, DAILY_GOAL_KEY, goalSuggestion, paceOf, readDailyGoal, unitStrengths, weeklyStats } from './plan';
+import { adaptView } from './notices';
+import { paceFactor } from './pace';
+import { predictor, recallOf } from './predict';
 import { questionBudget } from './placement';
 import type {
   CourseSummary,
   DayStat,
   EngineSnapshot,
+  GoalHint,
+  NextReason,
   PlanItem,
   ProfileView,
   StatsView,
@@ -137,19 +142,40 @@ function statsView(core: EngineCore): StatsView {
   };
 }
 
-/** Temas recomendados dentro del alcance de la meta, mejor primero. */
-function recommend(core: EngineCore, statuses: TopicStatus[]): string[] {
+/** Tras atorarse en un tema, durante este tiempo se propone otra cosa primero. */
+export const STUCK_MS = 20 * 3_600_000;
+
+const isStuck = (core: EngineCore, id: string, t: number) => {
+  const r = core.state.topics[id];
+  return !!r && r.s === 'learning' && r.failRounds >= 2 && r.stuckAt !== null && t - r.stuckAt < STUCK_MS && !reinforced(core, id);
+};
+
+/** ¿Ya reforzó, después de atorarse, un prerrequisito en el que se apoya? Entonces toca volver a intentarlo. */
+function reinforced(core: EngineCore, id: string): boolean {
+  const at = core.state.topics[id]?.stuckAt ?? null;
+  if (at === null) return false;
+  return core.effPrereqs[core.graph.idx(id)].some((i) => {
+    const r = core.state.topics[core.graph.ids[i]];
+    return !!r && (r.s === 'learned' || r.s === 'mastered') && r.p >= 0.8 && (r.lastPracticed ?? 0) > at;
+  });
+}
+
+/** Temas recomendados dentro del alcance de la meta, mejor primero, y por qué va ese primero. */
+function recommend(core: EngineCore, statuses: TopicStatus[]): { ids: string[]; reason: NextReason | null } {
   const g = core.graph;
   const { scope, dist } = core.scope();
+  const t = core.time();
+  const expected = predictor(core);
   const learning: number[] = [];
+  const stuck: number[] = [];
   const review: number[] = [];
-  const ready: { i: number; score: number }[] = [];
+  const ready: { i: number; score: number; unlocks: number; sameUnit: boolean }[] = [];
   const last = core.state.lastTopic;
   const curUnit = last && g.has(last) ? g.unitOf[g.idx(last)] : null;
   const rec = (i: number) => core.state.topics[g.ids[i]];
   for (const i of scope) {
     const st = statuses[i];
-    if (st === 'learning') learning.push(i);
+    if (st === 'learning') (isStuck(core, g.ids[i], t) ? stuck : learning).push(i);
     else if (st === 'review') review.push(i);
     else if (st === 'ready') {
       // Cuántos temas directos quedarían listos al aprender este.
@@ -160,20 +186,62 @@ function recommend(core: EngineCore, statuses: TopicStatus[]): string[] {
       }
       const downstream = Math.min(1, g.descendants(i).idx.length / 30);
       const closeness = 1 / (1 + (dist.get(i) ?? 5));
+      // Lo ideal es un reto alcanzable: éxito esperado cercano a 0.8.
+      const fit = 1 - Math.min(1, Math.abs(expected(g.ids[i]) - 0.8) / 0.4);
+      const sameUnit = !!curUnit && g.unitOf[i] === curUnit;
       const score =
-        (curUnit && g.unitOf[i] === curUnit ? 2 : 0) +
-        1.5 * Math.min(1, unlocks / 3) +
-        0.5 * downstream +
-        1.5 * closeness -
-        0.01 * g.depth[i];
-      ready.push({ i, score });
+        (sameUnit ? 2 : 0) + 1.5 * Math.min(1, unlocks / 3) + 0.5 * downstream + 1.5 * closeness + fit - 0.01 * g.depth[i];
+      ready.push({ i, score, unlocks, sameUnit });
     }
   }
   const byRecent = (a: number, b: number) => (rec(b)?.lastPracticed ?? 0) - (rec(a)?.lastPracticed ?? 0) || a - b;
   learning.sort(byRecent);
+  stuck.sort(byRecent);
   review.sort(byRecent);
   ready.sort((a, b) => b.score - a.score || a.i - b.i);
-  return [...learning, ...review, ...ready.map((r) => r.i)].map((i) => g.ids[i]);
+  let order = [...learning, ...review, ...ready.map((r) => r.i)];
+  let reason: NextReason | null = null;
+  if (stuck.length) {
+    const title = TOPIC_BY_ID.get(g.ids[stuck[0]])!.title;
+    const weak = core.effPrereqs[stuck[0]]
+      .map((i) => ({ i, recall: recallOf(core.rec(g.ids[i]), t), p: core.rec(g.ids[i]).p }))
+      .filter((x) => x.recall < 0.85 || x.p < 0.8)
+      .sort((a, b) => a.p - b.p || a.recall - b.recall)[0];
+    // Cambio de aire: lo que ya tenía empezado o un tema de otra unidad.
+    const other = learning[0] ?? review[0] ?? (ready.find((r) => g.unitOf[r.i] !== g.unitOf[stuck[0]]) ?? ready[0])?.i;
+    const pick = weak?.i ?? other;
+    if (pick !== undefined) {
+      order = [pick, ...order.filter((i) => i !== pick)];
+      reason = weak
+        ? { kind: 'reinforce', why: `Antes de volver a «${title}», conviene reforzar esto en lo que se apoya.` }
+        : { kind: 'change-of-air', why: `«${title}» puede esperar un rato; aquí tienes algo distinto para avanzar.` };
+    }
+    order = [...order, ...stuck];
+  }
+  const top = order[0];
+  if (!reason && top !== undefined) {
+    const st = statuses[top];
+    const r = ready.find((x) => x.i === top);
+    if (st === 'learning') {
+      const back = (rec(top)?.failRounds ?? 0) >= 2 && reinforced(core, g.ids[top]);
+      reason = { kind: 'continue', why: back ? 'Ya reforzaste en lo que se apoya: buen momento para volver a intentarlo.' : 'Sigues donde te quedaste.' };
+    }
+    else if (st === 'review') reason = { kind: 'relearn', why: 'Conviene volver a aprenderlo para afianzarlo.' };
+    else if (!core.state.learnedOrder.length) reason = { kind: 'start', why: 'Es un buen punto de partida.' };
+    else if (r?.sameUnit) reason = { kind: 'same-unit', why: 'Sigue la unidad en la que vas.' };
+    else if (r && r.unlocks >= 2) reason = { kind: 'unlocks', why: 'Al aprenderlo se abren varios temas.' };
+    else if ((dist.get(top) ?? 5) <= 1) reason = { kind: 'near-goal', why: 'Te acerca a tu meta.' };
+    else reason = { kind: 'good-fit', why: 'Es un reto a tu medida.' };
+  }
+  return { ids: order.map((i) => g.ids[i]), reason };
+}
+
+/** Propuesta de meta diaria (no se repite en 14 días tras responderla). */
+export function goalHintOf(core: EngineCore): GoalHint | null {
+  const st = core.state;
+  const t = core.time();
+  if (st.adapt.goalHintAt !== null && t - st.adapt.goalHintAt < 14 * DAY_MS) return null;
+  return goalSuggestion(readDailyGoal(st.settings[DAILY_GOAL_KEY]), st.stats.days, core.dayKey(t));
 }
 
 function continueList(core: EngineCore): { id: string; lastActivity: number }[] {
@@ -194,14 +262,19 @@ export function buildTodayPlan(i: {
   mistakes: number;
   cont: string | null;
   next: string | null;
+  /** El tema que sigue ya se aprendió: solo se refuerza. */
+  nextKnown?: boolean;
+  /** Tiempo propio respecto al estimado. */
+  pace?: number;
 }): PlanItem[] {
+  const min = (n: number) => Math.max(1, Math.round(n * (i.pace ?? 1)));
   if (i.needsPlacement) return [{ kind: 'placement', started: i.placementStarted }];
   if (i.kc.mandatory) return [{ kind: 'check', mandatory: true }];
   const items: PlanItem[] = [];
-  if (i.due > 0) items.push({ kind: 'review', count: i.due, total: i.dueTotal, minutes: Math.max(1, i.due) });
-  if (i.mistakes > 0) items.push({ kind: 'fix', count: Math.min(FIX_MAX, i.mistakes), minutes: Math.min(FIX_MAX, i.mistakes) });
-  if (i.cont) items.push({ kind: 'topic', topicId: i.cont, resume: true, minutes: 8 });
-  else if (i.next) items.push({ kind: 'topic', topicId: i.next, resume: false, minutes: 12 });
+  if (i.due > 0) items.push({ kind: 'review', count: i.due, total: i.dueTotal, minutes: min(i.due) });
+  if (i.mistakes > 0) items.push({ kind: 'fix', count: Math.min(FIX_MAX, i.mistakes), minutes: min(Math.min(FIX_MAX, i.mistakes)) });
+  if (i.cont) items.push({ kind: 'topic', topicId: i.cont, resume: true, minutes: min(8) });
+  else if (i.next) items.push({ kind: 'topic', topicId: i.next, resume: false, minutes: min(i.nextKnown ? 5 : 12) });
   if (i.kc.due) items.push({ kind: 'check', mandatory: false });
   return items.slice(0, 4);
 }
@@ -223,7 +296,7 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     };
   });
   const { scope } = core.scope();
-  const recommended = recommend(core, statuses);
+  const { ids: recommended, reason: nextReason } = recommend(core, statuses);
   const pl = st.placement;
   const kc = core.knowledgeCheckStatus();
   const t = core.time();
@@ -237,6 +310,7 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
   if (st.check.sinceAt !== null) consider(st.check.sinceAt + checkThresholds(core.level()).days * DAY_MS);
   // Cambio de día local: renueva rachas y estadísticas del día.
   consider((core.dayKey(t) + 1) * DAY_MS + new Date(t).getTimezoneOffset() * 60_000);
+  for (const r of Object.values(st.topics)) if (r.stuckAt !== null) consider(r.stuckAt + STUCK_MS);
   consider(st.placement.suspendedUntil);
   consider(st.check.active?.suspendedUntil);
   consider(st.review.active?.suspendedUntil);
@@ -248,6 +322,8 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
   const goalProgress = countsOf(statuses, scope, core.avail);
   const dayKeys = Object.keys(st.stats.days).map(Number);
   const firstDay = dayKeys.length ? Math.min(...dayKeys) : dayNow;
+  // En un rodeo (reforzar o cambiar de aire), el plan propone lo mismo que la tarjeta principal.
+  const detour = nextReason?.kind === 'reinforce' || nextReason?.kind === 'change-of-air';
   const plan = buildTodayPlan({
     needsPlacement: !!st.goal && pl.status !== 'done' && pl.status !== 'skipped',
     placementStarted: pl.status === 'active' || pl.status === 'suspended',
@@ -255,8 +331,10 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     due: due.length,
     dueTotal,
     mistakes: mistakes.length,
-    cont: continueList(core)[0]?.id ?? null,
+    cont: detour ? null : (continueList(core).find((c) => !isStuck(core, c.id, t))?.id ?? null),
     next: recommended[0] ?? null,
+    nextKnown: nextReason?.kind === 'reinforce',
+    pace: paceFactor(st),
   });
   const snap: EngineSnapshot = {
     version: core.version,
@@ -274,9 +352,9 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     continueLearning: continueList(core),
     recommended,
     next: recommended[0] ?? null,
-    nextReason: null,
-    adapt: { pace: null, memory: null, areas: [], habits: [], notices: [], unseen: null },
-    goalHint: null,
+    nextReason,
+    adapt: adaptView(st),
+    goalHint: goalHintOf(core),
     dueReviews: due,
     dueTotal,
     mistakes: { count: mistakes.length, items: mistakes.slice(0, FIX_MAX).map((m) => ({ topic: m.topic, variant: m.variant, fails: m.fails })) },

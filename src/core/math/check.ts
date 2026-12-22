@@ -6,6 +6,7 @@ import type {
   ChoiceOption,
   ComplexAnswer,
   EquationAnswer,
+  ErrorKind,
   ExprAnswer,
   IntervalAnswer,
   MatrixAnswer,
@@ -39,10 +40,24 @@ import { type Graded, MSG_WRONG, gradeScalar, specialWord, targetFromString } fr
 /* ------------------------------------------------------------------ */
 
 const OK: CheckResult = { verdict: 'correct' };
-const wrong = (message: string = MSG_WRONG): CheckResult => ({ verdict: 'incorrect', message });
-const almost = (message: string): CheckResult => ({ verdict: 'almost', message });
+const withKind = (r: CheckResult, kind?: ErrorKind): CheckResult => (kind ? { ...r, kind } : r);
+const wrong = (message: string = MSG_WRONG, kind?: ErrorKind): CheckResult => withKind({ verdict: 'incorrect', message }, kind);
+const almost = (message: string, kind?: ErrorKind): CheckResult => withKind({ verdict: 'almost', message }, kind);
 const invalid = (message: string): CheckResult => ({ verdict: 'invalid', message });
-const fromGraded = (g: Graded): CheckResult => (g.verdict === 'correct' ? OK : { verdict: g.verdict, message: g.message });
+
+/** Tipo de un «casi» de forma: decimal aproximado o forma sin terminar. */
+const formKind = (message: string): ErrorKind => (message.includes('aproximación') ? 'rounding' : 'form');
+
+function fromGraded(g: Graded): CheckResult {
+  if (g.verdict === 'correct') return OK;
+  const m = g.message ?? '';
+  const kind = g.verdict === 'almost' ? formKind(m) : g.verdict === 'incorrect' && m.includes('revisa el signo') ? 'sign' : undefined;
+  return withKind({ verdict: g.verdict, message: g.message }, kind);
+}
+
+/** El tipo que comparten todos los elementos, si todos tienen uno y es el mismo. */
+export const sharedKind = (kinds: (ErrorKind | undefined)[]): ErrorKind | undefined =>
+  kinds.every((k) => k === kinds[0]) ? kinds[0] : undefined;
 
 const uniq = <T,>(xs: T[]): T[] => [...new Set(xs)];
 const isStr = (a: unknown): a is string => typeof a === 'string';
@@ -137,7 +152,7 @@ function plusCCheck(spec: ExprAnswer, s: Node, e: Node): CheckResult {
   }
   if (!conclusive || !constant) return wrong();
   if (cName) return dependsOnC ? OK : wrong('Revisa la constante de integración: debe aparecer como + C');
-  return almost('Falta la constante de integración + C');
+  return almost('Falta la constante de integración + C', 'missing-c');
 }
 
 /** Con valores mayores, restar dos expresiones pierde las cifras de la constante (e^{3x} en x = 12 vale 4e15). */
@@ -197,6 +212,7 @@ function checkOde(spec: ExprAnswer, s: Node): CheckResult {
       : rep.rank === 0
         ? 'Tu expresión satisface la ecuación, pero la solución general de una ecuación de segundo orden lleva dos constantes arbitrarias (C_1 y C_2).'
         : 'Tu expresión satisface la ecuación, pero falta una constante arbitraria: la solución general de segundo orden lleva dos (C_1 y C_2).',
+    'missing-c',
   );
 }
 
@@ -217,7 +233,7 @@ function checkExpr(spec: ExprAnswer, answer: StudentAnswer): CheckResult {
   if (d.equal) {
     if (spec.form) {
       const m = exprFormViolation(spec.form, s, e);
-      if (m) return almost(m);
+      if (m) return almost(m, 'form');
     }
     return OK;
   }
@@ -307,7 +323,7 @@ function checkEquation(spec: EquationAnswer, answer: StudentAnswer): CheckResult
   };
   const direct = tryOther(pl.node, pr.node) ?? tryOther(pr.node, pl.node);
   if (direct) return direct;
-  if (implicitOk) return almost(`Despeja $${toLatex(el)}$: déjala sola de un lado de la ecuación.`);
+  if (implicitOk) return almost(`Despeja $${toLatex(el)}$: déjala sola de un lado de la ecuación.`, 'form');
   return wrong('Esa ecuación no es equivalente a la que se pide. Revisa tus pasos.');
 }
 
@@ -479,8 +495,11 @@ function checkSet(spec: SetAnswer, answer: StudentAnswer): CheckResult {
     }
   }
   if (usedE.size === n && stu.length === n) return fromGraded(worstOf(matched));
-  if (stu.length > usedS.size) return wrong('Alguno de los valores que escribiste no es una solución.');
-  return wrong(stu.length < n ? 'Faltan soluciones.' : 'Revisa tus soluciones.');
+  if (stu.length > usedS.size) {
+    // Solo es «sobran soluciones» si además están todas las correctas.
+    return wrong('Alguno de los valores que escribiste no es una solución.', usedE.size === n ? 'extra-solutions' : undefined);
+  }
+  return stu.length < n ? wrong('Faltan soluciones.', 'missing-solutions') : wrong('Revisa tus soluciones.');
 }
 
 function gradeEntry(text: unknown, target: string, tol: number | undefined, vars: string[] | undefined): Graded {
@@ -503,7 +522,10 @@ function aggregateEntries(gs: Graded[], where: (i: number) => string): CheckResu
   const bad = gs.map((g, i) => (g.verdict === 'incorrect' ? i : -1)).filter((i) => i >= 0);
   if (bad.length) return wrong(`Revisa ${bad.map(where).join(', ')}.`);
   const al = gs.findIndex((g) => g.verdict === 'almost');
-  if (al >= 0) return almost(`${where(al)[0]!.toUpperCase()}${where(al).slice(1)}: ${gs[al]!.message ?? 'revisa la forma de tu respuesta'}`);
+  if (al >= 0) {
+    const m = gs[al]!.message ?? 'revisa la forma de tu respuesta';
+    return almost(`${where(al)[0]!.toUpperCase()}${where(al).slice(1)}: ${m}`, formKind(m));
+  }
   return OK;
 }
 
@@ -553,7 +575,7 @@ function checkTupleVector(spec: TupleAnswer, answer: unknown[], positiveOnly: bo
     if (dot < 0) opposite = true;
   }
   if (used === 0) return wrong();
-  if (positiveOnly && opposite) return wrong('Tu vector es paralelo al pedido, pero apunta en el sentido contrario.');
+  if (positiveOnly && opposite) return wrong('Tu vector es paralelo al pedido, pero apunta en el sentido contrario.', 'sign');
   return OK;
 }
 
@@ -689,7 +711,7 @@ function checkComplex(spec: ComplexAnswer, answer: StudentAnswer): CheckResult {
     spec.tol !== undefined ? Math.abs(a - b) <= spec.tol + 1e-12 : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
   if (!near(z.re, re) || !near(z.im, im)) return wrong();
   const m = complexFormViolation(p.node, spec);
-  if (m) return almost(m);
+  if (m) return almost(m, formKind(m));
   return OK;
 }
 
@@ -774,6 +796,7 @@ function checkMulti(spec: MultiAnswer, answer: StudentAnswer): CheckResult {
   if (!Array.isArray(answer) || answer.length !== spec.parts.length) return invalid('Completa todas las partes');
   const results = spec.parts.map((p, i) => checkAnswer(p.answer, (answer as StudentAnswer[])[i] as StudentAnswer));
   const verdicts = results.map((r) => r.verdict);
+  const kind = sharedKind(results.filter((r) => r.verdict !== 'correct').map((r) => r.kind));
   const list = (idx: number[]): string => {
     const nums = idx.map((i) => i + 1);
     return nums.length === 1 ? `la parte ${nums[0]}` : `las partes ${nums.slice(0, -1).join(', ')} y ${nums[nums.length - 1]}`;
@@ -786,10 +809,10 @@ function checkMulti(spec: MultiAnswer, answer: StudentAnswer): CheckResult {
   if (verdicts.every((v) => v === 'correct')) return { verdict: 'correct', parts: verdicts };
   if (verdicts.every((v) => v === 'correct' || v === 'almost')) {
     const al = verdicts.map((v, i) => (v === 'almost' ? i : -1)).filter((i) => i >= 0);
-    return { verdict: 'almost', message: `Casi: revisa ${list(al)}. ${results[al[0]!]!.message ?? ''}`.trim(), parts: verdicts };
+    return withKind({ verdict: 'almost', message: `Casi: revisa ${list(al)}. ${results[al[0]!]!.message ?? ''}`.trim(), parts: verdicts }, kind);
   }
   const bad = verdicts.map((v, i) => (v === 'incorrect' ? i : -1)).filter((i) => i >= 0);
-  return { verdict: 'incorrect', message: `Revisa ${list(bad)}.`, parts: verdicts };
+  return withKind({ verdict: 'incorrect', message: `Revisa ${list(bad)}.`, parts: verdicts }, kind);
 }
 
 /* ------------------------------------------------------------------ */

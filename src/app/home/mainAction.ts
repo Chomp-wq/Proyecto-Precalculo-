@@ -6,12 +6,26 @@ import { topicHref, uiState, unitTitle } from './topicState';
 export type MainAction =
   | { kind: 'placement'; title: string; why: string; cta: string; href: string }
   | { kind: 'check'; title: string; why: string; cta: string; href: string }
-  | { kind: 'continue' | 'next'; topicId: string; title: string; unit: string; why: string; cta: string; href: string }
+  | {
+      kind: 'continue' | 'next';
+      topicId: string;
+      title: string;
+      unit: string;
+      why: string;
+      cta: string;
+      href: string;
+      /** Duración estimada con el ritmo de la persona (si está en el plan). */
+      minutes?: number;
+      /** El motor propone un rodeo en vez de insistir en el tema atorado. */
+      detour?: 'reinforce' | 'change-of-air';
+      /** Tema atorado, para quien quiera seguir con él. */
+      stuck?: { topicId: string; title: string; href: string };
+    }
   | { kind: 'empty'; complete: boolean };
 
 type Input = Pick<
   EngineSnapshot,
-  'needsPlacement' | 'knowledgeCheck' | 'continueLearning' | 'next' | 'status' | 'available' | 'goalProgress' | 'placement'
+  'needsPlacement' | 'knowledgeCheck' | 'continueLearning' | 'next' | 'nextReason' | 'plan' | 'status' | 'available' | 'goalProgress' | 'placement'
 >;
 
 export function mainAction(snap: Input): MainAction {
@@ -40,36 +54,46 @@ export function mainAction(snap: Input): MainAction {
       href: '/comprobacion',
     };
   }
-  const cont = snap.continueLearning[0]?.id;
-  if (cont && TOPIC_BY_ID.has(cont)) {
-    const t = TOPIC_BY_ID.get(cont)!;
+  const first = snap.continueLearning[0]?.id;
+  const cont = first ? TOPIC_BY_ID.get(first) : undefined;
+  const next = snap.next ? TOPIC_BY_ID.get(snap.next) : undefined;
+  const reason = next ? snap.nextReason : null;
+  const detour = reason && (reason.kind === 'reinforce' || reason.kind === 'change-of-air') ? reason.kind : undefined;
+  const minutes = (id: string) => snap.plan.flatMap((p) => (p.kind === 'topic' && p.topicId === id ? [p.minutes] : []))[0];
+
+  if (cont && !detour) {
     return {
       kind: 'continue',
-      topicId: cont,
-      title: t.title,
-      unit: unitTitle(t.unit),
-      why: 'Lo dejaste a medias. Retómalo donde te quedaste.',
+      topicId: cont.id,
+      title: cont.title,
+      unit: unitTitle(cont.unit),
+      why: reason && next?.id === cont.id ? reason.why : 'Lo dejaste a medias. Retómalo donde te quedaste.',
       cta: 'Continuar',
-      href: topicHref(cont),
+      href: topicHref(cont.id),
+      minutes: minutes(cont.id),
     };
   }
-  const next = snap.next;
-  if (next && TOPIC_BY_ID.has(next)) {
-    const t = TOPIC_BY_ID.get(next)!;
-    const st = uiState(snap, next);
+  if (next) {
+    const st = uiState(snap, next.id);
+    const fallback =
+      st === 'review'
+        ? 'Es momento de reaprenderlo: ya lo habías visto y conviene reforzarlo.'
+        : next.prereqs.length > 0
+          ? 'Ya dominas lo que necesitas para este tema y es el que más te acerca a tu meta.'
+          : 'Es un buen punto de partida y te acerca a tu meta.';
+    const cta =
+      st === 'review' ? 'Reaprender' : st === 'learning' ? 'Continuar' : detour && (st === 'learned' || st === 'mastered') ? 'Reforzar' : 'Empezar';
     return {
       kind: 'next',
-      topicId: next,
-      title: t.title,
-      unit: unitTitle(t.unit),
-      why:
-        st === 'review'
-          ? 'Es momento de reaprenderlo: ya lo habías visto y conviene reforzarlo.'
-          : t.prereqs.length > 0
-            ? 'Ya dominas lo que necesitas para este tema y es el que más te acerca a tu meta.'
-            : 'Es un buen punto de partida y te acerca a tu meta.',
-      cta: st === 'review' ? 'Reaprender' : 'Empezar',
-      href: topicHref(next),
+      topicId: next.id,
+      title: next.title,
+      unit: unitTitle(next.unit),
+      why: reason?.why ?? fallback,
+      cta,
+      href: topicHref(next.id),
+      minutes: minutes(next.id),
+      detour,
+      stuck: detour && cont && cont.id !== next.id ? { topicId: cont.id, title: cont.title, href: topicHref(cont.id) } : undefined,
     };
   }
   return { kind: 'empty', complete: snap.goalProgress.total > 0 && snap.goalProgress.pct >= 100 };

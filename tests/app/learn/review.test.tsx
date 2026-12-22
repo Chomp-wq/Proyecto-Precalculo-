@@ -84,7 +84,7 @@ describe('repaso sin vencidos', () => {
     expect(rig.engine.getSnapshot().dueReviews).toEqual([]);
     renderReview(rig);
     expect(await screen.findByText('Hoy no tienes repasos')).toBeTruthy();
-    expect(screen.getByText('Tu próximo repaso será mañana.')).toBeTruthy();
+    expect(screen.getByText('Tu próximo repaso será en 3 días.')).toBeTruthy();
   });
 
   it('describeWhen: menos de una hora, hoy, mañana y en N días', () => {
@@ -101,7 +101,7 @@ describe('repaso con vencidos', () => {
     const perf = mockPerf();
     const rig = await learnRig({ generate: fractionGen });
     const ids = await learnAndExpire(rig, 3);
-    rig.clock.advance(2 * DAY);
+    rig.clock.advance(4 * DAY);
     rig.engine.tick();
     expect(rig.engine.getSnapshot().dueReviews.length).toBe(3);
     renderReview(rig);
@@ -166,7 +166,7 @@ describe('repaso con vencidos', () => {
     const perf = mockPerf();
     const rig = await learnRig({ generate: fractionGen });
     await learnAndExpire(rig, 1);
-    rig.clock.advance(2 * DAY);
+    rig.clock.advance(4 * DAY);
     rig.engine.tick();
     renderReview(rig);
     await click('Empezar repaso');
@@ -185,7 +185,7 @@ describe('repaso con vencidos', () => {
   it('salir de la app anula el ejercicio del repaso y avisa', async () => {
     const rig = await learnRig({ generate: fractionGen });
     await learnAndExpire(rig, 1);
-    rig.clock.advance(2 * DAY);
+    rig.clock.advance(4 * DAY);
     rig.engine.tick();
     renderReview(rig);
     await click('Empezar repaso');
@@ -202,7 +202,7 @@ describe('repaso con vencidos', () => {
   it('salir a medias pide confirmación y conserva el repaso', async () => {
     const rig = await learnRig({ generate: fractionGen });
     await learnAndExpire(rig, 1);
-    rig.clock.advance(2 * DAY);
+    rig.clock.advance(4 * DAY);
     rig.engine.tick();
     renderReview(rig);
     await click('Empezar repaso');

@@ -1,9 +1,10 @@
 import { Lock, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import type { EngineSnapshot } from '@/core/engine';
+import { AREA_TITLES, type EngineSnapshot } from '@/core/engine';
 import type { TopicContent } from '@/core/types';
 import { TOPIC_BY_ID, UNIT_BY_ID } from '@/curriculum/curriculum';
+import { MODALITY_INFO } from '@/curriculum/styleTest';
 import { Button, Chip, EmptyState, Spinner } from '@/ui';
 import { onAppHidden, onAppVisible } from '@/platform/lifecycle';
 import { useEngine, useSnapshot, useTopicContent, useTopicMeta } from '../engine';
@@ -13,8 +14,9 @@ import { useLessonFlow } from './flow';
 import { buildItems } from './items';
 import { LessonBody } from './LessonBody';
 import { EssentialCard } from './EssentialCard';
+import { RefreshCard } from './RefreshCard';
 import { STATUS_LABEL, STATUS_TONE, lessonPath, practicePath } from './status';
-import { flushUsage, trackerFor } from './usage';
+import { flushUsage, reportSteps, trackerFor } from './usage';
 import s from './lesson.module.css';
 
 /** Prerrequisitos directos que aún no se aprenden (los temas sin contenido son transparentes). */
@@ -148,7 +150,10 @@ function LessonReady({ id, status, content }: { id: string; status: keyof typeof
     };
   }, [engine, id]);
 
-  const practice = () => navigate(practicePath(id));
+  const practice = () => {
+    if (steps) reportSteps(engine, id, flow.revealed, flow.items.length);
+    navigate(practicePath(id));
+  };
   const atEnd = !steps || flow.allRevealed;
 
   return (
@@ -186,7 +191,13 @@ function LessonReady({ id, status, content }: { id: string; status: keyof typeof
           </div>
           <p className={s.headGoal}>Al terminar podrás: {meta.goal.charAt(0).toLowerCase() + meta.goal.slice(1)}</p>
         </header>
+        {plan.areaBased && !essential && (
+          <p className={s.areaNote}>
+            En {AREA_TITLES[plan.area]} te ayuda más el formato {MODALITY_INFO[plan.primary].name.toLowerCase()}, por eso va primero.
+          </p>
+        )}
         {resumed && <div className={s.consult} role="status">Retomas donde te quedaste (paso {flow.revealed} de {flow.items.length}).</div>}
+        {!consult && plan.refresh.length > 0 && <RefreshCard items={plan.refresh} />}
         {essential ? (
           <EssentialCard content={content} onFull={() => setFull(true)} />
         ) : (

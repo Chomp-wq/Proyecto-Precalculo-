@@ -16,6 +16,8 @@ import {
 } from './placement';
 import { DAY_MS, reviewSuccess, scheduleFirst } from './srs';
 import { expectedMs } from './integrity';
+import { memoryFactor } from './memory';
+import { paceFactor } from './pace';
 import type { QuizItem, QuizState } from './state';
 import type { AnswerOpts, CheckSummary, PlacementSummary, QuizSession, QuizView } from './types';
 
@@ -168,7 +170,7 @@ export class PlacementSession extends BaseQuiz {
     const pl = this.pl;
     const topic = pl.cur!.topic;
     const id = core.graph.ids[topic];
-    if (result === 'correct' && isSuspiciouslyFast(this.problem!, elapsed)) {
+    if (result === 'correct' && isSuspiciouslyFast(this.problem!, elapsed, paceFactor(core.state))) {
       core.state.integrity.fastFlags += 1;
       core.addTrust(-2, 'fast-correct', id);
       core.log('fast-correct', id, { ms: Math.round(elapsed), expected: Math.round(expectedMs(this.problem!)), where: 'placement' });
@@ -403,7 +405,7 @@ export class CheckSession extends BaseQuiz {
     const q = this.q!;
     const it = q.items[q.cur];
     it.result = result;
-    if (result === 'correct' && isSuspiciouslyFast(this.problem!, elapsed)) {
+    if (result === 'correct' && isSuspiciouslyFast(this.problem!, elapsed, paceFactor(core.state))) {
       core.state.integrity.fastFlags += 1;
       core.addTrust(-2, 'fast-correct', it.topic);
       core.log('fast-correct', it.topic, { where: 'check' });
@@ -470,7 +472,7 @@ export class CheckSession extends BaseQuiz {
         if (knownBefore) {
           if (!core.clockAnomaly) {
             if (r.s === 'learned') r.s = 'mastered';
-            reviewSuccess(r, t, 1);
+            reviewSuccess(r, t, 1, memoryFactor(core.state));
           } else if (r.s === 'learned') r.s = 'mastered';
           r.suspect = false;
           r.p = Math.max(r.p, 0.9);

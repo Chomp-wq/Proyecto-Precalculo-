@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Modality } from '@/core/types';
 import { STYLE_QUESTIONS } from '@/curriculum/styleTest';
 import { TOPICS } from '@/curriculum/curriculum';
-import { learnFast, makeRig, mulberry32, onboarded, passCheckIfDue, solveBad, solveOk, styleMix, styleResult, topoOrder } from './helpers';
+import { learnFast, makeRig, nextNormal, mulberry32, onboarded, passCheckIfDue, solveBad, solveOk, styleMix, styleResult, topoOrder } from './helpers';
 
 const ids = topoOrder();
 
@@ -119,7 +119,7 @@ describe('perfil: plan de lección', () => {
     solveBad(s);
     s.next();
     solveBad(s);
-    s.next();
+    nextNormal(s);
     solveBad(s);
     s.finish();
     const plan = rig.engine.planLesson(ids[0]);
@@ -127,12 +127,12 @@ describe('perfil: plan de lección', () => {
     expect(plan.stages.map((x) => x.kind)).toEqual(['intro', 'example', 'practice']);
   });
 
-  it('aproximadamente 1 de cada 6 temas sugiere un bloque poco probado, estable entre consultas', async () => {
+  it('en los primeros temas, 1 de cada 3 sugiere un bloque poco probado, estable entre consultas', async () => {
     const rig = await withStyle('balanced', 'sequential');
     const picks = TOPICS.map((t) => rig.engine.planLesson(t.id).explore);
     const frac = picks.filter(Boolean).length / picks.length;
-    expect(frac).toBeGreaterThan(0.12);
-    expect(frac).toBeLessThan(0.22);
+    expect(frac).toBeGreaterThan(0.27);
+    expect(frac).toBeLessThan(0.4);
     expect(rig.engine.planLesson(ids[3]).explore).toBe(rig.engine.planLesson(ids[3]).explore);
     const plan = TOPICS.map((t) => rig.engine.planLesson(t.id)).find((p) => p.explore)!;
     expect(plan.stages.some((s) => s.kind === 'block' && s.explore && s.modality === plan.explore)).toBe(true);

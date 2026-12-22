@@ -102,7 +102,7 @@ export function LessonBody({ topicId, content, plan, flow, overview, embedded, a
   // Estado de apertura de los bloques: parte de lo que dice el plan.
   const [open, setOpen] = useState<Partial<Record<Modality, boolean>>>(() => {
     const o: Partial<Record<Modality, boolean>> = {};
-    for (const it of flow.items) if (it.kind === 'block') o[it.modality] = allOpen ? true : it.open;
+    for (const it of flow.items) if (it.kind === 'block') o[it.modality] = allOpen || (it.open && !(it.explore && embedded));
     if (embedded) plan.theoryOnTap.forEach((m, i) => (o[m] ??= i === 0));
     return o;
   });

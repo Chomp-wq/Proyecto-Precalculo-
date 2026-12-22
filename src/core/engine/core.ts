@@ -2,14 +2,18 @@
  * Núcleo compartido del motor: estado, persistencia, reloj, confianza y transiciones
  * de estado de los temas. Las sesiones y la fachada se apoyan en esta clase.
  */
-import type { CheckResult, Level, Problem, StudentAnswer, TopicContent } from '@/core/types';
+import type { CheckResult, ErrorKind, Level, Problem, StudentAnswer, TopicContent } from '@/core/types';
 import { UNIT_BY_ID, TOPIC_BY_ID } from '@/curriculum/curriculum';
 import { curriculumGraph, type KnowledgeGraph } from './graph';
 import { DAY_MS, scheduleFirst } from './srs';
+import { areaOfTopic } from './areas';
+import { memoryFactor } from './memory';
+import { canNotify, noteFactors, noteHabit, noteProfileChanges } from './notices';
+import { notePace } from './pace';
 import { SignedStore } from './persistence';
 import { checkThresholds, clampTrust, trustLevel, TRUST_DELTA } from './integrity';
 import { normalizeState, initialState, emptyTopic, type EngineState, type Outcome, type TopicRecord } from './state';
-import { attributeOutcome } from './profile';
+import { attributeOutcome, type ChangeGate } from './profile';
 import type { EngineDeps, EngineSnapshot, KnowledgeCheckStatus, LogEntry, TopicStatus, TrustLevel } from './types';
 import type { CourseId } from '@/core/types';
 
@@ -290,7 +294,7 @@ export class EngineCore {
   }
 
   /** Transición a 'aprendido' (tema nuevo o reaprendido). */
-  learn(id: string, opts: { fast?: boolean; discovered?: boolean } = {}): void {
+  learn(id: string, opts: { fast?: boolean; discovered?: boolean; smooth?: boolean } = {}): void {
     const r = this.recW(id);
     const t = this.time();
     const fresh = r.s !== 'review' && r.s !== 'learned' && r.s !== 'mastered';
@@ -317,7 +321,10 @@ export class EngineCore {
       r.stability = 1;
       r.consecLapses = 0;
     }
-    scheduleFirst(r, t, 0);
+    r.stuckAt = null;
+    // Primer repaso: 3 días si salió con soltura, 1 si costó.
+    scheduleFirst(r, t, 0, memoryFactor(this.state), opts.smooth && !wasReview ? 3 : 1);
+    r.firstDays = r.stability;
     this.log('learned', id, { fast: !!opts.fast, relearn: wasReview });
   }
 
@@ -377,6 +384,7 @@ export class EngineCore {
     const d = (this.state.stats.days[key] ??= { minutes: 0, exercises: 0, correct: 0 });
     const m = Math.min(Math.max(ms, 0), MAX_EXERCISE_MS);
     d.exercises += 1;
+    this.state.adapt.recent += 0.1 * ((correct ? 1 : 0) - this.state.adapt.recent);
     if (correct) d.correct += 1;
     d.minutes += m / 60_000;
     const s = this.state.stats;
@@ -455,10 +463,27 @@ export class EngineCore {
     const p = this.state.profile;
     const o = p.outcomes[id];
     if (!o) return;
-    attributeOutcome(p, p.usage[id]?.ms as Record<string, number> | undefined, o);
+    noteProfileChanges(this.state, this.time(), attributeOutcome(p, p.usage[id], o, areaOfTopic(id), this.gate));
     this.log('profile-update', id, { primary: p.primary, observed: p.observedTopics });
     delete p.outcomes[id];
     delete p.usage[id];
+  }
+
+  /** Un cambio se pospone si hace poco se avisó otro del mismo tipo: así no queda ninguno oculto. */
+  gate: ChangeGate = (kind) => canNotify(this.state, kind, this.time());
+
+  /**
+   * Alimenta lo que se aprende de cada respuesta. `clean`: a la primera, sin pistas y no sospechosa
+   * (cuenta para el ritmo y desgasta hábitos); `kind`: diagnóstico de un fallo o «casi».
+   */
+  noteAnswer(id: string, a: { clean?: boolean; kind?: ErrorKind; elapsed?: number; expected?: number }): void {
+    const t = this.time();
+    if (a.kind) noteHabit(this.state, t, id, a.kind);
+    if (a.clean) {
+      noteHabit(this.state, t, id, 'clean');
+      notePace(this.state, a.elapsed ?? 0, a.expected ?? 0);
+    }
+    noteFactors(this.state, t);
   }
 
   attributeAllExcept(except?: string): void {

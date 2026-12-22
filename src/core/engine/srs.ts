@@ -19,19 +19,22 @@ export function speedFactor(elapsedMs: number, expectedMs: number): number {
   return 1.15 - ((r - 0.5) / 1) * 0.3;
 }
 
-/** Programa el primer repaso de un tema recién aprendido. */
-export function scheduleFirst(rec: TopicRecord, now: number, stage = 0): void {
+/** Intervalo con la memoria personal (`k`), en días enteros. */
+const scaled = (days: number, k: number) => Math.max(1, k < 1 ? Math.floor(days * k) : Math.round(days * k));
+
+/** Programa el primer repaso de un tema recién aprendido. `days` sustituye al intervalo de la etapa. */
+export function scheduleFirst(rec: TopicRecord, now: number, stage = 0, k = 1, days = intervalForStage(stage)): void {
   rec.stage = stage;
-  rec.stability = intervalForStage(stage);
+  rec.stability = scaled(days, k);
   rec.due = now + rec.stability * DAY_MS;
   rec.lastReview = now;
   rec.consecLapses = 0;
 }
 
 /** Repaso acertado: sube de etapa y crece el intervalo. */
-export function reviewSuccess(rec: TopicRecord, now: number, speed: number): void {
+export function reviewSuccess(rec: TopicRecord, now: number, speed: number, k = 1): void {
   rec.stage += 1;
-  rec.stability = Math.max(1, Math.round(intervalForStage(rec.stage) * speed));
+  rec.stability = scaled(intervalForStage(rec.stage) * speed, k);
   rec.due = now + rec.stability * DAY_MS;
   rec.lastReview = now;
   rec.reviews += 1;
@@ -39,9 +42,9 @@ export function reviewSuccess(rec: TopicRecord, now: number, speed: number): voi
 }
 
 /** Lapso: intervalo corto. */
-export function reviewLapse(rec: TopicRecord, now: number): void {
+export function reviewLapse(rec: TopicRecord, now: number, k = 1): void {
   rec.stage = Math.max(0, rec.stage - 3);
-  rec.stability = intervalForStage(rec.stage);
+  rec.stability = scaled(intervalForStage(rec.stage), k);
   rec.due = now + Math.min(rec.stability, 3) * DAY_MS;
   rec.lastReview = now;
   rec.lapses += 1;

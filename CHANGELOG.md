@@ -3,6 +3,28 @@
 Formato: cada versión empieza con `## [versión] — fecha — nombre`.
 El flujo de publicación (`.github/workflows/release.yml`) usa la sección de la versión como notas.
 
+## [2.1.0] — 2026-12-22 — Se adapta de verdad
+
+La app aprende de tus resultados, no solo del cuestionario. Todo se calcula en el teléfono y no baja la exigencia: para
+dominar un tema siguen haciendo falta los mismos aciertos.
+
+### Cómo se adapta
+- **Formato que de verdad te sirve**: compara cada resultado con lo que se esperaba en ese tema, prueba otros formatos y, si uno
+  te funciona mejor, lo pone primero; también por área (por ejemplo, visual en geometría y lectura en álgebra).
+- **Memoria propia**: los repasos se espacian más si recuerdas bien y llegan antes si se te olvidan.
+- **Ritmo propio**: los minutos estimados salen de tu velocidad, e ir despacio pero bien ya no acorta tus repasos.
+- **Errores que se repiten**: reconoce el mismo descuido en varios temas y te avisa antes de practicar.
+- **Ejercicio guiado**: tras dos fallos seguidos, el siguiente se resuelve paso a paso, sin sumar ni restar. También se puede pedir.
+- **Descuidos**: un error de signo o de coeficiente con la racha avanzada ya no borra todo tu avance (una vez por sesión).
+- **Si un tema se atora**: Inicio propone reforzar en lo que se apoya o cambiar de tema un rato.
+- **Antes de empezar, recuerda**: lo esencial de los temas previos que quizá ya olvidaste.
+- **¿Cómo se te hizo?**: al terminar un tema, tu respuesta mueve su primer repaso.
+- **Cómo me adapto a ti** (en Perfil): lo que la app ha aprendido y cada cambio que hizo, con «Prefiero como antes».
+
+### Otros cambios
+- Primer repaso a los 3 días si el tema salió con soltura, en vez de siempre al día siguiente.
+- Inicio muestra minutos estimados y propone ajustar la meta diaria si queda muy lejos de lo que practicas.
+
 ## [2.0.0] — 2026-12-22 — Cálculo
 
 Se suman los tres cursos de cálculo: la app pasa de 188 a **371 temas** en 46 unidades.

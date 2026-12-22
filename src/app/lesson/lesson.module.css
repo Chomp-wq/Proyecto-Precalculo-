@@ -115,3 +115,10 @@
 
 /* Párrafo que se está leyendo en voz alta. */
 .speakingPara { background: var(--m-auditory-soft); border-radius: 8px; box-shadow: -4px 0 0 var(--m-auditory); padding: 4px 8px; margin-left: 4px; }
+
+/* Adaptación: repaso previo y motivo del formato. */
+.areaNote { font-size: 14px; color: var(--text-2); }
+.refreshList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.refreshItem { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.refreshBtn { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--primary); font-weight: 700; }
+.refreshBtn:focus-visible { box-shadow: var(--focus); outline: none; }
