@@ -33,6 +33,10 @@ argumentos (cada flujo corre 2 agentes a la vez; lanza varios lotes en paralelo 
 
 - `review`: `'full'` (revisión matemática y pedagógica completa), `'light'` (solo corrección
   matemática: más barata; es la que se usó para cerrar la 1.0) o `'none'`.
+- `model: '<id exacto>'` fija el modelo de autores y revisores. Lanza el flujo por su ruta
+  (`scriptPath: '.claude/workflows/contenido-dominio.js'`), no por su nombre: dentro de una sesión el
+  nombre puede quedarse con una copia vieja del archivo e ignorar los cambios. Comprueba el modelo en
+  los registros de los agentes al arrancar.
 - `only: ['limites-a', …]` lanza paquetes concretos; `resume: [ids]` retoma paquetes cuyo autor se
   interrumpió (aprovecha lo que haya en disco); `reports: { id: informe }` salta al revisor.
 - Orden recomendado: diferencial → integral → multivariable (por los prerrequisitos).
