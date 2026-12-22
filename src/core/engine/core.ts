@@ -2,7 +2,7 @@
  * Núcleo compartido del motor: estado, persistencia, reloj, confianza y transiciones
  * de estado de los temas. Las sesiones y la fachada se apoyan en esta clase.
  */
-import type { Level, Problem, TopicContent } from '@/core/types';
+import type { CheckResult, Level, Problem, StudentAnswer, TopicContent } from '@/core/types';
 import { UNIT_BY_ID, TOPIC_BY_ID } from '@/curriculum/curriculum';
 import { curriculumGraph, type KnowledgeGraph } from './graph';
 import { DAY_MS, scheduleFirst } from './srs';
@@ -139,6 +139,24 @@ export class EngineCore {
     return Math.floor((t - off) / DAY_MS);
   }
 
+  /** Sustituye el avance por el de un respaldo; conserva lo propio del dispositivo (reloj, registro, generación y confianza). */
+  replaceProgress(next: EngineState): void {
+    const cur = this.state;
+    const keepTrust = Math.min(cur.integrity.trust, next.integrity.trust);
+    next.seq = cur.seq;
+    next.clock = cur.clock;
+    next.log = cur.log;
+    next.pledgeAt = cur.pledgeAt ?? next.pledgeAt;
+    next.integrity = { ...next.integrity, trust: keepTrust };
+    next.clock.lastNow = Math.max(cur.clock.lastNow, this.deps.now());
+    this.state = next;
+    this.active = null;
+    this.scopeCache = null;
+    this.snapCache = null;
+    this.log('backup-imported', undefined, { learned: Object.values(next.topics).filter((r) => r.s === 'learned' || r.s === 'mastered').length });
+    this.commit();
+  }
+
   /* ------------------------------ observabilidad --------------------------- */
 
   subscribe(l: () => void): () => void {
@@ -196,8 +214,16 @@ export class EngineCore {
     return Math.floor(this.deps.entropy() * 0x7fffffff);
   }
 
-  generate(c: TopicContent, seed: number, level: Level): Problem {
-    return c.generate(this.deps.createRng(seed), { level });
+  generate(c: TopicContent, seed: number, level: Level, variant?: string): Problem {
+    return c.generate(this.deps.createRng(seed), variant ? { level, variant } : { level });
+  }
+
+  /**
+   * Verifica una respuesta. En práctica y repaso usa `checkProblem` (con diagnóstico del error) si se inyectó;
+   * las evaluaciones llaman a `deps.check` directamente y nunca muestran mensajes de error.
+   */
+  checkProblem(problem: Problem, answer: StudentAnswer): CheckResult {
+    return this.deps.checkProblem ? this.deps.checkProblem(problem, answer) : this.deps.check(problem.answer, answer);
   }
 
   /* ---------------------------------- temas -------------------------------- */
@@ -278,6 +304,8 @@ export class EngineCore {
     if (fresh) {
       r.learnedAt = t;
       this.state.learnedOrder.push(id);
+      const day = (this.state.stats.days[String(this.dayKey(t))] ??= { minutes: 0, exercises: 0, correct: 0 });
+      day.learned = (day.learned ?? 0) + 1;
       if (!opts.discovered) {
         const c = this.state.check;
         c.learnedSince += 1;
@@ -343,7 +371,7 @@ export class EngineCore {
 
   /* ---------------------------------- estadística -------------------------- */
 
-  recordExercise(correct: boolean, ms: number): void {
+  recordExercise(correct: boolean, ms: number, topicId?: string): void {
     const t = this.time();
     const key = String(this.dayKey(t));
     const d = (this.state.stats.days[key] ??= { minutes: 0, exercises: 0, correct: 0 });
@@ -355,6 +383,11 @@ export class EngineCore {
     s.totalExercises += 1;
     if (correct) s.totalCorrect += 1;
     s.totalMs += m;
+    if (topicId && this.graph.has(topicId)) {
+      const u = (s.units[this.unitOf(topicId)] ??= { n: 0, ok: 0 });
+      u.n += 1;
+      if (correct) u.ok += 1;
+    }
     this.pruneDays();
   }
 
@@ -382,6 +415,32 @@ export class EngineCore {
     r.sessions += 1;
     r.lastPracticed ??= this.time();
     this.state.lastTopic = id;
+  }
+
+  /* ------------------------------ repasos del día --------------------------- */
+
+  /** Repasos hechos hoy (el contador se reinicia al cambiar de día). */
+  reviewedToday(): number {
+    const rv = this.state.review;
+    return rv.day === this.dayKey(this.time()) ? rv.count : 0;
+  }
+
+  countReview(): void {
+    const rv = this.state.review;
+    const d = this.dayKey(this.time());
+    if (rv.day !== d) {
+      rv.day = d;
+      rv.count = 0;
+    }
+    rv.count += 1;
+  }
+
+  /** Anota un intento por variante del ejercicio (`ok`: acierto limpio, sin ayudas). */
+  noteVariant(id: string, variant: string, ok: boolean): void {
+    const r = this.recW(id);
+    const v = (r.variants[variant] ??= { n: 0, ok: 0 });
+    v.n += 1;
+    if (ok) v.ok += 1;
   }
 
   /* ------------------------- adaptación del perfil -------------------------- */

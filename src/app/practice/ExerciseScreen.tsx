@@ -161,10 +161,10 @@ export function ExerciseScreen({ session, view, topicId, content, plan, notice, 
     const hintsLeft = view.hintsTotal - view.hintsUsed;
     actions = (
       <div className={s.row}>
-        <Button variant="secondary" onClick={askHint} disabled={hintsLeft <= 0} icon={<Lightbulb size={18} aria-hidden={true} />}>
-          Pista
+        <Button variant="secondary" className={s.rowSide} onClick={askHint} disabled={hintsLeft <= 0} aria-label="Pista" title={hintsLeft > 0 ? `Pista (quedan ${hintsLeft})` : 'No quedan pistas'}>
+          <Lightbulb size={20} aria-hidden={true} />
         </Button>
-        <Button variant="secondary" onClick={() => setConfirm('solution')}>
+        <Button variant="secondary" className={s.rowSide} onClick={() => setConfirm('solution')}>
           Ver solución
         </Button>
         <Button className={s.rowMain} onClick={submit} disabled={!complete}>

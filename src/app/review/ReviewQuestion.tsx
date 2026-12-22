@@ -33,6 +33,7 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
   const answering = view.phase === 'answering';
   const complete = isAnswerComplete(problem.answer, value);
   const last = view.answered + 1 >= view.total;
+  const fix = view.mode === 'fix';
   const title = view.topicId ? (TOPIC_BY_ID.get(view.topicId)?.title ?? view.topicId) : 'Repaso';
 
   useE2EExercise(problem, setValue);
@@ -72,11 +73,11 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
   return (
     <>
       <ExerciseLayout
-        title="Repaso"
+        title={fix ? 'Corrige tus errores' : 'Repaso'}
         onBack={onBack}
         progress={{
           value: view.total > 0 ? view.answered / view.total : 0,
-          label: 'Avance del repaso',
+          label: fix ? 'Avance de la corrección' : 'Avance del repaso',
           text: `${Math.min(view.answered + 1, view.total)} de ${view.total}`,
         }}
         banner={notice ? <FeedbackPanel verdict="voided" message={VOIDED_MESSAGE} /> : undefined}
@@ -115,11 +116,11 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
         {answering && outcome === 'almost' && <FeedbackPanel verdict="almost" message={res?.message} />}
         {answering && outcome === 'invalid' && <FeedbackPanel verdict="invalid" message={res?.message} />}
         {!answering && outcome === 'correct' && (
-          <FeedbackPanel verdict="correct" message={res?.credited ? 'Este tema queda más firme en tu memoria.' : 'Este acierto no sumó al repaso esta vez.'} />
+          <FeedbackPanel verdict="correct" message={fix ? 'Bien: así se corrige. Si lo aciertas otra vez, sale de tu lista de errores.' : res?.credited ? 'Este tema queda más firme en tu memoria.' : 'Este acierto no sumó al repaso esta vez.'} />
         )}
         {!answering && outcome === 'incorrect' && !solutionShownByStudent && <FeedbackPanel verdict="incorrect" message={afterFailure(res?.message)} />}
         {!answering && outcome === 'incorrect' && solutionShownByStudent && (
-          <FeedbackPanel verdict="info" message="Aquí tienes la solución. Este tema volverá a salir pronto para afianzarlo." />
+          <FeedbackPanel verdict="info" message={fix ? 'Aquí tienes la solución. Este ejercicio sigue en tu lista para corregirlo.' : 'Aquí tienes la solución. Este tema volverá a salir pronto para afianzarlo.'} />
         )}
         {solution && (
           <section className={s.solution} aria-label="Solución">
@@ -140,7 +141,7 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
           showSolution();
         }}
       >
-        Este repaso contará como no recordado y el tema volverá a salir pronto. Es normal: así se afianza.
+        {fix ? 'Este ejercicio seguirá en tu lista de errores. Es normal: así se corrige.' : 'Este repaso contará como no recordado y el tema volverá a salir pronto. Es normal: así se afianza.'}
       </Dialog>
     </>
   );

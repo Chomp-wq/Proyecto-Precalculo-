@@ -143,9 +143,12 @@ describe('estado observable', () => {
     expect(st.totalMinutes).toBeCloseTo(4.5, 1);
     rig.clock.days(1); // un día sin practicar: la racha sigue viva hasta hoy
     expect(rig.engine.getSnapshot().stats.streakDays).toBe(3);
-    rig.clock.days(1);
+    rig.clock.days(1); // ayer no se practicó: el día de gracia la mantiene
     st = rig.engine.getSnapshot().stats;
-    expect(st.streakDays).toBe(0);
+    expect(st.streakDays).toBe(3);
+    expect(st.graceDay).not.toBeNull();
+    rig.clock.days(1); // dos días seguidos sin practicar: se rompe
+    expect(rig.engine.getSnapshot().stats.streakDays).toBe(0);
   });
 
   it('formulario acumulado: ids de temas aprendidos, en orden', async () => {

@@ -1,6 +1,6 @@
-import { CalendarClock, CheckCircle2, PauseCircle, Repeat } from 'lucide-react';
+import { CalendarClock, CheckCircle2, PauseCircle, Repeat, Target } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { ReviewSession, ReviewSummary, ReviewView } from '@/core/engine';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
 import { Button, Dialog, EmptyState, Spinner } from '@/ui';
@@ -24,6 +24,8 @@ export function ReviewRoute() {
   const snap = useSnapshot();
   const navigate = useNavigate();
   const now = useTrustedNow();
+  const [params] = useSearchParams();
+  const fix = params.get('modo') === 'errores';
   const [phase, setPhase] = useState<Phase>('intro');
   const [view, setView] = useState<ReviewView | null>(null);
   const [notice, setNotice] = useState(false);
@@ -33,7 +35,7 @@ export function ReviewRoute() {
   const start = async () => {
     setPhase('loading');
     try {
-      const r = await engine.startReview();
+      const r = await (fix ? engine.startFixMistakes() : engine.startReview());
       session.current = r;
       setView(r.getView());
       setPhase('run');
@@ -79,6 +81,44 @@ export function ReviewRoute() {
     );
   }
 
+  if (phase === 'intro' && fix) {
+    const items = snap.mistakes.items;
+    if (items.length === 0) {
+      return (
+        <StateScreen title="Corrige tus errores" nav="repaso">
+          <div className={s.reviewIntro}>
+            <EmptyState icon={<CheckCircle2 size={28} aria-hidden={true} />} title="No tienes errores por corregir" text="Cuando falles un ejercicio lo guardamos aquí para que lo practiques de nuevo con uno distinto." />
+            <Button variant="secondary" block onClick={() => navigate('/inicio')}>
+              Volver al inicio
+            </Button>
+          </div>
+        </StateScreen>
+      );
+    }
+    return (
+      <StateScreen title="Corrige tus errores" nav="repaso">
+        <div className={s.reviewIntro}>
+          <EmptyState
+            icon={<Target size={28} aria-hidden={true} />}
+            title="Corrige tus errores"
+            text={`${items.length === 1 ? 'Un ejercicio nuevo' : `${items.length} ejercicios nuevos`} del mismo tipo que fallaste. Al acertar el mismo tipo dos veces seguidas, sale de la lista.`}
+          />
+          <section className={s.card} aria-label="Temas con errores">
+            <h2>Lo que vamos a practicar</h2>
+            <ul className={s.list}>
+              {items.map((m) => (
+                <li key={`${m.topic}|${m.variant}`}>{titleOf(m.topic)}</li>
+              ))}
+            </ul>
+          </section>
+          <Button size="lg" block onClick={() => void start()}>
+            Empezar
+          </Button>
+        </div>
+      </StateScreen>
+    );
+  }
+
   if (phase === 'intro') {
     const due = snap.dueReviews;
     if (due.length === 0) {
@@ -102,6 +142,11 @@ export function ReviewRoute() {
             </p>
             <p>Cada repaso es un solo ejercicio por tema, con retroalimentación al momento.</p>
           </section>
+          {snap.mistakes.count > 0 && (
+            <Button block icon={<Target size={18} aria-hidden={true} />} onClick={() => navigate('/repaso?modo=errores', { replace: true })}>
+              Corrige tus errores ({snap.mistakes.count})
+            </Button>
+          )}
           <Button variant="secondary" block icon={<CalendarClock size={18} aria-hidden={true} />} onClick={() => navigate('/inicio')}>
             Volver al inicio
           </Button>
@@ -116,7 +161,7 @@ export function ReviewRoute() {
         <EmptyState
           icon={<Repeat size={28} aria-hidden={true} />}
           title={due.length === 1 ? 'Tienes 1 repaso listo' : `Tienes ${due.length} repasos listos`}
-          text={`Haremos ${n === 1 ? 'un ejercicio' : `${n} ejercicios`}, uno por tema, para afianzar lo que ya aprendiste.`}
+          text={`Haremos ${n === 1 ? 'un ejercicio' : `${n} ejercicios`}, uno por tema, para afianzar lo que ya aprendiste.${snap.dueTotal > due.length ? ` Hoy toca lo más urgente; otros ${snap.dueTotal - due.length} esperan para otro día.` : ''}`}
         />
         <section className={s.card} aria-label="Temas por repasar">
           <h2>Temas de hoy</h2>
@@ -140,8 +185,8 @@ export function ReviewRoute() {
 
   if (view.phase === 'done')
     return (
-      <StateScreen title="Repaso" nav="repaso">
-        <ReviewSummaryView summary={view.summary} onHome={() => navigate('/inicio', { replace: true })} />
+      <StateScreen title={view.mode === 'fix' ? 'Corrige tus errores' : 'Repaso'} nav="repaso">
+        <ReviewSummaryView summary={view.summary} fix={view.mode === 'fix'} onHome={() => navigate('/inicio', { replace: true })} />
       </StateScreen>
     );
 
@@ -186,7 +231,7 @@ export function ReviewRoute() {
   );
 }
 
-function ReviewSummaryView({ summary, onHome }: { summary: ReviewSummary | null; onHome: () => void }) {
+function ReviewSummaryView({ summary, fix, onHome }: { summary: ReviewSummary | null; fix: boolean; onHome: () => void }) {
   const ok = summary?.correct ?? 0;
   const lapsed = summary?.lapsed ?? 0;
   const back = summary?.toReview ?? [];
@@ -195,17 +240,17 @@ function ReviewSummaryView({ summary, onHome }: { summary: ReviewSummary | null;
     <div className={s.reviewIntro}>
       <EmptyState
         icon={<CheckCircle2 size={28} aria-hidden={true} />}
-        title="Repaso terminado"
-        text={ok + lapsed > 0 ? `Repasaste ${ok + lapsed} ${ok + lapsed === 1 ? 'tema' : 'temas'}.` : undefined}
+        title={fix ? 'Sesión terminada' : 'Repaso terminado'}
+        text={fix ? (summary?.fixed.length ? `Corregiste ${summary.fixed.length} ${summary.fixed.length === 1 ? 'error' : 'errores'}.` : 'Sigue así: cada acierto te acerca a corregirlo.') : ok + lapsed > 0 ? `Repasaste ${ok + lapsed} ${ok + lapsed === 1 ? 'tema' : 'temas'}.` : undefined}
       />
       <div className={s.tiles}>
         <div className={s.tile}>
           <span className={s.tileNum}>{ok}</span>
-          <span className={s.tileText}>{ok === 1 ? 'tema afianzado' : 'temas afianzados'}</span>
+          <span className={s.tileText}>{fix ? (ok === 1 ? 'acierto' : 'aciertos') : ok === 1 ? 'tema afianzado' : 'temas afianzados'}</span>
         </div>
         <div className={s.tile}>
           <span className={s.tileNum}>{lapsed}</span>
-          <span className={s.tileText}>{lapsed === 1 ? 'tema por reforzar' : 'temas por reforzar'}</span>
+          <span className={s.tileText}>{fix ? (lapsed === 1 ? 'fallo' : 'fallos') : lapsed === 1 ? 'tema por reforzar' : 'temas por reforzar'}</span>
         </div>
       </div>
       {promoted.length > 0 && (
@@ -232,6 +277,11 @@ function ReviewSummaryView({ summary, onHome }: { summary: ReviewSummary | null;
             ))}
           </ul>
         </section>
+      )}
+      {(summary?.implicit ?? 0) > 0 && !fix && (
+        <p className={s.muted}>
+          Además, tus aciertos en temas avanzados reforzaron {summary!.implicit === 1 ? 'un tema previo' : `${summary!.implicit} temas previos`}: no necesitarás repasarlos tan pronto.
+        </p>
       )}
       <Button size="lg" block onClick={onHome}>
         Volver al inicio

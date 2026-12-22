@@ -47,3 +47,20 @@ export function reviewLapse(rec: TopicRecord, now: number): void {
   rec.lapses += 1;
   rec.consecLapses += 1;
 }
+
+/** Cuánto del intervalo propio se concede a un prerrequisito a esa distancia cuando se acierta un tema avanzado. */
+export const IMPLICIT_WEIGHT: Record<number, number> = { 1: 0.5, 2: 0.25 };
+
+/**
+ * Repaso implícito: acertar un tema avanzado demuestra que sus prerrequisitos siguen en uso. Reprograma el repaso
+ * del prerrequisito a, al menos, una fracción de su intervalo (no sube de etapa: es crédito parcial).
+ * Devuelve true si cambió el vencimiento.
+ */
+export function implicitCredit(rec: TopicRecord, dist: number, now: number): boolean {
+  const w = IMPLICIT_WEIGHT[dist];
+  if (!w || rec.due === null || rec.suspect) return false;
+  const next = now + Math.max(1, w * rec.stability) * DAY_MS;
+  if (next <= rec.due) return false;
+  rec.due = next;
+  return true;
+}

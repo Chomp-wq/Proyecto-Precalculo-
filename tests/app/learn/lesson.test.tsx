@@ -307,6 +307,12 @@ describe('lección: estados del tema', () => {
     await learn(rig, TOPIC);
     expect(rig.engine.getSnapshot().status[TOPIC]).toMatch(/learned|mastered/);
     renderLesson(rig.engine);
+    // Primero «Lo esencial» en una pantalla; la lección completa queda a un toque.
+    await screen.findByRole('heading', { name: 'Lo esencial' });
+    expect(screen.queryByText(/Ya aprendiste este tema/)).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Ver la lección completa' }));
+    });
     await screen.findByRole('heading', { name: 'Idea clave' });
     expect(screen.getByText(/Ya aprendiste este tema/)).toBeTruthy();
     expect(sectionOrder().length).toBeGreaterThan(4); // no está por pasos

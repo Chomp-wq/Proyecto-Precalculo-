@@ -5,7 +5,7 @@ import type { CourseId, Modality, ModalityWeights } from '@/core/types';
 import type { PlacementResult } from './placement';
 import type { Approach, LogEntry, Pacing } from './types';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const MODALITY_LIST: Modality[] = ['visual', 'auditory', 'reading', 'kinesthetic'];
 
 export interface TopicRecord {
@@ -33,6 +33,24 @@ export interface TopicRecord {
   /** Fallos recientes (con decaimiento) para decidir el segundo ejemplo. */
   recentFails: number;
   sessions: number;
+  /** Intentos y aciertos limpios por variante del ejercicio (para insistir en la que más se falla). */
+  variants: Record<string, VariantStat>;
+}
+
+export interface VariantStat {
+  n: number;
+  ok: number;
+}
+
+/** Variante de un tema donde se falló y que conviene corregir. */
+export interface MistakeRec {
+  topic: string;
+  variant: string;
+  /** Último fallo (ms). */
+  at: number;
+  fails: number;
+  /** Aciertos limpios seguidos desde el último fallo; con 2 sale de la lista. */
+  streak: number;
 }
 
 export interface Usage {
@@ -67,7 +85,9 @@ export interface QuizItem {
   topic: string;
   seed: number;
   /** Origen de la pregunta en una comprobación. */
-  src: 'learned' | 'mastered' | 'ready' | 'suspect' | 'due';
+  src: 'learned' | 'mastered' | 'ready' | 'suspect' | 'due' | 'fix';
+  /** Variante forzada (sesión «Corrige tus errores»). */
+  variant?: string;
   result: 'pending' | 'correct' | 'wrong' | 'skip' | 'held';
 }
 
@@ -94,6 +114,8 @@ export interface DayRecord {
   minutes: number;
   exercises: number;
   correct: number;
+  /** Temas nuevos aprendidos ese día (no cuenta los dominados por la evaluación inicial). */
+  learned?: number;
 }
 
 export interface EngineState {
@@ -114,8 +136,18 @@ export interface EngineState {
     forced: boolean;
     active: QuizState | null;
   };
-  review: { active: QuizState | null };
-  stats: { days: Record<string, DayRecord>; totalExercises: number; totalCorrect: number; totalMs: number };
+  /** `day`/`count`: repasos hechos hoy (tope diario). */
+  review: { active: QuizState | null; day: number; count: number };
+  /** Variantes falladas pendientes de corregir (tope y caducidad). */
+  mistakes: MistakeRec[];
+  stats: {
+    days: Record<string, DayRecord>;
+    totalExercises: number;
+    totalCorrect: number;
+    totalMs: number;
+    /** Ejercicios y aciertos acumulados por unidad (para puntos fuertes y por reforzar). */
+    units: Record<string, { n: number; ok: number }>;
+  };
   notes: Record<string, string>;
   settings: Record<string, unknown>;
   clock: { lastNow: number; anomalyLogged: boolean };
@@ -148,6 +180,7 @@ export function emptyTopic(): TopicRecord {
     failRounds: 0,
     recentFails: 0,
     sessions: 0,
+    variants: {},
   };
 }
 
@@ -184,8 +217,9 @@ export function initialState(now: number): EngineState {
     profile: emptyProfile(),
     integrity: { trust: 100, voids: 0, fastFlags: 0, verifyPassed: 0, verifyFailed: 0 },
     check: { learnedSince: 0, sinceAt: null, lastAt: null, forced: false, active: null },
-    review: { active: null },
-    stats: { days: {}, totalExercises: 0, totalCorrect: 0, totalMs: 0 },
+    review: { active: null, day: 0, count: 0 },
+    mistakes: [],
+    stats: { days: {}, totalExercises: 0, totalCorrect: 0, totalMs: 0, units: {} },
     notes: {},
     settings: {},
     clock: { lastNow: now, anomalyLogged: false },
@@ -199,6 +233,9 @@ export function initialState(now: number): EngineState {
 const MIGRATIONS: Record<number, (s: Record<string, unknown>) => Record<string, unknown>> = {
   // 0 → 1: versión previa a la firma; solo faltaban `learnedOrder` y `clock`.
   0: (s) => ({ ...s, v: 1, learnedOrder: s.learnedOrder ?? [], clock: s.clock ?? { lastNow: 0, anomalyLogged: false } }),
+  // 1 → 2 (app 2.0): variantes por tema, errores por corregir, tope diario de repasos y fallos por unidad.
+  // Los campos nuevos se completan con sus valores por omisión en `normalizeState`.
+  1: (s) => ({ ...s, v: 2 }),
 };
 
 function merge<T extends object>(base: T, raw: unknown): T {
@@ -231,6 +268,7 @@ export function normalizeState(raw: unknown, now: number): EngineState {
   for (const [id, rec] of Object.entries((s.topics ?? {}) as Record<string, unknown>)) topics[id] = merge(emptyTopic(), rec);
   st.topics = topics;
   st.profile = merge(emptyProfile(), s.profile);
+  st.mistakes = Array.isArray(s.mistakes) ? (s.mistakes as MistakeRec[]).filter((m) => m && typeof m.topic === 'string' && typeof m.variant === 'string') : [];
   st.notes = { ...((s.notes as Record<string, string>) ?? {}) };
   st.settings = { ...((s.settings as Record<string, unknown>) ?? {}) };
   st.log = Array.isArray(s.log) ? (s.log as LogEntry[]).slice(-500) : [];

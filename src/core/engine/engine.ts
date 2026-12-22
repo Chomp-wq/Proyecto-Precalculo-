@@ -2,7 +2,10 @@
 import type { CourseId, Modality } from '@/core/types';
 import { MODALITIES, type StyleResult } from '@/curriculum/styleTest';
 import { EngineCore } from './core';
+import { decodeBackup, encodeBackup, summarizeState } from './backup';
 import { buildPlan } from './lesson';
+import { activeMistakes } from './mistakes';
+import { DAILY_GOAL_KEY, readDailyGoal } from './plan';
 import { applyVote, fixModality, rankModalities, recomputeEffective } from './profile';
 import { CheckSession, PlacementSession } from './quiz';
 import { ReviewSessionImpl } from './review';
@@ -10,6 +13,9 @@ import { dueReviews, getSnapshot, topicInfo } from './snapshot';
 import { emptyPlacement, emptyProfile, type EngineState } from './state';
 import { TopicSessionImpl } from './topicSession';
 import type {
+  BackupPreview,
+  BackupSummaryView,
+  DailyGoal,
   Engine,
   EngineDeps,
   EngineSnapshot,
@@ -161,6 +167,18 @@ class EngineImpl implements Engine {
     return ReviewSessionImpl.open(this.core);
   }
 
+  async startFixMistakes(): Promise<ReviewSession> {
+    if (activeMistakes(this.core).length === 0) throw new EngineError('unavailable', 'No hay errores por corregir.');
+    return ReviewSessionImpl.openFix(this.core);
+  }
+
+  setDailyGoal(goal: DailyGoal): void {
+    const g = readDailyGoal(goal);
+    this.core.mutate((s) => {
+      s.settings[DAILY_GOAL_KEY] = g;
+    });
+  }
+
   startKnowledgeCheck(): Promise<QuizSession> {
     return CheckSession.open(this.core);
   }
@@ -231,8 +249,9 @@ class EngineImpl implements Engine {
       s.placement = emptyPlacement();
       s.topics = {};
       s.check = { learnedSince: 0, sinceAt: null, lastAt: null, forced: false, active: null };
-      s.review = { active: null };
-      s.stats = { days: {}, totalExercises: 0, totalCorrect: 0, totalMs: 0 };
+      s.review = { active: null, day: 0, count: 0 };
+      s.mistakes = [];
+      s.stats = { days: {}, totalExercises: 0, totalCorrect: 0, totalMs: 0, units: {} };
       s.learnedOrder = [];
       s.lastTopic = null;
       const p = s.profile;
@@ -246,6 +265,29 @@ class EngineImpl implements Engine {
       core.active = null;
       core.log('reset-progress');
     });
+  }
+
+  exportBackup(): Promise<string> {
+    return encodeBackup(this.core.state, this.core.deps.now());
+  }
+
+  async previewBackup(code: string): Promise<BackupPreview> {
+    const r = await decodeBackup(code, this.core.deps.now());
+    if (!r.ok) return { ok: false, message: r.message };
+    return {
+      ok: true,
+      backup: r.summary as BackupSummaryView,
+      current: summarizeState(this.core.state) as BackupSummaryView,
+    };
+  }
+
+  async importBackup(code: string): Promise<{ ok: true } | { ok: false; message: string }> {
+    const r = await decodeBackup(code, this.core.deps.now());
+    if (!r.ok) return { ok: false, message: r.message };
+    this.core.replaceProgress(r.state);
+    this.core.refreshAvailability();
+    await this.core.flush();
+    return { ok: true };
   }
 
   flush(): Promise<void> {

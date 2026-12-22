@@ -4,10 +4,14 @@ import { explanations, rankModalities } from './profile';
 import type { EngineCore } from './core';
 import { DAY_MS } from './srs';
 import { checkThresholds } from './integrity';
+import { activeMistakes, FIX_MAX } from './mistakes';
+import { computeStreak, dailyProgress, DAILY_GOAL_KEY, paceOf, readDailyGoal, unitStrengths, weeklyStats } from './plan';
+import { questionBudget } from './placement';
 import type {
   CourseSummary,
   DayStat,
   EngineSnapshot,
+  PlanItem,
   ProfileView,
   StatsView,
   StatusCounts,
@@ -52,15 +56,35 @@ export function topicInfo(core: EngineCore, id: string): TopicInfo {
   };
 }
 
-/** Temas vencidos para repaso, el más atrasado primero (respeta el reloj efectivo). */
-export function dueReviews(core: EngineCore): string[] {
+/** Tope de repasos por día: con cientos de temas dominados el repaso no puede crecer sin límite. */
+export const REVIEW_DAILY_CAP = 20;
+
+/** Prioridad de un repaso vencido: riesgo de olvido (atraso respecto a su intervalo) y cuántos temas dependen de él. */
+function reviewPriority(core: EngineCore, id: string, t: number): number {
+  const r = core.state.topics[id];
+  const overdue = Math.max(0, t - (r.due ?? t)) / DAY_MS;
+  const ratio = Math.min(3, overdue / Math.max(1, r.stability));
+  const dependents = Math.min(1, core.graph.descendants(core.graph.idx(id)).idx.length / 20);
+  return (1 + ratio) * (1 + 0.5 * dependents) + (r.suspect ? 0.5 : 0);
+}
+
+/** Todos los temas vencidos, los más urgentes primero (sin tope diario). */
+export function dueReviewsAll(core: EngineCore): string[] {
   if (core.clockAnomaly) return [];
   const t = core.time();
-  const out: { id: string; due: number }[] = [];
+  const out: { id: string; score: number; due: number }[] = [];
   for (const [id, r] of Object.entries(core.state.topics)) {
-    if ((r.s === 'learned' || r.s === 'mastered') && r.due !== null && r.due <= t && core.isAvailable(id)) out.push({ id, due: r.due });
+    if ((r.s === 'learned' || r.s === 'mastered') && r.due !== null && r.due <= t && core.isAvailable(id)) {
+      out.push({ id, score: reviewPriority(core, id, t), due: r.due });
+    }
   }
-  return out.sort((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1)).map((x) => x.id);
+  return out.sort((a, b) => b.score - a.score || a.due - b.due || (a.id < b.id ? -1 : 1)).map((x) => x.id);
+}
+
+/** Repasos que tocan hoy: los más urgentes, hasta completar el tope diario. */
+export function dueReviews(core: EngineCore): string[] {
+  const left = Math.max(0, REVIEW_DAILY_CAP - core.reviewedToday());
+  return left === 0 ? [] : dueReviewsAll(core).slice(0, left);
 }
 
 function profileView(core: EngineCore): ProfileView {
@@ -95,15 +119,15 @@ function statsView(core: EngineCore): StatsView {
   };
   const list: DayStat[] = [];
   for (let k = 13; k >= 0; k--) list.push(mk(today - k));
-  let streak = 0;
-  let k = (days[String(today)]?.exercises ?? 0) > 0 ? 0 : 1;
-  while ((days[String(today - k)]?.exercises ?? 0) > 0) {
-    streak++;
-    k++;
-  }
+  const { streak, graceDay } = computeStreak(days, today);
+  const { strong, weak } = unitStrengths(core.state.stats.units);
   const s = core.state.stats;
   return {
     streakDays: streak,
+    graceDay,
+    weeks: weeklyStats(days, today),
+    strongUnits: strong,
+    weakUnits: weak,
     today: list[list.length - 1],
     days: list,
     totalExercises: s.totalExercises,
@@ -160,6 +184,28 @@ function continueList(core: EngineCore): { id: string; lastActivity: number }[] 
   return out.sort((a, b) => b.lastActivity - a.lastActivity || (a.id < b.id ? -1 : 1)).slice(0, 5);
 }
 
+/** Lista «Hoy toca»: lo obligatorio primero; luego repasos, errores y el tema siguiente (máximo 4). */
+export function buildTodayPlan(i: {
+  needsPlacement: boolean;
+  placementStarted: boolean;
+  kc: { mandatory: boolean; due: boolean };
+  due: number;
+  dueTotal: number;
+  mistakes: number;
+  cont: string | null;
+  next: string | null;
+}): PlanItem[] {
+  if (i.needsPlacement) return [{ kind: 'placement', started: i.placementStarted }];
+  if (i.kc.mandatory) return [{ kind: 'check', mandatory: true }];
+  const items: PlanItem[] = [];
+  if (i.due > 0) items.push({ kind: 'review', count: i.due, total: i.dueTotal });
+  if (i.mistakes > 0) items.push({ kind: 'fix', count: Math.min(FIX_MAX, i.mistakes) });
+  if (i.cont) items.push({ kind: 'topic', topicId: i.cont, resume: true });
+  else if (i.next) items.push({ kind: 'topic', topicId: i.next, resume: false });
+  if (i.kc.due) items.push({ kind: 'check', mandatory: false });
+  return items.slice(0, 4);
+}
+
 export function buildSnapshot(core: EngineCore): EngineSnapshot {
   const g = core.graph;
   const st = core.state;
@@ -195,22 +241,45 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
   consider(st.check.active?.suspendedUntil);
   consider(st.review.active?.suspendedUntil);
 
+  const due = dueReviews(core);
+  const dueTotal = dueReviewsAll(core).length;
+  const mistakes = activeMistakes(core);
+  const dayNow = core.dayKey(t);
+  const goalProgress = countsOf(statuses, scope, core.avail);
+  const dayKeys = Object.keys(st.stats.days).map(Number);
+  const firstDay = dayKeys.length ? Math.min(...dayKeys) : dayNow;
+  const plan = buildTodayPlan({
+    needsPlacement: !!st.goal && pl.status !== 'done' && pl.status !== 'skipped',
+    placementStarted: pl.status === 'active' || pl.status === 'suspended',
+    kc,
+    due: due.length,
+    dueTotal,
+    mistakes: mistakes.length,
+    cont: continueList(core)[0]?.id ?? null,
+    next: recommended[0] ?? null,
+  });
   const snap: EngineSnapshot = {
     version: core.version,
+    reviewInProgress: !!st.review.active,
     needsPledge: st.pledgeAt === null,
     needsStyleTest: !st.profile.hasStyle,
     needsGoal: st.goal === null,
     needsPlacement: st.goal !== null && pl.status !== 'done' && pl.status !== 'skipped',
     goal: st.goal ? [...st.goal] : [],
-    placement: { state: pl.status, asked: pl.asked.length, max: 30 },
+    placement: { state: pl.status, asked: pl.asked.length, max: questionBudget(scope.size) },
     courses,
-    goalProgress: countsOf(statuses, scope, core.avail),
+    goalProgress,
     status,
     available: Object.fromEntries(g.ids.map((id, i) => [id, core.avail[i]])),
     continueLearning: continueList(core),
     recommended,
     next: recommended[0] ?? null,
-    dueReviews: dueReviews(core),
+    dueReviews: due,
+    dueTotal,
+    mistakes: { count: mistakes.length, items: mistakes.slice(0, FIX_MAX).map((m) => ({ topic: m.topic, variant: m.variant, fails: m.fails })) },
+    daily: dailyProgress(readDailyGoal(st.settings[DAILY_GOAL_KEY]), st.stats.days[String(dayNow)]),
+    plan,
+    pace: paceOf(st.stats.days, dayNow, firstDay, Math.max(0, goalProgress.total - goalProgress.learned - goalProgress.mastered)),
     knowledgeCheck: kc,
     profile: profileView(core),
     stats: statsView(core),

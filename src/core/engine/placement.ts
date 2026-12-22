@@ -41,10 +41,16 @@ export interface PlacementParams {
   thetaSd: number;
   guess: number;
   slip: number;
+  /** Desviación del desplazamiento propio de cada unidad (los temas de una unidad se parecen). */
+  unitSd: number;
+  /** Presupuesto de preguntas: `minBudget + scope / budgetDiv`, acotado a [minBudget, maxBudget]. */
+  minBudget: number;
+  maxBudget: number;
+  budgetDiv: number;
 }
 
 export const PLACEMENT_PARAMS: PlacementParams = {
-  maxQuestions: 30,
+  maxQuestions: 35,
   lo: 0.15,
   hi: 0.85,
   llrCorrect: 2.9,
@@ -53,8 +59,8 @@ export const PLACEMENT_PARAMS: PlacementParams = {
   ancWeight: 0.8,
   descWeight: 0.8,
   decay: 0.85,
-  threshold: 0.5,
-  minValue: 1.5,
+  threshold: 0.6,
+  minValue: 0.3,
   minQuestions: 8,
   priorHigh: 0.7,
   priorLow: 0.3,
@@ -65,7 +71,16 @@ export const PLACEMENT_PARAMS: PlacementParams = {
   thetaSd: 2.5,
   guess: 0.05,
   slip: 0.08,
+  unitSd: 2.2,
+  minBudget: 22,
+  maxBudget: 35,
+  budgetDiv: 30,
 };
+
+/** Máximo de preguntas según el tamaño del alcance (≈ 28 con 188 temas, 34 con 371). */
+export function questionBudget(scopeSize: number, prm: PlacementParams = PLACEMENT_PARAMS): number {
+  return Math.round(Math.min(prm.maxBudget, Math.max(prm.minBudget, prm.minBudget + scopeSize / prm.budgetDiv)));
+}
 
 export type PlacementResult = 'correct' | 'wrong' | 'skip';
 
@@ -80,6 +95,11 @@ export interface PlacementState {
   ev: number[];
   /** Nivel global estimado del estudiante (desplaza la previa de todos los temas). */
   theta: number;
+  /** Unidad (índice) de cada tema y desplazamiento estimado de cada unidad. */
+  unitIdx: number[];
+  unitOff: number[];
+  /** Máximo de preguntas de esta evaluación. */
+  max: number;
   asked: number[];
   results: PlacementResult[];
 }
@@ -97,7 +117,20 @@ export function initPlacement(g: KnowledgeGraph, scope: Iterable<number>, prm: P
     base[i] = mid + prm.priorSlope * (0.5 - g.depth[i] / g.maxDepth) * 2;
     p[i] = clampP(sigmoid(base[i]));
   }
-  return { scope: sc, p, base, ev: new Array<number>(g.size).fill(0), theta: 0, asked: [], results: [] };
+  const names = [...new Set(g.unitOf)];
+  const unitIdx = g.unitOf.map((u) => names.indexOf(u));
+  return {
+    scope: sc,
+    p,
+    base,
+    ev: new Array<number>(g.size).fill(0),
+    theta: 0,
+    unitIdx,
+    unitOff: new Array<number>(names.length).fill(0),
+    max: questionBudget(sc.length, prm),
+    asked: [],
+    results: [],
+  };
 }
 
 /** Evidencia de un resultado sobre toda la red. */
@@ -125,25 +158,72 @@ export function applyResult(
   st.asked.push(topic);
   st.results.push(result);
   fitTheta(st, prm);
-  for (const i of st.scope) st.p[i] = clampP(sigmoid(st.base[i] + st.theta + st.ev[i]));
+  for (const i of st.scope) st.p[i] = clampP(sigmoid(st.base[i] + st.theta + st.unitOff[st.unitIdx[i]] + st.ev[i]));
+  enforceMonotone(g, st, inScope);
 }
 
-/** Estima el nivel global (theta) por máxima verosimilitud con una previa normal, en una rejilla. */
+/**
+ * Coherencia con el grafo: quien domina un tema domina sus prerrequisitos, y quien falla uno no domina lo que depende de él.
+ * Cada p se acota entre el máximo de sus descendientes (piso) y el mínimo de sus ancestros (techo), a cualquier distancia.
+ * Si hay conflicto (un acierto «por suerte» frente a un descuido) se deja en el punto medio: queda incierto y se vuelve a preguntar.
+ */
+function enforceMonotone(g: KnowledgeGraph, st: PlacementState, inScope: ReadonlySet<number>): void {
+  const own = st.p.slice();
+  for (const i of st.scope) {
+    let floor = 0;
+    const d = g.descendants(i);
+    for (let k = 0; k < d.idx.length; k++) if (inScope.has(d.idx[k]) && own[d.idx[k]] > floor) floor = own[d.idx[k]];
+    let ceil = 1;
+    const a = g.ancestors(i);
+    for (let k = 0; k < a.idx.length; k++) if (inScope.has(a.idx[k]) && own[a.idx[k]] < ceil) ceil = own[a.idx[k]];
+    const o = own[i];
+    st.p[i] = clampP(floor > ceil ? (floor + ceil) / 2 : Math.min(ceil, Math.max(floor, o)));
+  }
+}
+
+/**
+ * Estima el nivel global (theta) y el desplazamiento de cada unidad por máxima verosimilitud con previas normales,
+ * en una rejilla y por coordenadas (2 vueltas). Un acierto o fallo informa a la unidad entera, no solo al tema.
+ */
 function fitTheta(st: PlacementState, prm: PlacementParams): void {
-  let best = 0;
-  let bestLL = -Infinity;
-  for (let th = -6; th <= 6.0001; th += 0.25) {
-    let ll = -(th * th) / (2 * prm.thetaSd * prm.thetaSd);
-    for (let k = 0; k < st.asked.length; k++) {
-      const pk = prm.guess + (1 - prm.guess - prm.slip) * sigmoid(st.base[st.asked[k]] + th);
-      ll += Math.log(st.results[k] === 'correct' ? pk : 1 - pk);
+  const n = st.asked.length;
+  const lik = (k: number, x: number) => {
+    const pk = prm.guess + (1 - prm.guess - prm.slip) * sigmoid(x);
+    return Math.log(st.results[k] === 'correct' ? pk : 1 - pk);
+  };
+  const byUnit = new Map<number, number[]>();
+  for (let k = 0; k < n; k++) {
+    const u = st.unitIdx[st.asked[k]];
+    let l = byUnit.get(u);
+    if (!l) byUnit.set(u, (l = []));
+    l.push(k);
+  }
+  for (let round = 0; round < 2; round++) {
+    let best = 0;
+    let bestLL = -Infinity;
+    for (let th = -6; th <= 6.0001; th += 0.25) {
+      let ll = -(th * th) / (2 * prm.thetaSd * prm.thetaSd);
+      for (let k = 0; k < n; k++) ll += lik(k, st.base[st.asked[k]] + th + st.unitOff[st.unitIdx[st.asked[k]]]);
+      if (ll > bestLL) {
+        bestLL = ll;
+        best = th;
+      }
     }
-    if (ll > bestLL) {
-      bestLL = ll;
-      best = th;
+    st.theta = best;
+    for (const [u, ks] of byUnit) {
+      let bu = 0;
+      let buLL = -Infinity;
+      for (let o = -5; o <= 5.0001; o += 0.25) {
+        let ll = -(o * o) / (2 * prm.unitSd * prm.unitSd);
+        for (const k of ks) ll += lik(k, st.base[st.asked[k]] + st.theta + o);
+        if (ll > buLL) {
+          buLL = ll;
+          bu = o;
+        }
+      }
+      st.unitOff[u] = bu;
     }
   }
-  st.theta = best;
 }
 
 export interface Candidate {
@@ -192,7 +272,7 @@ export function nextQuestion(
   prm: PlacementParams = PLACEMENT_PARAMS,
   exclude?: ReadonlySet<number>,
 ): number | null {
-  if (st.asked.length >= prm.maxQuestions) return null;
+  if (st.asked.length >= st.max) return null;
   let best: Candidate | null = null;
   for (const c of rankQuestions(g, st, prm, exclude)) {
     if (!best || c.value > best.value || (c.value === best.value && c.topic < best.topic)) best = c;

@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Card, ListItem } from '@/ui';
 import { useEngine, useSnapshot } from '../engine';
 import { Preferences } from '../profile/Preferences';
-import { CourseProgress, StatsSection } from '../profile/StatsSection';
+import { CourseUnits, PaceCard, StrengthsSection, WeeklySection } from '../profile/ProgressSection';
+import { StatsSection } from '../profile/StatsSection';
 import { StyleSection } from '../profile/StyleSection';
 import s from '../profile/profile.module.css';
 
@@ -14,6 +15,11 @@ export function ProfileScreen() {
   const navigate = useNavigate();
   return (
     <>
+      <CourseUnits courses={snap.courses} goal={snap.goal} />
+      <PaceCard pace={snap.pace} />
+      <WeeklySection stats={snap.stats} />
+      <StrengthsSection stats={snap.stats} />
+      <StatsSection stats={snap.stats} />
       <StyleSection profile={snap.profile} />
       <Card className={s.section}>
         <p className={s.para}>¿Sientes que el cuestionario ya no te describe? Puedes volver a contestarlo; reinicia la estimación.</p>
@@ -22,8 +28,6 @@ export function ProfileScreen() {
         </Button>
       </Card>
       <Preferences engine={engine} profile={snap.profile} />
-      <StatsSection stats={snap.stats} />
-      <CourseProgress courses={snap.courses} goal={snap.goal} />
       <Card noPadding className={s.links}>
         <ListItem leading={<BookOpenText size={22} aria-hidden={true} />} title="Formulario" subtitle="Las fórmulas de lo que ya aprendiste" onClick={() => navigate('/formulario')} />
         <ListItem leading={<Settings size={22} aria-hidden={true} />} title="Ajustes" subtitle="Tema, voz, meta y datos" onClick={() => navigate('/ajustes')} />

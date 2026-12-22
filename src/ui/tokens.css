@@ -142,3 +142,57 @@
   --c-gris: #a3a3bf;
   --focus: 0 0 0 3px rgba(139, 147, 255, 0.6);
 }
+
+/* Reducir animaciones (ajuste de accesibilidad). */
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Contraste alto: texto y bordes más fuertes, colores de estado más oscuros (claro) o más claros (oscuro). */
+:root[data-contrast='high'] {
+  --text: #000000;
+  --text-2: #26263a;
+  --border: #4a4a66;
+  --primary: #2a1fa0;
+  --primary-soft: #dfe2ff;
+  --success: #0b5a28;
+  --danger: #8f1111;
+  --warning: #7a3a05;
+  --focus: 0 0 0 3px #000000;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-contrast='high']:not([data-theme='light']) {
+    --text: #ffffff;
+    --text-2: #e6e6f5;
+    --border: #b9b9d6;
+    --primary: #b9beff;
+    --primary-soft: #33336a;
+    --success: #7ff0a6;
+    --danger: #ffb0b0;
+    --warning: #ffd0a0;
+    --focus: 0 0 0 3px #ffffff;
+  }
+}
+:root[data-contrast='high'][data-theme='dark'] {
+  --text: #ffffff;
+  --text-2: #e6e6f5;
+  --border: #b9b9d6;
+  --primary: #b9beff;
+  --primary-soft: #33336a;
+  --success: #7ff0a6;
+  --danger: #ffb0b0;
+  --warning: #ffd0a0;
+  --focus: 0 0 0 3px #ffffff;
+}
+:root[data-contrast='high'] button,
+:root[data-contrast='high'] input,
+:root[data-contrast='high'] select {
+  border-color: var(--border);
+}

@@ -1,5 +1,8 @@
 import './tokens.css';
 import './global.css';
+import { bootA11y } from './a11y';
+
+bootA11y();
 
 export { cx } from './cx';
 export { Button, type ButtonProps } from './Button';
@@ -20,3 +23,4 @@ export { TopBar, type TopBarProps } from './TopBar';
 export { BottomNav, NAV_TABS, type BottomNavProps, type NavTab } from './BottomNav';
 export { Screen, type ScreenProps } from './Screen';
 export { ModalityBadge, MODALITY_ICON, MODALITY_CLASS, type ModalityBadgeProps } from './ModalityBadge';
+export { A11Y_SETTING, FONT_LABEL, FONT_ZOOM, applyA11y, parseA11y, readMirror, type A11yPrefs, type FontSize } from './a11y';

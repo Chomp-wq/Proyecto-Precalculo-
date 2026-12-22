@@ -43,6 +43,11 @@ export interface EngineDeps {
   content: ContentProvider;
   /** Verificador de respuestas (motor matemático). */
   check: (spec: AnswerSpec, answer: StudentAnswer) => CheckResult;
+  /**
+   * Opcional: como `check`, pero con diagnóstico del error (`message` específico en 'incorrect'). Se usa solo en
+   * práctica y repaso; las evaluaciones nunca muestran mensajes. Sin él se usa `check(problem.answer, answer)`.
+   */
+  checkProblem?: (problem: Problem, answer: StudentAnswer) => CheckResult;
   /** Generador con semilla (kit de generadores). */
   createRng: (seed: number) => Rng;
   /** Reloj de pared (ms). */
@@ -161,9 +166,71 @@ export interface DayStat {
   correct: number;
 }
 
+export interface WeekStat {
+  /** Último día de la semana (días desde 1970) y su fecha. */
+  endDay: number;
+  date: string;
+  minutes: number;
+  exercises: number;
+  accuracy: number;
+  activeDays: number;
+}
+
+export interface UnitStat {
+  unit: string;
+  n: number;
+  /** 0–1. */
+  accuracy: number;
+}
+
+export interface PaceView {
+  /** Temas nuevos por semana según los últimos días (0 si aún no hay ritmo). */
+  learnedPerWeek: number;
+  /** Temas que faltan para completar la meta. */
+  remaining: number;
+  /** Días estimados para terminarla con ese ritmo; null si todavía no hay ritmo. */
+  etaDays: number | null;
+  windowDays: number;
+}
+
+export interface DailyGoal {
+  kind: 'minutes' | 'exercises';
+  n: number;
+}
+
+export interface DailyProgress {
+  goal: DailyGoal;
+  done: number;
+  /** 0–1. */
+  pct: number;
+  reached: boolean;
+}
+
+/** Elemento de la lista «Hoy toca». */
+export type PlanItem =
+  | { kind: 'placement'; started: boolean }
+  | { kind: 'check'; mandatory: boolean }
+  /** `count`: repasos que tocan hoy (con tope diario); `total`: vencidos en total. */
+  | { kind: 'review'; count: number; total: number }
+  | { kind: 'fix'; count: number }
+  | { kind: 'topic'; topicId: string; resume: boolean };
+
+export interface MistakeItem {
+  topic: string;
+  variant: string;
+  fails: number;
+}
+
 export interface StatsView {
-  /** Días consecutivos con práctica (termina hoy o ayer). */
+  /** Días consecutivos con práctica (termina hoy o ayer), perdonando un día de gracia por semana. */
   streakDays: number;
+  /** Día (desde 1970) perdonado dentro de la racha actual, si lo hay. */
+  graceDay: number | null;
+  /** Últimas 8 semanas, de la más antigua a la más reciente. */
+  weeks: WeekStat[];
+  /** Unidades con mejor desempeño y por reforzar (con suficientes ejercicios). */
+  strongUnits: UnitStat[];
+  weakUnits: UnitStat[];
   today: DayStat;
   /** Últimos 14 días, del más antiguo al más reciente. */
   days: DayStat[];
@@ -201,7 +268,18 @@ export interface EngineSnapshot {
   /** Temas para trabajar, mejor primero: en curso, por reaprender y listos (dentro del alcance de la meta). */
   recommended: string[];
   next: string | null;
+  /** Repasos que tocan hoy: los más urgentes, con tope diario. */
   dueReviews: string[];
+  /** Vencidos en total (incluye los que pasan a otro día por el tope). */
+  dueTotal: number;
+  /** Hay una sesión de repaso empezada sin terminar (el Laboratorio se bloquea mientras tanto). */
+  reviewInProgress: boolean;
+  /** Errores por corregir (variantes falladas); `engine.startFixMistakes()` abre la sesión. */
+  mistakes: { count: number; items: MistakeItem[] };
+  daily: DailyProgress;
+  /** «Hoy toca»: lista corta y ordenada de lo que conviene hacer. */
+  plan: PlanItem[];
+  pace: PaceView;
   knowledgeCheck: KnowledgeCheckStatus;
   profile: ProfileView;
   stats: StatsView;
@@ -397,6 +475,8 @@ export interface QuizSession {
 }
 
 export interface ReviewView {
+  /** 'fix' = sesión «Corrige tus errores» (ejercicios nuevos de la variante que se falló). */
+  mode: 'review' | 'fix';
   answered: number;
   total: number;
   topicId: string | null;
@@ -413,6 +493,10 @@ export interface ReviewSummary {
   lapsed: number;
   toReview: string[];
   promoted: string[];
+  /** Prerrequisitos que recibieron crédito parcial (repaso implícito) por los aciertos de esta sesión. */
+  implicit: number;
+  /** Temas cuyo error quedó corregido (2 aciertos seguidos) en una sesión 'fix'. */
+  fixed: string[];
 }
 
 export interface ReviewSession {
@@ -422,6 +506,22 @@ export interface ReviewSession {
   next(): ReviewView;
   reportFocusLost(): void;
 }
+
+/* --------------------------------- respaldo -------------------------------- */
+
+export interface BackupSummaryView {
+  exportedAt: number;
+  learned: number;
+  topicsTouched: number;
+  goal: CourseId[];
+  daysStudied: number;
+  totalExercises: number;
+  notes: number;
+}
+
+export type BackupPreview =
+  | { ok: true; backup: BackupSummaryView; current: BackupSummaryView }
+  | { ok: false; message: string };
 
 /* ---------------------------------- motor --------------------------------- */
 
@@ -463,6 +563,10 @@ export interface Engine {
   /* repaso y comprobaciones */
   getDueReviews(): string[];
   startReview(): Promise<ReviewSession>;
+  /** Sesión corta «Corrige tus errores»: ejercicios nuevos de las variantes falladas. Lanza `EngineError('unavailable')` si no hay errores. */
+  startFixMistakes(): Promise<ReviewSession>;
+  /** Meta diaria (por omisión 10 minutos). */
+  setDailyGoal(goal: DailyGoal): void;
   startKnowledgeCheck(): Promise<QuizSession>;
 
   /* perfil */
@@ -480,6 +584,12 @@ export interface Engine {
   setSetting(key: string, value: unknown): void;
   getLog(): LogEntry[];
   resetProgress(): void;
+  /** Código de texto con el avance (copiar y pegar). Firmado: si se edita, se rechaza al importar. */
+  exportBackup(): Promise<string>;
+  /** Valida un código y dice qué se reemplazaría (no cambia nada). */
+  previewBackup(code: string): Promise<BackupPreview>;
+  /** Reemplaza el avance, los apuntes y los ajustes por los del código. Conserva el compromiso de honestidad. */
+  importBackup(code: string): Promise<{ ok: true } | { ok: false; message: string }>;
   /** Espera a que terminen las escrituras pendientes. */
   flush(): Promise<void>;
 }

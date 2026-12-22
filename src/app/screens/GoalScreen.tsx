@@ -4,6 +4,7 @@ import type { CourseId } from '@/core/types';
 import { COURSES, topicsOfCourse } from '@/curriculum/curriculum';
 import { DISABLED_COURSES, ENABLED_COURSES, enabledGoal, isCourseEnabled } from '@/config/release';
 import { Button, Screen, TopBar } from '@/ui';
+import { courseSummary, goalCounts } from '../profile/courseInfo';
 import { UpcomingCourses } from '../release/Upcoming';
 import s from './flow.module.css';
 
@@ -18,8 +19,8 @@ export interface GoalScreenProps {
 const MODES: { id: GoalMode; title: string; text: string }[] = [
   {
     id: 'placement',
-    title: 'Hacer la evaluación inicial (recomendado, ~25 preguntas)',
-    text: 'Detecta lo que ya dominas para que no repitas temas.',
+    title: 'Hacer la evaluación inicial (recomendado)',
+    text: 'Entre 25 y 35 preguntas, según tu meta. Detecta lo que ya dominas para que no repitas temas.',
   },
   { id: 'scratch', title: 'Empezar desde cero', text: 'Recorres los temas desde el principio, en orden.' },
 ];
@@ -49,7 +50,7 @@ export function GoalScreen({ onSelect, onBack, initialCourses = [] }: GoalScreen
         <h2 id="goal-courses" className={s.sectionTitle}>
           {single ? 'Tu curso' : '¿Qué quieres aprender?'}
         </h2>
-        {!single && <p className={s.para}>Puedes elegir más de uno.</p>}
+        {!single && <p className={s.para}>Puedes elegir más de uno. Los temas previos que necesites se agregan solos: no tienes que elegirlos.</p>}
         {COURSES.filter((c) => isCourseEnabled(c.id)).map((c) => {
           const on = courses.includes(c.id);
           const n = topicsOfCourse(c.id).length;
@@ -57,7 +58,7 @@ export function GoalScreen({ onSelect, onBack, initialCourses = [] }: GoalScreen
             <span className={s.choiceBody}>
               <span className={s.choiceTitle}>{c.title}</span>
               <span className={s.choiceText}>{c.description}</span>
-              <span className={s.choiceMeta}>{n} temas</span>
+              <span className={s.choiceMeta}>{single ? `${n} temas` : courseSummary(c.id)}</span>
             </span>
           );
           return single ? (
@@ -77,6 +78,13 @@ export function GoalScreen({ onSelect, onBack, initialCourses = [] }: GoalScreen
           );
         })}
       </div>
+
+      {!single && ordered.length > 0 && (
+        <p className={s.para} role="status" aria-live="polite">
+          Tu meta: <b>{goalCounts(ordered).total} temas</b>
+          {goalCounts(ordered).added > 0 ? ` (${goalCounts(ordered).own} de los cursos que elegiste y ${goalCounts(ordered).added} que se agregan solos como base).` : '.'}
+        </p>
+      )}
 
       <div className={s.group} role="radiogroup" aria-labelledby="goal-mode">
         <h2 id="goal-mode" className={s.sectionTitle}>

@@ -6,6 +6,7 @@
 import type { Level, Problem, SolutionStep, StudentAnswer, TopicContent } from '@/core/types';
 import type { EngineCore } from './core';
 import { isSuspiciouslyFast, expectedMs, TRUST_DELTA, verifyProbability } from './integrity';
+import { addMistake, noteCleanCorrect } from './mistakes';
 import type {
   SubmitResult,
   Suggestion,
@@ -17,6 +18,12 @@ import type {
 } from './types';
 
 const TARGET_STREAK = 3;
+/** Variantes distintas que deben haberse acertado (limpio) antes de dar el tema por aprendido. */
+const VARIETY_TARGET = 3;
+/** Pasado este ejercicio ya no se exige variedad (por si un contenido ignora la variante pedida). */
+const VARIETY_GIVE_UP = 9;
+/** Tras un fallo se insiste en la misma variante hasta este número de ejercicios seguidos. */
+const MAX_INSIST = 2;
 
 interface ExerciseLog {
   clean: boolean;
@@ -61,6 +68,10 @@ export class TopicSessionImpl implements TopicSession {
   private finished = false;
   private exercisesToMaster = 0;
   private everFailed = false;
+  /** Variante del último ejercicio fallado (para insistir) y cuántas veces seguidas se insistió. */
+  private failedVariant: string | null = null;
+  private insisted = 0;
+  private variantsHonored = true;
 
   constructor(
     private core: EngineCore,
@@ -81,7 +92,10 @@ export class TopicSessionImpl implements TopicSession {
   private newExercise(count = true): void {
     this.level = this.challenge ? 3 : this.baseLevel;
     this.seed = this.core.seed();
-    this.problem = this.core.generate(this.content, this.seed, this.level);
+    const wanted = this.pickVariant();
+    this.problem = this.core.generate(this.content, this.seed, this.level, wanted);
+    // Un contenido que ignora la variante pedida no puede cumplir la exigencia de variedad.
+    if (wanted && this.problem.variant !== wanted) this.variantsHonored = false;
     this.attempt = 1;
     this.hintsUsed = 0;
     this.solutionShown = false;
@@ -90,6 +104,43 @@ export class TopicSessionImpl implements TopicSession {
     this.startedAt = this.core.deps.uptime();
     this.verification = null;
     if (count) this.exerciseNumber += 1;
+  }
+
+  /**
+   * Elige la variante del ejercicio: tras un fallo se insiste en esa misma (hasta MAX_INSIST veces); si no, primero las
+   * variantes que aún no se han acertado y, cuando ya se vieron todas, las más falladas con más probabilidad.
+   */
+  private pickVariant(): string | undefined {
+    const vs = this.content.variants;
+    if (!vs || vs.length < 2) return undefined;
+    if (this.failedVariant && this.insisted < MAX_INSIST && vs.includes(this.failedVariant)) {
+      this.insisted += 1;
+      return this.failedVariant;
+    }
+    this.insisted = 0;
+    const stats = this.core.rec(this.topicId).variants;
+    const fail = (v: string) => {
+      const st = stats[v];
+      return ((st ? st.n - st.ok : 0) + 1) / ((st?.n ?? 0) + 2);
+    };
+    const unseen = vs.filter((v) => !(stats[v]?.ok > 0));
+    const pool = unseen.length > 0 ? unseen : vs;
+    const weights = pool.map((v) => (unseen.length > 0 ? 1 + fail(v) : fail(v) ** 2));
+    let x = this.core.deps.entropy() * weights.reduce((a, b) => a + b, 0);
+    for (let k = 0; k < pool.length; k++) {
+      x -= weights[k];
+      if (x < 0) return pool[k];
+    }
+    return pool[pool.length - 1];
+  }
+
+  /** ¿Ya se acertaron suficientes variantes distintas? (con un solo tipo de ejercicio no se exige). */
+  private varietyOk(need = VARIETY_TARGET): boolean {
+    const total = this.content.variants?.length ?? 1;
+    const required = Math.min(total, need);
+    if (required <= 1 || !this.variantsHonored || this.exerciseNumber >= VARIETY_GIVE_UP) return true;
+    const stats = this.core.rec(this.topicId).variants;
+    return Object.values(stats).filter((v) => v.ok > 0).length >= required;
   }
 
   private elapsed(opts?: { elapsedMs?: number }): number {
@@ -170,7 +221,7 @@ export class TopicSessionImpl implements TopicSession {
       return this.remember({ ...base, outcome: 'voided', message: 'La app estaba en multiventana: este ejercicio se anuló y tienes uno nuevo.' });
     }
     const elapsed = this.elapsed(opts);
-    const check = this.core.deps.check(this.problem.answer, answer);
+    const check = this.core.checkProblem(this.problem, answer);
     if (check.verdict === 'invalid') {
       return this.remember({ ...base, outcome: 'invalid', check, message: check.message });
     }
@@ -211,8 +262,11 @@ export class TopicSessionImpl implements TopicSession {
     rec.attempts += 1;
     rec.correct += 1;
     rec.lastPracticed = t;
-    core.recordExercise(true, elapsed);
+    core.recordExercise(true, elapsed, this.topicId);
     this.phase = 'feedback';
+    core.noteVariant(this.topicId, this.problem.variant, !usedHelp && !suspicious);
+    this.failedVariant = null;
+    this.insisted = 0;
     const res: SubmitResult = { outcome: 'correct', check, credited: false, verificationRequired: false, learned: false, fastTrack: false };
     const cleanFirst = this.attempt === 1 && !usedHelp && !suspicious;
 
@@ -234,6 +288,7 @@ export class TopicSessionImpl implements TopicSession {
       return res;
     }
     core.addTrust(TRUST_DELTA.cleanCorrect, 'clean-correct', this.topicId);
+    noteCleanCorrect(core, this.topicId, this.problem.variant);
     rec.p = rec.p + (1 - rec.p) * 0.3;
     this.log.push({ clean: cleanFirst, level: this.level, credited: true });
     // En nivel «watch» una parte de los aciertos exige comprobar el proceso.
@@ -265,11 +320,11 @@ export class TopicSessionImpl implements TopicSession {
     const learnedAlready = rec.s === 'learned' || rec.s === 'mastered';
     const needed = isReview || learnedAlready ? 2 : TARGET_STREAK;
     const lv = this.streakLevels;
-    let ok = this.streak >= needed && (isReview || learnedAlready || (lv[lv.length - 1] >= 2 && lv[lv.length - 2] >= 2));
+    let ok = this.streak >= needed && (isReview || learnedAlready || (lv[lv.length - 1] >= 2 && lv[lv.length - 2] >= 2 && this.varietyOk()));
     let fast = false;
     if (!ok && !isReview && !learnedAlready && this.exerciseNumber === 2 && this.streak === 2) {
       const [a, b] = this.log.slice(-2);
-      if (a?.clean && b?.clean && b.level >= 2 && this.core.level() === 'normal' && !rec.verify) {
+      if (a?.clean && b?.clean && b.level >= 2 && this.core.level() === 'normal' && !rec.verify && this.varietyOk(2)) {
         ok = true;
         fast = true;
       }
@@ -310,14 +365,17 @@ export class TopicSessionImpl implements TopicSession {
     const rec = core.recW(this.topicId);
     rec.attempts += 1;
     rec.lastPracticed = core.time();
-    core.recordExercise(false, elapsed);
+    core.recordExercise(false, elapsed, this.topicId);
     this.log.push({ clean: false, level: this.level, credited: false });
     this.everFailed = true;
+    core.noteVariant(this.topicId, this.problem.variant, false);
     if (this.level === 3 && this.challenge) {
       // Los retos son opcionales: no afectan al dominio.
       core.log('challenge-miss', this.topicId);
       return;
     }
+    addMistake(core, this.topicId, this.problem.variant);
+    this.failedVariant = this.problem.variant;
     this.streak = 0;
     this.streakLevels = [];
     rec.streak = 0;

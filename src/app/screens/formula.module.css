@@ -7,12 +7,12 @@
 .card { display: flex; flex-direction: column; gap: 6px; content-visibility: auto; contain-intrinsic-size: 0 120px; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .title { flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: 16px; }
-.link { min-height: var(--tap); display: inline-flex; align-items: center; gap: 4px; color: var(--primary); background: transparent; border: 0; font: inherit; font-weight: 600; font-size: 14px; border-radius: 8px; flex: none; }
+.link { text-align: left; justify-content: flex-start; min-height: var(--tap); display: inline-flex; align-items: center; gap: 4px; color: var(--primary); background: transparent; border: 0; font: inherit; font-weight: 600; font-size: 14px; border-radius: 8px; flex: none; }
 .link:focus-visible { box-shadow: var(--focus); outline: none; }
 .star { flex: none; width: var(--tap); height: var(--tap); display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: transparent; color: var(--text-2); }
 .star[aria-pressed='true'] { color: var(--warning); }
 .star:focus-visible { box-shadow: var(--focus); outline: none; }
-.tex { display: flex; flex-direction: column; gap: 2px; overflow-x: auto; }
+.tex { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
 .chipRow { display: flex; gap: 8px; flex-wrap: wrap; }
 .pill { min-height: var(--tap); padding: 0 14px; border-radius: 22px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
@@ -34,7 +34,7 @@
 .flashTitle { font-size: 22px; font-weight: 800; line-height: 1.25; }
 .flashUnit { font-size: 14px; color: var(--text-2); }
 .flashAsk { font-size: 15px; color: var(--text-2); }
-.flashBack { width: 100%; display: flex; flex-direction: column; gap: 4px; overflow-x: auto; text-align: center; }
+.flashBack { width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 4px; text-align: center; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .note { font-size: 14px; color: var(--text-2); line-height: 1.5; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
 .result { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }

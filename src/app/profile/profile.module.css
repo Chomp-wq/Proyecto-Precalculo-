@@ -66,3 +66,29 @@
 .pickTitle { font-weight: 700; font-size: 17px; }
 .pickText { color: var(--text-2); font-size: 14px; }
 .libs { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Respaldo y accesibilidad */
+.btnRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.fieldLabel { font-size: 14px; font-weight: 600; }
+.codeBox { width: 100%; box-sizing: border-box; font: 13px/1.4 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; word-break: break-all; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); resize: vertical; min-height: 96px; }
+.codeBox:focus-visible { box-shadow: var(--focus); outline: none; }
+.error { color: var(--danger); font-size: 15px; line-height: 1.5; font-weight: 600; }
+.compare { width: 100%; border-collapse: collapse; font-size: 14px; }
+.compare th, .compare td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+.compare thead th { color: var(--text-2); font-size: 13px; }
+.compare tbody th { font-weight: 600; }
+.switchRow { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.switchBox { width: 22px; height: 22px; flex: none; }
+.a11ySample { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); line-height: 1.5; }
+
+/* Perfil: unidades */
+.unitList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.unitList li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.unitList li:last-child { border-bottom: 0; }
+.unitList li > span:first-child { overflow-wrap: anywhere; }
+.unitList li > span:last-child { flex: none; font-variant-numeric: tabular-nums; }
+.courseDetails { border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.courseDetails:last-of-type { border-bottom: 0; }
+.courseSummary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-height: var(--tap); justify-content: center; }
+.courseSummary::-webkit-details-marker { display: none; }
+.courseSummary:focus-visible { box-shadow: var(--focus); outline: none; border-radius: 8px; }

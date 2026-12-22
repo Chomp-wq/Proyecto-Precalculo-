@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hmacHex, sha256, toHex, utf8 } from '@/core/engine';
 import { KEY_SALT, KEY_SLOT, deriveKey, sign } from '@/core/engine/persistence';
-import { normalizeState } from '@/core/engine/state';
+import { SCHEMA_VERSION, normalizeState } from '@/core/engine/state';
 import { MemoryStorage, ManualClock, makeRig, onboarded, learnTopo, topoOrder } from './helpers';
 
 describe('HMAC-SHA-256', () => {
@@ -150,7 +150,7 @@ describe('persistencia', () => {
 
   it('normalizeState tolera basura', () => {
     const s = normalizeState({ v: 0, topics: 5, log: 'x', profile: { effective: 3 } }, 1000);
-    expect(s.v).toBe(1);
+    expect(s.v).toBe(SCHEMA_VERSION);
     expect(s.log).toEqual([]);
     expect(Object.keys(s.topics)).toEqual([]);
     expect(normalizeState(null, 1000).integrity.trust).toBe(100);
@@ -165,3 +165,59 @@ describe('persistencia', () => {
 });
 
 void ManualClock;
+
+describe('migración desde la app 1.0', () => {
+  it('un estado de la versión 1 se abre, conserva el avance y completa los campos nuevos', () => {
+    const v1 = {
+      v: 1,
+      seq: 12,
+      installedAt: 1,
+      pledgeAt: 5,
+      goal: ['precalculo'],
+      placement: { status: 'done', asked: [1, 2], results: ['correct', 'wrong'], cur: null, voids: 0, suspendedUntil: null },
+      topics: { 'reales/clasificacion': { s: 'mastered', p: 0.9, streak: 0, attempts: 4, correct: 4, learnedAt: 9, due: 99, stage: 2, stability: 7 } },
+      review: { active: null },
+      stats: { days: { '20000': { minutes: 3, exercises: 5, correct: 4 } }, totalExercises: 5, totalCorrect: 4, totalMs: 1000 },
+      notes: { 'reales/clasificacion': 'mi apunte' },
+      settings: { tema: 'oscuro' },
+      learnedOrder: ['reales/clasificacion'],
+    };
+    const s = normalizeState(v1, 100);
+    expect(s.v).toBe(SCHEMA_VERSION);
+    expect(s.topics['reales/clasificacion'].s).toBe('mastered');
+    expect(s.topics['reales/clasificacion'].variants).toEqual({});
+    expect(s.notes['reales/clasificacion']).toBe('mi apunte');
+    expect(s.settings.tema).toBe('oscuro');
+    expect(s.mistakes).toEqual([]);
+    expect(s.review).toEqual({ active: null, day: 0, count: 0 });
+    expect(s.stats.units).toEqual({});
+    expect(s.stats.days['20000'].exercises).toBe(5);
+    expect(s.goal).toEqual(['precalculo']);
+  });
+
+  it('el motor abre un estado guardado por la 1.0 (firmado) y sigue funcionando', async () => {
+    const rig = await onboarded();
+    await learnTopo(rig, 3);
+    const learned = rig.engine.getSnapshot().formulary.length;
+    // Reescribe lo guardado como si fuera de la 1.0: quita los campos nuevos y vuelve a firmar con la misma clave.
+    const salt = (await rig.storage.get(KEY_SALT))!;
+    const key = deriveKey(salt);
+    const slots = KEY_SLOT.map((k) => ({ k, env: JSON.parse(rig.storage.data.get(k) ?? 'null') }));
+    for (const { k, env } of slots) {
+      if (!env) continue;
+      const st = JSON.parse(env.d);
+      st.v = 1;
+      delete st.mistakes;
+      st.review = { active: null };
+      delete st.stats.units;
+      for (const t of Object.values(st.topics) as Record<string, unknown>[]) delete t.variants;
+      const d = JSON.stringify(st);
+      rig.storage.data.set(k, JSON.stringify({ g: env.g, s: sign(key, d), d }));
+    }
+    const e2 = await rig.reopen();
+    expect(e2.getSnapshot().formulary.length).toBe(learned);
+    const next = e2.getSnapshot().next!;
+    const s = await e2.startTopic(next);
+    expect(s.getView().problem).toBeTruthy();
+  });
+});

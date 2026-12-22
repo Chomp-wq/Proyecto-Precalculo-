@@ -11,7 +11,6 @@ import {
   finalizePlacement,
   initPlacement,
   nextQuestion,
-  PLACEMENT_PARAMS,
   type PlacementResult,
   type PlacementState,
 } from './placement';
@@ -134,7 +133,7 @@ export class PlacementSession extends BaseQuiz {
     return {
       kind: 'placement',
       answered: pl.asked.length,
-      total: PLACEMENT_PARAMS.maxQuestions,
+      total: this.st.max,
       topicId: this.done || pl.suspendedUntil !== null || !pl.cur ? null : g.ids[pl.cur.topic],
       problem: this.done ? null : this.problem,
       done: this.done,

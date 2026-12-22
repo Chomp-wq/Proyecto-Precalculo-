@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { LessonItem } from './items';
 
 export interface LessonFlow {
@@ -14,8 +14,33 @@ export interface LessonFlow {
 }
 
 /** Avance de la lección: por pasos (`steps`) o todo visible. */
-export function useLessonFlow(items: LessonItem[], steps: boolean): LessonFlow {
-  const [revealed, setRevealed] = useState(steps ? 1 : items.length);
+const resumeKey = (id: string) => `dominio.lesson.${id}`;
+
+/** Último paso visto de una lección por pasos (para retomarla donde se dejó). */
+export function readResume(id: string, total: number): number {
+  try {
+    const n = Number(localStorage.getItem(resumeKey(id)));
+    return Number.isInteger(n) && n >= 1 ? Math.min(n, total) : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export function saveResume(id: string, n: number, total: number): void {
+  try {
+    if (n >= total) localStorage.removeItem(resumeKey(id));
+    else localStorage.setItem(resumeKey(id), String(n));
+  } catch {
+    /* sin almacenamiento: no se retoma */
+  }
+}
+
+/** Avance de la lección: por pasos (`steps`) o todo visible. Con `resumeId` retoma donde se quedó. */
+export function useLessonFlow(items: LessonItem[], steps: boolean, resumeId?: string): LessonFlow {
+  const [revealed, setRevealed] = useState(() => (steps ? (resumeId ? readResume(resumeId, items.length) : 1) : items.length));
+  useEffect(() => {
+    if (steps && resumeId) saveResume(resumeId, revealed, items.length);
+  }, [steps, resumeId, revealed, items.length]);
   const total = items.length;
   const advance = useCallback(() => setRevealed((n) => Math.min(total, n + 1)), [total]);
   const revealKey = useCallback(

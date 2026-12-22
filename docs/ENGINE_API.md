@@ -153,3 +153,43 @@ engine.resetProgress();// borra avance y meta; conserva compromiso, estilo, apun
 - Las sesiones de práctica de tema no se reanudan a medias (colocación, comprobación y repaso sí).
 - Los días se miden en hora local del dispositivo.
 - `check` debe ser síncrono y puro; `loadTopic` puede ser lento solo la primera vez por tema.
+
+## Dominio 2.0: cambios del motor
+
+### Evaluación inicial (371 temas)
+- Modelo con sesgo global `theta`, desfases por unidad (`unitOff`) y consistencia monótona (`enforceMonotone`: el piso es el máximo de los descendientes dominados y el techo el mínimo de los ancestros fallados).
+- Presupuesto de preguntas según el alcance: `questionBudget(scope) = round(clamp(22 + scope/30, 22, 35))` (188 temas: 28; 371 temas: 34). `EngineSnapshot.placement.max` y `QuizView.total` lo reflejan.
+- Simulación (54 corridas: 6 perfiles × 3 metas × 3 semillas; fallo 8 %, azar 10 %):
+
+| | Antes | Después |
+| --- | --- | --- |
+| Error de clasificación (% del alcance) | 7.86 | 5.16 |
+| Sin el perfil aleatorio «irregular» | 5.07 | 2.38 |
+| Preguntas (promedio / máximo) | 20.9 / 30 | 22.1 / 34 |
+| Cómputo máximo por pregunta | 11.9 ms | 12–16 ms |
+
+  El estudiante de estructura aleatoria sigue siendo difícil (12–27 % de error): límite conocido. Harness: `tests/core/engine/sim.ts` (`SIM_OUT=ruta`).
+- Simulación de 60 días (`study.sim.test.ts`): sin estancamientos; repasos del día ≤ 20.
+
+### Repaso
+- Tope diario `REVIEW_DAILY_CAP = 20`, ordenados por riesgo de olvido y número de dependientes; `dueTotal` cuenta todos los vencidos y `dueReviews` solo los de hoy.
+- Repaso implícito: acertar un tema da crédito parcial a sus prerrequisitos (distancia 1: 0.5; distancia 2: 0.25 de su estabilidad). El resumen trae `implicit`.
+
+### Práctica y errores
+- `EngineDeps.checkProblem?(problem, answer)` (opcional, cae a `check`). Su `message` llega a `SubmitResult.message` en práctica y repaso, nunca en evaluaciones. `EngineProvider` lo conecta con `@/core/math`.
+- Variantes: la práctica insiste (máx. 2 veces) en la variante fallada y exige `min(variantes, 3)` variantes distintas acertadas limpias para marcar «aprendido» (se desactiva si el contenido ignora `opts.variant`).
+- Errores por corregir: `snapshot.mistakes`, tope 30, caducan a 30 días; `engine.startFixMistakes()` abre una sesión de hasta 6 ejercicios nuevos de la variante fallada; un error sale de la lista tras 2 aciertos seguidos. La sesión no mueve el calendario de repaso.
+
+### Inicio, perfil, ajustes
+- Meta diaria: `engine.setDailyGoal({kind:'minutes'|'exercises', n})` (5/10/20 min o ejercicios); `snapshot.daily` y `snapshot.plan` (plan de hoy). Racha con un día de gracia por ventana de 7 días (`stats.graceDay`).
+- `snapshot.pace` (ritmo real y ETA), `stats.weeks`, `stats.strongUnits/weakUnits`.
+- `snapshot.reviewInProgress`: hay un repaso empezado sin terminar.
+
+### Respaldo
+- `engine.exportBackup()`, `previewBackup(code)`, `importBackup(code)`. Formato `DOMINIO1.<z|p>.<base64url>.<HMAC 32 hex>`; `z` = deflate-raw (CompressionStream), `p` = sin comprimir. Solo guarda lo que difiere de los valores por defecto. `decodeBackup` nunca lanza: devuelve `{ok:false, reason}` (`format`, `signature`, `version`, `corrupt`, `unsupported`).
+
+### Estado
+- `SCHEMA_VERSION = 2` con migración desde la 1.0 (`MIGRATIONS[1]`); probada en `persistence.test.ts`.
+
+### Accesibilidad
+- `src/ui/a11y.ts`: tamaño de letra normal/grande/muy grande (`zoom` 1/1.15/1.3, escala también fórmulas y controles), reducir movimiento y contraste alto. Se guardan con `setSetting('a11y')` y se reflejan en `localStorage` para aplicarse al arrancar sin parpadeo.

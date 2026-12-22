@@ -5,6 +5,7 @@ import type { CourseId } from '@/core/types';
 import { COURSES, topicsOfCourse } from '@/curriculum/curriculum';
 import { ENABLED_COURSES, enabledGoal, isCourseEnabled } from '@/config/release';
 import { Button, Card, useToast } from '@/ui';
+import { courseSummary, goalCounts } from './courseInfo';
 import { UpcomingCourses } from '../release/Upcoming';
 import { useEngine, useSnapshot } from '../engine';
 import s from './profile.module.css';
@@ -44,11 +45,17 @@ export function GoalEditor() {
               <span className={s.pickBody}>
                 <span className={s.pickTitle}>{c.title}</span>
                 <span className={s.pickText}>{c.description}</span>
-                <span className={s.pickText}>{topicsOfCourse(c.id).length} temas</span>
+                <span className={s.pickText}>{single ? `${topicsOfCourse(c.id).length} temas` : courseSummary(c.id)}</span>
               </span>
             </button>
           );
         })}
+        {!single && ordered.length > 0 && (
+          <p className={s.para} role="status" aria-live="polite">
+            Tu meta: <b>{goalCounts(ordered).total} temas</b>
+            {goalCounts(ordered).added > 0 ? `, de los cuales ${goalCounts(ordered).added} se agregan solos por ser la base de los cursos que elegiste.` : '.'}
+          </p>
+        )}
         <UpcomingCourses />
       </div>
       {!single && (

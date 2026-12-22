@@ -7,9 +7,10 @@
  * Hooks: `useEngine()`, `useSnapshot()`, `useTopicMeta(id)`, `useTopicContent(id)`, `useTrustedNow()`.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { createEngine, type Engine, type EngineSnapshot } from '@/core/engine';
+import { createEngine, type Engine, type EngineDeps, type EngineSnapshot } from '@/core/engine';
 import { createRng } from '@/core/gen';
-import { checkAnswer } from '@/core/math';
+import * as math from '@/core/math';
+import { A11Y_SETTING, applyA11y, parseA11y } from '@/ui';
 import type { TopicContent, TopicMeta } from '@/core/types';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
 import { hasTopicContent, loadTopic } from '@/content/registry';
@@ -34,7 +35,9 @@ export async function createAppEngine(): Promise<{ engine: Engine; clock: Truste
   const engine = await createEngine({
     storage,
     content: { loadTopic, hasTopic: hasTopicContent },
-    check: checkAnswer,
+    check: math.checkAnswer,
+    // `checkProblem` (diagnóstico del error) lo exporta el motor matemático; sin él se usa `check`.
+    checkProblem: math.checkProblem,
     createRng,
     entropy: Math.random,
     now: clock.now,
@@ -79,6 +82,23 @@ export function EngineProvider({ children, engine: given }: EngineProviderProps)
   }, [given, attempt]);
 
   const ready = boot.state === 'ready' ? boot.value : null;
+
+  // Accesibilidad: el ajuste guardado en el motor manda (p. ej. tras importar un respaldo); el espejo síncrono ya se aplicó al arrancar.
+  useEffect(() => {
+    if (!ready) return;
+    const { engine } = ready;
+    if (typeof engine.getSetting !== 'function') return;
+    let last = '';
+    const sync = () => {
+      const raw = engine.getSetting(A11Y_SETTING);
+      const key = JSON.stringify(raw ?? null);
+      if (raw === undefined || key === last) return;
+      last = key;
+      applyA11y(parseA11y(raw));
+    };
+    sync();
+    return engine.subscribe(sync);
+  }, [ready]);
 
   // Ciclo de vida: al volver a primer plano se revisa el paso del tiempo; al ocultarse se guarda todo.
   useEffect(() => {

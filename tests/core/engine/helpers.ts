@@ -100,7 +100,7 @@ export function fakeCheck(spec: AnswerSpec, answer: StudentAnswer): CheckResult 
   return { verdict: 'incorrect', message: 'No coincide' };
 }
 
-export function makeProblem(rng: Rng, level: Level, o: FakeContentOpts = {}): Problem {
+export function makeProblem(rng: Rng, level: Level, o: FakeContentOpts = {}, variant?: string): Problem {
   const value = rng.int(1000, 99999) * 10 + level;
   const askSteps = o.askSteps ?? 2;
   const steps = [
@@ -119,7 +119,7 @@ export function makeProblem(rng: Rng, level: Level, o: FakeContentOpts = {}): Pr
     answer: { kind: 'number', value },
     solution: steps,
     hints: Array.from({ length: o.hints ?? 2 }, (_, k) => `Pista ${k + 1}`),
-    variant: 'a',
+    variant: variant ?? (rng.bool() ? 'a' : 'b'),
     seconds: o.seconds ?? 60,
   };
 }
@@ -138,7 +138,7 @@ export function fakeTopic(id: string, o: FakeContentOpts = {}): TopicContent {
     id,
     lesson: blocks as unknown as TopicContent['lesson'],
     variants: ['a', 'b'],
-    generate: (rng, opts) => makeProblem(rng, opts.level, o),
+    generate: (rng, opts) => makeProblem(rng, opts.level, o, opts.variant),
   };
 }
 

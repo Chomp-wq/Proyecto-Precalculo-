@@ -12,6 +12,7 @@ import { FullScreen, StateScreen } from '../practice/FullScreen';
 import { useLessonFlow } from './flow';
 import { buildItems } from './items';
 import { LessonBody } from './LessonBody';
+import { EssentialCard } from './EssentialCard';
 import { STATUS_LABEL, STATUS_TONE, lessonPath, practicePath } from './status';
 import { flushUsage, trackerFor } from './usage';
 import s from './lesson.module.css';
@@ -129,7 +130,11 @@ function LessonReady({ id, status, content }: { id: string; status: keyof typeof
   const [plan] = useState(() => engine.planLesson(id));
   const items = useMemo(() => buildItems(plan, content.lesson), [plan, content]);
   const steps = plan.reveal === 'steps' && !consult;
-  const flow = useLessonFlow(items, steps);
+  const flow = useLessonFlow(items, steps, id);
+  const resumed = steps && flow.revealed > 1 && !flow.allRevealed;
+  // Tema ya aprendido: primero «lo esencial» en una sola pantalla; la lección completa queda a un toque.
+  const [full, setFull] = useState(false);
+  const essential = consult && !full;
 
   // El tiempo solo cuenta con la app visible; al salir se reporta lo medido.
   useEffect(() => {
@@ -181,8 +186,15 @@ function LessonReady({ id, status, content }: { id: string; status: keyof typeof
           </div>
           <p className={s.headGoal}>Al terminar podrás: {meta.goal.charAt(0).toLowerCase() + meta.goal.slice(1)}</p>
         </header>
-        {consult && <div className={s.consult}>Ya aprendiste este tema: puedes releerlo cuando quieras.</div>}
-        <LessonBody topicId={id} content={content} plan={plan} flow={flow} overview={plan.reveal === 'overview' || consult} />
+        {resumed && <div className={s.consult} role="status">Retomas donde te quedaste (paso {flow.revealed} de {flow.items.length}).</div>}
+        {essential ? (
+          <EssentialCard content={content} onFull={() => setFull(true)} />
+        ) : (
+          <>
+            {consult && <div className={s.consult}>Ya aprendiste este tema: puedes releerlo cuando quieras.</div>}
+            <LessonBody topicId={id} content={content} plan={plan} flow={flow} overview={plan.reveal === 'overview' || consult} />
+          </>
+        )}
       </ExerciseLayout>
     </FullScreen>
   );

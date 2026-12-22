@@ -1,7 +1,7 @@
 import { BookOpenCheck, Brain, CircleHelp, ClipboardList, LogOut, PauseCircle, ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PLACEMENT_PARAMS, type CheckSummary, type PlacementSummary, type QuizSession, type QuizView } from '@/core/engine';
+import { type CheckSummary, type PlacementSummary, type QuizSession, type QuizView } from '@/core/engine';
 import { isAnswerComplete } from '@/core/math';
 import type { StudentAnswer } from '@/core/types';
 import { COURSE_BY_ID, TOPIC_BY_ID } from '@/curriculum/curriculum';
@@ -54,7 +54,7 @@ export function QuizScreen({ kind }: QuizScreenProps) {
   const sending = useRef(false);
 
   const resuming = kind === 'placement' ? snap.placement.asked > 0 || snap.placement.state === 'suspended' : snap.knowledgeCheck.inProgress;
-  const max = kind === 'placement' ? PLACEMENT_PARAMS.maxQuestions : CHECK_MAX;
+  const max = kind === 'placement' ? (view?.total ?? snap.placement.max) : CHECK_MAX;
 
   const start = useCallback(async () => {
     setPhase('loading');

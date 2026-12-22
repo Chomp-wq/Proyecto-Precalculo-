@@ -9,6 +9,9 @@ import type { ThemeMode } from '@/platform/theme';
 import { Button, Card, Dialog, SegmentedControl, useToast } from '@/ui';
 import { useEngine, useSnapshot } from '../engine';
 import { useThemeMode } from '../theme';
+import { DailyGoalPicker } from '../home/DailyGoalPicker';
+import { AccessibilityCard } from '../profile/AccessibilityCard';
+import { BackupCard } from '../profile/BackupCard';
 import s from '../profile/profile.module.css';
 
 const RATES = [
@@ -114,6 +117,8 @@ export function SettingsScreen() {
         />
       </Card>
 
+      <AccessibilityCard />
+
       <Card className={s.setting} aria-labelledby="set-voice">
         <h2 id="set-voice" className={s.h2}>
           Voz
@@ -154,6 +159,16 @@ export function SettingsScreen() {
         </Button>
         <span className={s.muted}>Cambiarla no borra tu avance.</span>
       </Card>
+
+      <Card className={s.setting} aria-labelledby="set-daily">
+        <h2 id="set-daily" className={s.h2}>
+          Meta diaria
+        </h2>
+        <DailyGoalPicker goal={snap.daily.goal} onChange={(g) => engine.setDailyGoal(g)} />
+        <span className={s.muted}>Se muestra en Inicio. Tu racha perdona un día sin practicar por semana.</span>
+      </Card>
+
+      <BackupCard />
 
       <Card className={s.setting} aria-labelledby="set-reset">
         <h2 id="set-reset" className={s.h2}>

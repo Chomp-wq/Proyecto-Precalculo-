@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { PLACEMENT_PARAMS } from '@/core/engine';
 import { QuizScreen } from '@/app/quiz/QuizScreen';
 import { MemoryStorage } from '../core/engine/helpers';
 import { Providers, onboard, realEngine } from './helpers';
@@ -25,7 +24,7 @@ describe('QuizScreen (evaluación inicial) con motor real', () => {
     const engine = await realEngine();
     onboard(engine);
     render(<Providers engine={engine}><QuizScreen kind="placement" /></Providers>);
-    expect(screen.getByText(new RegExp(`Como máximo ${PLACEMENT_PARAMS.maxQuestions} preguntas`))).toBeTruthy();
+    expect(screen.getByText(/Como máximo \d+ preguntas/)).toBeTruthy();
     expect(screen.getByText('No hay calificación por pregunta')).toBeTruthy();
     expect(screen.getByText(/«No lo sé todavía» es una respuesta válida/)).toBeTruthy();
     expect(screen.getByText(/adivinar te colocaría/)).toBeTruthy();
@@ -58,7 +57,7 @@ describe('QuizScreen (evaluación inicial) con motor real', () => {
     expect(screen.getByText(/temas? que ya dominas/)).toBeTruthy();
     expect(screen.getByText('Tu avance por curso')).toBeTruthy();
     expect(engine.getSnapshot().needsPlacement).toBe(false);
-    expect(n).toBeLessThanOrEqual(PLACEMENT_PARAMS.maxQuestions);
+    expect(n).toBeLessThanOrEqual(35);
   }, 60_000);
 
   it('Enviar está deshabilitado hasta que la respuesta esté completa', async () => {
@@ -94,7 +93,7 @@ describe('QuizScreen (evaluación inicial) con motor real', () => {
     expect(screen.getByText(/Retomemos donde te quedaste/)).toBeTruthy();
     expect(screen.getByText(/Ya respondiste 2 preguntas/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText(new RegExp(`^2 de ${PLACEMENT_PARAMS.maxQuestions}$`), {}, { timeout: T })).toBeTruthy();
+    expect(await screen.findByText(/^2 de \d+$/, {}, { timeout: T })).toBeTruthy();
   }, 60_000);
 
   it('salir de la app anula la pregunta y avisa sin acusar; tres anulaciones suspenden', async () => {
@@ -107,7 +106,7 @@ describe('QuizScreen (evaluación inicial) con motor real', () => {
     setVisibility('hidden');
     setVisibility('visible');
     expect(await screen.findByText(/Saliste de la app, así que ese ejercicio se anuló\. Aquí tienes otro\./)).toBeTruthy();
-    expect(screen.getByText(new RegExp(`^0 de ${PLACEMENT_PARAMS.maxQuestions}$`))).toBeTruthy();
+    expect(screen.getByText(/^0 de \d+$/)).toBeTruthy();
     expect(engine.getSnapshot().placement.state).toBe('active');
 
     setVisibility('hidden');

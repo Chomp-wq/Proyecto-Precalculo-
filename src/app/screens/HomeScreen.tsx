@@ -1,24 +1,139 @@
-import { ArrowRight, BookMarked, CheckCircle2, Flame, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, BookMarked, CheckCircle2, ChevronRight, ClipboardList, Flame, Play, ShieldCheck, Sparkles, Target } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
-import { Badge, Button, Card, EmptyState, ModalityBadge, ProgressRing } from '@/ui';
-import { useSnapshot } from '../engine';
+import type { PlanItem } from '@/core/engine';
+import { Badge, Button, Card, cx, EmptyState, ModalityBadge, ProgressBar, ProgressRing, Sheet } from '@/ui';
+import { useEngine, useSnapshot } from '../engine';
+import { DailyGoalPicker } from '../home/DailyGoalPicker';
 import { mainAction } from '../home/mainAction';
 import { TopicRow } from '../home/StateIcon';
 import { STATE_LABEL, topicHref, uiState, unitTitle } from '../home/topicState';
 import s from '../home/home.module.css';
 import shared from '../home/shared.module.css';
-import { cx } from '@/ui';
+
+
+interface PlanRow {
+  key: string;
+  icon: ReactNode;
+  warn?: boolean;
+  title: string;
+  sub: string;
+  href: string;
+}
+
+function planRows(plan: PlanItem[]): PlanRow[] {
+  const rows: PlanRow[] = [];
+  for (const it of plan) {
+    if (it.kind === 'review') {
+      rows.push({
+        key: 'review',
+        icon: <BookMarked size={20} aria-hidden={true} />,
+        warn: true,
+        title: `Repasar ${it.count} ${it.count === 1 ? 'tema' : 'temas'}`,
+        sub: it.total > it.count ? `Hoy toca lo más urgente; otros ${it.total - it.count} esperan para otro día.` : 'Repasar a tiempo hace que lo aprendido dure.',
+        href: '/repaso',
+      });
+    } else if (it.kind === 'fix') {
+      rows.push({
+        key: 'fix',
+        icon: <Target size={20} aria-hidden={true} />,
+        title: 'Corrige tus errores',
+        sub: `${it.count} ${it.count === 1 ? 'ejercicio nuevo' : 'ejercicios nuevos'} de lo que fallaste`,
+        href: '/repaso?modo=errores',
+      });
+    } else if (it.kind === 'topic') {
+      const t = TOPIC_BY_ID.get(it.topicId);
+      if (!t) continue;
+      rows.push({
+        key: `topic-${it.topicId}`,
+        icon: <Play size={18} aria-hidden={true} fill="currentColor" />,
+        title: `${it.resume ? 'Continúa' : 'Aprende'}: ${t.title}`,
+        sub: unitTitle(t.unit),
+        href: topicHref(it.topicId),
+      });
+    } else if (it.kind === 'check') {
+      rows.push({
+        key: 'check',
+        icon: <ShieldCheck size={20} aria-hidden={true} />,
+        title: 'Comprobación de conocimiento',
+        sub: it.mandatory ? 'Antes de aprender temas nuevos.' : 'Confirma que lo aprendido sigue firme. Cuando quieras.',
+        href: '/comprobacion',
+      });
+    } else if (it.kind === 'placement') {
+      rows.push({ key: 'placement', icon: <ClipboardList size={20} aria-hidden={true} />, title: 'Evaluación inicial', sub: it.started ? 'Continúa donde la dejaste.' : 'Para saber qué ya dominas.', href: '/evaluacion' });
+    }
+  }
+  return rows;
+}
+
+/** «Hoy toca»: meta diaria con avance y una lista corta de lo que conviene hacer. */
+function TodayCard({ heroId }: { heroId: string | null }) {
+  const snap = useSnapshot();
+  const engine = useEngine();
+  const navigate = useNavigate();
+  const [edit, setEdit] = useState(false);
+  const { daily, plan, stats } = snap;
+  // El tema principal ya está arriba, en la tarjeta grande: no se repite en la lista.
+  const rows = planRows(plan).filter((r) => r.key !== 'placement' && r.key !== `topic-${heroId}`);
+  const unit = daily.goal.kind === 'minutes' ? 'min' : daily.goal.n === 1 ? 'ejercicio' : 'ejercicios';
+  const graceRecent = stats.graceDay !== null && stats.streakDays > 0 && stats.today.day - stats.graceDay <= 2;
+  return (
+    <Card className={s.today} aria-labelledby="home-today">
+      <div className={s.todayHead}>
+        <h2 id="home-today" className={s.h2}>
+          Hoy toca
+        </h2>
+        <button type="button" className={s.link} onClick={() => setEdit(true)}>
+          Meta: {daily.goal.n} {unit}
+        </button>
+      </div>
+      <div className={s.todayMeta}>
+        <div className={s.todayRow}>
+          <span>{daily.reached ? <span className={s.todayDone}>Meta de hoy cumplida</span> : 'Avance de hoy'}</span>
+          <span>
+            <b>{daily.done}</b> de {daily.goal.n} {unit}
+          </span>
+        </div>
+        <ProgressBar value={daily.pct} label="Avance de la meta de hoy" tone={daily.reached ? 'success' : 'primary'} />
+        {graceRecent && <span className={s.grace}>Tu día de gracia de la semana mantuvo viva tu racha.</span>}
+      </div>
+      {rows.length > 0 ? (
+        <ul className={s.plan}>
+          {rows.map((r) => (
+            <li key={r.key} className={s.planItem}>
+              <button type="button" className={s.planBtn} onClick={() => navigate(r.href)}>
+                <span className={cx(s.planIcon, r.warn && s.planIconWarn)}>{r.icon}</span>
+                <span className={s.planBody}>
+                  <span className={s.planTitle}>{r.title}</span>
+                  <span className={s.planSub}>{r.sub}</span>
+                </span>
+                <ChevronRight size={20} aria-hidden={true} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span className={s.grace}>{heroId ? 'Solo te falta tu tema principal, arriba.' : 'No hay nada pendiente por hoy.'}</span>
+      )}
+      <Sheet open={edit} onClose={() => setEdit(false)} title="Tu meta diaria">
+        <DailyGoalPicker goal={daily.goal} onChange={(g) => engine.setDailyGoal(g)} />
+        <Button block variant="secondary" onClick={() => setEdit(false)} style={{ marginTop: 16 }}>
+          Listo
+        </Button>
+      </Sheet>
+    </Card>
+  );
+}
 
 /** Inicio: responde a «¿qué hago ahora?» con una sola acción principal. */
 export function HomeScreen() {
   const snap = useSnapshot();
   const navigate = useNavigate();
   const action = mainAction(snap);
-  const { stats, goalProgress: gp, dueReviews, knowledgeCheck: kc } = snap;
+  const { stats, goalProgress: gp } = snap;
   const heroId = action.kind === 'continue' || action.kind === 'next' ? action.topicId : null;
   const recommended = snap.recommended.filter((id) => TOPIC_BY_ID.has(id) && id !== heroId).slice(0, 5);
-  const today = stats.today.exercises;
 
   return (
     <>
@@ -30,9 +145,6 @@ export function HomeScreen() {
               <Flame size={14} aria-hidden={true} /> {stats.streakDays} {stats.streakDays === 1 ? 'día seguido' : 'días seguidos'}
             </Badge>
           )}
-          <Badge tone={today > 0 ? 'success' : 'neutral'}>
-            Hoy: {today} {today === 1 ? 'ejercicio' : 'ejercicios'}
-          </Badge>
         </div>
       </div>
 
@@ -69,6 +181,8 @@ export function HomeScreen() {
         </Card>
       )}
 
+      {!snap.needsPlacement && <TodayCard heroId={heroId} />}
+
       {gp.total > 0 && (
         <Card className={s.goal}>
           <ProgressRing value={gp.pct / 100} label="Avance de tu meta" size={84} stroke={9} tone={gp.pct >= 100 ? 'success' : 'primary'} />
@@ -94,34 +208,6 @@ export function HomeScreen() {
         </Card>
       )}
 
-      {dueReviews.length > 0 && (
-        <Card onClick={() => navigate('/repaso')} className={s.alert} aria-label={`Repasos pendientes: ${dueReviews.length}`}>
-          <span className={s.alertIcon}>
-            <BookMarked size={22} aria-hidden={true} />
-          </span>
-          <span className={s.alertBody}>
-            <span className={s.alertTitle}>
-              {dueReviews.length} {dueReviews.length === 1 ? 'repaso pendiente' : 'repasos pendientes'}
-            </span>
-            <span className={s.alertText}>Repasar a tiempo hace que lo aprendido dure.</span>
-          </span>
-          <ArrowRight size={20} aria-hidden={true} />
-        </Card>
-      )}
-
-      {kc.due && !kc.mandatory && !snap.needsPlacement && (
-        <Card onClick={() => navigate('/comprobacion')} className={s.alert} aria-label="Comprobación de conocimiento disponible">
-          <span className={cx(s.alertIcon, s.alertIconPrimary)}>
-            <ShieldCheck size={22} aria-hidden={true} />
-          </span>
-          <span className={s.alertBody}>
-            <span className={s.alertTitle}>Comprobación disponible</span>
-            <span className={s.alertText}>Confirma que lo aprendido sigue firme. Cuando quieras.</span>
-          </span>
-          <ArrowRight size={20} aria-hidden={true} />
-        </Card>
-      )}
-
       {recommended.length > 0 && (
         <section className={s.section} aria-labelledby="home-ready">
           <div className={s.sectionHead}>
@@ -143,6 +229,10 @@ export function HomeScreen() {
           </Card>
         </section>
       )}
+
+      <button type="button" className={s.link} onClick={() => navigate('/laboratorio')}>
+        Laboratorio: graficador y herramientas
+      </button>
 
       <Card onClick={() => navigate('/perfil')} className={s.style} aria-label="Tu forma de aprender: ver perfil">
         <span className={s.h2}>Tu forma de aprender</span>
