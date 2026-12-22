@@ -215,26 +215,98 @@ function blowsUp(f: (x: number) => number, at: number, towards: number): boolean
 }
 
 /**
- * Divergencia en el extremo `at` de [at, to]: las integrales sobre [at+ε, to] siguen creciendo al
- * achicar ε (de 1e-3 a 1e-6 y a 1e-9 de la longitud). Devuelve el signo (±1) o 0.
+ * ∫₀^∞ G(s) ds donde G ya viene de un cambio de variable exponencial (x = a + e^{-s} o x = e^{s}). Así una
+ * singularidad x^{-p} o una cola x^{-p} se vuelven e^{-rs}, y las logarítmicas, s^{-q}. Se integra hasta S y se
+ * ajusta G ≈ c·s^{-q}·e^{-rs} al final: el ajuste decide si converge y da lo que falta. Ante la duda, 'undefined'.
  */
-function endDiverges(f: (x: number) => number, at: number, to: number): number {
-  const L = to - at;
-  const J = (eps: number): number => {
-    const x = at + L * eps;
-    return x < to ? integrateFinite(f, x, to) : integrateFinite(f, to, x);
-  };
-  const j3 = J(1e-3);
-  const j6 = J(1e-6);
-  const j9 = J(1e-9);
-  if (![j3, j6, j9].every(Number.isFinite)) {
-    // los extremos mismos pueden ser enormes: se usa el signo de f cerca del extremo
-    return 0;
+function exponentialTail(G: (s: number) => number, limit: number): IntegralInfo {
+  const none: IntegralInfo = { value: NaN, status: 'undefined' };
+  let S = limit;
+  // Si G se desborda antes de S (crece muchísimo), se analiza donde todavía es finita.
+  for (let k = 0; k < 12 && !(Number.isFinite(G(S)) && Number.isFinite(G(S * 0.9)) && Number.isFinite(G(S * 0.77))); k++) S *= 0.7;
+  if (S < 6) return none;
+  const d = S / 8;
+  const near: number[] = [];
+  for (let k = 0; k <= 40; k++) near.push(G(S - 2 * d + (2 * d * ((k * 0.6180339887) % 1))));
+  if (near.some((v) => !Number.isFinite(v))) return none;
+  const chunks = [0, 4, 10, 20, 45, 100, 220].filter((x) => x < S);
+  let body = 0;
+  for (let k = 0; k < chunks.length; k++) {
+    const v = integrateFinite(G, chunks[k]!, chunks[k + 1] ?? S);
+    if (!Number.isFinite(v)) return none;
+    body += v;
   }
-  const d1 = j6 - j3;
-  const d2 = j9 - j6;
-  if (Math.abs(d2) >= 0.5 * Math.abs(d1) && Math.abs(d2) > 0.3 && Math.sign(d1) === Math.sign(d2)) return Math.sign(d2);
-  return 0;
+  const g1 = G(S - 2 * d);
+  const g2 = G(S - d);
+  const g3 = G(S);
+  if (Math.max(...near.map(Math.abs), Math.abs(g1), Math.abs(g3)) * S <= 1e-13 * Math.max(1e-3, Math.abs(body))) return { value: body, status: 'ok' };
+  const sgn = Math.sign(g1);
+  if (sgn === 0 || Math.sign(g2) !== sgn || Math.sign(g3) !== sgn || near.some((v) => Math.sign(v) !== sgn)) return none;
+  const l1 = Math.log((S - d) / (S - 2 * d));
+  const l2 = Math.log(S / (S - d));
+  const a1 = Math.log(g1 / g2);
+  const a2 = Math.log(g2 / g3);
+  const q = (a1 - a2) / (l1 - l2);
+  const r = (a2 - q * l2) / d;
+  const diverges: IntegralInfo = { value: sgn * Infinity, status: 'diverges' };
+  // Con poco recorrido (S pequeño), una potencia desplazada (s + s₀)^{-q} se confunde con una exponencial lenta.
+  const clear = Math.abs(q) < 0.02 || Math.abs(r) * S > 4;
+  if (!clear && S < 100) return none;
+  if (r < -0.003) return diverges;
+  if (r > 0.003) {
+    const model = (s: number): number => g3 * Math.pow(s / S, -q) * Math.exp(-r * (s - S));
+    const rest = integrateFinite(model, S, S + 45 / r);
+    return Number.isFinite(rest) ? { value: body + rest, status: 'ok' } : none;
+  }
+  // Decaimiento de potencia en s (casos con logaritmos, como 1/(x ln²x)): converge solo si q > 1.
+  const q0 = Math.log(g1 / g3) / Math.log(S / (S - 2 * d));
+  if (q0 < 1.03) return diverges;
+  const qr = Math.round(2 * q0) / 2;
+  if (qr <= 1 || Math.abs(q0 - qr) > 0.06) return none;
+  const k = Math.pow(g1 / g3, 1 / qr);
+  const s0 = (k * (S - 2 * d) - S) / (k - 1);
+  return { value: body + (g3 * (S - s0)) / (qr - 1), status: 'ok' };
+}
+
+/** ∫ de f entre el extremo singular `at` y `to` (en valor de ∫ sobre el intervalo, sin orientación). */
+function singularEnd(f: (x: number) => number, at: number, to: number): IntegralInfo {
+  const L = to - at;
+  // Más cerca de `at` que esto, at + δ pierde demasiadas cifras de δ.
+  const S = at === 0 ? 200 : Math.min(200, Math.log(Math.abs(L) / (1e-9 * Math.max(Math.abs(at), 1e-280))));
+  return exponentialTail((s) => {
+    const dx = L * Math.exp(-s);
+    return f(at + dx) * Math.abs(dx);
+  }, S);
+}
+
+/** Polo o singularidad interior: máximos locales de |f| que se disparan al afinarlos. */
+function interiorPoles(f: (x: number) => number, a: number, b: number): number[] {
+  const N = 400;
+  const h = (b - a) / N;
+  const mag = (x: number): number => {
+    const v = f(x);
+    return Number.isNaN(v) ? Infinity : Math.abs(v);
+  };
+  const m: number[] = [];
+  for (let k = 0; k <= N; k++) m.push(mag(a + k * h));
+  const out: number[] = [];
+  for (let k = 1; k < N; k++) {
+    if (!(m[k]! >= m[k - 1]! && m[k]! >= m[k + 1]!) || m[k] === 0) continue;
+    let lo = a + (k - 1) * h;
+    let hi = a + (k + 1) * h;
+    for (let it = 0; it < 100 && hi - lo > 1e-15 * Math.max(1, Math.abs(lo)); it++) {
+      const x1 = lo + (hi - lo) / 3;
+      const x2 = hi - (hi - lo) / 3;
+      if (mag(x1) >= mag(x2)) hi = x2;
+      else lo = x1;
+    }
+    let x = (lo + hi) / 2;
+    const nice = Number(x.toPrecision(10));
+    if (!Number.isFinite(f(nice))) x = nice;
+    const base = Math.min(m[k - 1]!, m[k + 1]!);
+    if (mag(x) > 50 * base + 1e3 && x > a + 1e-12 && x < b - 1e-12 && !out.some((p) => Math.abs(p - x) < h)) out.push(x);
+  }
+  return out;
 }
 
 /** Integral en [a, b] con posibles singularidades en los extremos. */
@@ -245,11 +317,15 @@ function integrateEnds(f: (x: number) => number, a: number, b: number): Integral
   const sb = blowsUp(f, b, a);
   if (Number.isFinite(r) && !sa && !sb) return { value: r, status: 'ok' };
   if (!sa && !sb) return { value: NaN, status: 'undefined' };
-  const da = sa ? endDiverges(f, a, m) : 0;
-  const db = sb ? endDiverges((x) => f(x), b, m) : 0;
-  if (da !== 0 || db !== 0) {
-    if (da !== 0 && db !== 0 && da !== db) return { value: NaN, status: 'undefined' };
-    return { value: (da || db) * Infinity, status: 'diverges' };
+  const left: IntegralInfo = sa ? singularEnd(f, a, m) : { value: integrateFinite(f, a, m), status: 'ok' };
+  const right: IntegralInfo = sb ? singularEnd(f, b, m) : { value: integrateFinite(f, m, b), status: 'ok' };
+  if (left.status === 'ok' && right.status === 'ok' && Number.isFinite(left.value + right.value)) return { value: left.value + right.value, status: 'ok' };
+  if (left.status === 'diverges' || right.status === 'diverges') {
+    const sl = left.status === 'diverges' ? Math.sign(left.value) : 0;
+    const sr = right.status === 'diverges' ? Math.sign(right.value) : 0;
+    const other = left.status === 'diverges' ? right : left;
+    if ((sl !== 0 && sr !== 0 && sl !== sr) || other.status === 'undefined') return { value: NaN, status: 'undefined' };
+    return { value: (sl || sr) * Infinity, status: 'diverges' };
   }
   const t = tanhSinh(f, a, b);
   return Number.isFinite(t) ? { value: t, status: 'ok' } : { value: NaN, status: 'undefined' };
@@ -257,8 +333,13 @@ function integrateEnds(f: (x: number) => number, a: number, b: number): Integral
 
 /** Integral sobre [a, b] finito con respaldo para singularidades en los extremos o dentro. */
 function integrateRobust(f: (x: number) => number, a: number, b: number): IntegralInfo {
-  const sp = singularPoints(f, a, b);
-  if (sp.length === 0) return integrateEnds(f, a, b);
+  let sp = singularPoints(f, a, b);
+  if (sp.length === 0) {
+    const r = integrateEnds(f, a, b);
+    if (r.status === 'ok') return r;
+    sp = interiorPoles(f, a, b);
+    if (sp.length === 0) return r;
+  }
   // se parte en las singularidades (agrupa puntos contiguos de la malla)
   const cuts = [a];
   const step = (b - a) / 16;
@@ -295,6 +376,16 @@ function tailIntegral(f: (x: number) => number, a: number): IntegralInfo {
   const g = (t: number): number => f(a + t / (1 - t)) / ((1 - t) * (1 - t));
   const direct = integrateRobust(g, 0, 1);
   if (direct.status === 'ok') return direct;
+  // [a, a+1] y [a+1, a+20] como integrales comunes; el resto, con x = a + 19 + e^s.
+  const head = [integrateRobust(f, a, a + 1), integrateRobust(f, a + 1, a + 20)];
+  const tail = exponentialTail((s) => {
+    const e = Math.exp(s);
+    return f(a + 19 + e) * e;
+  }, 200);
+  if (tail.status !== 'undefined' && head.every((p) => p.status === 'ok')) {
+    return tail.status === 'ok' ? { value: head[0]!.value + head[1]!.value + tail.value, status: 'ok' } : tail;
+  }
+  if (head.some((p) => p.status === 'diverges') && tail.status === 'ok') return head.find((p) => p.status === 'diverges')!;
   // oscilatoria: trozos de longitud π y promedios repetidos de las sumas parciales (Euler)
   for (const h of [Math.PI, 2 * Math.PI, 1]) {
     const S: number[] = [];
@@ -316,8 +407,11 @@ function tailIntegral(f: (x: number) => number, a: number): IntegralInfo {
     const prev = cur[cur.length - 2]!;
     if (Number.isFinite(last) && Math.abs(last - prev) <= 1e-9 * Math.max(1, Math.abs(last))) {
       // debe además haber un decaimiento real: el último trozo es pequeño
+      // (con trozos de un periodo, cos x integra 0 en cada uno: por eso se mira también la amplitud de f)
       const lastPiece = S[S.length - 1]! - S[S.length - 2]!;
-      if (Math.abs(lastPiece) < 0.05 * Math.max(1, Math.abs(last))) return { value: last, status: 'ok' };
+      const amp = (x0: number): number => Math.max(...Array.from({ length: 40 }, (_, i) => Math.abs(f(x0 + ((i + 0.5) * 2 * Math.PI) / 40))));
+      const decays = amp(a + 118 * h) < 0.2 * amp(a + 0.01);
+      if (decays && Math.abs(lastPiece) < 0.05 * Math.max(1, Math.abs(last))) return { value: last, status: 'ok' };
     }
   }
   // divergencia: las integrales hasta a+10^k siguen creciendo

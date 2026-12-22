@@ -221,7 +221,7 @@ function latexCall(n: Extract<Node, { k: 'call' }>): string {
     case 'root': return `\\sqrt[${lx(a0!)}]{${lx(a1!)}}`;
     case 'abs': return `\\left|${lx(a0!)}\\right|`;
     case 'floor': return `\\left\\lfloor ${lx(a0!)}\\right\\rfloor`;
-    case 'exp': return `e^{${lx(a0!)}}`;
+    case 'exp': return a0!.k === 'num' && a0!.v === 1 ? 'e' : `e^{${lx(a0!)}}`;
     case 'logb': return `\\log_{${lx(a0!)}}${paren(lx(a1!))}`;
     default:
       return `${FN_LATEX[n.fn]}${paren(lx(a0!))}`;

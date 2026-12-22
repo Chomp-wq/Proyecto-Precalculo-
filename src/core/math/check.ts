@@ -105,49 +105,46 @@ function plusCCheck(spec: ExprAnswer, s: Node, e: Node): CheckResult {
   const F = compile(e, allowed);
   const xi = allowed.indexOf(xvar);
   const dom = spec.domain?.[xvar];
-  const ranges: [number, number][] = dom ? [dom] : [[0.3, 3], [-3, -0.3], [3, 12], [-12, -3]];
+  // Sin dominio declarado se prueban varios intervalos: arcsen(5x) solo existe cerca de 0 y ln(x - 20), lejos.
+  const ranges: [number, number][] = dom ? [dom] : [[0.3, 3], [-3, -0.3], [-1, 1], [-0.2, 0.2], [3, 12], [-12, -3], [12, 60]];
   const rng = makeRng(777);
-
-  const evalD = (vals: number[], c: number): number => S(...vals, c) - F(...vals);
 
   let conclusive = false;
   let constant = true;
+  let dependsOnC = false;
   const trials = others.length === 0 ? 1 : 3;
   for (let t = 0; t < trials && constant; t++) {
-    const base = allowed.map((v) => (v === xvar ? 0 : (rng() * 2 + 0.5) * (v === 'n' || v === 'k' || v === 'm' ? 1 : 1)));
+    const base = allowed.map((v) => (v === xvar ? 0 : rng() * 2 + 0.5));
     for (const [lo, hi] of ranges) {
       const ds: number[] = [];
-      for (let i = 0; i < 12; i++) {
+      let mag = 0;
+      for (let i = 0; i < 30; i++) {
         const vals = [...base];
         if (xi >= 0) vals[xi] = lo + rng() * (hi - lo);
-        const d = evalD(vals, 1.7);
-        if (Number.isFinite(d)) ds.push(d);
+        const f = F(...vals);
+        const sv = S(...vals, 1.7);
+        if (!Number.isFinite(f) || !Number.isFinite(sv) || Math.max(Math.abs(f), Math.abs(sv)) > BIG_VALUE) continue;
+        ds.push(sv - f);
+        mag = Math.max(mag, Math.abs(f), Math.abs(sv));
+        if (cName && !dependsOnC && Math.abs(sv - S(...vals, -2.3)) > 1e-6) dependsOnC = true;
       }
       if (ds.length >= 4) {
         conclusive = true;
-        if (!ds.every((d) => closeEnough(d, ds[0]!))) constant = false;
+        if (!ds.every((d) => sameConstant(d, ds[0]!, mag))) constant = false;
         break;
       }
     }
   }
   if (!conclusive || !constant) return wrong();
-  // ¿depende de C?
-  // Con el dominio de la respuesta: arcsen(x + 4) no está definida en ningún punto cercano a 0.
-  const pts = samplePoints(allowed, { domain: spec.domain }, 40);
-  let dependsOnC = false;
-  if (cName) {
-    for (const p of pts) {
-      const a = evalD(p, 1.7);
-      const b = evalD(p, -2.3);
-      if (Number.isFinite(a) && Number.isFinite(b)) {
-        if (Math.abs(a - b) > 1e-6) dependsOnC = true;
-        break;
-      }
-    }
-  }
   if (cName) return dependsOnC ? OK : wrong('Revisa la constante de integración: debe aparecer como + C');
   return almost('Falta la constante de integración + C');
 }
+
+/** Con valores mayores, restar dos expresiones pierde las cifras de la constante (e^{3x} en x = 12 vale 4e15). */
+const BIG_VALUE = 1e8;
+
+/** ¿Son la misma constante dos diferencias `S - F`, admitiendo el redondeo propio de restar valores de tamaño `mag`? */
+const sameConstant = (a: number, b: number, mag: number): boolean => closeEnough(a, b) || Math.abs(a - b) <= 1e-14 * mag;
 
 /** Función potencial: difiere de la correcta en una constante GLOBAL (todas las variables a la vez). */
 function upToConstantCheck(spec: ExprAnswer, s: Node, e: Node): CheckResult {
@@ -162,14 +159,16 @@ function upToConstantCheck(spec: ExprAnswer, s: Node, e: Node): CheckResult {
   for (const cv of cName ? [1.7, -2.3] : [0]) {
     let first: number | null = null;
     let n = 0;
+    let mag = 0;
     for (const p of pts) {
       const f = F(...p);
       const sv = cName ? S(...p, cv) : S(...p);
-      if (!Number.isFinite(f) || !Number.isFinite(sv)) continue;
+      if (!Number.isFinite(f) || !Number.isFinite(sv) || Math.max(Math.abs(f), Math.abs(sv)) > BIG_VALUE) continue;
       const d = sv - f;
+      mag = Math.max(mag, Math.abs(f), Math.abs(sv));
       n++;
       if (first === null) first = d;
-      else if (!closeEnough(d, first)) return wrong();
+      else if (!sameConstant(d, first, mag)) return wrong();
     }
     if (n < (allowed.length === 0 ? 1 : 6)) return wrong(DOMAIN_MSG);
   }
