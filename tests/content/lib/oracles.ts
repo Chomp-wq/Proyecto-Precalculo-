@@ -3,19 +3,20 @@
  * es matemáticamente correcta (derivadas, integrales, límites, raíces…).
  */
 import type { AnswerSpec, ExprAnswer, NumberAnswer, Oracle, SetAnswer, SimpleAnswer } from '@/core/types';
+import { CALC_KINDS, checkCalcOracle, componentOf } from './oracles-calc';
 import { errMsg, type Engine } from './engine';
 import type { Reporter } from './report';
 import { short } from './util';
 
-const MIN_POINTS = 8;
-const MAX_POINTS = 14;
-const REL = 1e-5;
-const ABS = 1e-7;
+export const MIN_POINTS = 8;
+export const MAX_POINTS = 14;
+export const REL = 1e-5;
+export const ABS = 1e-7;
 
-const close = (a: number, b: number, rel = REL, abs = ABS): boolean => Math.abs(a - b) <= abs + rel * Math.max(Math.abs(a), Math.abs(b));
+export const close = (a: number, b: number, rel = REL, abs = ABS): boolean => Math.abs(a - b) <= abs + rel * Math.max(Math.abs(a), Math.abs(b));
 
 /** Puntos candidatos (deterministas, «feos» para evitar coincidencias), de los más a los menos probables. */
-function candidates(domain?: [number, number]): number[] {
+export function candidates(domain?: [number, number]): number[] {
   if (domain) {
     const [lo, hi] = domain;
     return Array.from({ length: 60 }, (_, i) => lo + ((hi - lo) * (i + 0.37)) / 60);
@@ -29,9 +30,9 @@ function candidates(domain?: [number, number]): number[] {
 }
 
 /** Pone nombres a los oráculos para los mensajes. */
-const label = (o: Oracle): string => `oráculo «${o.kind}»${o.part !== undefined ? ` (parte ${o.part + 1})` : ''}`;
+export const label = (o: Oracle): string => `oráculo «${o.kind}»${o.part !== undefined ? ` (parte ${o.part + 1})` : ''}`;
 
-function targetAnswer(r: Reporter, field: string, ans: AnswerSpec, o: Oracle): SimpleAnswer | null {
+export function targetAnswer(r: Reporter, field: string, ans: AnswerSpec, o: Oracle): SimpleAnswer | null {
   if (ans.kind === 'multi') {
     if (o.part === undefined) {
       r.add(field, `${label(o)}: la respuesta es «multi»; indica a qué parte se refiere con \`part\``);
@@ -52,7 +53,7 @@ function targetAnswer(r: Reporter, field: string, ans: AnswerSpec, o: Oracle): S
 }
 
 /** Valor de un extremo/punto dado como número o expresión (admite «inf»). */
-function scalar(E: Engine, v: number | string): number {
+export function scalar(E: Engine, v: number | string): number {
   if (typeof v === 'number') return v;
   try {
     return E.evaluate(v);
@@ -61,7 +62,7 @@ function scalar(E: Engine, v: number | string): number {
   }
 }
 
-function tryCompile(r: Reporter, field: string, o: Oracle, expr: string, vars: string[]): ((...v: number[]) => number) | null {
+export function tryCompile(r: Reporter, field: string, o: Oracle, expr: string, vars: string[]): ((...v: number[]) => number) | null {
   try {
     return r.E.compile(expr, vars);
   } catch (e) {
@@ -70,7 +71,7 @@ function tryCompile(r: Reporter, field: string, o: Oracle, expr: string, vars: s
   }
 }
 
-function vars(r: Reporter, field: string, o: Oracle, expr: string): string[] | null {
+export function vars(r: Reporter, field: string, o: Oracle, expr: string): string[] | null {
   try {
     return r.E.variables(expr);
   } catch (e) {
@@ -80,13 +81,13 @@ function vars(r: Reporter, field: string, o: Oracle, expr: string): string[] | n
 }
 
 /** Valores de las demás variables (parámetros) para muestrear: fijos y «feos». */
-const OTHER = [1.37, 0.83, 2.11, -1.29];
+export const OTHER = [1.37, 0.83, 2.11, -1.29];
 
 /**
  * Compara `answer` (expr) con una función de referencia en varios puntos.
  * `ref(x, other)` devuelve el valor esperado o NaN si no es utilizable.
  */
-function compareAt(
+export function compareAt(
   r: Reporter,
   field: string,
   o: Oracle,
@@ -126,9 +127,9 @@ function compareAt(
   }
 }
 
-const round = (n: number): number => Math.round(n * 1e6) / 1e6;
+export const round = (n: number): number => Math.round(n * 1e6) / 1e6;
 
-function asNumber(r: Reporter, field: string, o: Oracle, a: SimpleAnswer): NumberAnswer | null {
+export function asNumber(r: Reporter, field: string, o: Oracle, a: SimpleAnswer): NumberAnswer | null {
   if (a.kind !== 'number') {
     r.add(field, `${label(o)} solo aplica a respuestas de tipo «number» (la respuesta es «${a.kind}»)`);
     return null;
@@ -136,7 +137,7 @@ function asNumber(r: Reporter, field: string, o: Oracle, a: SimpleAnswer): Numbe
   return a;
 }
 
-function asExpr(r: Reporter, field: string, o: Oracle, a: SimpleAnswer): ExprAnswer | null {
+export function asExpr(r: Reporter, field: string, o: Oracle, a: SimpleAnswer): ExprAnswer | null {
   if (a.kind !== 'expr') {
     r.add(field, `${label(o)} solo aplica a respuestas de tipo «expr» (la respuesta es «${a.kind}»)`);
     return null;
@@ -145,15 +146,22 @@ function asExpr(r: Reporter, field: string, o: Oracle, a: SimpleAnswer): ExprAns
 }
 
 /** Tolerancia de comparación de un número esperado. */
-function numTol(a: NumberAnswer): { rel: number; abs: number } {
+export function numTol(a: NumberAnswer): { rel: number; abs: number } {
   return a.tol !== undefined ? { rel: 0, abs: a.tol + 1e-9 } : { rel: REL, abs: ABS };
 }
 
 function checkOne(r: Reporter, field: string, ansSpec: AnswerSpec, o: Oracle): void {
   const E = r.E;
-  const a = targetAnswer(r, field, ansSpec, o);
-  if (!a) return;
+  const target = (o.kind === 'critical' && ansSpec.kind === 'multi' && o.part === undefined) ? ansSpec : targetAnswer(r, field, ansSpec, o);
+  if (!target) return;
+  let a = target as SimpleAnswer;
   const v = ('var' in o && o.var) || 'x';
+  if (o.component !== undefined) {
+    const c = componentOf(r, field, o, a);
+    if (!c) return;
+    a = c;
+  }
+  if (CALC_KINDS.has(o.kind)) return void checkCalcOracle(r, field, ansSpec, a, o);
   switch (o.kind) {
     case 'derivative': {
       const order = (o.order ?? 1) as 1 | 2 | 3;

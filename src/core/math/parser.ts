@@ -47,6 +47,8 @@ const FN_ALIASES: Record<string, FnName> = {
   cbrt: 'cbrt',
   root: 'root',
   abs: 'abs',
+  floor: 'floor', piso: 'floor',
+  sign: 'sign', sgn: 'sign',
 };
 
 /** Funciones que admiten `f^2(x)`. */
@@ -112,6 +114,9 @@ export function normalizeInput(s: string): string {
     .replace(/[−–—‒]/g, '-')
     .replace(/[   ]/g, ' ')
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, (m) => '^' + [...m].map((c) => SUP[c] ?? c).join(''));
+  // Subíndices Unicode (x₁, a₂) → x_1, a_2; `C1`, `c2` → C_1, c_2 (las constantes de integración).
+  out = out.replace(/[₀-₉]+/g, (m) => '_' + [...m].map((c) => String(c.charCodeAt(0) - 0x2080)).join(''));
+  out = out.replace(/(?<![A-Za-z_0-9.])([Cc])(\d+)(?![A-Za-z_.])/g, '$1_$2');
   out = out.replace(/∛\s*(?=[([])/g, 'cbrt');
   out = out.replace(/√\s*(?=[([])/g, 'sqrt');
   out = out.replace(/√\s*(\d+(?:\.\d+)?|\.\d+|[A-Za-zθφαβγλμρω])/g, 'sqrt($1)');
@@ -458,6 +463,17 @@ class Parser {
       }
     }
     const open = this.cur();
+    if (open.t === 'bo' && f.fn !== 'root') {
+      // ln|x|, sen|x|: las barras agrupan por sí solas.
+      this.i++;
+      if (this.cur().t === 'bc') throw new MathSyntaxError('Las barras | | están vacías', this.cur().pos);
+      const inner = this.parseAdd();
+      if (this.cur().t !== 'bc') throw new MathSyntaxError('Falta cerrar la barra |', this.cur().pos);
+      this.i++;
+      const arg = mkCall('abs', inner);
+      const node = f.fn === 'logb' ? mkCall('logb', base!, arg) : mkCall(f.fn, arg);
+      return power ? mkBin('^', node, power) : node;
+    }
     if (open.t !== 'lp') {
       const ex = f.fn === 'logb' ? 'log_2(x)' : f.fn === 'root' ? 'root(3, x)' : `${f.raw}(x)`;
       throw new MathSyntaxError(`Escribe el argumento entre paréntesis: ${ex}`, open.pos);

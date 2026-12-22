@@ -55,6 +55,7 @@ export {
   nIntegrate,
   nLimit,
   formatNumber,
+  checkProblem,
 } from '@/core/math';
 export type * from '@/core/types';
 
@@ -206,6 +207,54 @@ export const ans = {
    */
   antiderivative(expr: string, opts: { vars?: string[]; domain?: Record<string, [number, number]> } = {}): ExprAnswer {
     return { kind: 'expr', expr, plusC: true, ...opts };
+  },
+
+  /**
+   * Función potencial (o cualquier respuesta «salvo una constante»): acepta toda expresión que
+   * difiera de `expr` en una constante global; la `+ C` es opcional. Escribe `expr` SIN constante.
+   * @example ans.potential('x^2*y + sin(z)', { vars: ['x', 'y', 'z'] })
+   */
+  potential(expr: string, opts: { vars?: string[]; domain?: Record<string, [number, number]> } = {}): ExprAnswer {
+    return { kind: 'expr', expr, upToConstant: true, ...opts };
+  },
+
+  /**
+   * Solución GENERAL de una ecuación diferencial. `expr` es la solución modelo con `C` (orden 1) o
+   * `C_1`, `C_2` (orden 2); se acepta cualquier expresión que satisfaga `residual = 0` y lleve
+   * exactamente `order` constantes arbitrarias independientes (C, c, K, k, A, B, C_1, C_2, c_1, c_2).
+   * `residual` usa `y`, `y1` (y′), `y2` (y″) y la variable independiente (`x` por omisión).
+   * @example ans.odeGeneral('C*exp(2x)', 'y1 - 2y', 1)   ans.odeGeneral('C_1*exp(x) + C_2*exp(-x)', 'y2 - y', 2)
+   */
+  odeGeneral(
+    expr: string,
+    residual: string,
+    order: 1 | 2,
+    opts: { indep?: string; vars?: string[]; domain?: Record<string, [number, number]> } = {},
+  ): ExprAnswer {
+    const { indep, ...rest } = opts;
+    return { kind: 'expr', expr, ode: indep ? { residual, order, indep } : { residual, order }, ...rest };
+  },
+
+  /**
+   * Vector director o normal: se acepta cualquier múltiplo escalar no nulo ('parallel', por omisión)
+   * o solo los positivos ('same-direction').
+   * @example ans.direction([1, -2, 3])   ans.direction([2, 0, 1], { match: 'same-direction' })
+   */
+  direction(
+    values: Value[],
+    opts: { match?: 'parallel' | 'same-direction'; brackets?: 'paren' | 'angle'; vars?: string[] } = {},
+  ): TupleAnswer {
+    const { match = 'parallel', brackets = 'angle', ...rest } = opts;
+    return { kind: 'tuple', values: values.map(toExprString), brackets, match, ...rest };
+  },
+
+  /**
+   * Parametrización de una recta: acepta cualquier parametrización de la misma recta (componentes
+   * lineales en `param`, por omisión `t`). Da una parametrización cualquiera de la recta correcta.
+   * @example ans.lineParam(['1 + 2t', '-t', '3 + t'])
+   */
+  lineParam(values: Value[], opts: { param?: string; brackets?: 'paren' | 'angle' } = {}): TupleAnswer {
+    return { kind: 'tuple', values: values.map(toExprString), brackets: opts.brackets ?? 'angle', vars: [opts.param ?? 't'], match: 'line' };
   },
 
   /**

@@ -591,6 +591,17 @@ function hasVariableDenominator(root: Node): boolean {
   return found;
 }
 
+/** Numerador de la fracción de nivel superior (con signo o factor numérico al frente), si la hay. */
+function topNumerator(n: Node): Node | null {
+  if (n.k === 'neg') return topNumerator(n.a);
+  if (n.k === 'bin' && n.op === '/') return n.a;
+  if (n.k === 'bin' && n.op === '*') {
+    if (!hasVars(n.a)) return topNumerator(n.b);
+    if (!hasVars(n.b)) return topNumerator(n.a);
+  }
+  return null;
+}
+
 /** Mensaje si la expresión (ya equivalente) no cumple la forma pedida; null si la cumple. */
 export function exprFormViolation(form: ExprForm, student: Node, expected: Node): string | null {
   if (toExpr(student) === toExpr(expected)) return null;
@@ -616,6 +627,20 @@ export function exprFormViolation(form: ExprForm, student: Node, expected: Node)
     case 'single-fraction':
       if (singleFractionViolation(student)) return 'Escribe el resultado como una sola fracción';
       return commonPolyFactor(student) ? 'Aún hay factores comunes que se pueden cancelar' : null;
+    case 'single-fraction-expanded': {
+      if (singleFractionViolation(student)) return 'Escribe el resultado como una sola fracción';
+      const num = topNumerator(student);
+      if (num) {
+        if (hasProductWithSum(num)) return 'Desarrolla el numerador: multiplica y quita los paréntesis';
+        let zero = false;
+        walk(num, (n) => { if (isSum(n) && sumTerms(n).some((t) => t.k === 'num' && t.v === 0)) zero = true; });
+        if (zero) return 'Quita del numerador los términos que valen cero';
+        if (likeTermsInTree(num)) return 'Combina los términos semejantes del numerador';
+      } else if (hasVariableDenominator(expected) || negativeExponent(student)) {
+        return 'Escribe el resultado como una sola fracción';
+      }
+      return commonPolyFactor(student) ? 'Aún hay factores comunes que se pueden cancelar' : null;
+    }
     case 'positive-exponents':
       if (negativeExponent(student)) return 'Escribe la respuesta solo con exponentes positivos';
       return repeatedBase(student) ? 'Combina las potencias de la misma base' : null;

@@ -93,13 +93,13 @@ export function toExpr(node: Node): string {
 
 const GREEK_LATEX = new Set(['theta', 'phi', 'alpha', 'beta', 'gamma', 'lambda', 'mu', 'rho', 'omega']);
 
-const FN_LATEX: Record<Exclude<FnName, 'sqrt' | 'cbrt' | 'root' | 'abs' | 'logb'>, string> = {
+const FN_LATEX: Record<Exclude<FnName, 'sqrt' | 'cbrt' | 'root' | 'abs' | 'logb' | 'floor'>, string> = {
   sin: '\\operatorname{sen}', cos: '\\cos', tan: '\\tan', cot: '\\cot', sec: '\\sec', csc: '\\csc',
   asin: '\\operatorname{arcsen}', acos: '\\arccos', atan: '\\arctan',
   acot: '\\operatorname{arccot}', asec: '\\operatorname{arcsec}', acsc: '\\operatorname{arccsc}',
   sinh: '\\operatorname{senh}', cosh: '\\cosh', tanh: '\\tanh',
   asinh: '\\operatorname{arcsenh}', acosh: '\\operatorname{arccosh}', atanh: '\\operatorname{arctanh}',
-  exp: '\\exp', ln: '\\ln', log: '\\log',
+  exp: '\\exp', ln: '\\ln', log: '\\log', sign: '\\operatorname{sgn}',
 };
 
 const SQUARE_FORM = new Set<FnName>(['sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'sinh', 'cosh', 'tanh']);
@@ -220,6 +220,7 @@ function latexCall(n: Extract<Node, { k: 'call' }>): string {
     case 'cbrt': return `\\sqrt[3]{${lx(a0!)}}`;
     case 'root': return `\\sqrt[${lx(a0!)}]{${lx(a1!)}}`;
     case 'abs': return `\\left|${lx(a0!)}\\right|`;
+    case 'floor': return `\\left\\lfloor ${lx(a0!)}\\right\\rfloor`;
     case 'logb': return `\\log_{${lx(a0!)}}${paren(lx(a1!))}`;
     default:
       return `${FN_LATEX[n.fn]}${paren(lx(a0!))}`;

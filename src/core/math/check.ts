@@ -29,6 +29,8 @@ import { closedFormViolation, ctxFromExact, exprFormViolation, isSum, sumTerms }
 import { intervalsEqual, intervalsSameEndpoints, intervalsToLatex, parseIntervals } from './intervals';
 import { formatNumber } from './numeric';
 import { type ParseOpts, toNode, tryParse } from './parser';
+import { sameSolutionSet } from './implicit';
+import { analyzeOde } from './ode';
 import { toExpr, toLatex } from './print';
 import { type Graded, MSG_WRONG, gradeScalar, specialWord, targetFromString } from './scalar';
 
@@ -146,13 +148,68 @@ function plusCCheck(spec: ExprAnswer, s: Node, e: Node): CheckResult {
   return almost('Falta la constante de integración + C');
 }
 
+/** Función potencial: difiere de la correcta en una constante GLOBAL (todas las variables a la vez). */
+function upToConstantCheck(spec: ExprAnswer, s: Node, e: Node): CheckResult {
+  const allowed = uniq([...variables(e), ...(spec.vars ?? [])]).sort();
+  const sVars = variables(s);
+  const cName = ['C', 'c', 'K', 'k'].find((n) => sVars.includes(n) && !allowed.includes(n));
+  const unknown = sVars.filter((v) => v !== cName && !allowed.includes(v));
+  if (unknown.length) return wrong(unknownVarMsg(unknown));
+  const S = compile(s, cName ? [...allowed, cName] : allowed);
+  const F = compile(e, allowed);
+  const pts = allowed.length === 0 ? [[]] : samplePoints(allowed, { domain: spec.domain }, 90);
+  for (const cv of cName ? [1.7, -2.3] : [0]) {
+    let first: number | null = null;
+    let n = 0;
+    for (const p of pts) {
+      const f = F(...p);
+      const sv = cName ? S(...p, cv) : S(...p);
+      if (!Number.isFinite(f) || !Number.isFinite(sv)) continue;
+      const d = sv - f;
+      n++;
+      if (first === null) first = d;
+      else if (!closeEnough(d, first)) return wrong();
+    }
+    if (n < (allowed.length === 0 ? 1 : 6)) return wrong(DOMAIN_MSG);
+  }
+  return OK;
+}
+
+/** Quita un `y =` o `y(x) =` inicial de la solución de una EDO. */
+function stripYEquals(text: string): string {
+  const m = /^\s*y\s*(\(\s*[A-Za-z]\w*\s*\))?\s*=([^=]*)$/.exec(text);
+  return m ? m[2]! : text;
+}
+
+function checkOde(spec: ExprAnswer, s: Node): CheckResult {
+  const o = spec.ode!;
+  const rep = analyzeOde(s, { residual: o.residual, order: o.order, indep: o.indep, domain: spec.domain?.[o.indep ?? 'x'] });
+  if (rep.unknown.length) return wrong(unknownVarMsg(rep.unknown));
+  if (!rep.satisfies) return wrong('Esa expresión no satisface la ecuación diferencial: al sustituirla en la ecuación, los dos lados no coinciden.');
+  if (rep.rank === o.order) return OK;
+  if (rep.rank > o.order) return wrong();
+  if (rep.constants.length > rep.rank && rep.rank > 0) {
+    return almost('Tu expresión satisface la ecuación, pero tus constantes no son independientes: la solución general necesita dos constantes arbitrarias distintas.');
+  }
+  return almost(
+    o.order === 1
+      ? 'Tu expresión satisface la ecuación, pero falta la constante arbitraria: la solución general lleva una constante (por ejemplo C).'
+      : rep.rank === 0
+        ? 'Tu expresión satisface la ecuación, pero la solución general de una ecuación de segundo orden lleva dos constantes arbitrarias (C_1 y C_2).'
+        : 'Tu expresión satisface la ecuación, pero falta una constante arbitraria: la solución general de segundo orden lleva dos (C_1 y C_2).',
+  );
+}
+
 function checkExpr(spec: ExprAnswer, answer: StudentAnswer): CheckResult {
-  const text = asText(answer);
+  let text = asText(answer);
   if (text === null) return invalid('Escribe tu respuesta');
+  if (spec.ode) text = stripYEquals(text);
   const p = parseStudent(text);
   if ('res' in p) return p.res;
   const s = p.node;
   const e = toNode(spec.expr);
+  if (spec.ode) return checkOde(spec, s);
+  if (spec.upToConstant) return upToConstantCheck(spec, s, e);
   if (spec.plusC) return plusCCheck(spec, s, e);
   const opts: EquivOpts = { vars: spec.vars, domain: spec.domain };
   const d = compareExpr(s, e, opts);
@@ -180,8 +237,19 @@ function splitEquation(text: string): { l: string; r: string } | CheckResult {
   return { l: parts[0]!, r: parts[1]! };
 }
 
-/** ¿La ecuación del estudiante es equivalente a la esperada (D_s / D_c constante no nula)? */
+/** ¿La ecuación del estudiante es equivalente a la esperada? Cociente constante o, si no, mismo conjunto solución. */
 function implicitEquivalent(sl: Node, sr: Node, el: Node, er: Node, vars: string[]): boolean {
+  if (ratioEquivalent(sl, sr, el, er, vars)) return true;
+  if (vars.length < 2) return false;
+  const Ls = compile(sl, vars);
+  const Rs = compile(sr, vars);
+  const Lc = compile(el, vars);
+  const Rc = compile(er, vars);
+  return sameSolutionSet((...p) => Ls(...p) - Rs(...p), (...p) => Lc(...p) - Rc(...p), vars.length);
+}
+
+/** D_s / D_c constante no nula en muchos puntos. */
+function ratioEquivalent(sl: Node, sr: Node, el: Node, er: Node, vars: string[]): boolean {
   const Ls = compile(sl, vars);
   const Rs = compile(sr, vars);
   const Lc = compile(el, vars);
@@ -302,7 +370,7 @@ function splitList(text: string): string[] {
 }
 
 /** Valores escritos por el estudiante (o `none`). */
-function parseSetText(text: string): { none: true } | { items: string[] } {
+export function parseSetText(text: string): { none: true } | { items: string[] } {
   let s = text.trim();
   if (NONE_RE.test(s)) return { none: true };
   if (s.startsWith('{') && s.endsWith('}')) s = s.slice(1, -1).trim();
@@ -438,8 +506,90 @@ function aggregateEntries(gs: Graded[], where: (i: number) => string): CheckResu
   return OK;
 }
 
+/** ¿a y b son paralelos (todos los menores 2×2 se anulan)? */
+function parallelVec(a: number[], b: number[]): boolean {
+  const na = Math.hypot(...a);
+  const nb = Math.hypot(...b);
+  for (let i = 0; i < a.length; i++) {
+    for (let j = i + 1; j < a.length; j++) {
+      if (Math.abs(a[i]! * b[j]! - a[j]! * b[i]!) > 1e-8 * na * nb + 1e-12) return false;
+    }
+  }
+  return true;
+}
+
+function parseTupleEntries(answer: unknown[], allowedVars: string[]): { nodes: Node[] } | { res: CheckResult } {
+  const nodes: Node[] = [];
+  for (const a of answer) {
+    if (!isStr(a) || !a.trim()) return { res: invalid('Completa todos los campos') };
+    const r = tryParse(a);
+    if (!r.ok) return { res: invalid(r.error.message) };
+    nodes.push(r.node);
+  }
+  const unknown = uniq(nodes.flatMap((n) => variables(n))).filter((v) => !allowedVars.includes(v));
+  if (unknown.length) return { res: wrong(unknownVarMsg(unknown)) };
+  return { nodes };
+}
+
+function checkTupleVector(spec: TupleAnswer, answer: unknown[], positiveOnly: boolean): CheckResult {
+  const en = spec.values.map((v) => toNode(v));
+  const allowed = uniq([...en.flatMap((n) => variables(n)), ...(spec.vars ?? [])]).sort();
+  const pe = parseTupleEntries(answer, allowed);
+  if ('res' in pe) return pe.res;
+  const F = en.map((n) => compile(n, allowed));
+  const S = pe.nodes.map((n) => compile(n, allowed));
+  const pts = allowed.length === 0 ? [[]] : samplePoints(allowed, {}, 8);
+  let used = 0;
+  let opposite = false;
+  for (const p of pts) {
+    const u = F.map((f) => f(...p));
+    const w = S.map((f) => f(...p));
+    if (!u.every(Number.isFinite) || !w.every(Number.isFinite)) continue;
+    used++;
+    if (Math.hypot(...w) < 1e-12) return wrong('Un vector nulo no sirve: debe tener dirección.');
+    if (!parallelVec(w, u)) return wrong();
+    const dot = w.reduce((t, x, i) => t + x * u[i]!, 0);
+    if (dot < 0) opposite = true;
+  }
+  if (used === 0) return wrong();
+  if (positiveOnly && opposite) return wrong('Tu vector es paralelo al pedido, pero apunta en el sentido contrario.');
+  return OK;
+}
+
+function checkTupleLine(spec: TupleAnswer, answer: unknown[]): CheckResult {
+  const param = spec.vars?.[0] ?? 't';
+  const pe = parseTupleEntries(answer, [param]);
+  if ('res' in pe) return pe.res;
+  const F = spec.values.map((v) => compile(toNode(v), [param]));
+  const S = pe.nodes.map((n) => compile(n, [param]));
+  const at = (fs: ((...v: number[]) => number)[], t: number): number[] => fs.map((f) => f(t));
+  const q0 = at(S, 0);
+  const q1 = at(S, 1);
+  if (![...q0, ...q1].every(Number.isFinite)) return wrong();
+  const dir = q1.map((x, i) => x - q0[i]!);
+  for (const t of [2, -1.7, 0.37, 5.3]) {
+    const q = at(S, t);
+    if (!q.every((x, i) => Math.abs(x - (q0[i]! + t * dir[i]!)) <= 1e-8 * (1 + Math.abs(x)))) {
+      return wrong(`Cada componente debe ser una expresión lineal en ${param}, como en una parametrización de una recta.`);
+    }
+  }
+  const p0 = at(F, 0);
+  const p1 = at(F, 1);
+  const d = p1.map((x, i) => x - p0[i]!);
+  if (Math.hypot(...dir) < 1e-12) return wrong('Esa parametrización es un solo punto: no describe una recta.');
+  if (!parallelVec(dir, d)) return wrong();
+  const off = q0.map((x, i) => x - p0[i]!);
+  if (Math.hypot(...off) > 1e-9 * (1 + Math.hypot(...p0)) && !parallelVec(off, d)) {
+    return wrong('Tu recta tiene la dirección correcta, pero no pasa por los mismos puntos.');
+  }
+  return OK;
+}
+
 function checkTuple(spec: TupleAnswer, answer: StudentAnswer): CheckResult {
   if (!Array.isArray(answer) || answer.length !== spec.values.length) return invalid('Completa todos los campos');
+  const match = spec.match ?? 'exact';
+  if (match === 'parallel' || match === 'same-direction') return checkTupleVector(spec, answer, match === 'same-direction');
+  if (match === 'line') return checkTupleLine(spec, answer);
   const gs = spec.values.map((v, i) => gradeEntry((answer as unknown[])[i], v, spec.tol, spec.vars));
   return aggregateEntries(gs, (i) => `la entrada ${i + 1}`);
 }
@@ -750,7 +900,7 @@ export function canonicalAnswer(spec: AnswerSpec): StudentAnswer {
       }
       return formatNumber(spec.value, 12);
     }
-    case 'expr': return spec.plusC ? `${spec.expr} + C` : spec.expr;
+    case 'expr': return spec.plusC || spec.upToConstant ? `${spec.expr} + C` : spec.expr;
     case 'equation': return `${spec.lhs} = ${spec.rhs}`;
     case 'interval': return spec.value;
     case 'set': return spec.values.length === 0 ? { none: true } : spec.values.join(', ');
@@ -812,7 +962,7 @@ function describeSimple(spec: SimpleAnswer): RichText {
       } else body = formatNumber(spec.value, 10);
       return `$${body}$${spec.unit ? ' ' + spec.unit : ''}`;
     }
-    case 'expr': return `$${safeLatex(spec.expr)}${spec.plusC ? ' + C' : ''}$`;
+    case 'expr': return `$${spec.ode ? 'y = ' : ''}${safeLatex(spec.expr)}${spec.plusC || spec.upToConstant ? ' + C' : ''}$`;
     case 'equation': return `$${safeLatex(spec.lhs)} = ${safeLatex(spec.rhs)}$`;
     case 'interval': {
       try {

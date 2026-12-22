@@ -6,6 +6,7 @@
 import * as M from '@/core/math';
 import * as N from '@/core/math/numeric';
 import type { AnswerSpec, CheckResult, RichText, StudentAnswer } from '@/core/types';
+import type { IntegralInfo, IntervalSet, OdeReport } from '@/core/math';
 
 export interface Engine {
   evaluate(expr: string, scope?: Record<string, number>): number;
@@ -18,6 +19,18 @@ export interface Engine {
   checkAnswer(spec: AnswerSpec, answer: StudentAnswer): CheckResult;
   canonicalAnswer(spec: AnswerSpec): StudentAnswer;
   describeAnswer(spec: AnswerSpec): RichText;
+  /** Derivada parcial en un punto (expresión simbólica con respaldo numérico). */
+  nPartial(f: string, vars: string[], point: number[], wrt: string[]): number;
+  /** Integral iterada; `limits[0]` es la de la variable interior. */
+  nMultiIntegral(f: (...v: number[]) => number, limits: [number | ((...o: number[]) => number), number | ((...o: number[]) => number)][]): number;
+  nSum(term: (n: number) => number, from: number, to: number): number;
+  nIntegrateInfo(f: (x: number) => number, a: number, b: number): IntegralInfo;
+  /** ¿La expresión satisface la EDO y cuántas constantes independientes lleva? */
+  analyzeOde(expr: string, spec: { residual: string; order: 1 | 2; indep?: string; domain?: [number, number] }): OdeReport;
+  /** Derivada simbólica (sintaxis del motor). */
+  diff(expr: string, variable: string): string;
+  parseIntervals(s: string): IntervalSet;
+  scanRoots(g: (t: number) => number, lo: number, hi: number, grid: number): { roots: number[]; poles: number[] };
 }
 
 /** Funciones que hacen falta para las comprobaciones de respuestas y oráculos. */
@@ -45,6 +58,14 @@ export function realEngine(): Engine {
     checkAnswer: m.checkAnswer,
     canonicalAnswer: m.canonicalAnswer,
     describeAnswer: m.describeAnswer,
+    nPartial: (f, vars, point, wrt) => M.nPartial(f, vars, point, wrt),
+    nMultiIntegral: M.nMultiIntegral,
+    nSum: M.nSum,
+    nIntegrateInfo: M.nIntegrateInfo,
+    analyzeOde: (expr, spec) => M.analyzeOde(M.parse(expr), spec),
+    diff: (expr, v) => M.toExpr(M.diff(expr, v)),
+    parseIntervals: M.parseIntervals,
+    scanRoots: M.scanRoots,
   } as Engine;
 }
 
