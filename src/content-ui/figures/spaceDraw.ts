@@ -6,6 +6,8 @@ export interface SpaceModel {
   box: Box;
   surfaces: { f: (x: number, y: number) => number; color?: ColorName }[];
   curves: { pts: [number, number, number][]; color?: ColorName }[];
+  /** Vista inicial elegida para esta escena. */
+  cam: Cam;
 }
 
 type RGB = [number, number, number];
@@ -66,24 +68,25 @@ export function drawSpace(canvas: HTMLCanvasElement, W: number, H: number, spec:
 
   // superficies, de atrás hacia adelante
   const mesh = css(ink, 0.2);
-  for (const s of model.surfaces) {
-    const base = colorOf(s.color);
-    const low = mix(bg, base, 0.32);
-    for (const q of surfaceQuads(s.f, box, 24, proj)) {
-      const c = mix(low, base, q.t);
-      const k = q.shade;
-      ctx.fillStyle = css([c[0] * k, c[1] * k, c[2] * k], 0.96);
-      ctx.beginPath();
-      ctx.moveTo(q.pts[0].sx, q.pts[0].sy);
-      ctx.lineTo(q.pts[1].sx, q.pts[1].sy);
-      ctx.lineTo(q.pts[2].sx, q.pts[2].sy);
-      ctx.lineTo(q.pts[3].sx, q.pts[3].sy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.lineWidth = 0.6;
-      ctx.strokeStyle = mesh;
-      ctx.stroke();
-    }
+  const cells = model.surfaces
+    .flatMap((sf) => {
+      const base = colorOf(sf.color);
+      const low = mix(bg, base, 0.32);
+      return surfaceQuads(sf.f, box, 24, proj).map((q) => ({ q, base, low }));
+    })
+    .sort((p, q) => q.q.depth - p.q.depth); // todas juntas: así dos superficies que se cruzan se tapan bien
+  ctx.lineJoin = 'round';
+  for (const { q, base, low } of cells) {
+    const c = mix(low, base, q.t);
+    const k = q.shade;
+    ctx.fillStyle = css([c[0] * k, c[1] * k, c[2] * k], 0.96);
+    ctx.beginPath();
+    q.pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = mesh;
+    ctx.stroke();
   }
 
   // ejes rotulados sobre las aristas más cercanas

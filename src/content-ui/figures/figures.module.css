@@ -73,6 +73,27 @@
 }
 
 /* Recta numérica, tabla */
+.tableWrap {
+  position: relative;
+  width: 100%;
+}
+.tableMore {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 6px;
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  background: linear-gradient(to right, transparent, var(--surface) 85%);
+  color: var(--primary);
+  font-size: 24px;
+  font-weight: 700;
+  pointer-events: none;
+}
 .tableScroll {
   width: 100%;
   overflow-x: auto;
@@ -89,10 +110,18 @@
 }
 .table th,
 .table td {
-  padding: 10px 14px;
+  padding: 10px 12px;
   text-align: center;
-  white-space: nowrap;
   vertical-align: middle;
+}
+/* El texto se acomoda en varios renglones; las fórmulas, no: si no caben, la tabla se desplaza. */
+.table :global(.katex) {
+  white-space: nowrap;
+}
+.table th *,
+.table td * {
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .table th {
   background: var(--primary-soft);

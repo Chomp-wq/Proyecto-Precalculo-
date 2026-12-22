@@ -405,7 +405,7 @@ $$\verde{D} = \frac{|\naranja{\mathbf{w}} \times \azul{\mathbf{v}}|}{|\azul{\mat
             surfaces: [{ expr: '1', color: 'azul' }],
             vectors: [
               { from: [0, 0, 3], to: [0, 0, 1], color: 'verde', label: r`D = 2` },
-              { from: [0, 0, 3], to: [2, 1, 1], color: 'naranja' },
+              { from: [0, 0, 3], to: [-1, 2, 1], color: 'naranja' },
             ],
             points: [{ at: [0, 0, 3], color: 'rojo', label: r`Q` }],
             alt: 'Un punto rojo arriba de un plano horizontal azul. Un segmento verde baja en vertical hasta el plano y otro naranja baja inclinado y es más largo.',

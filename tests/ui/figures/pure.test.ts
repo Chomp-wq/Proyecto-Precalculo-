@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatTick, niceStep, piLabel, piStep, piTicksIn, ticksIn } from '@/content-ui/figures/ticks';
 import { clipPolyline, sampleFunction, sampleParametric } from '@/content-ui/figures/sampling';
 import { contourLines, makeGrid } from '@/content-ui/figures/contours';
-import { DEFAULT_CAM, makeProjector, projectNormalized, surfaceQuads } from '@/content-ui/figures/project3d';
+import { DEFAULT_CAM, makeProjector, pickCam, projectNormalized, surfaceQuads, viewScore } from '@/content-ui/figures/project3d';
 import { applyTap, snapPoint, snapValue } from '@/content-ui/figures/plotSnap';
 import { alongCands, densify, placeLabels, placeSimple, pointCands } from '@/content-ui/figures/labels';
 import { compile } from '@/core/math';
@@ -144,6 +144,29 @@ describe('proyección 3D', () => {
     const q = surfaceQuads((x, y) => x * x + y * y, { x: [-1, 1], y: [-1, 1], z: [0, 2] }, 24, proj);
     expect(q.length).toBe(576);
     for (let i = 1; i < q.length; i++) expect(q[i - 1].depth).toBeGreaterThanOrEqual(q[i].depth);
+  });
+  it('recorta la malla en el techo de la caja y en la orilla del dominio', () => {
+    // El proyector devuelve la altura y el radio para poder medir los bordes.
+    const raw = (x: number, y: number, z: number) => ({ sx: Math.hypot(x, y), sy: z, depth: 0 });
+    const bowl = surfaceQuads((x, y) => x * x + y * y, { x: [-2, 2], y: [-2, 2], z: [0, 4] }, 24, raw).flatMap((c) => c.pts);
+    expect(Math.max(...bowl.map((p) => p.sy))).toBe(4);
+    expect(Math.max(...bowl.map((p) => p.sx))).toBeLessThan(2.03);
+    const dome = surfaceQuads((x, y) => Math.sqrt(4 - x * x - y * y), { x: [-3, 3], y: [-3, 3], z: [0, 2] }, 24, raw).flatMap((c) => c.pts);
+    expect(dome.every((p) => Number.isFinite(p.sy))).toBe(true);
+    expect(Math.max(...dome.map((p) => p.sx))).toBeCloseTo(2, 3);
+    expect(Math.min(...dome.map((p) => p.sy))).toBeLessThan(0.1);
+  });
+  it('la vista inicial evita que algo quede de canto o apunte a la cámara', () => {
+    const box = { x: [0, 3] as [number, number], y: [0, 2] as [number, number], z: [0, 6] as [number, number] };
+    const ramp = { surfaces: [(x: number, y: number) => x + y], lines: [] };
+    expect(viewScore(box, ramp, DEFAULT_CAM)).toBeLessThan(0.15);
+    expect(viewScore(box, ramp, pickCam(box, ramp))).toBeGreaterThan(0.4);
+    // ⟨t, t², t⟩ está en el plano x = z: de canto parecería una recta.
+    const curve = { surfaces: [], lines: [Array.from({ length: 21 }, (_, i): [number, number, number] => [i / 10, (i / 10) ** 2, i / 10])] };
+    const cube = { x: [0, 2] as [number, number], y: [0, 4] as [number, number], z: [0, 2] as [number, number] };
+    expect(viewScore(cube, curve, pickCam(cube, curve))).toBeGreaterThan(0.4);
+    const bowl = { surfaces: [(x: number, y: number) => x * x + y * y], lines: [] };
+    expect(pickCam({ x: [-1, 1], y: [-1, 1], z: [0, 2] }, bowl)).toEqual(DEFAULT_CAM);
   });
 });
 

@@ -3,7 +3,7 @@ import type { SpaceSpec } from '@/core/types';
 import { Tex } from '@/content-ui/richtext';
 import { bind, scopeOf } from './exprCache';
 import { drawSpace, type SpaceModel } from './spaceDraw';
-import { DEFAULT_CAM, makeProjector, PITCH_MAX, PITCH_MIN, type Cam } from './project3d';
+import { DEFAULT_CAM, makeProjector, pickCam, PITCH_MAX, PITCH_MIN, type Cam } from './project3d';
 import { placeSimple, type SimpleReq } from './labels';
 import { colorVar } from './graphScene';
 import { FigureError } from './SceneView';
@@ -28,7 +28,12 @@ function buildModel(spec: SpaceSpec): SpaceModel {
     }
     return { pts, color: c.color };
   });
-  return { box: { x: spec.x, y: spec.y, z: spec.z }, surfaces, curves };
+  const box = { x: spec.x, y: spec.y, z: spec.z };
+  const cam = pickCam(box, {
+    surfaces: surfaces.map((sf) => sf.f),
+    lines: [...curves.map((c) => c.pts), ...(spec.vectors ?? []).map((v) => [v.from, v.to])],
+  });
+  return { box, surfaces, curves, cam };
 }
 
 /** Escena 3D sencilla en canvas: se gira arrastrando con el dedo o el ratón. */
@@ -60,12 +65,14 @@ function modelFor(spec: SpaceSpec): { model: SpaceModel } | { error: string } {
 export const SpaceView = memo(function SpaceView({ spec }: { spec: SpaceSpec }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const H = Math.round(Math.min(width * 0.92, 460));
-  const [cam, setCam] = useState<Cam>(DEFAULT_CAM);
   const [themeTick, setThemeTick] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const built = useMemo(() => modelFor(spec), [spec]);
+  const home = 'model' in built ? built.model.cam : DEFAULT_CAM;
+  const [turned, setTurned] = useState<Cam | null>(null); // null = vista inicial
+  const cam = turned ?? home;
 
   // Redibuja si cambia el tema (claro/oscuro)
   useEffect(() => {
@@ -123,11 +130,11 @@ export const SpaceView = memo(function SpaceView({ spec }: { spec: SpaceSpec }) 
     const dy = e.clientY - d.y;
     d.x = e.clientX;
     d.y = e.clientY;
-    setCam((c) => ({
-      yaw: c.yaw - dx * 0.011,
-      pitch: Math.max(PITCH_MIN, Math.min(PITCH_MAX, c.pitch + dy * 0.009)),
-    }));
-  }, []);
+    setTurned((prev) => {
+      const c = prev ?? home;
+      return { yaw: c.yaw - dx * 0.011, pitch: Math.max(PITCH_MIN, Math.min(PITCH_MAX, c.pitch + dy * 0.009)) };
+    });
+  }, [home]);
   const onUp = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     if (drag.current?.id === e.pointerId) drag.current = null;
   }, []);
@@ -139,7 +146,6 @@ export const SpaceView = memo(function SpaceView({ spec }: { spec: SpaceSpec }) 
       </div>
     );
   }
-  const moved = cam.yaw !== DEFAULT_CAM.yaw || cam.pitch !== DEFAULT_CAM.pitch;
   return (
     <div ref={ref} className={s.fig}>
       <div className={s.spaceWrap} style={{ height: H }}>
@@ -162,7 +168,7 @@ export const SpaceView = memo(function SpaceView({ spec }: { spec: SpaceSpec }) 
       </div>
       <div className={s.spaceBar}>
         <span>Arrastra para girar</span>
-        <button type="button" className={s.btn} onClick={() => setCam(DEFAULT_CAM)} disabled={!moved}>
+        <button type="button" className={s.btn} onClick={() => setTurned(null)} disabled={turned === null}>
           Restablecer vista
         </button>
       </div>

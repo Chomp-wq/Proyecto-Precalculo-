@@ -7,7 +7,8 @@ export interface Cam {
   pitch: number;
 }
 
-export const DEFAULT_CAM: Cam = { yaw: -2.35, pitch: 0.5 };
+/** Fuera de la diagonal a propósito: a 45° los puntos con x = y quedan escondidos uno tras otro. */
+export const DEFAULT_CAM: Cam = { yaw: -2, pitch: 0.5 };
 export const PITCH_MIN = -0.15;
 export const PITCH_MAX = 1.5;
 
@@ -62,7 +63,8 @@ export function makeProjector(box: Box, cam: Cam, W: number, H: number): Project
 }
 
 export interface Quad {
-  pts: [P2, P2, P2, P2];
+  /** Polígono ya proyectado (3 a 8 vértices: una celda recortada puede perder o ganar esquinas). */
+  pts: P2[];
   depth: number;
   /** Altura media relativa 0–1. */
   t: number;
@@ -70,55 +72,194 @@ export interface Quad {
   shade: number;
 }
 
-/** Malla n×n de z = f(x, y), ordenada de atrás hacia adelante. Omite celdas con valores no finitos. */
+type P3 = [number, number, number];
+
+/** Recorta un polígono con el plano z = c (`keep` = 1 conserva lo de arriba; −1, lo de abajo). */
+function clipZ(poly: P3[], c: number, keep: 1 | -1): P3[] {
+  const out: P3[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i]!;
+    const q = poly[(i + 1) % poly.length]!;
+    const inP = (p[2] - c) * keep >= 0;
+    const inQ = (q[2] - c) * keep >= 0;
+    if (inP) out.push(p);
+    if (inP !== inQ) {
+      const t = (c - p[2]) / (q[2] - p[2]);
+      out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, c]);
+    }
+  }
+  return out;
+}
+
+/**
+ * Malla n×n de z = f(x, y), ordenada de atrás hacia adelante. Las celdas del borde se recortan: contra el techo y el
+ * piso de la caja, y donde la función deja de existir (la orilla de √(4 − x² − y²) sale redonda, no dentada).
+ */
 export function surfaceQuads(f: (x: number, y: number) => number, box: Box, n: number, proj: Projector): Quad[] {
   const [z0, z1] = box.z;
   const zr = z1 - z0 || 1;
   const m = n + 1;
-  const zs = new Float64Array(m * m);
-  const ps: P2[] = new Array(m * m);
-  for (let j = 0; j < m; j++) {
-    const y = box.y[0] + ((box.y[1] - box.y[0]) * j) / n;
-    for (let i = 0; i < m; i++) {
-      const x = box.x[0] + ((box.x[1] - box.x[0]) * i) / n;
-      let z = NaN;
-      try {
-        z = f(x, y);
-      } catch {
-        /* NaN */
-      }
-      zs[j * m + i] = z;
-      if (Number.isFinite(z)) ps[j * m + i] = proj(x, y, Math.max(z0, Math.min(z1, z)));
+  const at = (x: number, y: number): number => {
+    try {
+      return f(x, y);
+    } catch {
+      return NaN;
     }
-  }
-  const dxn = 2 / n; // paso normalizado en x e y
+  };
+  const xs = Array.from({ length: m }, (_, i) => box.x[0] + ((box.x[1] - box.x[0]) * i) / n);
+  const ys = Array.from({ length: m }, (_, j) => box.y[0] + ((box.y[1] - box.y[0]) * j) / n);
+  const zs = new Float64Array(m * m);
+  for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) zs[j * m + i] = at(xs[i]!, ys[j]!);
+  /** Último punto con valor al ir de `a` (existe) hacia `b` (no existe). */
+  const edge = (a: P3, b: P3): P3 => {
+    let lo = a;
+    let hi = b;
+    for (let k = 0; k < 14; k++) {
+      const x = (lo[0] + hi[0]) / 2;
+      const y = (lo[1] + hi[1]) / 2;
+      const p: P3 = [x, y, at(x, y)];
+      if (Number.isFinite(p[2])) lo = p;
+      else hi = p;
+    }
+    return lo;
+  };
+  const wx = 2 / (box.x[1] - box.x[0]);
+  const wy = 2 / (box.y[1] - box.y[0]);
+  const wz = (2 * Z_SCALE) / zr;
   const quads: Quad[] = [];
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
-      const a = j * m + i;
-      const b = a + 1;
-      const c = a + m + 1;
-      const d = a + m;
-      const za = zs[a];
-      const zb = zs[b];
-      const zc = zs[c];
-      const zd = zs[d];
-      if (!(Number.isFinite(za) && Number.isFinite(zb) && Number.isFinite(zc) && Number.isFinite(zd))) continue;
-      if (Math.max(za, zb, zc, zd) < z0 || Math.min(za, zb, zc, zd) > z1) continue;
-      const zm = (za + zb + zc + zd) / 4;
-      const t = Math.max(0, Math.min(1, (zm - z0) / zr));
-      // normal aproximada en el cubo normalizado
-      const k = (2 * Z_SCALE) / zr;
-      const fx = ((zb + zc - za - zd) / 2) * k / dxn;
-      const fy = ((zd + zc - za - zb) / 2) * k / dxn;
-      const inv = 1 / Math.hypot(fx, fy, 1);
-      const shade = 0.72 + 0.4 * Math.max(0, (-0.35 * -fx + -0.45 * -fy + 0.82) * inv);
-      const pts: [P2, P2, P2, P2] = [ps[a], ps[b], ps[c], ps[d]];
-      quads.push({ pts, depth: (pts[0].depth + pts[1].depth + pts[2].depth + pts[3].depth) / 4, t, shade });
+      const cell: P3[] = [
+        [xs[i]!, ys[j]!, zs[j * m + i]!],
+        [xs[i + 1]!, ys[j]!, zs[j * m + i + 1]!],
+        [xs[i + 1]!, ys[j + 1]!, zs[(j + 1) * m + i + 1]!],
+        [xs[i]!, ys[j + 1]!, zs[(j + 1) * m + i]!],
+      ];
+      let poly = cell;
+      const alive = cell.filter((p) => Number.isFinite(p[2])).length;
+      if (alive === 0) continue;
+      if (alive < 4) {
+        poly = [];
+        for (let k = 0; k < 4; k++) {
+          const p = cell[k]!;
+          const q = cell[(k + 1) % 4]!;
+          const okP = Number.isFinite(p[2]);
+          const okQ = Number.isFinite(q[2]);
+          if (okP) poly.push(p);
+          if (okP && !okQ) poly.push(edge(p, q));
+          else if (!okP && okQ) poly.push(edge(q, p));
+        }
+      }
+      if (poly.some((p) => p[2] < z0)) poly = clipZ(poly, z0, 1);
+      if (poly.some((p) => p[2] > z1)) poly = clipZ(poly, z1, -1);
+      if (poly.length < 3) continue;
+      // normal en el cubo normalizado (método de Newell: sirve para cualquier polígono)
+      let nx = 0;
+      let ny = 0;
+      let nz = 0;
+      let zm = 0;
+      poly.forEach((p, k) => {
+        const q = poly[(k + 1) % poly.length]!;
+        nx += (p[1] - q[1]) * wy * (p[2] + q[2]) * wz;
+        ny += (p[2] - q[2]) * wz * (p[0] + q[0]) * wx;
+        nz += (p[0] - q[0]) * wx * (p[1] + q[1]) * wy;
+        zm += p[2] / poly.length;
+      });
+      const len = Math.hypot(nx, ny, nz) || 1;
+      const shade = 0.72 + 0.4 * Math.max(0, (-0.35 * nx - 0.45 * ny + 0.82 * nz) / len);
+      const pts = poly.map((p) => proj(p[0], p[1], p[2]));
+      const depth = pts.reduce((acc, p) => acc + p.depth, 0) / pts.length;
+      quads.push({ pts, depth, t: Math.max(0, Math.min(1, (zm - z0) / zr)), shade });
     }
   }
   quads.sort((p, q) => q.depth - p.depth);
   return quads;
+}
+
+/** Lo que se dibuja, para elegir desde dónde mirarlo. */
+export interface Subject {
+  surfaces: ((x: number, y: number) => number)[];
+  /** Curvas y flechas como listas de puntos. */
+  lines: P3[][];
+}
+
+/** Qué tan bien se ve la escena desde `cam`: 1 = de frente, 0 = algo queda de canto o apunta a la cámara. */
+export function viewScore(box: Box, subject: Subject, cam: Cam): number {
+  const proj: Projector = (x, y, z) => projectNormalized(...normalize(box, x, y, z), cam, 1, 0, 0);
+  let worst = 1;
+  for (const f of subject.surfaces) {
+    let seen = 0;
+    let total = 0;
+    const N = 8;
+    const px = (i: number): number => box.x[0] + ((box.x[1] - box.x[0]) * i) / N;
+    const py = (j: number): number => box.y[0] + ((box.y[1] - box.y[0]) * j) / N;
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        const o = [f(px(i), py(j)), f(px(i + 1), py(j)), f(px(i), py(j + 1))];
+        if (!o.every((z) => Number.isFinite(z) && z >= box.z[0] && z <= box.z[1])) continue;
+        const a = normalize(box, px(i), py(j), o[0]!);
+        const b = normalize(box, px(i + 1), py(j), o[1]!);
+        const c = normalize(box, px(i), py(j + 1), o[2]!);
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
+        const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]] as const;
+        total += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+        const pa = projectNormalized(...a, cam, 1, 0, 0);
+        const pb = projectNormalized(...b, cam, 1, 0, 0);
+        const pc = projectNormalized(...c, cam, 1, 0, 0);
+        seen += Math.abs((pb.sx - pa.sx) * (pc.sy - pa.sy) - (pc.sx - pa.sx) * (pb.sy - pa.sy));
+      }
+    }
+    if (total > 0) worst = Math.min(worst, (2 * seen) / total);
+  }
+  for (const pts of subject.lines) {
+    let seen = 0;
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = normalize(box, ...pts[i - 1]!);
+      const b = normalize(box, ...pts[i]!);
+      total += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      const pa = proj(...pts[i - 1]!);
+      const pb = proj(...pts[i]!);
+      seen += Math.hypot(pb.sx - pa.sx, pb.sy - pa.sy);
+    }
+    if (total > 0) worst = Math.min(worst, seen / total);
+    // Una curva plana vista de canto parece recta: se mide también el área que barre alrededor de su centro.
+    if (pts.length < 3) continue;
+    const g: P3 = [0, 1, 2].map((k) => pts.reduce((acc, p) => acc + p[k]!, 0) / pts.length) as P3;
+    const c = normalize(box, ...g);
+    const pc = proj(...g);
+    let area = 0;
+    let flat = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = normalize(box, ...pts[i - 1]!);
+      const b = normalize(box, ...pts[i]!);
+      const u = [a[0] - c[0], a[1] - c[1], a[2] - c[2]] as const;
+      const v = [b[0] - c[0], b[1] - c[1], b[2] - c[2]] as const;
+      area += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+      const pa = proj(...pts[i - 1]!);
+      const pb = proj(...pts[i]!);
+      flat += Math.abs((pa.sx - pc.sx) * (pb.sy - pc.sy) - (pb.sx - pc.sx) * (pa.sy - pc.sy));
+    }
+    if (area > 0.02 * total * total) worst = Math.min(worst, flat / area);
+  }
+  return worst;
+}
+
+/** Vista inicial: la de siempre si todo se distingue; si algo queda de canto, la mejor de unas cuantas parecidas. */
+export function pickCam(box: Box, subject: Subject): Cam {
+  if (viewScore(box, subject, DEFAULT_CAM) >= 0.45) return DEFAULT_CAM;
+  let best = DEFAULT_CAM;
+  let bestScore = -1;
+  for (const pitch of [DEFAULT_CAM.pitch, 0.75, 0.3]) {
+    for (const yaw of [DEFAULT_CAM.yaw, -2.7, -1.25, -3.6, -0.55]) {
+      const score = viewScore(box, subject, { yaw, pitch });
+      if (score > bestScore + 0.05) {
+        bestScore = score;
+        best = { yaw, pitch };
+      }
+    }
+  }
+  return best;
 }
 
 /** Las 12 aristas de la caja como pares de esquinas (índices 0–7: bit0 = x, bit1 = y, bit2 = z). */
