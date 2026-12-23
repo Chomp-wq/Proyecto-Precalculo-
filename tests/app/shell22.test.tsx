@@ -25,7 +25,7 @@ vi.mock('@/platform/deviceFiles', () => ({
   canUseFiles: () => device.files,
   copyText: async () => device.copy,
   readClipboard: async () => 'DOMINIO1.pegado',
-  openText: async () => 'DOMINIO1.abierto',
+  openFile: async () => ({ text: 'DOMINIO1.abierto', failed: false }),
   saveText: vi.fn(async () => 'saved'),
   shareText: vi.fn(async () => true),
 }));

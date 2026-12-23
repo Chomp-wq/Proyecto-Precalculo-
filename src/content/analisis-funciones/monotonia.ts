@@ -48,7 +48,7 @@ function baseSteps(pc: PolyCase, pieces: Piece[], rest: SolutionStep[]): Solutio
     step(
       r`Los números críticos dividen la recta en intervalos. En cada uno, $f'$ tiene un solo signo: evalúala en un valor de prueba.`,
       undefined,
-      { prompt: r`¿Cuánto vale $f'(${fmt.num(t0)})$ (valor de prueba en $${fmt.interval(first.lo, first.hi)}$)?`, answer: ans.num(dp.eval(t0).toNumber()) },
+      { prompt: r`¿Cuánto vale $f'(${fmt.num(t0)})$ (valor de prueba del primer intervalo)?`, answer: ans.num(dp.eval(t0).toNumber()) },
       signTable({ pieces, fn: (x) => dp.eval(x), symbol: `f'`, pos: r`$f$ crece`, neg: r`$f$ decrece`, last: r`$f$` }),
     ),
     ...rest,
@@ -172,7 +172,7 @@ function racional(rng: Rng, level: Level): Problem {
       step(
         r`Los tres valores dividen la recta en cuatro intervalos. Evalúa $f'$ en un valor de prueba de cada uno.`,
         undefined,
-        { prompt: r`¿Cuánto vale $f'(${fmt.num(t0)})$ (valor de prueba en $${fmt.interval(pieces[1].lo, pieces[1].hi)}$)?`, answer: ans.frac(ratDAt(c, t0)) },
+        { prompt: r`¿Cuánto vale $f'(${fmt.num(t0)})$ (valor de prueba del segundo intervalo)?`, answer: ans.frac(ratDAt(c, t0)) },
         signTable({ pieces, fn: (x) => ratDAt(c, x), symbol: `f'`, pos: r`$f$ crece`, neg: r`$f$ decrece`, last: r`$f$` }),
       ),
       concl(pieces, 'both'),
@@ -207,13 +207,15 @@ function desdeGrafica(rng: Rng, level: Level): Problem {
   void t1;
   return {
     variant: 'desde-grafica',
-    statement: r`La gráfica de $f$ tiene sus puntos de giro (en rojo) en $${eqList(roots)}$. ¿En qué intervalos es $f$ **${word}**? Escribe la respuesta en notación de intervalos abiertos (si hay varios, únelos con $\cup$).`,
+    statement: r`La gráfica de $f$ tiene ${roots.length === 1 ? 'su punto de giro' : 'sus puntos de giro'} (en rojo) en $${eqList(roots)}$. ¿En qué intervalos es $f$ **${word}**? Escribe la respuesta en notación de intervalos abiertos (si hay varios, únelos con $\cup$).`,
     figure: graph({
       x: [x0, x1],
       y: [ymin, ymax],
       fns: [{ expr: p.toExpr(), color: 'azul' }],
       points: roots.map((v) => ({ x: v, y: p.eval(v).toNumber(), color: 'rojo' as const, label: fmt.point(v, p.eval(v)) })),
-      alt: `Curva azul de una función polinomial con ${roots.length} puntos de giro marcados en rojo; la curva sube y baja alternadamente entre ellos.`,
+      alt: roots.length === 1
+        ? 'Curva azul de una función polinomial con un punto de giro marcado en rojo; ahí cambia entre subir y bajar.'
+        : `Curva azul de una función polinomial con ${roots.length} puntos de giro marcados en rojo; la curva sube y baja alternadamente entre ellos.`,
     }),
     answer: ans.interval(unionEx(mine)),
     oracle: { kind: 'sign', expr: signExpr(pc.dp), is: want === 1 ? '>0' : '<0' },
@@ -235,7 +237,7 @@ function desdeGrafica(rng: Rng, level: Level): Problem {
         undefined,
         pieces.length > 1
           ? {
-              prompt: r`En el tramo $${fmt.interval(pieces[1].lo, pieces[1].hi)}$, ¿la gráfica sube o baja?`,
+              prompt: r`En el segundo tramo, contando desde la izquierda, ¿la gráfica sube o baja?`,
               answer: ans.choice([r`Sube`, r`Baja`, r`Es horizontal`], pieces[1].sign === 1 ? 0 : 1, { fixedOrder: true }),
             }
           : undefined,
@@ -335,7 +337,7 @@ export default defineTopic({
     },
 
     kinesthetic: {
-      activity: r`En la gráfica de $f(x) = \frac{x^{3}}{3} - a\,x$, el punto \rojo{rojo} se mueve con $h$ y la recta \naranja{naranja} es la tangente en él. Antes de mover $h$, **predice**: ¿dónde crees que la tangente será horizontal? Recorre $h$ de izquierda a derecha y anota el signo de la lectura $f'(h)$ en cada posición; marca los valores de $h$ donde el signo cambia. Cambia $a$ y comprueba que esos valores son $\pm\sqrt{a}$. ¿En qué tramos sube la curva? ¿Qué signo tiene $f'$ ahí?`,
+      activity: r`En la gráfica de $f(x) = \frac{x^{3}}{3} - a\,x$, el punto \rojo{rojo} se mueve con $h$ y la recta \naranja{naranja} es la tangente en él. Antes de mover $h$, **predice**: ¿dónde crees que la tangente será horizontal? Recorre $h$ de izquierda a derecha y anota el signo de la lectura $f'(h)$ en cada posición; marca dónde cambia el signo. Cambia $a$ y comprueba que los cambios ocurren en $\pm\sqrt{a}$. ¿En qué tramos sube la curva? ¿Qué signo tiene $f'$ ahí?`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: 1, max: 4, step: 1, value: 1 },

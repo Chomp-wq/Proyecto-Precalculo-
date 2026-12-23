@@ -272,7 +272,7 @@ Es una elipse si $0 < e < 1$, una parábola si $e = 1$ y una hipérbola si $e > 
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $a$, que es la excentricidad $e$ de la cónica $r = \frac{2e}{1 + e\cos\theta}$ (directriz fija en $x = 2$). **Predice** primero: ¿qué pasa con la curva cuando $e$ es muy pequeña? Luego busca: 1) el valor de $e$ donde la curva deja de ser cerrada; 2) un valor con elipse muy alargada; 3) un valor con hipérbola. Después anota el tipo de cónica y su $e$ para cinco valores distintos y completa la regla.`,
+      activity: r`Mueve el deslizador $e$ (la excentricidad) de la cónica $r = \frac{2e}{1 + e\cos\theta}$; la directriz no se mueve, es $x = 2$. **Predice** primero: ¿qué pasa con la curva cuando $e$ es muy pequeña? Luego busca: 1) el valor de $e$ donde la curva deja de ser cerrada; 2) un valor con elipse muy alargada; 3) un valor con hipérbola. Después anota el tipo de cónica y su $e$ para cinco valores distintos y completa la regla.`,
       explore: {
         params: [{ name: 'a', label: 'e', min: 0.2, max: 2.5, step: 0.1, value: 0.5 }],
         graph: graph({

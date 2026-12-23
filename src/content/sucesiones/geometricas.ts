@@ -417,7 +417,7 @@ export default defineTopic({
     intro: r`Una sucesión es **geométrica** cuando cada término se obtiene multiplicando el anterior por un mismo número, la **razón común** $r$. Por ejemplo, $3, 6, 12, 24, \ldots$ multiplica por $2$ cada vez. Su término general es $a_n = a_1 \cdot r^{n-1}$. Describe crecimientos y decaimientos por porcentaje: poblaciones, dinero con interés, medicamentos en la sangre.`,
 
     visual: {
-      text: r`Los puntos \azul{azules} son los términos de $3, 6, 12, 24, 48$. Cada flecha \naranja{$\times 2$} indica que se multiplica por la razón $r = 2$. A diferencia de una sucesión aritmética, los puntos no quedan sobre una recta: se disparan siguiendo una curva exponencial, la línea punteada.
+      text: r`Los puntos \azul{azules} son los términos de $3, 6, 12, 24, 48$. Cada marca \naranja{$\times 2$} indica que se multiplica por la razón $r = 2$. A diferencia de una sucesión aritmética, los puntos no quedan sobre una recta: se disparan siguiendo una curva exponencial, la línea punteada.
 
 En la tabla se comparan las dos familias. En la aritmética se \verde{suma} $d$ y la fórmula usa $(n - 1)\,d$; en la geométrica se \rojo{multiplica} por $r$ y el exponente $n - 1$ cuenta cuántas veces.`,
       figures: [
@@ -458,7 +458,7 @@ En la tabla se comparan las dos familias. En la aritmética se \verde{suma} $d$ 
     auditory: {
       script:
         'Piensa en una cadena de mensajes. El primer día lo recibe una persona. Cada persona se lo manda a dos más, así que el segundo día lo reciben dos, el tercero cuatro, luego ocho, dieciséis. Eso es una sucesión geométrica: en cada paso no sumas, multiplicas, siempre por el mismo número. A ese número se le llama razón común. ' +
-        'Para encontrar la razón, divide cada término entre el anterior. Si el cociente sale igual todas las veces, la sucesión es geométrica. Si la razón es mayor que uno, los términos crecen. Si es una fracción entre cero y uno, se achican. Y si es negativa, los signos se alternan. ' +
+        'Para encontrar la razón, divide cada término entre el anterior. Si el cociente sale igual todas las veces, la sucesión es geométrica. Con un primer término positivo, si la razón es mayor que uno, los términos crecen. Si es una fracción entre cero y uno, se achican. Y si es negativa, los signos se alternan. ' +
         'Para llegar al término número ene, empiezas en el primer término y multiplicas por la razón ene menos uno veces. Fíjate: ene menos uno, no ene, porque el primer término todavía no ha sido multiplicado. Eso es la razón elevada a ene menos uno. ' +
         'Y recuerda: en una aritmética se suma y la gráfica es una recta; en una geométrica se multiplica y es una curva.',
       mnemonic: 'Aritmética suma, geométrica multiplica; el exponente siempre es ene menos uno.',

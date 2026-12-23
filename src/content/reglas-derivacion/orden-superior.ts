@@ -359,7 +359,7 @@ La tabla muestra el patrón al derivar $x^{4}$ varias veces: el exponente baja d
               { expr: '2x', color: 'verde' },
             ],
             labels: [
-              { x: 1.75, y: -1.3, text: r`f`, color: 'azul' },
+              { x: 1.5, y: -0.9, text: r`f`, color: 'azul' },
               { x: 2.1, y: 3.7, text: r`f'`, color: 'naranja' },
               { x: 1.2, y: 3.1, text: r`f''`, color: 'verde' },
             ],

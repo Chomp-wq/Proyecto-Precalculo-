@@ -6,6 +6,7 @@ import type { LessonPlan } from '@/core/engine';
 import type { CommonMistake, Modality, TopicContent } from '@/core/types';
 import { MODALITY_INFO } from '@/curriculum/styleTest';
 import { ModalityBadge, cx } from '@/ui';
+import { scrollMotion } from '@/ui/a11y';
 import { AuditoryContent, BlockCard, KinestheticContent, ReadingContent, VisualContent } from './blocks';
 import { ExampleSection } from './ExampleSection';
 import type { LessonFlow } from './flow';
@@ -96,7 +97,7 @@ export function LessonBody({ topicId, content, plan, flow, overview, embedded, a
     else refs.current.delete(key);
   }, []);
   const scrollTo = useCallback((key: string) => {
-    setTimeout(() => refs.current.get(key)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 60);
+    setTimeout(() => refs.current.get(key)?.scrollIntoView?.({ behavior: scrollMotion(), block: 'start' }), 60);
   }, []);
 
   // Estado de apertura de los bloques: parte de lo que dice el plan.

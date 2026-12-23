@@ -620,7 +620,7 @@ export default defineTopic({
               { from: [2, 0], to: [2.6, 0], color: 'naranja', label: r`\Delta r` },
             ],
             points: [{ x: 0, y: 0, color: 'gris' }],
-            alt: `Dos circunferencias concéntricas, una azul de radio dos y otra roja de radio dos coma seis. Un segmento verde va del centro a la azul y un segmento naranja corto cubre la distancia entre las dos.`,
+            alt: `Dos circunferencias concéntricas, una azul de radio dos y otra roja de radio dos punto seis. Un segmento verde va del centro a la azul y un segmento naranja corto cubre la distancia entre las dos.`,
           }),
           caption: r`El anillo entre las circunferencias mide aproximadamente \azul{$2\pi r$} $\times$ \naranja{$\Delta r$}.`,
         },
@@ -693,7 +693,7 @@ export default defineTopic({
             { expr: 'x^2 + y^2 - (r + 0.5)^2', color: 'rojo' },
           ],
           points: [{ x: 0, y: 0, color: 'gris' }],
-          alt: `Dos circunferencias concéntricas: una azul de radio r y una roja de radio r más cero coma cinco; el deslizador cambia el valor de r.`,
+          alt: `Dos circunferencias concéntricas: una azul de radio r y una roja de radio r más cero punto cinco; el deslizador cambia el valor de r.`,
         }),
         readouts: [
           { label: r`Área ganada por el anillo $\pi(r+0.5)^2 - \pi r^2$`, expr: 'pi*(r + 0.5)^2 - pi*r^2', decimals: 3 },

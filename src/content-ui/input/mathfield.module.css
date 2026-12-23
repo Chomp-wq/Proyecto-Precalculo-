@@ -61,7 +61,7 @@
 .sup { font-size: 0.7em; vertical-align: 0.65em; line-height: 0; font-style: normal; }
 .hat { font-size: 0.45em; opacity: 0.4; margin-right: 0.05em; }
 .sub { font-size: 0.7em; vertical-align: -0.35em; line-height: 0; font-style: normal; }
-.placeholder { color: var(--text-2); opacity: 0.7; font-family: var(--font); font-size: 16px; font-style: normal; }
+.placeholder { color: var(--text-2); font-family: var(--font); font-size: 16px; font-style: normal; }
 
 .caret { display: inline-block; position: relative; width: 0; height: 1.3em; vertical-align: -0.28em; }
 .caret::after {
@@ -90,6 +90,6 @@
 }
 .pv > * { flex: 0 0 auto; max-width: none !important; }
 .pv :global(.katex), .pv :global(.katex-html) { white-space: nowrap; }
-.dim { opacity: 0.45; }
+.dim { opacity: 0.72; }
 .msg { min-height: 1.1rem; padding: 0 4px; font-size: 0.875rem; line-height: 1.1rem; color: var(--text-2); }
 .compact .preview { display: none; }

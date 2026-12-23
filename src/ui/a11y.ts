@@ -29,6 +29,12 @@ export function systemReducesMotion(): boolean {
   }
 }
 
+/** `behavior` para los desplazamientos pedidos desde código: con «Reducir animaciones» se salta directo. */
+export function scrollMotion(): 'auto' | 'smooth' {
+  const set = typeof document === 'undefined' ? undefined : document.documentElement.dataset.motion;
+  return set === 'reduce' || (set === undefined && systemReducesMotion()) ? 'auto' : 'smooth';
+}
+
 export const defaultA11y = (): A11yPrefs => ({ fontSize: 'normal', reduceMotion: systemReducesMotion(), highContrast: false });
 
 /** Normaliza un valor guardado (tolera basura y campos que falten). */

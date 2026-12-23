@@ -553,7 +553,7 @@ La tabla resume las leyes con el mismo código de colores: cada \azul{resultado}
 6. $\lim_{x \to a} \sqrt[n]{f(x)} = \sqrt[n]{L}$, si $L > 0$ cuando $n$ es par (con $n$ impar basta que exista).
 7. $\lim_{x \to a} c = c$ y $\lim_{x \to a} x = a$.
 
-**Sustitución directa.** De las leyes se sigue que, si $f$ es un polinomio, una función racional o una expresión con radicales, y $a$ pertenece a su dominio, entonces $\lim_{x \to a} f(x) = f(a)$.
+**Sustitución directa.** De las leyes se sigue que, si $f$ es un polinomio o una función racional, y $a$ pertenece a su dominio, entonces $\lim_{x \to a} f(x) = f(a)$. Con raíces también vale; si la raíz es de índice par, pide además que lo de adentro sea positivo en $a$.
 
 **Procedimiento.**
 
@@ -566,7 +566,7 @@ La tabla resume las leyes con el mismo código de colores: cada \azul{resultado}
 - $\frac{0}{0}$ es una **forma indeterminada**: no vale $0$, ni $1$, ni significa que el límite no exista.
 - Escribe los valores negativos entre paréntesis al sustituir: $(-2)^2 = 4$, pero $-2^2 = -4$.`,
       terms: [
-        { term: 'Sustitución directa', def: r`Calcular $\lim_{x \to a} f(x)$ evaluando $f(a)$; es válida cuando $f$ es un polinomio, una función racional o una raíz definida en $a$.` },
+        { term: 'Sustitución directa', def: r`Calcular $\lim_{x \to a} f(x)$ evaluando $f(a)$; es válida en los polinomios y en las funciones racionales y raíces definidas en $a$ (si la raíz es de índice par, con lo de adentro positivo en $a$).` },
         { term: 'Forma indeterminada', def: r`Expresión como $\frac{0}{0}$ que aparece al sustituir y que no determina por sí sola el valor del límite.` },
       ],
     },

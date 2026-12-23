@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { liveUpdate, READY_TEXT } from '@/platform/liveUpdate';
 import { onAppVisible } from '@/platform/lifecycle';
 import { useToast } from '@/ui';
+import fallback from './errorBoundary.module.css';
 import { isExerciseActive } from './integrity/activeExercise';
 
 /** Pantallas donde jamás se muestra el aviso (ejercicios y comprobaciones en curso). */
@@ -11,6 +12,9 @@ const BUSY_ROUTE = /^#\/(practica|evaluacion|repaso|comprobacion|estilo|examen\/
 export function canNotify(hash: string, exerciseActive: boolean): boolean {
   return !exerciseActive && !BUSY_ROUTE.test(hash);
 }
+
+/** ¿Alguna red de seguridad (`ErrorBoundary`) está mostrando su aviso en lugar de la pantalla? */
+const screenFailed = () => document.querySelector(`.${fallback.box}`) !== null;
 
 /**
  * Conecta las actualizaciones web con la app: confirma el arranque al nativo tras pintar la primera
@@ -25,7 +29,12 @@ export function LiveUpdateHost() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     void liveUpdate.init();
     // Dos cuadros después del primer montaje = ya se pintó la primera pantalla.
-    const raf = requestAnimationFrame(() => requestAnimationFrame(() => void liveUpdate.markReady()));
+    // Si esa pantalla tronó no se confirma, y en el siguiente arranque el nativo regresa a la versión anterior.
+    const raf = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (!screenFailed()) void liveUpdate.markReady();
+      }),
+    );
     timer = setTimeout(() => {
       if (alive) void liveUpdate.autoCheck();
     }, 3000);

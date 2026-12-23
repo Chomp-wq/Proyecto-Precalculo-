@@ -19,7 +19,7 @@ export function MockSetup({ initialUnits, onCancel }: { initialUnits: string[]; 
   const engine = useEngine();
   const snap = useSnapshot();
   const navigate = useNavigate();
-  const courses = examCourses(snap);
+  const courses = examCourses(snap, initialUnits);
   const [units, setUnits] = useState(() => onlyListed(courses, initialUnits));
   const [count, setCount] = useState('10');
   const [perQuestion, setPerQuestion] = useState('3');

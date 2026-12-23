@@ -17,6 +17,8 @@ import { newCourses } from '../release/newCourses';
 import s from '../home/home.module.css';
 import shared from '../home/shared.module.css';
 
+/** Con el examen a estos días o menos (o recién pasado), no se pide el respaldo. */
+const BACKUP_QUIET_DAYS = 7;
 
 interface PlanRow {
   key: string;
@@ -96,7 +98,7 @@ function TodayCard({ heroId, stuckId }: { heroId: string | null; stuckId: string
   const [edit, setEdit] = useState(false);
   const { daily, plan, stats, goalHint } = snap;
   // Los temas de la tarjeta grande ya están arriba: no se repiten en la lista.
-  const rows = planRows(plan).filter((r) => r.key !== 'placement' && !(r.topicId && (r.topicId === heroId || r.topicId === stuckId)));
+  const rows = planRows(plan).filter((r) => r.key !== 'placement' && !(snap.mockInProgress && r.key === 'mock') && !(r.topicId && (r.topicId === heroId || r.topicId === stuckId)));
   const unit = daily.goal.kind === 'minutes' ? 'min' : daily.goal.n === 1 ? 'ejercicio' : 'ejercicios';
   const graceRecent = stats.graceDay !== null && stats.streakDays > 0 && stats.today.day - stats.graceDay <= 2;
   return (
@@ -175,7 +177,10 @@ export function HomeScreen() {
   const minutes = action.kind === 'continue' || action.kind === 'next' ? action.minutes : undefined;
   const forExam = action.kind === 'next' && snap.nextReason?.kind === 'exam';
   // Un solo aviso a la vez: seguridad (la franja del armazón) > examen > cursos nuevos > adaptación > respaldo.
-  const noticeFree = !snap.safety.storageFailing && snap.safety.clockAheadDays <= 0 && !snap.exam;
+  const safe = !snap.safety.storageFailing && snap.safety.clockAheadDays <= 0;
+  const noticeFree = safe && !snap.exam;
+  // Un examen lejano no debe dejar meses sin el aviso del respaldo: solo lo calla cuando ya está cerca.
+  const backupFree = safe && (!snap.exam || snap.exam.daysLeft > BACKUP_QUIET_DAYS);
   const recommended = snap.recommended.filter((id) => TOPIC_BY_ID.has(id) && id !== heroId && id !== stuck?.topicId).slice(0, 5);
 
   return (
@@ -211,7 +216,9 @@ export function HomeScreen() {
       ) : (
         <Card tone="soft" className={s.hero} aria-labelledby="home-main-title">
           <span className={s.eyebrow}>
-            {action.kind === 'placement'
+            {action.kind === 'mock'
+              ? 'En curso'
+              : action.kind === 'placement'
               ? 'Para empezar'
               : action.kind === 'check'
                 ? 'Antes de seguir'
@@ -248,7 +255,7 @@ export function HomeScreen() {
 
       <ExamCard />
       {noticeFree && (newsVisible ? <NewCoursesCard /> : <AdaptationCard />)}
-      <BackupDueCard show={noticeFree && !newsVisible && !snap.adapt.unseen && snap.safety.backupDue} />
+      <BackupDueCard show={backupFree && !(noticeFree && (newsVisible || snap.adapt.unseen)) && snap.safety.backupDue} />
 
       {!snap.needsPlacement && <TodayCard heroId={heroId} stuckId={stuck?.topicId ?? null} />}
 

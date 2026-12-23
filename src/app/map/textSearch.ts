@@ -20,6 +20,7 @@ const SYNONYMS: [string, string[]][] = [
   ['chicharron', ['formula general']],
   ['formula cuadratica', ['formula general']],
   ['bhaskara', ['formula general']],
+  ['binomio de newton', ['teorema binomio']],
   ['ecuacion de segundo grado', ['ecuaciones cuadraticas']],
   ['ecuaciones de segundo grado', ['ecuaciones cuadraticas']],
   ['segundo grado', ['cuadraticas']],

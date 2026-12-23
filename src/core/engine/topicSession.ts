@@ -735,9 +735,10 @@ export class TopicSessionImpl implements TopicSession {
       this.core.addTrust(TRUST_DELTA.focusLost, 'focus-lost', this.topicId);
       this.core.state.integrity.voids += 1;
       this.voided += 1;
-      const { wrong, retried, heldLevel } = this.verification;
+      // Los fallos se conservan; el reintento es del paso nuevo.
+      const { wrong, heldLevel } = this.verification;
       this.startVerification(reason);
-      Object.assign(this.verification!, { wrong, retried, heldLevel });
+      Object.assign(this.verification!, { wrong, heldLevel });
       this.commit();
     }
   }

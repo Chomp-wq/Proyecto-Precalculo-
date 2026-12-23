@@ -337,7 +337,7 @@ $$\lim_{x \to a} f\bigl(g(x)\bigr) = f\Bigl(\lim_{x \to a} g(x)\Bigr) = f(L).$$
 
 1. Identifica la función exterior $f$ y la interior $g$.
 2. Calcula $L = \lim_{x \to a} g(x)$ (si da $\frac{0}{0}$, simplifica primero).
-3. Verifica que $f$ es continua en $L$ (por ejemplo, $L \geq 0$ para la raíz, $L > 0$ para el logaritmo).
+3. Verifica que $f$ es continua en $L$ (por ejemplo, $L > 0$ para el logaritmo y para la raíz; si $L = 0$ en una raíz, comprueba que $g(x) \geq 0$ cerca de $a$).
 4. Concluye que el límite es $f(L)$.
 
 **Notas.**
@@ -385,7 +385,7 @@ $$\lim_{x \to a} f\bigl(g(x)\bigr) = f\Bigl(\lim_{x \to a} g(x)\Bigr) = f(L).$$
       {
         wrong: r`«$\lim_{x \to 2} \ln(x - 2) = \ln 0 = 0$»`,
         right: r`El interior tiende a $0$, donde $\ln$ no es continua (ni siquiera está definida): por la derecha $\ln(x - 2) \to -\infty$ y por la izquierda ni existe, así que el límite no existe como número.`,
-        why: r`El método solo funciona si $f$ es continua en $L$. Para $\ln$ hace falta $L > 0$; para la raíz, $L \geq 0$.`,
+        why: r`El método solo funciona si $f$ es continua en $L$. Para $\ln$ hace falta $L > 0$, y para la raíz también (si $L = 0$, comprueba que $g(x) \geq 0$ cerca de $a$).`,
       },
       {
         wrong: r`«$\lim \sen\!\left(\frac{\pi}{3}\cdot 2\right) = \sen\frac{\pi}{3}\cdot 2$»`,

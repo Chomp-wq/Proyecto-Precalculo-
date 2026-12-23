@@ -3,13 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { BackupPreview, BackupSummaryView } from '@/core/engine';
 import { COURSE_BY_ID } from '@/curriculum/curriculum';
-import { canUseFiles, copyText, openText, readClipboard, saveText, shareText } from '@/platform/deviceFiles';
+import { canUseFiles, copyText, openFile, readClipboard, saveText, shareText } from '@/platform/deviceFiles';
 import { Button, Card, Dialog, useToast } from '@/ui';
 import { useEngine, useSnapshot } from '../engine';
 import { UndoCard } from '../safety/UndoCard';
 import s from './profile.module.css';
 
 const fmtDate = (ms: number) => new Date(ms).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
+/** Cierra la frase sin doblar el punto («p.m.»). */
+const sentence = (t: string) => (t.endsWith('.') ? t : `${t}.`);
 const courses = (g: string[]) => (g.length ? g.map((c) => COURSE_BY_ID.get(c as never)?.title ?? c).join(', ') : 'sin meta');
 
 function Compare({ backup, current }: { backup: BackupSummaryView; current: BackupSummaryView }) {
@@ -105,7 +107,8 @@ export function BackupCard() {
     }
   };
   const open = async () => {
-    const text = await openText();
+    const { text, failed } = await openFile();
+    if (failed) toast.show('No pudimos leer ese archivo. Elige tu archivo de respaldo o pega el código.', 'error');
     if (text === null) return;
     setMode('import');
     setInput(text);
@@ -131,7 +134,7 @@ export function BackupCard() {
         Respaldo de tu avance
       </h2>
       <p className={s.para}>Guarda tu avance como un código de texto para pasarlo a otro teléfono o recuperarlo si reinstalas la app. No usa internet.</p>
-      <span className={s.muted}>{lastBackupAt ? `Último respaldo: ${fmtDate(lastBackupAt)}.` : 'Todavía no has creado un respaldo.'}</span>
+      <span className={s.muted}>{lastBackupAt ? sentence(`Último respaldo: ${fmtDate(lastBackupAt)}`) : 'Todavía no has creado un respaldo.'}</span>
       <UndoCard />
       <div className={s.btnRow}>
         <Button variant="secondary" icon={<Copy size={18} aria-hidden={true} />} loading={busy && mode !== 'import'} onClick={() => void doExport()}>
@@ -191,13 +194,17 @@ export function BackupCard() {
             }}
           />
           <div className={s.btnRow}>
-            <Button variant="secondary" icon={<ClipboardPaste size={18} aria-hidden={true} />} onClick={() => void paste()}>
-              Pegar
-            </Button>
+            {files && (
+              <Button variant="secondary" icon={<ClipboardPaste size={18} aria-hidden={true} />} onClick={() => void paste()}>
+                Pegar
+              </Button>
+            )}
             <Button loading={busy} disabled={!input.trim()} onClick={() => void review(input)}>
               Revisar código
             </Button>
           </div>
+          {/* Las apps anteriores a la 2.2 no pueden leer el portapapeles ni mostrar el menú «Pegar». */}
+          {!files && <span className={s.muted}>Para pegar, toca el cuadro y usa el portapapeles de tu teclado. Si instalas la versión nueva de la app, aquí habrá un botón.</span>}
           {preview && !preview.ok && (
             <p className={s.error} role="alert">
               {preview.message}
@@ -205,7 +212,7 @@ export function BackupCard() {
           )}
           {preview?.ok && (
             <>
-              <p className={s.para}>Código válido, creado el {fmtDate(preview.backup.exportedAt)}. Esto se reemplazaría:</p>
+              <p className={s.para}>{sentence(`Código válido, creado el ${fmtDate(preview.backup.exportedAt)}`)} Esto se reemplazaría:</p>
               <Compare backup={preview.backup} current={preview.current} />
               <Button variant="danger" onClick={() => setConfirm(true)}>
                 Reemplazar mi avance

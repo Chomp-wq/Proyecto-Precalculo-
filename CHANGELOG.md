@@ -3,6 +3,49 @@
 Formato: cada versión empieza con `## [versión] — fecha — nombre`.
 El flujo de publicación (`.github/workflows/release.yml`) usa la sección de la versión como notas.
 
+## [2.2.0] — 2026-12-23 — Prepara tu examen
+
+Revisión completa de la app: cómo se guarda tu avance, cómo se califica, las lecciones y lo que hacía falta para estudiar
+rumbo a un examen.
+
+### Nuevo
+- **Preparar un examen**: eliges unidades y fecha, y la app dice cuántos temas tocan cada día, con tu ritmo, y pone primero lo
+  que entra. Incluye los temas de base que te falten.
+- **Simulacro**: de 5 a 20 preguntas, con reloj o sin él; puedes ir y volver entre preguntas. Al terminar ves el resultado por
+  unidad y cada solución. No sube ni baja temas: solo marca los que conviene repasar.
+- **Retoma la práctica** donde la dejaste, durante 24 horas, con tu racha y un ejercicio nuevo del mismo tipo.
+- **Borrador** para hacer cuentas con el dedo dentro del ejercicio.
+- **Reportar un ejercicio** que parezca tener un error. Se guarda en el teléfono y tú decides si lo compartes.
+- **Recordatorio diario** a la hora que elijas, sin internet. Viene apagado.
+- **Revisar tus respuestas** al terminar la evaluación inicial y las comprobaciones, con la solución paso a paso.
+- **Respaldo en archivo**, además del código, y botón para pegar.
+- **Laboratorio**: límites en infinito, asíntotas y gráficas guardadas; también funciona con el teléfono en horizontal.
+- **Buscador** del mapa y del formulario que tolera errores de dedo y otras formas de llamar a los temas.
+
+### Tu avance, protegido
+- Si el teléfono no puede guardar o leer tu avance, la app lo dice y reintenta; nunca empieza de cero ni guarda encima.
+- Restaurar un respaldo o reiniciar se puede deshacer durante 7 días.
+- Si la fecha de la app quedó adelantada, se corrige con un botón sin perder nada.
+- Si una pantalla falla, las demás siguen funcionando.
+- Actualizaciones: ajuste «solo con Wi-Fi», y una versión que falle al abrir ya no se da por buena.
+
+### Calificación
+- Escribe como en el cuaderno: `sen x`, `2 ln x`, `sen² x`. Si algo se puede leer de dos formas, la app pregunta en vez de adivinar.
+- Copiar el enunciado sin resolverlo ya no cuenta como respuesta.
+- En evaluaciones, una respuesta sin terminar se avisa una vez y después no cuenta. Olvidar la constante o redondear sigue valiendo.
+- Ayuda «¿Cómo lo escribo?» en el teclado y tecla de fracción que respeta lo que ya escribiste.
+
+### Más cómodo
+- Con el teclado abierto, «Comprobar» y los demás botones responden al primer toque.
+- En horizontal, el ejercicio queda a la izquierda y el teclado a la derecha.
+- El botón atrás de Android cierra primero la ventana abierta.
+- Más contraste en verdes, naranjas y en el borde del elemento activo.
+
+### Lecciones y ejercicios
+- Se leyeron todas las lecciones: se corrigieron condiciones que faltaban en teoremas, figuras que no correspondían a su texto y
+  actividades que pedían valores imposibles de poner en el deslizador.
+- El validador tiene reglas nuevas para que esos errores no regresen.
+
 ## [2.1.0] — 2026-12-22 — Se adapta de verdad
 
 La app aprende de tus resultados, no solo del cuestionario. Todo se calcula en el teléfono y no baja la exigencia: para

@@ -668,7 +668,7 @@ Las cuatro últimas se deducen de las dos primeras con la regla del cociente; po
     kinesthetic: {
       activity: r`Mueve el deslizador $a$ para elegir un punto sobre la curva azul $\sen x$ y observa la tangente verde. **Predice** antes de mover: en $a = 0$, ¿la pendiente será positiva, negativa o cero? Compara siempre la pendiente de la tangente con la altura de la curva roja $\cos a$. Después busca valores de $a$ donde la tangente sea horizontal y valores donde la pendiente sea $-1$. ¿Qué valor de $\cos a$ ves en cada caso?`,
       explore: {
-        params: [{ name: 'a', label: 'a', min: -6, max: 6, step: 0.5, value: 0 }],
+        params: [{ name: 'a', label: 'a', min: -2 * Math.PI, max: 2 * Math.PI, step: Math.PI / 6, value: 0 }],
         graph: graph({
           x: [-6.5, 6.5],
           y: [-1.6, 1.6],

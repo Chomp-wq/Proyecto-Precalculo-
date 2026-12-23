@@ -462,10 +462,10 @@ En la segunda figura aparecen rectas de igual valor de $z$ (\naranja{$z = 12$}, 
     },
 
     kinesthetic: {
-      activity: r`En la exploración, la región factible de la lección está fija y la recta punteada es $mx + 3y = k$. **Predice** antes de mover: 1) con $m = 4$, sube $k$ poco a poco hasta que la recta apenas toque la región. ¿En qué punto la toca por última vez y cuánto vale $k$ ahí? 2) Cambia $m$ a $1$ y repite: ¿cambió el vértice? 3) Mira las lecturas de $z$ en cada vértice y busca el valor de $m$ para el que **dos vértices empatan**. ¿Qué tienen en común la inclinación de la recta y el lado de la región que une esos vértices?`,
+      activity: r`En la exploración, la región factible de la lección está fija y la recta punteada es $mx + 3y = k$. **Predice** antes de mover: 1) con $m = 4$, sube $k$ poco a poco hasta que la recta apenas toque la región. ¿En qué punto la toca por última vez y cuánto vale $k$ ahí? 2) Cambia $m$ a $1$ y repite: ¿cambió el vértice? 3) Mira las lecturas de $z$ en cada vértice y busca el valor de $m$ para el que **dos vértices empatan en el valor máximo**. ¿Qué tienen en común la inclinación de la recta y el lado de la región que une esos vértices?`,
       explore: {
         params: [
-          { name: 'm', label: 'm', min: 0, max: 6, step: 1, value: 4 },
+          { name: 'm', label: 'm', min: 0, max: 6, step: 0.5, value: 4 },
           { name: 'k', label: 'k', min: 0, max: 24, step: 1, value: 12 },
         ],
         graph: graph({
@@ -483,7 +483,7 @@ En la segunda figura aparecen rectas de igual valor de $z$ (\naranja{$z = 12$}, 
         }),
         readouts: [
           { label: r`$z$ en $(0, 0)$`, expr: '0', decimals: 0 },
-          { label: r`$z$ en $(3, 0)$`, expr: '3*m', decimals: 0 },
+          { label: r`$z$ en $(3, 0)$`, expr: '3*m', decimals: 1 },
           { label: r`$z$ en $(2, 3)$`, expr: '2*m + 9', decimals: 0 },
           { label: r`$z$ en $(0, 4)$`, expr: '12', decimals: 0 },
         ],

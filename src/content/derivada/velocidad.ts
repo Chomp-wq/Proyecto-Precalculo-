@@ -514,18 +514,19 @@ function interpretar(rng: Rng, level: Level): Problem {
   const k = ctx.id === 'costo' ? rng.int(1, 9) : rng.intNZ(-9, 9);
   const a = rng.int(2, 8);
   const rising = k > 0;
+  const unit = (x: number): string => (Math.abs(x) === 1 ? ctx.Us : ctx.U);
   const est = ctx.plural ? 'están' : 'está';
   const dir = (up: boolean): string => (up ? 'aumentando' : 'disminuyendo');
   const when = ctx.when(a);
   const kk = Math.abs(k);
   const vale = ctx.plural ? 'valen' : 'vale';
   const cambio = ctx.plural ? 'cambiaron' : 'cambió';
-  const correct = r`En ${when}, ${ctx.qty} ${est} ${dir(rising)} a razón de $${kk}$ ${ctx.U} por ${ctx.T}.`;
+  const correct = r`En ${when}, ${ctx.qty} ${est} ${dir(rising)} a razón de $${kk}$ ${unit(kk)} por ${ctx.T}.`;
   const options = [
     correct,
-    r`En ${when}, ${ctx.qty} ${vale} $${k}$ ${ctx.U}.`,
-    r`Entre el inicio y ${when}, ${ctx.qty} ${cambio} en total $${kk}$ ${ctx.U}.`,
-    r`En ${when}, ${ctx.qty} ${est} ${dir(!rising)} a razón de $${kk}$ ${ctx.U} por ${ctx.T}.`,
+    r`En ${when}, ${ctx.qty} ${vale} $${k}$ ${unit(k)}.`,
+    r`Entre el inicio y ${when}, ${ctx.qty} ${cambio} en total $${kk}$ ${unit(kk)}.`,
+    r`En ${when}, ${ctx.qty} ${est} ${dir(!rising)} a razón de $${kk}$ ${unit(kk)} por ${ctx.T}.`,
   ];
   return {
     variant: 'interpretar',
@@ -539,8 +540,8 @@ function interpretar(rng: Rng, level: Level): Problem {
     solution: [
       step(r`La derivada en un punto es una razón de cambio instantánea: cuánto cambia la cantidad (medida en ${ctx.U}) por cada ${ctx.T}, justo en ${when}.`),
       step(
-        r`El valor es $${k}$, ${rising ? 'positivo' : 'negativo'}: ${ctx.qty} ${est} ${dir(rising)}. Su magnitud es $${kk}$, así que cambia a razón de $${kk}$ ${ctx.U} por ${ctx.T}.`,
-        r`${f}'(${a}) = ${k}\ \text{${ctx.U} por ${ctx.T}}`,
+        r`El valor es $${k}$, ${rising ? 'positivo' : 'negativo'}: ${ctx.qty} ${est} ${dir(rising)}. Su magnitud es $${kk}$, así que cambia a razón de $${kk}$ ${unit(kk)} por ${ctx.T}.`,
+        r`${f}'(${a}) = ${k}\ \text{${unit(k)} por ${ctx.T}}`,
       ),
       step(r`Las otras opciones confunden la derivada con el valor de $${f}$, con un cambio total acumulado o con el sentido contrario.`),
     ],
@@ -643,7 +644,7 @@ siempre que el límite exista. El cociente es la **velocidad promedio** entre $a
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $a$ para elegir el instante y el deslizador $h$ para elegir cuánto tiempo después tomas el segundo punto. **Predice** antes de mover: si reduces $h$, ¿la recta \naranja{naranja} se parecerá más a la \verde{verde}? Lleva $h$ hasta $0.1$ y compara las dos lecturas. Después cambia $a$ y completa: para esta posición, la velocidad instantánea en $t = a$ es el doble de $a$. ¿Qué pasa con la velocidad promedio cuando $h$ es grande? ¿Y con la instantánea?`,
+      activity: r`Mueve el deslizador $a$ para elegir el instante y el deslizador $h$ para elegir cuánto tiempo después tomas el segundo punto. **Predice** antes de mover: si reduces $h$, ¿la recta \naranja{naranja} se parecerá más a la \verde{verde}? Lleva $h$ hasta $0.1$ y compara las dos lecturas. Después cambia $a$ y completa: en esta posición, la velocidad instantánea en $t = a$ es ____ veces $a$. ¿Qué pasa con la velocidad promedio cuando $h$ es grande? ¿Y con la instantánea?`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: 0.5, max: 2.5, step: 0.5, value: 1 },

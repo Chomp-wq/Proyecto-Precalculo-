@@ -288,15 +288,16 @@ function numeroTerminos(rng: Rng, level: Level): Problem {
     const kind: Ctx = d.sign() < 0 ? 'pilas' : rng.pick<Ctx>(['filas', 'semanas']);
     const name = rng.pick(NAMES);
     const dd = d.abs().toNumber();
+    const count = (k: number, word: string): string => `$${k}$ ${k === 1 ? word : `${word}s`}`;
     if (kind === 'filas') {
       ctx = 'filas';
-      statement = r`La primera fila de un auditorio tiene $${a1.toNumber()}$ asientos y cada fila siguiente tiene $${dd}$ asientos más que la anterior. Si la última fila tiene $${last.toNumber()}$ asientos, ¿cuántas filas hay?`;
+      statement = r`La primera fila de un auditorio tiene ${count(a1.toNumber(), 'asiento')} y cada fila siguiente tiene ${count(dd, 'asiento')} más que la anterior. Si la última fila tiene ${count(last.toNumber(), 'asiento')}, ¿cuántas filas hay?`;
     } else if (kind === 'semanas') {
       ctx = 'semanas';
-      statement = r`${name} ahorra $${a1.toNumber()}$ pesos la primera semana y cada semana ahorra $${dd}$ pesos más que la anterior. ¿En qué semana ahorrará $${last.toNumber()}$ pesos?`;
+      statement = r`${name} ahorra ${count(a1.toNumber(), 'peso')} la primera semana y cada semana ahorra ${count(dd, 'peso')} más que la anterior. ¿En qué semana ahorrará ${count(last.toNumber(), 'peso')}?`;
     } else {
       ctx = 'pilas';
-      statement = r`En una exhibición, la primera pila tiene $${a1.toNumber()}$ latas y cada pila siguiente tiene $${dd}$ latas menos que la anterior. Si la última pila tiene $${last.toNumber()}$ latas, ¿cuántas pilas hay?`;
+      statement = r`En una exhibición, la primera pila tiene ${count(a1.toNumber(), 'lata')} y cada pila siguiente tiene ${count(dd, 'lata')} menos que la anterior. Si la última pila tiene ${count(last.toNumber(), 'lata')}, ¿cuántas pilas hay?`;
     }
   } else {
     statement = r`¿Cuántos términos tiene la sucesión aritmética $${listTex(terms)}, \ldots, ${fmt.num(last)}$?`;

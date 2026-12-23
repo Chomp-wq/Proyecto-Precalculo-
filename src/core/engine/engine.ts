@@ -332,6 +332,8 @@ class EngineImpl implements Engine {
     core.mutate((s: EngineState) => {
       // Una comprobación abandonada al reiniciar también cuenta si luego se restaura una copia anterior.
       if (s.check.active) core.noteResult();
+      // Los envíos a reaprender anteriores a `ledger.review` se anotan antes de borrar los temas.
+      for (const [id, r] of Object.entries(s.topics)) if (r.s === 'review') s.ledger.review[id] = true;
       s.goal = null;
       core.invalidateScope();
       s.placement = emptyPlacement();

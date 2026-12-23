@@ -236,7 +236,7 @@ function signo(rng: Rng, level: Level): Problem {
         shade,
       ),
       step(
-        r`Recorre la curva de izquierda a derecha: $f$ sube en ${upTex} y baja en ${downTex}.`,
+        r`Recorre la curva de izquierda a derecha: $f$ sube en $${upTex}$ y baja en $${downTex}$.`,
         r`f'(x) > 0 \text{ en } ${upTex}, \qquad f'(x) < 0 \text{ en } ${downTex}`,
       ),
       step(
@@ -517,7 +517,7 @@ La altura de la \naranja{naranja} en cada $x$ es la pendiente de la \azul{azul} 
 
 - $f'(c) = 0$ no basta para tener un máximo o un mínimo: $f(x) = x^{3}$ tiene $f'(0) = 0$ y sin embargo sube a ambos lados.
 - $f$ y $f + C$ tienen la misma derivada: subir o bajar la gráfica no cambia las pendientes.
-- Los ceros de $f$ y los de $f'$ no tienen relación: la derivada mira la pendiente, no la altura.`,
+- Un cero de $f$ no implica un cero de $f'$ (ni al revés): la derivada mira la pendiente, no la altura.`,
       terms: [
         { term: 'Tangente horizontal', def: r`Recta tangente de pendiente $0$; ocurre donde $f'(x) = 0$.` },
         { term: 'Función creciente', def: r`$f$ es creciente en un intervalo si su gráfica sube al avanzar hacia la derecha; allí $f' > 0$ (o $f' \geq 0$).` },
@@ -525,7 +525,7 @@ La altura de la \naranja{naranja} en cada $x$ es la pendiente de la \azul{azul} 
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $a$. La recta \verde{verde} es la tangente a \azul{$f$} en $x = a$, y el punto rojo sobre \naranja{$f'$} marca su pendiente. **Predice** antes de mover: cuando el punto naranja esté arriba del eje, ¿la tangente subirá o bajará? Luego encuentra todos los valores de $a$ donde el punto naranja toca el eje $x$ y observa cómo es la recta verde en ellos. Por último, busca el valor de $a$ donde la tangente es más empinada hacia abajo: ¿qué altura tiene entonces la curva naranja?`,
+      activity: r`Mueve el deslizador $a$. La recta \verde{verde} es la tangente a \azul{$f$} en $x = a$, y el punto rojo sobre \naranja{$f'$} marca su pendiente. **Predice** antes de mover: cuando el punto rojo de la curva \naranja{naranja} esté arriba del eje, ¿la tangente subirá o bajará? Luego encuentra todos los valores de $a$ donde ese punto toca el eje $x$ y observa cómo es la recta verde en ellos. Por último, busca el valor de $a$ donde la tangente es más empinada hacia abajo: ¿qué altura tiene entonces la curva naranja?`,
       explore: {
         params: [{ name: 'a', label: 'a', min: -2.5, max: 2.5, step: 0.25, value: 0.5 }],
         graph: graph({

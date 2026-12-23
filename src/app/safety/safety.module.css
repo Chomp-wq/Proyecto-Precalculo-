@@ -1,6 +1,12 @@
 .banner { flex: none; max-height: 45%; overflow-y: auto; background: var(--warning-soft); border-bottom: 2px solid var(--warning); padding: calc(8px + var(--safe-top)) calc(16px + var(--safe-right)) 8px calc(16px + var(--safe-left)); }
 .row { max-width: var(--max-w); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 2px 0; }
 .text { flex: 1 1 200px; min-width: 0; font-size: 14px; line-height: 1.4; }
+/* Versión de una línea, para las pantallas de ejercicio. */
+.line { max-width: var(--max-w); margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+.line .text { flex: 1 1 0; }
+.more { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid var(--warning); border-radius: var(--radius-pill); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.more:focus-visible { box-shadow: var(--focus); outline: none; }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .code { width: 100%; margin-top: 8px; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
 .shell { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 .body { flex: 1 1 auto; min-height: 0; }

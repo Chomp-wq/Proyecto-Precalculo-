@@ -29,7 +29,8 @@ export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 export const MAX_BUNDLE_BYTES = 150 * 1024 * 1024;
 export const NEEDS_APK_TEXT = 'Hay una versión nueva que requiere instalar la app';
 export const READY_TEXT = 'Actualización lista: se aplicará la próxima vez que abras la app';
-export const WAITING_WIFI_TEXT = 'Hay una versión nueva: se descargará cuando tengas Wi-Fi';
+export const WAITING_WIFI_TEXT =
+  'Hay una versión nueva: se descargará cuando tengas Wi-Fi. Si ya lo tienes y sigue igual, toca «Buscar actualizaciones».';
 
 const RELEASE_PREFIX = `/${OTA_REPO}/releases/download/`;
 const KEY_AUTO = 'liveUpdate.auto';
@@ -240,7 +241,10 @@ export interface LiveUpdateState {
   /** ¿Hay plugin nativo? En la web y en Vitest no. */
   supported: boolean;
   auto: boolean;
-  /** Descargar solo con Wi-Fi (apagado por omisión). Sin efecto si el sistema no dice qué red hay. */
+  /**
+   * Descargar solo con Wi-Fi (apagado por omisión). Si el sistema no dice qué red hay, la búsqueda automática
+   * no descarga (podrían ser datos móviles); el botón «Buscar actualizaciones» sí.
+   */
   wifiOnly: boolean;
   /** Versión nueva encontrada en la última búsqueda (null si no hay). `size` en bytes. */
   info: { version: string; size: number; notes: string } | null;
@@ -321,7 +325,15 @@ export function createLiveUpdate(o: LiveUpdateOptions): LiveUpdate {
     if (c.web && parseSemver(c.web)) set({ installed: c.web });
   }
 
-  async function run(): Promise<void> {
+  /** ¿Con «solo Wi-Fi» hay que esperar? `manual`: la persona tocó el botón. */
+  function mustWait(manual: boolean): boolean {
+    if (!state.wifiOnly) return false;
+    const type = connection();
+    if (type === undefined || type === 'unknown') return !manual;
+    return METERED.includes(type);
+  }
+
+  async function run(manual: boolean): Promise<void> {
     if (!plugin || busy) return;
     busy = true;
     let handle: PluginListenerHandle | null = null;
@@ -338,7 +350,7 @@ export function createLiveUpdate(o: LiveUpdateOptions): LiveUpdate {
       const d = decide({ manifest: m, current: state.installed, versionCode, bad: raw.blocked === true ? [...bad, m.version] : bad, pending, apkUrl: o.apkUrl });
       set({ info: d.action === 'none' && d.reason !== 'already-pending' ? null : { version: m.version, size: m.size, notes: m.notes } });
       // Sin marca de búsqueda al esperar Wi-Fi: se vuelve a intentar en la siguiente oportunidad.
-      if (d.action === 'download' && state.wifiOnly && METERED.includes(connection() ?? '')) {
+      if (d.action === 'download' && mustWait(manual)) {
         set({ status: { kind: 'waiting-wifi', version: m.version } });
         return;
       }
@@ -416,9 +428,9 @@ export function createLiveUpdate(o: LiveUpdateOptions): LiveUpdate {
         /* sin marca: toca buscar */
       }
       if (!shouldCheck(last, now())) return;
-      await run();
+      await run(false);
     },
-    checkNow: run,
+    checkNow: () => run(true),
     async setAuto(on) {
       set({ auto: on });
       await save(KEY_AUTO, on ? '1' : '0');
@@ -426,7 +438,7 @@ export function createLiveUpdate(o: LiveUpdateOptions): LiveUpdate {
     async setWifiOnly(on) {
       set({ wifiOnly: on });
       await save(KEY_WIFI, on ? '1' : '0');
-      if (!on && state.status.kind === 'waiting-wifi') void run();
+      if (!on && state.status.kind === 'waiting-wifi') void run(false);
     },
   };
 }

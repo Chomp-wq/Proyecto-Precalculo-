@@ -518,7 +518,7 @@ La tabla muestra el mismo fenómeno con números: el término \azul{$a_n$} se ha
         'Para sumar los primeros términos no hace falta escribirlos todos. Tomas el primer término, lo multiplicas por uno menos la razón elevada al número de términos, y todo eso lo divides entre uno menos la razón. Eso sí: la razón no puede ser uno, porque entonces dividirías entre cero. ' +
         'Ahora imagina que sigues sumando para siempre. Si la razón, sin importar su signo, es más pequeña que uno en tamaño, cada término es menor que el anterior y las sumas se van acercando a un valor fijo. Ese valor es el primer término dividido entre uno menos la razón. ' +
         'Si la razón es uno, o más grande que uno en tamaño, los términos no se encogen y la suma no se estabiliza: la serie no tiene suma. ' +
-        'Por eso el decimal cero coma tres, tres, tres, que nunca termina, es una serie geométrica que vale exactamente un tercio.',
+        'Por eso el decimal cero punto tres, tres, tres, que nunca termina, es una serie geométrica que vale exactamente un tercio.',
       mnemonic: 'Primero, uno menos la razón a la potencia, entre uno menos la razón. Infinita: solo si la razón cabe entre menos uno y uno.',
       selfTalk: '¿Por qué una suma de infinitos números puede dar un resultado finito cuando la razón es un medio, pero no cuando es dos?',
     },
@@ -580,7 +580,7 @@ Si $|r| \geq 1$ (con $a_1 \neq 0$) la serie diverge: no tiene suma.
           { label: r`Suma infinita $\frac{a}{1 - r}$`, expr: 'a/(1-k)', decimals: 2 },
           { label: r`Suma parcial $S_{12}$`, expr: 'a*(1-k^12)/(1-k)', decimals: 2 },
         ],
-        prompt: r`El deslizador \azul{$k$} es la razón $r$. Observa cómo los puntos \azul{azules} se acercan a la recta \rojo{roja}.`,
+        prompt: r`El deslizador \azul{$r$} es la razón. Observa cómo los puntos \azul{azules} se acercan a la recta \rojo{roja}.`,
       },
     },
 

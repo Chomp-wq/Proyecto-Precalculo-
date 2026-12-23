@@ -4,10 +4,12 @@ import {
 } from 'react';
 import { Check, CircleAlert, TriangleAlert, X } from 'lucide-react';
 import { Tex } from '@/content-ui/richtext';
+import { scrollMotion } from '@/ui/a11y';
 import { cx } from '@/ui/cx';
 import { useMathInputApi, useMathInputGroup, type FieldHandle } from './context';
 import { glyphsOf } from './display';
 import { actionForKey, reduce, snapCursor, type EditAction, type MathMode } from './editor';
+import { afterPress } from './press';
 import { previewOf } from './preview';
 import s from './mathfield.module.css';
 
@@ -112,7 +114,8 @@ export function MathField({
         if (historyRef.current.length > 100) historyRef.current.shift();
       }
       lastDigitRef.current = digit;
-    } else if (action.type !== 'left' && action.type !== 'right' && action.type !== 'moveTo') {
+    } else {
+      // Mover el cursor (o una tecla sin efecto) corta el grupo de dígitos del «Deshacer».
       lastDigitRef.current = false;
     }
     cursorRef.current = next.cursor;
@@ -142,8 +145,14 @@ export function MathField({
     if (autoFocus && !disabled) scrollerRef.current?.focus();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Respuesta calificada: el campo se bloquea y el teclado se cierra. La espera deja pasar los bloqueos
+  // momentáneos (mientras se envía): si la respuesta no se pudo leer, el foco y el teclado se quedan.
   useEffect(() => {
-    if (disabled && document.activeElement === scrollerRef.current) scrollerRef.current?.blur();
+    if (!disabled) return;
+    const t = setTimeout(() => {
+      if (document.activeElement === scrollerRef.current) scrollerRef.current?.blur();
+    }, 120);
+    return () => clearTimeout(t);
   }, [disabled]);
 
   /* Mantiene el cursor a la vista en textos largos. */
@@ -170,7 +179,7 @@ export function MathField({
     api.activate(id);
     // Deja a la vista el campo y su vista previa (el teclado ocupa la parte baja).
     const el = wrapRef.current;
-    setTimeout(() => el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 120);
+    setTimeout(() => el?.scrollIntoView?.({ block: 'nearest', behavior: scrollMotion() }), 120);
   };
   const onBlur = (e: FocusEvent<HTMLDivElement>) => {
     setFocused(false);
@@ -179,7 +188,12 @@ export function MathField({
     const other = next?.closest?.('[data-math-field]');
     if (other && other.getAttribute('data-math-field') === api.scope) return;
     if (next?.closest?.('[data-math-dock]')) return;
-    api.deactivate(id);
+    // Quitar el teclado mueve la pantalla: si el foco se fue por un toque, se espera a que termine
+    // el clic para que actúe sobre lo que la persona tocó.
+    const el = scrollerRef.current;
+    afterPress(() => {
+      if (document.activeElement !== el || disabledRef.current) api.deactivate(id);
+    });
   };
 
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
@@ -253,7 +267,7 @@ export function MathField({
   const describedBy = preview ? `${id}-pv` : undefined;
 
   return (
-    <div ref={wrapRef} className={cx(s.wrap, compact && s.compact)}>
+    <div ref={wrapRef} data-math-wrap="" className={cx(s.wrap, compact && s.compact)}>
       <div
         className={cx(s.box, focused && s.focused, disabled && s.disabled)}
         data-status={status}

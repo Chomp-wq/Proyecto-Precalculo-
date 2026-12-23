@@ -1,7 +1,8 @@
 /** Ajustes: recordatorio diario (solo donde el dispositivo puede programarlo). */
-import { useState } from 'react';
-import { DEFAULT_REMINDER, reminderSupported, requestReminderPermission, syncReminders, type ReminderSettings } from '@/platform/reminder';
-import { Card, useToast } from '@/ui';
+import { useEffect, useState } from 'react';
+import { onAppVisible } from '@/platform/lifecycle';
+import { DEFAULT_REMINDER, reminderPermissionGranted, reminderSupported, requestReminderPermission, syncReminders, type ReminderSettings } from '@/platform/reminder';
+import { Button, Card, useToast } from '@/ui';
 import { useEngine, useTrustedNow } from '../engine';
 import { REMINDER_SETTING } from '../safety/ReminderHost';
 import { reminderFacts } from '../safety/reminderFacts';
@@ -15,6 +16,22 @@ export function ReminderCard() {
   const toast = useToast();
   const [value, setValue] = useState<ReminderSettings>(() => engine.getSetting<ReminderSettings>(REMINDER_SETTING) ?? DEFAULT_REMINDER);
   const [denied, setDenied] = useState(false);
+  // Puede quedar encendido sin permiso: al restaurar un respaldo en otro teléfono o si se quita en los ajustes.
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    if (!value.on || !reminderSupported()) {
+      setBlocked(false);
+      return;
+    }
+    let alive = true;
+    const check = () => void reminderPermissionGranted().then((ok) => alive && setBlocked(!ok));
+    check();
+    const off = onAppVisible(check);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [value.on]);
   if (!reminderSupported()) return null;
   const save = (next: ReminderSettings) => {
     setValue(next);
@@ -27,6 +44,7 @@ export function ReminderCard() {
       return;
     }
     setDenied(false);
+    setBlocked(false);
     save({ ...value, on });
   };
   return (
@@ -51,6 +69,16 @@ export function ReminderCard() {
             }}
           />
         </label>
+      )}
+      {blocked && !denied && (
+        <>
+          <p className={s.error} role="alert">
+            Este teléfono todavía no permite los avisos de Dominio.
+          </p>
+          <Button variant="secondary" onClick={() => void toggle(true)}>
+            Permitir notificaciones
+          </Button>
+        </>
       )}
       {denied && (
         <p className={s.error} role="alert">

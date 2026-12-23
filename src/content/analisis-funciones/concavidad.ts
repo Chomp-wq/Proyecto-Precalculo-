@@ -68,7 +68,7 @@ function baseSteps(cs: Case, pieces: Piece[], tail: SolutionStep[]): SolutionSte
     step(
       r`Esos valores dividen la recta en intervalos. Evalúa $f''$ en un valor de prueba de cada uno.`,
       undefined,
-      { prompt: r`¿Cuánto vale $f''(${fmt.num(t0)})$ (valor de prueba en $${fmt.interval(first.lo, first.hi)}$)?`, answer: ans.num(d2.eval(t0).toNumber()) },
+      { prompt: r`¿Cuánto vale $f''(${fmt.num(t0)})$ (valor de prueba del primer intervalo)?`, answer: ans.num(d2.eval(t0).toNumber()) },
       signTable({ pieces, fn: (x) => d2.eval(x), symbol: `f''`, pos: r`cóncava hacia arriba $\cup$`, neg: r`cóncava hacia abajo $\cap$`, last: r`Concavidad` }),
     ),
     ...tail,
@@ -416,7 +416,7 @@ export default defineTopic({
     formulas: [
       r`f''(x) > 0 \;\Rightarrow\; \text{cóncava hacia arriba } (\cup)`,
       r`f''(x) < 0 \;\Rightarrow\; \text{cóncava hacia abajo } (\cap)`,
-      r`\text{inflexión en } c \iff f''(c) = 0 \text{ (o no existe) y } f'' \text{ cambia de signo en } c`,
+      r`\text{inflexión en } c \iff f \text{ es continua en } c \text{ y } f'' \text{ cambia de signo en } c`,
     ],
 
     mistakes: [

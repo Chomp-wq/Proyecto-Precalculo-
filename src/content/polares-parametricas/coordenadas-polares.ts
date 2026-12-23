@@ -463,7 +463,7 @@ $$x = r\cos\theta, \qquad y = r\sen\theta .$$
     },
 
     kinesthetic: {
-      activity: r`Mueve los deslizadores $a$ (la distancia $r$) y $b$ (el ángulo, en pasos de $15^\circ$) y mira cómo cambian $x$ y $y$. **Predice antes de mover:** si $a = 4$, ¿qué valor de $b$ pondrá el punto justo sobre el eje $y$? Luego comprueba. Después busca tres ajustes: 1) un punto con $x$ negativa y $y$ positiva; 2) un punto con $x = y$; 3) un punto con $y = 0$ y $x < 0$. Anota el valor de $b$ en cada caso y verifica con las lecturas que $x = a\cos\theta$ y $y = a\sen\theta$.`,
+      activity: r`Mueve los deslizadores $r$ (la distancia) y $\theta / 15^\circ$ (cada paso gira el punto $15^\circ$) y mira cómo cambian $x$ y $y$. **Predice antes de mover:** si $r = 4$, ¿qué ángulo pondrá el punto justo sobre el eje $y$? Luego comprueba. Después busca tres ajustes: 1) un punto con $x$ negativa y $y$ positiva; 2) un punto con $x = y$; 3) un punto con $y = 0$ y $x < 0$. Anota el ángulo en cada caso y verifica con las lecturas que $x = r\cos\theta$ y $y = r\sen\theta$.`,
       explore: {
         params: [
           { name: 'a', label: r`r`, min: 1, max: 5, step: 0.5, value: 3 },
@@ -488,7 +488,7 @@ $$x = r\cos\theta, \qquad y = r\sen\theta .$$
           { label: r`$x = r\cos\theta$`, expr: 'a*cos(b*pi/12)', decimals: 2 },
           { label: r`$y = r\sen\theta$`, expr: 'a*sin(b*pi/12)', decimals: 2 },
         ],
-        prompt: r`El segmento \rojo{rojo} mide $r$; el cateto \azul{azul} es $x$ y el \naranja{naranja} es $y$. Mueve $b$ de $0$ a $23$ y fíjate en los signos de $x$ y $y$ en cada cuadrante.`,
+        prompt: r`El segmento \rojo{rojo} mide $r$; el cateto \azul{azul} es $x$ y el \naranja{naranja} es $y$. Recorre todo el deslizador del ángulo y fíjate en los signos de $x$ y $y$ en cada cuadrante.`,
       },
     },
 

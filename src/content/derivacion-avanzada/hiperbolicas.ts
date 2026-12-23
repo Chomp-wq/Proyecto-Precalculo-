@@ -2,7 +2,7 @@
  * Funciones hiperbólicas: definición con e^x, valores exactos en ln k, identidades y derivadas.
  * (Sin funciones hiperbólicas inversas ni sech/csch/coth como objeto de estudio.)
  */
-import { defineTopic, r, ans, step, fmt, graph, table, Frac } from '@/content/kit';
+import { defineTopic, r, ans, step, fmt, ex, graph, table, Frac } from '@/content/kit';
 import type { Level, Problem, Rng, SolutionStep } from '@/core/types';
 
 const VARIANTS = ['valor-ln', 'identidades', 'derivar', 'derivada-en-punto'] as const;
@@ -291,8 +291,8 @@ function derivEntry(rng: Rng, level: Level): DEntry {
     const dTex = fmt.terms([[p, r`\cosh x`], [q, r`\senh x`]]);
     return {
       fTex,
-      fEx: `${p}*sinh(x) + (${q})*cosh(x)`,
-      ansEx: `${p}*cosh(x) + (${q})*sinh(x)`,
+      fEx: ex.terms([[p, 'sinh(x)'], [q, 'cosh(x)']]),
+      ansEx: ex.terms([[p, 'cosh(x)'], [q, 'sinh(x)']]),
       dom: [-2, 2],
       hints: [r`Deriva cada término por separado: $\left(\senh x\right)' = \cosh x$ y $\left(\cosh x\right)' = \senh x$.`, r`Los coeficientes se quedan multiplicando; no cambian de signo.`],
       steps: [

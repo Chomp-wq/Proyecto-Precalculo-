@@ -399,7 +399,7 @@ $$R = \frac{V_p\, i}{1 - (1+i)^{-n}}.$$
     },
 
     kinesthetic: {
-      activity: r`Abre la exploración: la curva verde es el saldo de una cuenta con depósitos de $a$ pesos al final de cada año y una tasa de $k\%$ anual, y la recta azul es lo que has depositado. **Predice** antes de mover cada deslizador. 1) Con $a = 200$ y $n = 10$ años, sube la tasa $k$ de $1$ a $12$: ¿en qué momento la zona entre la curva y la recta se vuelve más grande que lo depositado? 2) Fija $k = 6$ y duplica $a$: ¿cuánto cambia el valor futuro? 3) Fija $a = 200$ y $k = 6$, y compara $n = 5$ con $n = 10$: ¿el valor futuro se duplica? Escribe con tus palabras qué pasa con los intereses cuando el tiempo crece.`,
+      activity: r`Abre la exploración: la curva verde es el saldo de una cuenta con depósitos de $R$ pesos al final de cada año y una tasa de $j\%$ anual, y la recta azul es lo que has depositado. **Predice** antes de mover cada deslizador. 1) Con $R = 200$ y $n = 10$ años, sube la tasa $j$ de $1$ a $12$: ¿llegan los intereses a superar lo depositado? Calcula en papel qué pasa con $j = 12$ y $n = 12$. 2) Fija $j = 6$ y duplica $R$: ¿cuánto cambia el valor futuro? 3) Fija $R = 200$ y $j = 6$, y compara $n = 5$ con $n = 10$: ¿el valor futuro se duplica? Escribe con tus palabras qué pasa con los intereses cuando el tiempo crece.`,
       explore: {
         params: [
           { name: 'a', label: 'R', min: 100, max: 500, step: 100, value: 200 },

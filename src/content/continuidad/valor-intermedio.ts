@@ -405,7 +405,7 @@ $$\text{si } f \text{ es continua en } [a, b] \text{ y } \verde{N} \text{ está 
     },
 
     kinesthetic: {
-      activity: r`En la gráfica, $f(x) = x^2 - 2$ en $[0, 3]$ va de $f(0) = -2$ a $f(3) = 7$. Mueve el deslizador $n$ (la altura de la recta horizontal). **Antes de mover**, predice: ¿para qué valores de $n$ la recta cortará la curva? Luego comprueba, anota en qué $x$ cruza para tres valores de $n$ y verifica que $f(x) = n$. Después responde: 1) ¿qué valores de $n$ garantiza el teorema? 2) Dibuja en una hoja una función con un salto que se «salte» una altura entre $f(a)$ y $f(b)$: ¿qué hipótesis falla?`,
+      activity: r`En la gráfica, $f(x) = x^2 - 2$ en $[0, 3]$ va de $f(0) = -2$ a $f(3) = 7$. Mueve el deslizador $N$ (la altura de la recta horizontal). **Antes de mover**, predice: ¿para qué valores de $N$ la recta cortará la curva? Luego comprueba, anota en qué $x$ cruza para tres valores de $N$ y verifica que $f(x) = N$. Después responde: 1) ¿qué valores de $N$ garantiza el teorema? 2) Dibuja en una hoja una función con un salto que se «salte» una altura entre $f(a)$ y $f(b)$: ¿qué hipótesis falla?`,
       explore: {
         params: [{ name: 'n', label: 'N', min: -2, max: 7, step: 0.5, value: 3 }],
         graph: graph({

@@ -248,7 +248,7 @@ export function MathKeyboardDock({ doneLabel = 'Listo', extraKeys, help = true }
   const hasNext = api.hasNext();
   return (
     <>
-    <div className={s.dock}>
+    <div className={s.dock} data-kbd-dock="">
       <MathKeyboard
         mode={active.mode}
         vars={active.vars}

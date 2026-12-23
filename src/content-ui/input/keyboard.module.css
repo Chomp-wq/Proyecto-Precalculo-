@@ -27,6 +27,19 @@
   -webkit-touch-callout: none;
 }
 
+/* Con la letra ampliada todo el teclado crece: se le da menos altura para que quepa lo demás. */
+:global(:root[data-font-size='large']) .keyboard { height: 280px; }
+:global(:root[data-font-size='xlarge']) .keyboard { height: 264px; }
+
+/* Teléfono en horizontal (en la práctica va a un lado: ver `problem.module.css`). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .keyboard,
+  :global(:root[data-font-size]) .keyboard { height: 62vh; min-height: 200px; gap: 4px; }
+  .keyboard .tabs { flex-basis: 30px; }
+  .keyboard .controls { flex-basis: 40px; }
+  .keyboard .grid { gap: 4px; }
+}
+
 .tabs {
   display: flex;
   gap: 4px;

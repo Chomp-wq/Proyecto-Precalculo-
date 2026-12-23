@@ -17,9 +17,10 @@ en sistemas de aprendizaje adaptativo como ALEKS pero pensada para mejorarlos:
 
 | Versión | Contenido | Estado |
 | --- | --- | --- |
-| **1.0** | Precálculo completo: 188 temas en 23 unidades | Incluida en la 2.0 |
-| **2.0** | + Cálculo diferencial (65 temas), integral (74) y multivariable (44): 371 temas en 46 unidades | Lista |
-| **2.1** | Adaptación con resultados reales: formato, memoria, ritmo, errores que se repiten y ejercicios guiados | Actual |
+| **1.0** | Precálculo completo: 188 temas en 23 unidades | Incluida en la 2.2 |
+| **2.0** | + Cálculo diferencial (65 temas), integral (74) y multivariable (44): 371 temas en 46 unidades | Incluida en la 2.2 |
+| **2.1** | Adaptación con resultados reales: formato, memoria, ritmo, errores que se repiten y ejercicios guiados | Incluida en la 2.2 |
+| **2.2** | Preparación de exámenes con simulacro, avance protegido, borrador, recordatorio y revisión completa de errores | Actual |
 
 Detalle en [CHANGELOG.md](CHANGELOG.md).
 
@@ -114,7 +115,7 @@ versión nueva que requiere instalar la app» con el enlace a la release. Un APK
 vuelve a su web integrada.
 
 **Seguridad y límites**
-- Solo HTTPS y solo `github.com` / `objects.githubusercontent.com` (redirecciones solo entre esos dos); el manifiesto debe
+- Solo HTTPS y solo `github.com`, `objects.githubusercontent.com` y `release-assets.githubusercontent.com` (redirecciones solo entre ellos); el manifiesto debe
   venir de las releases de este repo. El nativo repite estas comprobaciones, no solo el JavaScript.
 - Se verifican `app`, `sha256` y tamaño; el zip debe traer `index.html` en la raíz y no puede tener rutas con `..`,
   absolutas ni fuera de su carpeta (zip slip), ni pasar de 150 MB (400 MB descomprimido).

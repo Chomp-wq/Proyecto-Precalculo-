@@ -529,7 +529,7 @@ $$\text{proy}_{\vec{v}}\vec{u} = \frac{\vec{u}\cdot\vec{v}}{\vec{v}\cdot\vec{v}}
       },
     ],
 
-    realWorld: r`Al jalar una maleta con ruedas, solo la componente de tu fuerza a lo largo del piso la mueve; la parte vertical solo cambia cuánto pesa. Los ingenieros usan proyecciones para descomponer fuerzas sobre rampas y calcular el trabajo de motores y cables.`,
+    realWorld: r`Al jalar una maleta con ruedas, solo la componente de tu fuerza a lo largo del piso la mueve; la parte vertical solo la aligera: hace que apriete menos el piso. Los ingenieros usan proyecciones para descomponer fuerzas sobre rampas y calcular el trabajo de motores y cables.`,
   },
 
   variants: [...VARIANTS],

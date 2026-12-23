@@ -119,7 +119,7 @@ public class DeviceFilesPlugin extends Plugin {
             intent.setType("*/*");
             startActivityForResult(call, intent, "openResult");
         } catch (Throwable t) {
-            text(call, null);
+            openFailed(call);
         }
     }
 
@@ -142,9 +142,17 @@ public class DeviceFilesPlugin extends Plugin {
                     .toString();
                 text(call, s.startsWith("\uFEFF") ? s.substring(1) : s);
             } catch (Throwable t) {
-                text(call, null);
+                openFailed(call);
             }
         });
+    }
+
+    /** No es lo mismo que cancelar: la pantalla debe poder avisar. */
+    private static void openFailed(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("text", (String) null);
+        r.put("failed", true);
+        call.resolve(r);
     }
 
     private static void text(PluginCall call, String s) {

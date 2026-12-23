@@ -381,11 +381,11 @@ $$w_k = \sqrt[n]{\rho}\left[\cos\frac{\theta + 2\pi k}{n} + i\,\sen\frac{\theta 
     },
 
     kinesthetic: {
-      activity: r`Abre la exploración y mueve los deslizadores. 1) Con $n = 1$ coloca $z$ en cualquier ángulo. 2) Sube $n$ a 2, 3, 4, 5 y **antes de cada cambio predice** dónde caerá $z^{n}$ (longitud y ángulo); después comprueba. 3) Deja $r = 1$: ¿en qué circunferencia viven todas las potencias? 4) Pon $a = 60$ y $n = 6$: ¿qué observas? ¿Qué le pasa al ángulo $n\theta$? 5) Con $a = 90$ y $n = 4$, ¿qué número real es $z^{4}$ si $r = 1$?`,
+      activity: r`Abre la exploración y mueve los deslizadores. 1) Con $n = 1$ coloca $z$ en cualquier ángulo. 2) Sube $n$ a 2, 3, 4, 5 y **antes de cada cambio predice** dónde caerá $z^{n}$ (longitud y ángulo); después comprueba. 3) Deja $r = 1$: ¿en qué circunferencia viven todas las potencias? 4) Pon $\theta = 60^\circ$ y $n = 6$: ¿qué observas? ¿Qué le pasa al ángulo $n\theta$? 5) Con $\theta = 90^\circ$ y $n = 4$, ¿qué número real es $z^{4}$ si $r = 1$?`,
       explore: {
         params: [
-          { name: 'r', label: 'r', min: 1, max: 1.5, step: 0.1, value: 1.2 },
-          { name: 'n', label: 'n', min: 1, max: 5, step: 1, value: 3 },
+          { name: 'r', label: 'r', min: 1, max: 1.4, step: 0.1, value: 1.2 },
+          { name: 'n', label: 'n', min: 1, max: 6, step: 1, value: 3 },
           { name: 'a', label: r`\theta\ (^\circ)`, min: 10, max: 120, step: 10, value: 40 },
         ],
         graph: graph({

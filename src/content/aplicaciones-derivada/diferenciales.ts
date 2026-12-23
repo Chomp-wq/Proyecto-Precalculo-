@@ -221,18 +221,19 @@ function errorRelativo(rng: Rng, level: Level): Problem {
     const tol = rng.pick([2, 3, 4, 6, 9, 10, 12].filter((t) => t % c.n === 0));
     const pct = tol / c.n;
     const art = c.v === 'arista' ? 'la' : 'el';
+    const ofV = c.v === 'arista' ? `de la ${c.v}` : `del ${c.v}`;
     const symI = c.v === 'radio' ? 'r' : 'x';
     return {
       variant: 'error-relativo',
-      statement: r`Se calcula el ${c.name} $${symI}$ a partir de una medición ${art === "la" ? "de la" : "del"} ${c.v}. El error relativo ${c.q} calculado no debe pasar de $${tol}\%$. Usa diferenciales para hallar el **máximo error relativo permitido en ${art} ${c.v}**, en porcentaje.`,
+      statement: r`Se calcula el ${c.name} $${symI}$ a partir de una medición ${ofV}. El error relativo ${c.q} calculado no debe pasar de $${tol}\%$. Usa diferenciales para hallar el **máximo error relativo permitido en ${art} ${c.v}**, en porcentaje.`,
       answer: ans.num(pct, { unit: '%' }),
       oracle: { kind: 'value', expr: `${tol}/${c.n}` },
       seconds: 120,
-      hints: [r`Primero encuentra la relación entre el error relativo de la cantidad calculada y el de ${art} ${c.v}.`, r`Despeja el error relativo dividiendo entre ${c.n}.`],
+      hints: [r`Primero encuentra la relación entre el error relativo de la cantidad calculada y el ${ofV}.`, r`Despeja el error relativo dividiendo entre ${c.n}.`],
       solution: [
         step(r`Escribe la fórmula.`, c.formula),
-        step(r`Calcula el error relativo con diferenciales: $dQ/Q$ dividido entre el valor.`, c.rel, { prompt: r`¿Por cuánto se multiplica el error relativo de ${art} ${c.v}?`, answer: ans.num(c.n) }),
-        step(r`Impón la condición: ${c.n} veces el error relativo de ${art} ${c.v} no pasa de $${tol}\%$.`, r`${c.n}\cdot \frac{d${symI}}{${symI}} \le ${tol}\%`),
+        step(r`Calcula el error relativo con diferenciales: divide el diferencial $dQ$ entre la cantidad $Q$.`, c.rel, { prompt: r`¿Por cuánto se multiplica el error relativo ${ofV}?`, answer: ans.num(c.n) }),
+        step(r`Impón la condición: ${c.n} veces el error relativo ${ofV} no pasa de $${tol}\%$.`, r`${c.n}\cdot \frac{d${symI}}{${symI}} \le ${tol}\%`),
         step(r`Despeja.`, r`\frac{d${symI}}{${symI}} \le \frac{${tol}\%}{${c.n}} = ${pct}\%`),
       ],
     };
@@ -284,7 +285,7 @@ export default defineTopic({
               { x: 1.5, y: 2.25, color: 'azul', label: r`\Delta y = 1.25` },
               { x: 1.5, y: 2, color: 'rojo', label: r`dy = 1` },
             ],
-            alt: 'Parábola azul y su tangente roja en el punto uno coma uno. En equis igual a uno coma cinco, la curva está en dos coma veinticinco y la tangente en dos; la diferencia es el error de la aproximación.',
+            alt: 'Parábola azul y su tangente roja en el punto uno coma uno. En equis igual a uno punto cinco, la curva está en dos punto veinticinco y la tangente en dos; la diferencia es el error de la aproximación.',
           }),
           caption: r`\rojo{$dy$} sube sobre la tangente; \azul{$\Delta y$} sube sobre la curva.`,
         },

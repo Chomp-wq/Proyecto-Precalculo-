@@ -416,7 +416,7 @@ $$\text{Área} = \frac{1}{2}\left|\begin{vmatrix} x_1 & y_1 & 1 \\ x_2 & y_2 & 1
     kinesthetic: {
       activity: r`En la gráfica, el sistema es $x + y = 5$ y $2x - y = a$. Mueve el deslizador $a$ y mira cómo se mueve el punto de cruce. Antes de mover, **predice** hacia dónde se irá el punto al aumentar $a$. Luego: 1) pon $a = 4$ y lee la solución en la gráfica; 2) en papel, resuelve ese mismo sistema con Cramer ($D = -3$, calcula $D_x$ y $D_y$) y comprueba que coincide; 3) repite con otro valor de $a$. Para terminar, inventa tres puntos, calcula con un determinante el área del triángulo que forman y cámbialos para que el determinante valga $0$: ¿qué observas?`,
       explore: {
-        params: [{ name: 'a', label: 'a', min: -4, max: 8, step: 1, value: 4 }],
+        params: [{ name: 'a', label: 'a', min: -4, max: 8, step: 0.5, value: 4 }],
         graph: graph({
           x: [-2, 8],
           y: [-2, 8],

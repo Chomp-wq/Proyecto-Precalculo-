@@ -5,7 +5,7 @@ const { native, plugin } = vi.hoisted(() => {
   const native = { on: false, plugin: true };
   const plugin = {
     saveText: vi.fn(async () => ({ result: 'saved' })),
-    openText: vi.fn(async () => ({ text: 'abc' as string | null })),
+    openText: vi.fn(async (): Promise<{ text: string | null; failed?: boolean }> => ({ text: 'abc' })),
     shareText: vi.fn(async () => ({ ok: true })),
     copyText: vi.fn(async () => ({ ok: true })),
     readClipboard: vi.fn(async () => ({ text: 'pegado' as string | null })),
@@ -18,7 +18,7 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: () => plugin,
 }));
 
-import { canUseFiles, copyText, openText, readClipboard, saveText, shareText } from '@/platform/deviceFiles';
+import { canUseFiles, copyText, openFile, openText, readClipboard, saveText, shareText } from '@/platform/deviceFiles';
 
 afterEach(() => {
   native.on = false;
@@ -87,6 +87,20 @@ describe('en el navegador', () => {
     expect(await openText()).toBeNull();
     pick(new File([new Uint8Array([0xff, 0xfe, 0x00])], 'binario'));
     expect(await openText()).toBeNull();
+  });
+
+  it('abrir distingue cancelar de no poder leer', async () => {
+    pick(null);
+    expect(await openFile()).toEqual({ text: null, failed: false });
+    pick(new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'grande.txt'));
+    expect(await openFile()).toEqual({ text: null, failed: true });
+    pick(new File([new Uint8Array([0xff, 0xfe, 0x00])], 'binario'));
+    expect(await openFile()).toEqual({ text: null, failed: true });
+    native.on = true;
+    plugin.openText.mockResolvedValueOnce({ text: null, failed: true });
+    expect(await openFile()).toEqual({ text: null, failed: true });
+    plugin.openText.mockResolvedValueOnce({ text: null });
+    expect(await openFile()).toEqual({ text: null, failed: false });
   });
 
   it('compartir y portapapeles dicen la verdad si no se puede', async () => {

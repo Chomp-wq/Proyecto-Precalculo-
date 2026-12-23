@@ -624,7 +624,7 @@ Existe si y solo si coinciden las derivadas laterales, $f'_{-}(a) = \lim_{h\to 0
     },
 
     kinesthetic: {
-      activity: r`Con los deslizadores $m_1$ y $m_2$ controlas la pendiente de la recta que llega al origen por la izquierda y la de la que sale por la derecha. **Predice** y comprueba: 1) consigue un pico hacia arriba (como una uve); 2) consigue un pico hacia abajo; 3) haz que el pico **desaparezca** y la gráfica sea una sola recta. ¿Qué relación tienen entonces $m_1$ y $m_2$? ¿Puedes fabricar un salto con estos deslizadores? ¿Por qué no?`,
+      activity: r`Con los deslizadores $m_1$ y $m_2$ controlas la pendiente de la recta que llega al origen por la izquierda y la de la que sale por la derecha. **Predice** y comprueba: 1) consigue una esquina en forma de uve ($\vee$); 2) consigue la uve al revés ($\wedge$); 3) haz que el pico **desaparezca** y la gráfica sea una sola recta. ¿Qué relación tienen entonces $m_1$ y $m_2$? ¿Puedes fabricar un salto con estos deslizadores? ¿Por qué no?`,
       explore: {
         params: [
           { name: 'm', label: r`m_1`, min: -3, max: 3, step: 0.5, value: -1 },
@@ -664,7 +664,7 @@ Existe si y solo si coinciden las derivadas laterales, $f'_{-}(a) = \lim_{h\to 0
       {
         wrong: r`«$f(x) = x^{2}$ si $x < 1$ y $f(x) = 2x$ si $x \geq 1$: cada fórmula es derivable, así que $f$ es derivable en $1$».`,
         right: r`«En $x = 1$ las fórmulas dan $1$ y $2$: hay un salto, $f$ no es continua ni derivable en $1$».`,
-        why: r`Que cada trozo sea derivable no dice nada del punto de unión. Hay que comprobar la continuidad ($L(a) = R(a)$) y que las derivadas laterales coincidan.`,
+        why: r`Que cada trozo sea derivable no dice nada del punto de unión. Hay que comprobar que los dos trozos lleguen al mismo valor (continuidad) y que las derivadas laterales coincidan.`,
       },
       {
         wrong: r`«En $\sqrt[3]{x}$ la pendiente en $0$ es infinita, así que $f'(0) = \infty$ y la derivada existe».`,

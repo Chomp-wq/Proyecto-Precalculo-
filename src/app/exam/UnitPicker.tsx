@@ -3,14 +3,20 @@ import type { EngineSnapshot } from '@/core/engine';
 import { Button } from '@/ui';
 import s from './exam.module.css';
 
-/** Cursos de la meta con sus unidades que ya tienen algún tema disponible. */
-export function examCourses(snap: Pick<EngineSnapshot, 'goal' | 'available'>) {
-  return COURSES.filter((c) => snap.goal.includes(c.id))
-    .map((c) => ({ ...c, units: unitsOfCourse(c.id).filter((u) => u.topics.some((t) => snap.available[t.id] !== false)) }))
-    .filter((c) => c.units.length > 0);
+/**
+ * Cursos de la meta con sus unidades que ya tienen algún tema disponible. Las unidades de `keep` (las que el
+ * examen ya tiene) se listan aunque su curso haya salido de la meta, para no quitarlas sin avisar.
+ */
+export function examCourses(snap: Pick<EngineSnapshot, 'goal' | 'available'>, keep: string[] = []) {
+  return COURSES.map((c) => ({
+    ...c,
+    units: unitsOfCourse(c.id).filter(
+      (u) => keep.includes(u.id) || (snap.goal.includes(c.id) && u.topics.some((t) => snap.available[t.id] !== false)),
+    ),
+  })).filter((c) => c.units.length > 0);
 }
 
-/** Quita las unidades que no se pueden mostrar (p. ej. de un curso que ya no está en la meta). */
+/** Quita las unidades que no se pueden mostrar (p. ej. las que ya no existen). */
 export function onlyListed(courses: ReturnType<typeof examCourses>, units: string[]): string[] {
   const listed = new Set(courses.flatMap((c) => c.units.map((u) => u.id)));
   return units.filter((id) => listed.has(id));

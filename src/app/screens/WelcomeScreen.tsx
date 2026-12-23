@@ -1,6 +1,7 @@
 import { Check, Compass, Lightbulb, Shuffle, Sparkles, Camera, LogOut, ShieldCheck, ClipboardCheck } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { Button, cx } from '@/ui';
+import { scrollMotion } from '@/ui/a11y';
 import s from './flow.module.css';
 
 export interface WelcomeScreenProps {
@@ -18,7 +19,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
   const goTo = useCallback((i: number) => {
     const el = scroller.current;
     if (!el) return;
-    el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' });
+    el.scrollTo({ left: i * el.clientWidth, behavior: scrollMotion() });
     setIndex(i);
   }, []);
 

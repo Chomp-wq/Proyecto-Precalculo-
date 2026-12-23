@@ -274,8 +274,9 @@ export interface EngineState {
   /**
    * Cuenta de resultados de este dispositivo (fallos, comprobaciones, repasos). Un respaldo guarda el número que llevaba:
    * si al restaurarlo aquí la cuenta es mayor, hubo resultados posteriores. No depende del reloj y no viaja como avance.
+   * `review`: temas mandados a reaprender que no se han recuperado (sobrevive a un reinicio).
    */
-  ledger: { n: number; failed: Record<string, number> };
+  ledger: { n: number; failed: Record<string, number>; review: Record<string, true> };
 }
 
 export const EMPTY_WEIGHTS = (): ModalityWeights => ({ visual: 0.25, auditory: 0.25, reading: 0.25, kinesthetic: 0.25 });
@@ -360,7 +361,7 @@ export function initialState(now: number): EngineState {
     mock: { active: null, history: [] },
     practice: null,
     lastBackupAt: null,
-    ledger: { n: 0, failed: {} },
+    ledger: { n: 0, failed: {}, review: {} },
   };
 }
 

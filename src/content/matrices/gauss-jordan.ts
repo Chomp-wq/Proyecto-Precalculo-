@@ -434,7 +434,7 @@ La segunda figura muestra las tres situaciones posibles con dos ecuaciones: dos 
         'Pasas a la segunda columna y haces lo mismo, y luego a la tercera. ' +
         'Cuando terminas, a la izquierda de la barra queda una diagonal de unos con ceros alrededor, y la última columna te dice directamente cuánto vale cada variable. ' +
         'A veces el final es distinto. Si aparece una fila con puros ceros antes de la barra y un número distinto de cero después, la ecuación dice que cero es igual a ese número, y eso es imposible: no hay solución. ' +
-        'Si una variable se queda sin pivote, puede valer cualquier cosa, y entonces hay infinitas soluciones.',
+        'Si no hay ninguna fila así y una variable se queda sin pivote, puede valer cualquier cosa, y entonces hay infinitas soluciones.',
       mnemonic: 'Un pivote por columna: lo vuelves uno y apagas el resto de la columna.',
       selfTalk: 'Explica en voz alta cómo reconoces, mirando la matriz reducida, si el sistema tiene una solución, ninguna o infinitas.',
     },

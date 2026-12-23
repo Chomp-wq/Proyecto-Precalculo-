@@ -369,7 +369,7 @@ export default defineTopic({
             hlines: [{ at: 5, color: 'verde', dashed: true, label: r`\frac{y_0}{2}` }],
             vlines: [{ at: 1.3863, color: 'rojo', dashed: true }],
             points: [{ x: 1.3863, y: 5, color: 'rojo', label: r`t \approx 1.39` }],
-            alt: `Curva azul decreciente que empieza en diez. Una línea verde punteada en cinco marca la mitad de la cantidad inicial y el punto rojo donde la curva la cruza, cerca de t igual a uno coma treinta y nueve.`,
+            alt: `Curva azul decreciente que empieza en diez. Una línea verde punteada en cinco marca la mitad de la cantidad inicial y el punto rojo donde la curva la cruza, cerca de t igual a uno punto treinta y nueve.`,
           }),
           caption: r`Decaimiento: $k < 0$. La curva baja y nunca llega a $0$; la \verde{mitad} se alcanza en la vida media.`,
         },

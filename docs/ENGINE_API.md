@@ -215,19 +215,23 @@ engine.resetProgress();// borra avance y meta; conserva compromiso, estilo, apun
 - `lastBackupAt`, `backupDue` (≥ 5 temas aprendidos practicando y 30 días sin `exportBackup()`).
 - `undo { kind: 'import' | 'reset', at, learned }`: copia previa (clave `dominio.undo`), 7 días. `await undoReplace()` la restaura una vez.
   `importBackup` no restaura si no puede guardar esa copia. Reiniciar o restaurar sin avance no la pisa.
+  La copia de un reinicio con más temas que la nueva tampoco se pierde: vuelve a ofrecerse en `undo` al deshacer la nueva.
+  Si después del reinicio se restauró un respaldo, deshacer el reinicio conserva los resultados posteriores.
 - `clockAheadDays` > 0: ofrecer `await fixClock()`. Recorre todas las fechas (menos el día del examen), resta 5 de confianza y, con
   ≥ 5 temas aprendidos, deja una comprobación obligatoria. `resetProgress()` también corrige el reloj.
 - El respaldo lleva `exam` y `mock.history`; no lleva práctica, simulacro a medias, `lastBackupAt` ni la cuenta del dispositivo.
   `a11y` y `reminder` del aparato se conservan si el código no los trae.
 - Restaurar en la misma instalación (`installedAt`) con resultados posteriores al código: conserva los errores por corregir, los temas
   fallados quedan `suspect` (o siguen en `review`) y la comprobación queda obligatoria. La evaluación inicial no se repite y lo que esté
-  a medias sigue a medias. Los resultados se cuentan en `state.ledger` (no depende del reloj).
+  a medias sigue a medias. Los resultados se cuentan en `state.ledger` (no depende del reloj); `ledger.review` recuerda, aun
+  tras reiniciar, qué temas siguen pendientes de reaprender.
 - Restaurar o reiniciar deja sin efecto las sesiones abiertas (`core.epoch`): sus métodos ya no escriben.
 
 ### Evaluaciones y repaso
 - Un «casi» de forma no cuenta: la primera vez `answer()` devuelve `invalid` con «Revisa que tu respuesta esté terminada como lo pide el
   ejercicio.» y la segunda es fallo. Solo valen `missing-c` y `rounding` (`gradeSilently` en `integrity.ts`). Igual en la verificación.
-- Las anulaciones se cuentan por sesión; cambiar de meta no quita la pausa de la evaluación.
+- Las anulaciones se cuentan por sesión; cambiar de meta no quita la pausa de la evaluación. El ejercicio que sustituye a uno
+  anulado tiene su propio reintento de «casi».
 - `engine.reportAppHidden()` (siempre que la app se oculta; lo hace `EngineProvider`): la pregunta pendiente sale con otros números al
   reabrir. No cuenta como anulación.
 - Repaso: al reabrir se sigue en el primer ejercicio sin calificar; el «casi» gastado y la cuenta del resumen se conservan.

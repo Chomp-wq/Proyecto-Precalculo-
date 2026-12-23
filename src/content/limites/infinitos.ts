@@ -516,7 +516,7 @@ Como los dos lados no coinciden, el límite bilateral **no existe**. En la segun
           figure: table({
             headers: [r`$x$`, '0.9', '0.99', '0.999', '1.001', '1.01', '1.1'],
             rows: [[r`$\dfrac{1}{x - 1}$`, '-10', '-100', '-1000', '1000', '100', '10']],
-            alt: 'Tabla de valores de uno entre equis menos uno. Para equis igual a cero coma nueve, cero coma noventa y nueve y cero coma novecientos noventa y nueve da menos diez, menos cien y menos mil. Para uno coma cero cero uno, uno coma cero uno y uno coma uno da mil, cien y diez.',
+            alt: 'Tabla de valores de uno entre equis menos uno. Para equis igual a cero punto nueve, cero punto noventa y nueve y cero punto novecientos noventa y nueve da menos diez, menos cien y menos mil. Para uno punto cero cero uno, uno punto cero uno y uno punto uno da mil, cien y diez.',
           }),
           caption: r`Cuanto más cerca de $1$, más grande es el valor absoluto, y el signo depende del lado.`,
         },

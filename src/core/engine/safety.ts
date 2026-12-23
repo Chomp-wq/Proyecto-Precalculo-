@@ -33,6 +33,10 @@ export interface UndoRecord {
   /** El avance anterior, con el mismo formato de un respaldo. */
   code: string;
   sessions: OpenSessions;
+  /** Copia de un reinicio con más temas, que esta no debe pisar: vuelve a ofrecerse al deshacer esta. */
+  older?: UndoRecord;
+  /** Se restauró un respaldo después de reiniciar: deshacer el reinicio ya no borra resultados posteriores. */
+  restoredSince?: boolean;
 }
 
 export function parseUndo(raw: string | null): UndoRecord | null {
@@ -47,7 +51,9 @@ export function parseUndo(raw: string | null): UndoRecord | null {
 
 const known = (s: EngineState) => Object.values(s.topics).filter((r) => r.s === 'learned' || r.s === 'mastered');
 
-const undoAlive = (core: EngineCore): UndoRecord | null => (core.undo && core.time() - core.undo.at < UNDO_DAYS * DAY_MS ? core.undo : null);
+const alive = (core: EngineCore, u: UndoRecord | null | undefined): u is UndoRecord => !!u && core.time() - u.at < UNDO_DAYS * DAY_MS;
+
+const undoAlive = (core: EngineCore): UndoRecord | null => (alive(core, core.undo) ? core.undo : null);
 
 export function safetyView(core: EngineCore): SafetyView {
   const st = core.state;
@@ -71,7 +77,7 @@ const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 /**
  * Guarda la copia previa a restaurar o reiniciar. Lo que se copia se toma al momento de llamar; la promesa dice si quedó
- * escrita. Sin avance que perder no se toca la copia que hubiera.
+ * escrita. Sin avance que perder no se toca la copia que hubiera, y la de un reinicio con más temas queda en `older`.
  */
 export function saveUndo(core: EngineCore, kind: UndoRecord['kind']): Promise<boolean> {
   const st = core.state;
@@ -86,6 +92,10 @@ export function saveUndo(core: EngineCore, kind: UndoRecord['kind']): Promise<bo
     sessions: clone({ placement: st.placement, check: st.check.active, review: st.review.active, mock: st.mock.active, practice: st.practice }),
   };
   const previous = core.undo;
+  const kept = [previous?.kind === 'reset' ? previous : undefined, previous?.older]
+    .filter((u): u is UndoRecord => alive(core, u) && u.learned > record.learned)
+    .sort((a, b) => b.learned - a.learned)[0];
+  if (kept) record.older = { ...kept, older: undefined };
   core.undo = record;
   const done = packBackup(payload)
     .then((code) => {
@@ -107,8 +117,10 @@ export function saveUndo(core: EngineCore, kind: UndoRecord['kind']): Promise<bo
 /** La fecha de la copia cambió con la corrección del reloj: se vuelve a escribir. */
 function rewriteUndo(core: EngineCore): void {
   const u = core.undo;
-  if (!u) return;
-  core.undoWrite = core.undoWrite.then(() => core.deps.storage.set(UNDO_KEY, JSON.stringify(u))).catch(() => undefined);
+  // Si no se puede borrar, caduca sola.
+  core.undoWrite = core.undoWrite
+    .then(() => (u ? core.deps.storage.set(UNDO_KEY, JSON.stringify(u)) : core.deps.storage.remove(UNDO_KEY)))
+    .catch(() => undefined);
 }
 
 /* -------------------------------- restaurar ------------------------------- */
@@ -121,6 +133,9 @@ function keepLaterResults(core: EngineCore, next: EngineState, from: Decoded): b
   const t = from.summary.exportedAt;
   const ev = from.ev ?? 0;
   const failed = new Set(Object.entries(cur.ledger.failed).filter(([, n]) => n > ev).map(([id]) => id));
+  // Lo mandado a reaprender cuenta aunque un reinicio haya borrado su registro.
+  const sent = (id: string) => cur.ledger.review[id] && (next.topics[id]?.s === 'learned' || next.topics[id]?.s === 'mastered');
+  for (const id of Object.keys(cur.ledger.review)) if (sent(id)) failed.add(id);
   // Además, por fechas: cubre los respaldos 2.1 (sin cuenta) y los simulacros.
   for (const m of cur.mistakes) if (m.at > t) failed.add(m.topic);
   const later = cur.ledger.n > ev || failed.size > 0 || (cur.check.lastAt ?? 0) > t || (cur.mock.history[0]?.at ?? 0) > t;
@@ -131,7 +146,10 @@ function keepLaterResults(core: EngineCore, next: EngineState, from: Decoded): b
     const now = cur.topics[id];
     // Lo que se mandó a reaprender sigue así; el resto queda por confirmar.
     if (now?.s === 'review') next.topics[id] = clone(now);
-    else if (next.topics[id]) next.topics[id].suspect = true;
+    else if (sent(id)) {
+      const r = next.topics[id];
+      next.topics[id] = { ...r, s: 'review', streak: 0, consecLapses: 0, p: Math.min(r.p, 0.4), due: null };
+    } else if (next.topics[id]) next.topics[id].suspect = true;
   }
   next.check.forced = true;
   next.check.lastAt = Math.max(next.check.lastAt ?? 0, cur.check.lastAt ?? 0) || null;
@@ -163,8 +181,9 @@ function restore(core: EngineCore, from: Decoded, undo?: UndoRecord): void {
   const now = core.time();
   const ahead = from.summary.exportedAt - now;
   if (ahead > DAY_MS) shiftDates(next, -ahead, core.dayKey(now) - core.dayKey(from.summary.exportedAt));
-  // Deshacer un reinicio devuelve todo tal cual; lo demás, en el mismo dispositivo, no borra resultados.
-  if (next.installedAt === cur.installedAt && undo?.kind !== 'reset') {
+  // Deshacer un reinicio devuelve todo tal cual (salvo que después se haya restaurado un respaldo); lo demás, en el mismo
+  // dispositivo, no borra resultados.
+  if (next.installedAt === cur.installedAt && (undo?.kind !== 'reset' || undo.restoredSince)) {
     const later = keepLaterResults(core, next, from);
     if ((!undo || later) && placementAhead(cur.placement, next.placement)) next.placement = cur.placement;
     // Lo que está a medias sigue a medias. Son copias: las sesiones abiertas de antes ya no lo alcanzan.
@@ -186,6 +205,8 @@ export async function importBackup(core: EngineCore, code: string): Promise<Resu
   if (!(await saveUndo(core, 'import'))) {
     return { ok: false, message: 'No pudimos guardar una copia de lo que tienes, así que no se restauró nada. Libera espacio e inténtalo otra vez.' };
   }
+  for (const u of [core.undo, core.undo?.older]) if (u?.kind === 'reset') u.restoredSince = true;
+  rewriteUndo(core);
   restore(core, r);
   await core.flush();
   return { ok: true };
@@ -197,11 +218,10 @@ export async function undoReplace(core: EngineCore): Promise<Result> {
   if (!undo) return { ok: false, message: 'No hay nada que deshacer.' };
   const r = await decodeBackup(undo.code, core.deps.now());
   if (!r.ok) return { ok: false, message: r.message };
-  core.undo = null;
+  core.undo = undo.older ?? null;
   restore(core, r, undo);
+  rewriteUndo(core);
   await core.flush();
-  // Si no se puede borrar, caduca sola.
-  await core.deps.storage.remove(UNDO_KEY).catch(() => undefined);
   return { ok: true };
 }
 
@@ -258,6 +278,7 @@ async function syncClock(core: EngineCore, apply: (moved: number, before: number
     await core.deps.resync?.();
     const after = core.deps.now();
     core.state.clock = { lastNow: after, anomalyLogged: false };
+    core.clockFixes += 1;
     core.clockAnomaly = false;
     apply(after - before, before, after);
   } finally {
@@ -271,7 +292,7 @@ export async function fixClock(core: EngineCore): Promise<void> {
   await syncClock(core, (moved, before, after) => {
     const days = core.dayKey(after) - core.dayKey(before);
     shiftDates(core.state, moved, days);
-    if (core.undo) core.undo.at += moved;
+    for (const u of [core.undo, core.undo?.older]) if (u) u.at += moved;
     rewriteUndo(core);
     core.addTrust(TRUST_DELTA.clockFix, 'clock-fix');
     core.log('clock-fix', undefined, { days: -days });
@@ -284,7 +305,7 @@ export async function fixClock(core: EngineCore): Promise<void> {
 export async function resetClock(core: EngineCore): Promise<void> {
   if (core.aheadMs() < 60_000) return;
   await syncClock(core, (_moved, _before, after) => {
-    if (core.undo) core.undo.at = Math.min(core.undo.at, after);
+    for (const u of [core.undo, core.undo?.older]) if (u) u.at = Math.min(u.at, after);
     rewriteUndo(core);
     if (core.state.lastBackupAt !== null) core.state.lastBackupAt = Math.min(core.state.lastBackupAt, after);
   });

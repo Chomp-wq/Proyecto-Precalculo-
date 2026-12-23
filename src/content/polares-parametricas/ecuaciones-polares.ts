@@ -664,12 +664,12 @@ $$x = r\cos\theta, \qquad y = r\sen\theta, \qquad x^2 + y^2 = r^2, \qquad \tan\t
       activity: r`Convierte a mano $r = 6\cos\theta + 8\sen\theta$: multiplica por $r$, sustituye y completa cuadrados para hallar el centro y el radio. **Antes de comprobarlo**, predice qué circunferencia saldrá. Luego mueve los deslizadores $a$ y $b$ de la exploración hasta que la gráfica sea $r = a\cos\theta + b\sen\theta$ con $a = 6$ y $b = 8$ y compara con tus lecturas. Después busca qué pasa con el centro cuando cambias solo $a$, y qué relación hay entre el punto $(a, b)$ y la circunferencia.`,
       explore: {
         params: [
-          { name: 'a', label: r`a`, min: -6, max: 6, step: 1, value: 4 },
-          { name: 'b', label: r`b`, min: -6, max: 6, step: 1, value: 3 },
+          { name: 'a', label: r`a`, min: -8, max: 8, step: 1, value: 4 },
+          { name: 'b', label: r`b`, min: -8, max: 8, step: 1, value: 3 },
         ],
         graph: graph({
-          x: [-8, 8],
-          y: [-8, 8],
+          x: [-10, 10],
+          y: [-10, 10],
           equalAspect: true,
           polar: [{ r: 'a*cos(theta) + b*sin(theta)', theta: [0, 2 * Math.PI], color: 'azul' }],
           segments: [{ from: [0, 0], to: ['a', 'b'], color: 'gris', dashed: true }],

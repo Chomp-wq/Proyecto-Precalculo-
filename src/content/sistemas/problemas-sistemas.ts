@@ -183,7 +183,7 @@ function monedas(rng: Rng, level: Level): Problem {
     },
     e1,
     e2,
-    labels: [`Monedas de ${a} pesos`, `Monedas de ${b} pesos`],
+    labels: [`Monedas de ${plural(a, 'peso')}`, `Monedas de ${plural(b, 'peso')}`],
     units: ['monedas', 'monedas'],
     conclusion: r`Hay $${x0}$ monedas de ${monT(a)} y $${y0}$ de ${monT(b)}. Comprobación: $${x0} + ${y0} = ${N}$ y $${a}(${x0}) + ${b}(${y0}) = ${T}$.`,
     hints: [MODEL_HINT, r`Una ecuación cuenta monedas; la otra suma pesos (valor de cada moneda por cuántas hay).`],
@@ -446,7 +446,7 @@ function numeros(rng: Rng, level: Level): Problem {
   const rel =
     c === 0
       ? r`El número mayor es ${veces} del menor.`
-      : r`El número mayor es ${c > 0 ? `${c} unidades más que` : `${-c} unidades menos que`} ${veces} del menor.`;
+      : r`El número mayor es ${plural(Math.abs(c), 'unidad', 'unidades')} ${c > 0 ? 'más' : 'menos'} que ${veces} del menor.`;
   return build({
     variant: 'relaciones',
     statement: r`La suma de dos números es ${S}. ${rel} ¿Cuáles son los números?`,

@@ -651,7 +651,7 @@ $$\mathbf{u} \cdot \mathbf{v} = \|\mathbf{u}\|\,\|\mathbf{v}\| \cos\theta, \qqua
     kinesthetic: {
       activity: r`**Con el deslizador.** Fija $\mathbf{u} = \langle 4, 0 \rangle$ y mueve $\mathbf{v}$ (de magnitud $3$) cambiando el ángulo $a$. Antes de mover, **predice**: ¿para qué ángulo el producto punto es máximo? ¿para cuál vale cero? ¿qué signo tiene cuando el ángulo pasa de $90^\circ$? Compruébalo con las lecturas.
 
-**Con una caja.** Toma una caja de cartón (o un dado) y coloca una esquina como origen. La arista a lo largo de $x$ es $\mathbf{u} = \langle 1, 0, 0 \rangle$ y la diagonal de la caja es $\mathbf{v} = \langle 1, 1, 1 \rangle$. Calcula en papel el ángulo entre ambos y luego mídelo con un transportador entre la arista y la diagonal (aprieta un hilo a lo largo de la diagonal). ¿Coinciden? (Pista: debe quedar cerca de $54.7^\circ$.)`,
+**Con una caja.** Toma un dado o una caja en forma de cubo y coloca una esquina como origen. La arista a lo largo de $x$ es $\mathbf{u} = \langle 1, 0, 0 \rangle$ y la diagonal de la caja es $\mathbf{v} = \langle 1, 1, 1 \rangle$. Calcula en papel el ángulo entre ambos y luego mídelo con un transportador entre la arista y la diagonal (aprieta un hilo a lo largo de la diagonal). ¿Coinciden? (Pista: debe quedar cerca de $54.7^\circ$.)`,
       explore: {
         params: [{ name: 'a', label: r`a`, min: 0, max: 180, step: 15, value: 60 }],
         graph: graph({

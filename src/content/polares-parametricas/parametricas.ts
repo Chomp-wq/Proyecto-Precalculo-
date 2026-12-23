@@ -538,7 +538,7 @@ Eliminar el parámetro es despejar $t$ de una ecuación y sustituirlo en la otra
     },
 
     kinesthetic: {
-      activity: r`Abre la exploración de la elipse $x = a\cos t$, $y = b\sen t$ y haz esto en orden. 1) Con $a = 3$ y $b = 2$ mueve el punto con el deslizador $k$ (es el valor del parámetro) y apunta, en una tabla, $x$ y $y$ para $k = 0, 1.5, 3, 4.5$. 2) **Predice** qué pasa si pones $a = b$; después compruébalo. 3) Observa la tercera lectura: $\frac{x^{2}}{a^{2}} + \frac{y^{2}}{b^{2}}$. ¿Qué valor tiene siempre? ¿Por qué eso es eliminar el parámetro? 4) Encuentra valores de $a$ y $b$ para los que la curva sea más ancha que alta.`,
+      activity: r`Abre la exploración de la elipse $x = a\cos t$, $y = b\sen t$ y haz esto en orden. 1) Con $a = 3$ y $b = 2$ mueve el punto con el deslizador $t$ (el parámetro) y apunta, en una tabla, $x$ y $y$ para $t = 0, 1.6, 3, 4.6$. 2) **Predice** qué pasa si pones $a = b$; después compruébalo. 3) Observa la tercera lectura: $\frac{x^{2}}{a^{2}} + \frac{y^{2}}{b^{2}}$. ¿Qué valor tiene siempre? ¿Por qué eso es eliminar el parámetro? 4) Encuentra valores de $a$ y $b$ para los que la curva sea más ancha que alta.`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: 1, max: 5, step: 0.5, value: 3 },
@@ -562,7 +562,7 @@ Eliminar el parámetro es despejar $t$ de una ecuación y sustituirlo en la otra
           { label: r`$y = b\sen t$`, expr: 'b*sin(k)', decimals: 2 },
           { label: r`$\frac{x^{2}}{a^{2}} + \frac{y^{2}}{b^{2}}$`, expr: '(a*cos(k))^2/a^2 + (b*sin(k))^2/b^2', decimals: 2 },
         ],
-        prompt: r`El punto \rojo{rojo} está en $t = k$. Mira cómo cambian sus coordenadas: \naranja{$x$} y \verde{$y$}. La tercera lectura vale lo mismo siempre.`,
+        prompt: r`El punto \rojo{rojo} es el del valor de $t$ que elijas. Mira cómo cambian sus coordenadas: \naranja{$x$} y \verde{$y$}. La tercera lectura vale lo mismo siempre.`,
       },
     },
 

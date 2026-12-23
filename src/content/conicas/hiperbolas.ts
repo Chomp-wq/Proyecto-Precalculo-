@@ -445,7 +445,7 @@ export default defineTopic({
   id: 'conicas/hiperbolas',
 
   lesson: {
-    intro: r`Una **hipérbola** es el conjunto de puntos cuya diferencia de distancias a dos puntos fijos, los **focos**, es constante. Tiene dos ramas separadas que se acercan a dos rectas, las **asíntotas**. Centrada en el origen se escribe $\frac{x^2}{a^2} - \frac{y^2}{b^2} = 1$ (o con $y^2$ primero), y de $a$ y $b$ salen vértices, focos y asíntotas. Se usa, por ejemplo, para ubicar el origen de un sonido con dos micrófonos.`,
+    intro: r`Una **hipérbola** es el conjunto de puntos cuya diferencia de distancias a dos puntos fijos, los **focos**, es constante. Tiene dos ramas separadas que se acercan a dos rectas, las **asíntotas**. Centrada en el origen se escribe $\frac{x^2}{a^2} - \frac{y^2}{b^2} = 1$ (o con $y^2$ primero), y de $a$ y $b$ salen vértices, focos y asíntotas. Se usa, por ejemplo, para ubicar el origen de un sonido con varios micrófonos.`,
 
     visual: {
       text: r`La \azul{curva azul} es $\azul{\dfrac{x^2}{9} - \dfrac{y^2}{16} = 1}$: dos ramas que abren a los lados. Los \verde{vértices} están en $(\pm\verde{3}, 0)$, así que $\verde{a} = 3$. El rectángulo punteado tiene \verde{a} de semiancho y \naranja{b = 4} de semialto. Sus diagonales, prolongadas, son las \morado{asíntotas} $y = \pm\frac{4}{3}x$: la curva se pega a ellas sin tocarlas.

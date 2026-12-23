@@ -41,6 +41,8 @@ export class EngineCore {
   practice: { readonly topicId: string } | null = null;
   /** Se está corrigiendo el reloj: durante ese rato un «retroceso» es lo esperado. */
   fixingClock = false;
+  /** Cuántas veces se corrigió: lo que una sesión recuerde de la hora anterior ya no vale. */
+  clockFixes = 0;
   undo: UndoRecord | null = null;
   undoWrite: Promise<unknown> = Promise.resolve();
   snapCache: { snap: EngineSnapshot; validUntil: number } | null = null;
@@ -374,6 +376,7 @@ export class EngineCore {
       r.consecLapses = 0;
     }
     r.stuckAt = null;
+    delete this.state.ledger.review[id];
     // Primer repaso: 3 días si salió con soltura, 1 si costó.
     scheduleFirst(r, t, 0, memoryFactor(this.state), opts.smooth && !wasReview ? 3 : 1);
     r.firstDays = r.stability;
@@ -387,6 +390,7 @@ export class EngineCore {
     r.consecLapses = 0;
     r.p = Math.min(r.p, 0.4);
     r.due = null;
+    this.state.ledger.review[id] = true;
     this.log('to-review', id, { why });
   }
 

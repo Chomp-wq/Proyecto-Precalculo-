@@ -503,7 +503,7 @@ $$a(x - x_0) + b(y - y_0) + c(z - z_0) = 0 \quad\Longleftrightarrow\quad ax + by
     },
 
     kinesthetic: {
-      activity: r`**Con una hoja y un lápiz.** Apoya una hoja sobre la mesa (es un plano) y sostén un lápiz derecho, perpendicular a ella: el lápiz es la normal. Inclina la hoja y mantén el lápiz perpendicular: ¿cómo cambian los números $(a, b, c)$ de la normal? Ahora marca tres puntos sobre la hoja con tu dedo, une dos de ellos con una flecha imaginaria desde el primero y comprueba que el lápiz es perpendicular a esas dos flechas.
+      activity: r`**Con una hoja y un lápiz.** Apoya una hoja sobre la mesa (es un plano) y sostén un lápiz derecho, perpendicular a ella: el lápiz es la normal. Inclina la hoja y mantén el lápiz perpendicular: ¿cómo cambian los números $(a, b, c)$ de la normal? Ahora marca tres puntos sobre la hoja con tu dedo, une el primero con cada uno de los otros dos con flechas imaginarias y comprueba que el lápiz es perpendicular a esas dos flechas.
 
 **Con el deslizador.** La figura corta el plano $ax + y + z = 6$ con el piso $z = h$: la sección es una recta en el plano $xy$. **Predice** antes de mover: si subes $h$, ¿la recta se desplaza hacia arriba o hacia abajo? ¿Cambia su inclinación? ¿Y si cambias $a$? ¿Por qué las secciones a distintas alturas son paralelas?`,
       explore: {

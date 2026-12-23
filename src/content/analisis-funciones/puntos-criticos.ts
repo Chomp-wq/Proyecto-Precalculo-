@@ -368,7 +368,7 @@ export default defineTopic({
   id: 'analisis-funciones/puntos-criticos',
 
   lesson: {
-    intro: r`Un **número crítico** de $f$ es un valor $c$ del dominio de $f$ donde $f'(c) = 0$ o donde $f'(c)$ no existe. Son los únicos lugares donde una función puede cambiar de sentido (pasar de subir a bajar, o al revés), así que son los candidatos a máximos y mínimos. Encontrarlos es el primer paso de todo el análisis de una función.`,
+    intro: r`Un **número crítico** de $f$ es un valor $c$ del dominio de $f$ donde $f'(c) = 0$ o donde $f'(c)$ no existe. En un intervalo donde la función está definida y es continua, son los únicos lugares donde puede cambiar de sentido (pasar de subir a bajar, o al revés), así que son los candidatos a máximos y mínimos. Encontrarlos es el primer paso de todo el análisis de una función.`,
 
     visual: {
       text: r`Los puntos \rojo{rojos} marcan los números críticos. En la primera gráfica, la tangente \verde{verde} es **horizontal** en cada punto rojo: ahí $f'(c) = 0$. En la segunda, la curva tiene una **esquina**: no hay una sola tangente, así que $f'(c)$ **no existe**, pero el punto está en la gráfica, y por eso $c$ es crítico. En la tercera, la recta \naranja{naranja} $x = 0$ no pertenece al dominio: esa curva no tiene punto en $x = 0$, así que $0$ **no** es número crítico; solo lo son $\rojo{x = \pm 1}$.`,

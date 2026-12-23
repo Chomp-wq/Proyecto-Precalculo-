@@ -16,6 +16,8 @@ import s from './exam.module.css';
 /** Tras cambiar de pregunta se ignoran los toques este tiempo (un doble toque no contesta la siguiente). */
 export const TAP_LOCK_MS = 400;
 const TICK_MS = 500;
+/** Con esto o menos en el reloj, lo escrito se guarda solo (deja margen para varios avisos del reloj). */
+const AUTOSAVE_MS = 2000;
 /** El último resultado, para poder volver a las soluciones después de abrir un tema. */
 const lastResult = new WeakMap<Engine, MockView>();
 
@@ -173,6 +175,17 @@ function Question({ view, session, notice, onDismissNotice, onView, onLeave, lim
   };
   useE2EExercise(problem, setValue);
 
+  // Al vencer el tiempo se califica lo que hay en el motor: lo escrito completo se guarda justo antes.
+  // Una respuesta ya guardada no se cambia sola (la edición podría estar a medias).
+  const lastCall = view.leftMs !== null && view.leftMs <= AUTOSAVE_MS && view.answer === null;
+  useEffect(() => {
+    if (!lastCall || !dirty) return;
+    const r = session.answer(value!);
+    // Guardar pasa a otra pregunta: se regresa a esta.
+    if (!r.invalid) onView(session.goTo(view.current));
+  }, [lastCall, dirty, value]);
+  const lastMinute = view.leftMs !== null && view.leftMs <= 60_000;
+
   useEffect(() => {
     strip.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   }, []);
@@ -223,6 +236,13 @@ function Question({ view, session, notice, onDismissNotice, onView, onLeave, lim
         progress={{ value: answered / view.total, label: 'Preguntas contestadas', text: `Pregunta ${view.current + 1} de ${view.total}` }}
         banner={
           <>
+            {lastMinute && (
+              <p className={s.hurry}>
+                {view.answer !== null && dirty
+                  ? 'Queda menos de 1 minuto: guarda tu cambio.'
+                  : 'Queda menos de 1 minuto. Si se acaba el tiempo, se califica lo que esté completo.'}
+              </p>
+            )}
             {notice && <FeedbackPanel verdict="voided" message="Saliste de la app, así que cambiamos la pregunta que tenías abierta. Contéstala de nuevo." />}
             <nav className={s.strip} ref={strip} aria-label="Preguntas">
               {view.items.map((it, i) => (

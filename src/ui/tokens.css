@@ -11,11 +11,11 @@
   --primary: #4338ca;
   --on-primary: #ffffff;
   --primary-soft: #eef0ff;
-  --success: #15803d;
+  --success: #126e35;
   --success-soft: #e3f6ea;
   --danger: #b91c1c;
   --danger-soft: #fdeaea;
-  --warning: #b45309;
+  --warning: #9f4807;
   --warning-soft: #fff1de;
   --overlay: rgba(16, 16, 32, 0.5);
   --shadow-sm: 0 1px 2px rgba(27, 27, 47, 0.06), 0 1px 3px rgba(27, 27, 47, 0.06);
@@ -26,15 +26,15 @@
   --m-visual-soft: #e6eeff;
   --m-auditory: #7e22ce;
   --m-auditory-soft: #f3e8ff;
-  --m-reading: #15803d;
+  --m-reading: #126e35;
   --m-reading-soft: #e3f6ea;
-  --m-kinesthetic: #b45309;
+  --m-kinesthetic: #9f4807;
   --m-kinesthetic-soft: #ffedd5;
 
   --c-azul: #1d4ed8;
   --c-rojo: #b91c1c;
-  --c-verde: #15803d;
-  --c-naranja: #b45309;
+  --c-verde: #126e35;
+  --c-naranja: #9f4807;
   --c-morado: #7e22ce;
   --c-rosa: #be185d;
   --c-cian: #0e7490;
@@ -58,7 +58,7 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --max-w: 640px;
-  --focus: 0 0 0 3px rgba(67, 56, 202, 0.45);
+  --focus: 0 0 0 3px rgba(67, 56, 202, 0.75);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -99,7 +99,7 @@
     --c-rosa: #f9a8d4;
     --c-cian: #67e8f9;
     --c-gris: #a3a3bf;
-    --focus: 0 0 0 3px rgba(139, 147, 255, 0.6);
+    --focus: 0 0 0 3px rgba(139, 147, 255, 0.75);
   }
 }
 
@@ -140,7 +140,7 @@
   --c-rosa: #f9a8d4;
   --c-cian: #67e8f9;
   --c-gris: #a3a3bf;
-  --focus: 0 0 0 3px rgba(139, 147, 255, 0.6);
+  --focus: 0 0 0 3px rgba(139, 147, 255, 0.75);
 }
 
 /* Reducir animaciones (ajuste de accesibilidad). */
@@ -165,6 +165,11 @@
   --success: #0b5a28;
   --danger: #8f1111;
   --warning: #7a3a05;
+  --m-reading: #0b5a28;
+  --m-kinesthetic: #7a3a05;
+  --c-verde: #0b5a28;
+  --c-naranja: #7a3a05;
+  --c-cian: #155e75;
   --focus: 0 0 0 3px #000000;
 }
 @media (prefers-color-scheme: dark) {
@@ -177,6 +182,11 @@
     --success: #7ff0a6;
     --danger: #ffb0b0;
     --warning: #ffd0a0;
+    --m-reading: #4ade80;
+    --m-kinesthetic: #fdba74;
+    --c-verde: #4ade80;
+    --c-naranja: #fdba74;
+    --c-cian: #67e8f9;
     --focus: 0 0 0 3px #ffffff;
   }
 }
@@ -189,6 +199,11 @@
   --success: #7ff0a6;
   --danger: #ffb0b0;
   --warning: #ffd0a0;
+  --m-reading: #4ade80;
+  --m-kinesthetic: #fdba74;
+  --c-verde: #4ade80;
+  --c-naranja: #fdba74;
+  --c-cian: #67e8f9;
   --focus: 0 0 0 3px #ffffff;
 }
 :root[data-contrast='high'] button,

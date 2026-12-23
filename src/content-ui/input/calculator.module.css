@@ -11,3 +11,12 @@
 .expr { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .value { font-weight: 600; white-space: nowrap; }
 .keys { margin: 0 -20px calc(-20px - var(--safe-bottom)); }
+
+/* Teléfono en horizontal: la operación a la izquierda y el teclado a la derecha; en columna no cabe. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); align-items: start; column-gap: 10px; }
+  .calc > * { grid-column: 1; min-width: 0; }
+  .calc > .keys { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
+  .keys > [data-kbd-dock] > [data-math-dock] { height: 60vh; min-height: 0; padding-bottom: 4px; }
+  .history { max-height: 30vh; }
+}

@@ -319,7 +319,7 @@ function cablesFigure(a1: number, a2: number) {
       { from: [-4, 0], to: [4, 0], dashed: true, color: 'gris' },
       { from: [0, 0], to: p1, arrow: true, color: 'azul', label: r`\vec{T_1}` },
       { from: [0, 0], to: p2, arrow: true, color: 'naranja', label: r`\vec{T_2}` },
-      { from: [0, 0], to: [0, -2.6], arrow: true, color: 'rojo', label: r`\vec{W}` },
+      { from: [0, 0], to: [0, -3.2], arrow: true, color: 'rojo', label: r`\vec{W}` },
     ],
     points: [{ x: 0, y: 0, color: 'gris' }],
     arcs: [
@@ -517,11 +517,11 @@ En la segunda, tres fuerzas actúan sobre un mismo objeto en equilibrio. Al dibu
     },
 
     kinesthetic: {
-      activity: r`Un avión vuela con velocidad $\vec{u} = \langle 4, 2 \rangle$ y tú controlas el viento $\vec{w} = \langle u, v \rangle$ con los deslizadores $u$ y $v$. Intenta conseguir, sin mirar la respuesta: 1) una velocidad resultante que apunte exactamente al **este** (segunda componente $0$); 2) una que apunte exactamente al **norte** (primera componente $0$); 3) la mayor rapidez posible. Antes de cada intento, **predice** qué viento necesitas; después comprueba con las lecturas y explica qué operación hiciste.`,
+      activity: r`Un avión vuela con velocidad $\vec{u} = \langle 4, 2 \rangle$ y tú controlas el viento $\vec{w} = \langle w_1, w_2 \rangle$ con los deslizadores $w_1$ y $w_2$. Intenta conseguir, sin mirar la respuesta: 1) una velocidad resultante que apunte exactamente al **este** (segunda componente $0$); 2) una que apunte exactamente al **norte** (primera componente $0$); 3) la mayor rapidez posible. Antes de cada intento, **predice** qué viento necesitas; después comprueba con las lecturas y explica qué operación hiciste.`,
       explore: {
         params: [
-          { name: 'u', label: 'u', min: -4, max: 4, step: 1, value: 2 },
-          { name: 'v', label: 'v', min: -4, max: 4, step: 1, value: -1 },
+          { name: 'u', label: 'w_1', min: -4, max: 4, step: 1, value: 2 },
+          { name: 'v', label: 'w_2', min: -4, max: 4, step: 1, value: -1 },
         ],
         graph: graph({
           x: [-5, 10],
@@ -562,7 +562,7 @@ En la segunda, tres fuerzas actúan sobre un mismo objeto en equilibrio. Al dibu
         why: r`En equilibrio, la suma de las tres fuerzas es cero, así que la fuerza que falta es el **opuesto** de la suma de las otras dos: se cambia el signo de las dos componentes.`,
       },
       {
-        wrong: r`Un letrero de $W$ N de dos cables iguales: $T = \frac{W}{2}$.`,
+        wrong: r`Un letrero de $W$ N colgado de dos cables iguales: $T = \frac{W}{2}$.`,
         right: r`$T = \frac{W}{2\sen\alpha}$, mayor que $\frac{W}{2}$ porque $\sen\alpha < 1$`,
         why: r`Solo la componente **vertical** de cada tensión sostiene el peso, y esa componente es $T\sen\alpha$, menor que $T$. Por eso cada cable debe tirar con más de la mitad del peso.`,
       },

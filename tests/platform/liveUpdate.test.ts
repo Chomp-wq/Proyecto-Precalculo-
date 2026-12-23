@@ -4,6 +4,7 @@ import {
   CHECK_INTERVAL_MS,
   NEEDS_APK_TEXT,
   OTA_APP,
+  WAITING_WIFI_TEXT,
   bundleUrl,
   compareSemver,
   createLiveUpdate,
@@ -334,6 +335,18 @@ describe('solo con Wi-Fi e información de la versión', () => {
     const b = make(() => 'wifi', st);
     await b.lu.init();
     expect(b.lu.getState().wifiOnly).toBe(true);
+  });
+
+  it.each([undefined, 'unknown'])('red %s con «solo Wi-Fi»: sola no gasta datos; con el botón sí descarga', async (net) => {
+    const { lu, calls } = make(() => net);
+    await lu.init();
+    await lu.setWifiOnly(true);
+    await lu.autoCheck();
+    expect(calls).toEqual(['check']);
+    expect(lu.getState().status).toEqual({ kind: 'waiting-wifi', version: '1.0.1' });
+    expect(WAITING_WIFI_TEXT).toContain('Buscar actualizaciones');
+    await lu.checkNow();
+    expect(calls).toContain('download:1.0.1');
   });
 
   it('al apagarlo mientras esperaba, descarga', async () => {

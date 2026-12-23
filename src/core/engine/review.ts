@@ -367,6 +367,7 @@ export class ReviewSessionImpl implements ReviewSession {
     // Siempre otros números, también al suspender.
     q.items[q.cur].seed = core.seed();
     q.reseed = false;
+    q.retried = false;
     if (q.voids >= MAX_VOIDS) {
       q.suspendedUntil = core.time() + SUSPEND_MS;
       this.problem = null;

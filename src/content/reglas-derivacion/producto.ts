@@ -382,7 +382,7 @@ $$\frac{d}{dx}\left[u(x)\,v(x)\right] = u'(x)\,v(x) + u(x)\,v'(x).$$
     },
 
     kinesthetic: {
-      activity: r`En el rectángulo, mueve $u$ y $v$ (los lados) y $u'$ y $v'$ (qué tan rápido crece cada lado). Las franjas \naranja{naranja} y \verde{verde} y la esquina \morado{morada} muestran el aumento de área al avanzar medio paso. **Predice** antes de mover: si $u'$ aumenta, ¿qué franja crece? Después compara las dos lecturas: el cambio de área cada unidad de $x$ se parece a $u'v + uv'$ y no a $u'v'$. ¿Qué pasa con la esquina cuando haces el paso más pequeño?`,
+      activity: r`En el rectángulo, mueve $u$ y $v$ (los lados) y $u'$ y $v'$ (qué tan rápido crece cada lado). Las franjas \naranja{naranja} y \verde{verde} y la esquina \morado{morada} muestran el aumento de área al avanzar medio paso. **Predice** antes de mover: si $u'$ aumenta, ¿qué franja crece? Después divide la lectura «área nueva menos área vieja» entre $0.5$ y compárala con las otras dos: se parece a $u'v + uv'$ y no a $u'v'$. En papel, repite con un paso de $0.1$: ¿qué pasa con la esquina?`,
       explore: {
         params: [
           { name: 'u', label: 'u', min: 1, max: 4, step: 0.5, value: 3 },

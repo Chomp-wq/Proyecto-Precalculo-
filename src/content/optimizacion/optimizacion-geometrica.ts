@@ -623,7 +623,7 @@ El área es $A = \verde{x}\,\naranja{y} = x(40 - 2x)$. En la segunda figura la c
 - Volumen fijo: se despeja una altura en función de la base. Cerca fija: se despeja un lado.`,
       terms: [
         { term: 'Función objetivo', def: r`La cantidad que se quiere hacer máxima o mínima, escrita como función de una sola variable.` },
-        { term: 'Restricción', def: r`Condición que ligan las variables (perímetro fijo, volumen fijo…) y permite eliminar una de ellas.` },
+        { term: 'Restricción', def: r`Condición que liga las variables (perímetro fijo, volumen fijo…) y permite eliminar una de ellas.` },
         { term: 'Punto crítico', def: r`Valor $x$ del dominio donde $f'(x) = 0$ o $f'$ no existe.` },
       ],
     },

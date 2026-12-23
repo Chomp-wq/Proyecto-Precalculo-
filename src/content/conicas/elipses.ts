@@ -569,7 +569,7 @@ En ambos casos $c^2 = a^2 - b^2$ y la **excentricidad** es $e = \dfrac{c}{a}$, c
     },
 
     kinesthetic: {
-      activity: r`Mueve los deslizadores $a$ y $c$ y observa la elipse, sus focos rojos y el triángulo rectángulo morado. **Predice antes de mirar** el valor de $b$ que aparece en la lectura. Luego: 1) deja $a = 5$ y lleva $c$ a $0$: ¿qué figura queda? ¿cuánto vale $e$?; 2) con $a = 5$ sube $c$ poco a poco hasta $3.5$: ¿qué pasa con $b$ y con la forma de la elipse?; 3) predice $b$ para $a = 5$ y $c = 3$, y compruébalo; 4) encuentra otra pareja $(a, c)$ en la que $b$ salga entero. Escribe qué relación entre $a$, $b$ y $c$ descubriste.`,
+      activity: r`Mueve los deslizadores $a$ y $c$ y observa la elipse, sus focos rojos y el segmento morado. **Predice antes de mirar** el valor de $b$ que aparece en la lectura. Luego: 1) deja $a = 5$ y lleva $c$ a $0$: ¿qué figura queda? ¿cuánto vale $e$?; 2) con $a = 5$ sube $c$ poco a poco hasta $3.5$: ¿qué pasa con $b$ y con la forma de la elipse?; 3) predice $b$ para $a = 5$ y $c = 3$, y compruébalo; 4) encuentra otra pareja $(a, c)$ en la que $b$ salga entero. Escribe qué relación entre $a$, $b$ y $c$ descubriste.`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: 4, max: 7, step: 0.5, value: 5 },

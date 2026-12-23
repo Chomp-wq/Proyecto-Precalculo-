@@ -589,7 +589,7 @@ $$\verde{(-\infty, 2) \cup (2, \infty)}$$`,
     },
 
     kinesthetic: {
-      activity: r`Tienes la gráfica de $f(x) = \dfrac{1}{(x - a)(x - b)}$ con dos deslizadores, $a$ y $b$. **Antes de mover nada**, predice dónde se cortará la gráfica y en cuántos intervalos será continua. Mueve $a$ y $b$ para comprobar. Luego: 1) acerca $b$ a $a$ hasta que casi se junten: ¿qué pasa con el intervalo de en medio? 2) Escribe a mano los tres intervalos de continuidad para tres posiciones distintas. 3) ¿Qué ecuación tienes que resolver para saber dónde se corta la gráfica, sin mirarla?`,
+      activity: r`Tienes la gráfica de $f(x) = \dfrac{1}{(x - a)(x - b)}$ con dos deslizadores, $a$ y $b$. **Antes de mover nada**, predice dónde se cortará la gráfica y en cuántos intervalos será continua. Mueve $a$ y $b$ para comprobar. Luego: 1) acerca $a$ y $b$ todo lo que puedas: ¿qué pasa con el intervalo de en medio? 2) Escribe a mano los tres intervalos de continuidad para tres posiciones distintas. 3) ¿Qué ecuación tienes que resolver para saber dónde se corta la gráfica, sin mirarla?`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: -4, max: 0, step: 0.5, value: -2 },

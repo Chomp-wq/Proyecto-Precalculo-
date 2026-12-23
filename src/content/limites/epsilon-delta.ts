@@ -355,7 +355,7 @@ En la segunda figura la tolerancia es más estricta, $\varepsilon = 1$ (banda $2
               { at: 2.5, color: 'verde', dashed: true },
             ],
             points: [{ x: 2, y: 3, color: 'rojo', label: r`(2, 3)` }],
-            alt: `La misma recta azul con una banda naranja más angosta, entre y igual a dos y y igual a cuatro, y dos rectas verticales verdes más cercanas entre sí, en x igual a uno coma cinco y x igual a dos coma cinco.`,
+            alt: `La misma recta azul con una banda naranja más angosta, entre y igual a dos y y igual a cuatro, y dos rectas verticales verdes más cercanas entre sí, en x igual a uno punto cinco y x igual a dos punto cinco.`,
           }),
           caption: r`$\varepsilon = 1$: ahora basta $|x - 2| < \dfrac{1}{2}$, así que $\delta = \dfrac{1}{2}$.`,
         },

@@ -437,13 +437,13 @@ $$\overrightarrow{PQ} = \langle x_2 - x_1,\ y_2 - y_1 \rangle .$$
       activity: r`Mueve los deslizadores $a$ y $b$ para construir el vector $\vec{v} = \langle a, b \rangle$ y mira cómo cambia su magnitud. Antes de mover, **predice**: 1) ¿qué valores de $a$ y $b$ dan un vector de magnitud $5$? (¡hay varias respuestas!); 2) con $k = 2$, ¿cuánto vale la magnitud de $k\vec{v}$ comparada con la de $\vec{v}$?; 3) pon $k = -1$: ¿qué le pasa a la flecha roja? Anota qué descubriste.`,
       explore: {
         params: [
-          { name: 'a', label: 'a', min: -3, max: 3, step: 1, value: 3 },
-          { name: 'b', label: 'b', min: -3, max: 3, step: 1, value: 2 },
+          { name: 'a', label: 'a', min: -5, max: 5, step: 1, value: 3 },
+          { name: 'b', label: 'b', min: -5, max: 5, step: 1, value: 2 },
           { name: 'k', label: 'k', min: -2, max: 2, step: 0.5, value: 2 },
         ],
         graph: graph({
-          x: [-7, 7],
-          y: [-7, 7],
+          x: [-10, 10],
+          y: [-10, 10],
           equalAspect: true,
           segments: [
             { from: [0, 0], to: ['a', 'b'], arrow: true, color: 'azul' },

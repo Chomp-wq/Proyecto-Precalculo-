@@ -550,7 +550,7 @@ Si el dato es de una derivada de orden mayor ($f''$ dada), integra dos veces: $f
         }),
         readouts: [
           { label: r`$y(1) = 1 + C$`, expr: '1 + C', decimals: 1 },
-          { label: r`Distancia vertical al punto $(1, 4)$`, expr: '4 - (1 + C)', decimals: 1 },
+          { label: r`Lo que falta para llegar a $(1, 4)$: $4 - y(1)$`, expr: '4 - (1 + C)', decimals: 1 },
         ],
         prompt: r`La curva pasa por el punto cuando la distancia vertical vale $0$.`,
       },

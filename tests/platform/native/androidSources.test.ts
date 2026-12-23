@@ -36,6 +36,11 @@ describe('WebView antiguo (nat7)', () => {
     expect(html).toContain('Android System WebView');
     expect(html).not.toContain('<script');
   });
+  it('en Android 7 manda la versión de Chrome: la página lo explica', () => {
+    const html = read('public/webview.html');
+    expect(html).toMatch(/Android 7/);
+    expect(html).toMatch(/activa[^.]*Google Chrome/i);
+  });
 });
 
 describe('manifiesto y app', () => {

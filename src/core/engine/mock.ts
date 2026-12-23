@@ -59,7 +59,7 @@ const passes = (c: CheckResult) => c.verdict === 'correct' || (c.verdict === 'al
 class MockSessionImpl implements MockSession {
   private cache = new Map<Item, { seed: number; problem: Problem }>();
   /** Hora vista por esta sesión, para que atrasar el reloj no detenga el del simulacro. */
-  private seen: { at: number; uptime: number };
+  private seen: { at: number; uptime: number; fixes: number };
   private lastExit = -Infinity;
 
   constructor(
@@ -67,7 +67,7 @@ class MockSessionImpl implements MockSession {
     private m: MockState,
     private contents: Map<string, TopicContent>,
   ) {
-    this.seen = { at: core.time(), uptime: core.deps.uptime() };
+    this.seen = { at: core.time(), uptime: core.deps.uptime(), fixes: core.clockFixes };
     core.active = this;
   }
 
@@ -87,8 +87,10 @@ class MockSessionImpl implements MockSession {
   private now(): number {
     const t = this.core.time();
     const u = this.core.deps.uptime();
-    const at = Math.max(t, this.seen.at + (u - this.seen.uptime));
-    this.seen = { at, uptime: u };
+    const fixes = this.core.clockFixes;
+    // Corregir la fecha ya recorrió `endsAt`: la hora vista antes no cuenta como reloj atrasado.
+    const at = fixes === this.seen.fixes ? Math.max(t, this.seen.at + (u - this.seen.uptime)) : t;
+    this.seen = { at, uptime: u, fixes };
     if (at - t > 1000 && this.m.endsAt !== null) {
       // El reloj del teléfono se atrasó: se descuenta lo que sí ha pasado.
       this.m.endsAt -= at - t;

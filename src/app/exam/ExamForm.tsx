@@ -24,7 +24,7 @@ export function ExamForm({ initial, onDone, onCancel }: ExamFormProps) {
   const snap = useSnapshot();
   const now = useTrustedNow();
   const today = localDay(now());
-  const courses = examCourses(snap);
+  const courses = examCourses(snap, initial?.units);
 
   const [name, setName] = useState(initial?.name ?? '');
   const [date, setDate] = useState(initial && initial.day >= today ? dayToIso(initial.day) : '');

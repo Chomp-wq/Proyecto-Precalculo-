@@ -240,6 +240,7 @@ export class PlacementSession extends BaseQuiz {
     // Siempre otros números, también al suspender.
     pl.cur = { topic: pl.cur.topic, seed: core.seed() };
     pl.reseed = false;
+    pl.retried = false;
     if (pl.voids < MAX_VOIDS) {
       this.problem = core.generate(this.content!, pl.cur.seed, 2);
       this.startedAt = core.deps.uptime();
@@ -291,6 +292,7 @@ export class PlacementSession extends BaseQuiz {
       const r = core.recW(id);
       if (r.s === 'learned' || r.s === 'mastered') continue;
       r.s = 'mastered';
+      delete core.state.ledger.review[id];
       r.p = Math.max(0.85, this.st.p[i]);
       r.learnedAt = t;
       scheduleFirst(r, t, 3);
@@ -510,6 +512,7 @@ export class CheckSession extends BaseQuiz {
     }
     q.items[q.cur].seed = core.seed();
     q.reseed = false;
+    q.retried = false;
     if (q.voids < MAX_VOIDS) this.prepare();
     core.commit();
   }

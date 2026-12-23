@@ -578,7 +578,7 @@ $$a = \|\vec{v}\|\cos\theta, \qquad b = \|\vec{v}\|\sen\theta, \qquad \tan\theta
     },
 
     kinesthetic: {
-      activity: r`Con los deslizadores $m$ (magnitud) y $d$ (ángulo en grados) construye el vector $\vec{v}$. Primero fija $m = 4$ y recorre $d$ desde $0$ hasta $360$ de $30$ en $30$: anota los signos de $a$ y $b$ en cada cuadrante. Después **predice**, antes de mover, qué $d$ da $a = 0$, qué $d$ da $b < 0$ y $a < 0$ a la vez, y qué le pasa a $a$ y $b$ si duplicas $m$. Por último, busca un $d$ con $a = b$: ¿cuántos hay?`,
+      activity: r`Con los deslizadores $m$ (magnitud) y $\theta$ (ángulo en grados) construye el vector $\vec{v}$. Primero fija $m = 4$ y recorre $\theta$ desde $0$ hasta $360$ de $30$ en $30$: anota los signos de $a$ y $b$ en cada cuadrante. Después **predice**, antes de mover, qué $\theta$ da $a = 0$, qué $\theta$ da $b < 0$ y $a < 0$ a la vez, y qué le pasa a $a$ y $b$ si duplicas $m$. Por último, busca un $\theta$ con $a = b$: ¿cuántos hay?`,
       explore: {
         params: [
           { name: 'm', label: 'm', min: 1, max: 6, step: 1, value: 4 },

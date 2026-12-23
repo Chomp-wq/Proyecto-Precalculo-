@@ -162,13 +162,14 @@ function definido(rng: Rng, level: Level): Problem {
     break;
   }
   const flags = [n === p, q === m, m === n, p === q];
+  const count = (k: number, word: string): string => `$${k}$ ${k === 1 ? word : `${word}s`}`;
   const labels = [r`$AB$`, r`$BA$`, r`$A^2$`, r`$B^2$`];
   const correct = flags.map((f, i) => (f ? i : -1)).filter((i) => i >= 0);
   const reasons = [
-    r`$AB$: $A$ tiene $${n}$ columnas y $B$ tiene $${p}$ filas${n === p ? ': coinciden.' : ': no coinciden.'}`,
-    r`$BA$: $B$ tiene $${q}$ columnas y $A$ tiene $${m}$ filas${q === m ? ': coinciden.' : ': no coinciden.'}`,
-    r`$A^2 = AA$: $A$ tiene $${n}$ columnas y $${m}$ filas${m === n ? ': coinciden (es cuadrada).' : ': no coinciden (no es cuadrada).'}`,
-    r`$B^2 = BB$: $B$ tiene $${q}$ columnas y $${p}$ filas${p === q ? ': coinciden (es cuadrada).' : ': no coinciden (no es cuadrada).'}`,
+    r`$AB$: $A$ tiene ${count(n, 'columna')} y $B$ tiene ${count(p, 'fila')}${n === p ? ': coinciden.' : ': no coinciden.'}`,
+    r`$BA$: $B$ tiene ${count(q, 'columna')} y $A$ tiene ${count(m, 'fila')}${q === m ? ': coinciden.' : ': no coinciden.'}`,
+    r`$A^2 = AA$: $A$ tiene ${count(n, 'columna')} y ${count(m, 'fila')}${m === n ? ': coinciden (es cuadrada).' : ': no coinciden (no es cuadrada).'}`,
+    r`$B^2 = BB$: $B$ tiene ${count(q, 'columna')} y ${count(p, 'fila')}${p === q ? ': coinciden (es cuadrada).' : ': no coinciden (no es cuadrada).'}`,
   ];
   return {
     variant: 'definido',

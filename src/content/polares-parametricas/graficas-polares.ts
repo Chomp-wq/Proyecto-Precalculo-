@@ -515,7 +515,7 @@ export default defineTopic({
     visual: {
       text: r`Cada familia tiene una «firma» en la ecuación y una forma en la figura. En los **círculos** (primera figura) no hay sumas: \azul{$r = 3\cos\theta$} se apoya sobre el eje $x$ y \rojo{$r = 3\sen\theta$} sobre el eje $y$. En los **caracoles** (segunda figura) hay una constante más un múltiplo de coseno o seno: si los dos números son iguales, como en la \azul{cardioide $r = 2 + 2\cos\theta$}, aparece una punta en el polo; si $a < b$, como en el \rojo{caracol $r = 1 + 2\cos\theta$}, aparece un lazo interior.
 
-La **rosa** \verde{$r = 3\cos 2\theta$} tiene $2n = 4$ pétalos porque $n = 2$ es par, y la **lemniscata** \morado{$r^2 = 9\cos 2\theta$} es un ocho acostado con dos lazos. Observa que el coseno estira la curva a lo largo del eje horizontal y el seno a lo largo del vertical.`,
+La **rosa** \verde{$r = 3\cos 2\theta$} tiene $2n = 4$ pétalos porque $n = 2$ es par, y la **lemniscata** \morado{$r^2 = 9\cos 2\theta$} es un ocho acostado con dos lazos. En círculos y caracoles, el coseno estira la curva a lo largo del eje horizontal y el seno a lo largo del vertical.`,
       figures: [
         {
           figure: graph({
@@ -576,7 +576,7 @@ La **rosa** \verde{$r = 3\cos 2\theta$} tiene $2n = 4$ pétalos porque $n = 2$ e
         'Si es un número más o menos otro número por coseno o seno de theta, es un caracol; y cuando los dos números son iguales, el caracol se vuelve una cardioide, que parece un corazón con una punta en el origen. ' +
         'Si theta aparece multiplicada por un entero dentro del coseno o del seno, es una rosa: con un entero impar tiene ese mismo número de pétalos, y con un entero par tiene el doble. ' +
         'Y si erre está elevada al cuadrado y adentro hay un ángulo doble, es una lemniscata, que parece un ocho acostado. ' +
-        'Una última pista: el coseno estira la curva a lo largo del eje horizontal, y el seno, a lo largo del vertical.',
+        'Una última pista: en círculos y caracoles, el coseno estira la curva a lo largo del eje horizontal, y el seno, a lo largo del vertical.',
       mnemonic: 'Constante más trig: caracol. Theta con número: rosa. Erre al cuadrado: ocho acostado.',
       selfTalk: 'Sin mirar, explica en voz alta cómo distinguirías una cardioide de un caracol con lazo solo viendo la ecuación.',
     },
@@ -598,7 +598,7 @@ La **rosa** \verde{$r = 3\cos 2\theta$} tiene $2n = 4$ pétalos porque $n = 2$ e
 
 **Notas.**
 
-- El coseno da simetría respecto al eje polar ($x$); el seno, respecto al eje $y$.
+- En círculos y caracoles, el coseno da simetría respecto al eje polar ($x$); el seno, respecto al eje $y$.
 - El signo de $b$ decide hacia dónde se estira: con $+\cos$ hacia la derecha, con $-\cos$ hacia la izquierda; con $+\sen$ hacia arriba y con $-\sen$ hacia abajo.
 - Una $r$ negativa se dibuja al otro lado del polo; por eso algunas curvas se trazan completas al recorrer $\theta$ de $0$ a $2\pi$.`,
       terms: [
@@ -610,7 +610,7 @@ La **rosa** \verde{$r = 3\cos 2\theta$} tiene $2n = 4$ pétalos porque $n = 2$ e
     },
 
     kinesthetic: {
-      activity: r`Mueve los deslizadores $a$ y $b$ de la curva $r = a + b\cos\theta$. **Predice antes de mover:** si pones $a = b$, ¿qué curva saldrá? Compruébalo. Luego haz que $a$ sea menor que $b$ y busca el lazo interior; después sube $a$ hasta que el lazo desaparezca y vuelva un hoyuelo, y luego sigue subiéndola hasta que el hoyuelo desaparezca. Anota cuánto vale $\frac{a}{b}$ (lectura inferior) justo en cada cambio y arma tu propia regla de $\frac{a}{b}$ para cada tipo de caracol.`,
+      activity: r`Mueve los deslizadores $a$ y $b$ de la curva $r = a + b\cos\theta$. **Predice antes de mover:** si pones $a = b$, ¿qué curva saldrá? Compruébalo. Luego haz que $a$ sea menor que $b$ y busca el lazo interior; después sube $a$ hasta que el lazo desaparezca y vuelva un hoyuelo, y luego sigue subiéndola hasta que el hoyuelo desaparezca. Anota cuánto vale $\frac{a}{b}$ (primera lectura) justo en cada cambio y arma tu propia regla de $\frac{a}{b}$ para cada tipo de caracol.`,
       explore: {
         params: [
           { name: 'a', label: r`a`, min: 0.5, max: 4, step: 0.5, value: 2 },

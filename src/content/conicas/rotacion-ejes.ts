@@ -538,7 +538,7 @@ $$\cot 2\theta = \frac{A - C}{B}, \qquad 0^\circ < \theta < 90^\circ.$$
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $h$ (el ángulo de giro, en grados) y observa los ejes girados \naranja{$x'$} y \verde{$y'$} sobre la elipse $3x^{2} + 2xy + 3y^{2} = 8$. Antes de moverlo, **predice** qué ángulo alineará los ejes con la elipse. Luego mira la lectura «coeficiente de $x'y'$»: es el que debe valer $0$. Encuentra el ángulo donde se anula, ¿coincide con lo que da $\cot 2\theta = \frac{A - C}{B}$? Prueba también $h = 0$ y $h = 90$: ¿qué coeficiente tiene $x'y'$ en cada uno y por qué?`,
+      activity: r`Mueve el deslizador $\theta$ (el ángulo de giro, en grados) y observa los ejes girados \naranja{$x'$} y \verde{$y'$} sobre la elipse $3x^{2} + 2xy + 3y^{2} = 8$. Antes de moverlo, **predice** qué ángulo alineará los ejes con la elipse. Luego mira la lectura «coeficiente de $x'y'$»: es el que debe valer $0$. Encuentra el ángulo donde se anula, ¿coincide con lo que da $\cot 2\theta = \frac{A - C}{B}$? Prueba también $\theta = 0^\circ$ y $\theta = 90^\circ$: ¿qué coeficiente tiene $x'y'$ en cada uno y por qué?`,
       explore: {
         params: [{ name: 'h', label: r`\theta\ (^\circ)`, min: 0, max: 90, step: 5, value: 0 }],
         graph: graph({

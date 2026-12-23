@@ -128,7 +128,7 @@ function cambioDireccion(rng: Rng, level: Level): Problem {
     return {
       variant: 'cambio-direccion',
       statement: r`${lead(c.who)}${s.toLatex('t')}$, ${tail}. ¿En qué instante cambia de dirección?`,
-      answer: ans.num(root, { unit: c.tName }),
+      answer: ans.num(root, { unit: c.t }),
       oracle: { kind: 'roots', lhs: v.toExpr('t'), rhs: '0', var: 't' },
       seconds: 70,
       hints: [
@@ -145,7 +145,7 @@ function cambioDireccion(rng: Rng, level: Level): Problem {
         step(
           r`Comprueba que $v$ cambia de signo: es una recta con pendiente positiva (${fmt.num(2 * a)}), así que es negativa antes de $t = ${root}$ y positiva después. La partícula va hacia la izquierda y luego hacia la derecha.`,
         ),
-        step(r`Cambia de dirección en $t = ${root}$ ${c.tName}.`),
+        step(r`Cambia de dirección en $t = ${root}$ ${c.t}.`),
       ],
     };
   }

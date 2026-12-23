@@ -101,6 +101,16 @@ export async function requestReminderPermission(): Promise<'granted' | 'denied'>
   }
 }
 
+/** ¿Ya hay permiso? Solo consulta: sirve para avisar si el recordatorio quedó encendido sin poder sonar. */
+export async function reminderPermissionGranted(): Promise<boolean> {
+  if (!reminderSupported()) return false;
+  try {
+    return (await LocalNotifications.checkPermissions()).display === 'granted';
+  } catch {
+    return false;
+  }
+}
+
 async function apply(settings: ReminderSettings, facts: ReminderFacts, now: number): Promise<void> {
   await LocalNotifications.cancel({ notifications: REMINDER_IDS.map((id) => ({ id })) });
   const list = planReminders(settings, facts, now);

@@ -92,11 +92,11 @@ function crecimiento(rng: Rng, level: Level): Problem {
         solFig,
       ),
       step(
-        r`Recorre la curva de izquierda a derecha y anota el signo en cada tramo: $f'$ es positiva (zona verde) en ${unionTex(pos)} y negativa (zona roja) en ${unionTex(neg)}.`,
+        r`Recorre la curva de izquierda a derecha y anota el signo en cada tramo: $f'$ es positiva (zona verde) en $${unionTex(pos)}$ y negativa (zona roja) en $${unionTex(neg)}$.`,
         r`f'(x) > 0 \text{ en } ${unionTex(pos)}, \qquad f'(x) < 0 \text{ en } ${unionTex(neg)}`,
       ),
       step(
-        r`Por lo tanto $f$ es ${word} en ${unionTex(chosen)}${other.length ? r` (y ${target > 0 ? 'decreciente' : 'creciente'} en ${unionTex(other)})` : ''}. Se escriben abiertos porque en los cruces la tangente es horizontal.`,
+        r`Por lo tanto $f$ es ${word} en $${unionTex(chosen)}$${other.length ? r` (y ${target > 0 ? 'decreciente' : 'creciente'} en $${unionTex(other)}$)` : ''}. Se escriben abiertos porque en los cruces la tangente es horizontal.`,
         r`f \text{ ${word} en } ${unionTex(chosen)}`,
       ),
     ],
@@ -229,7 +229,7 @@ function concavidad(rng: Rng, level: Level): Problem {
         solFig,
       ),
       step(
-        r`Anota el signo de $f''$ en cada tramo: positivo (zona azul) en ${unionTex(up)} y negativo (zona naranja) en ${unionTex(down)}.`,
+        r`Anota el signo de $f''$ en cada tramo: positivo (zona azul) en $${unionTex(up)}$ y negativo (zona naranja) en $${unionTex(down)}$.`,
         r`f'' > 0 \text{ en } ${unionTex(up)}, \qquad f'' < 0 \text{ en } ${unionTex(down)}`,
       ),
       step(

@@ -411,7 +411,7 @@ En el plano complejo (segunda figura) los tres ceros sí aparecen: el \verde{rea
         'Entonces, ¿por qué la gráfica de un polinomio a veces cruza el eje menos veces de lo esperado? Porque la gráfica solo muestra los ceros reales. Los ceros complejos están ahí, pero no se dibujan en el plano normal. ' +
         'Para encontrarlos, el camino es siempre el mismo. Primero buscas un cero racional con los candidatos. Después divides el polinomio entre ese factor, y el grado baja. Repites hasta quedarte con una cuadrática. Si su discriminante es negativo, usas la fórmula general y obtienes dos ceros complejos conjugados. ' +
         'Al final, escribes cada cero como un factor lineal: equis menos el cero. Y no olvides el coeficiente principal.',
-      mnemonic: 'Grado n, n ceros; los complejos vienen en parejas.',
+      mnemonic: 'Grado n, n ceros; si los coeficientes son reales, los no reales vienen en parejas.',
       selfTalk: '¿Por qué la gráfica de un polinomio de grado cinco puede cruzar el eje solo una vez y aun así el polinomio tiene cinco ceros?',
     },
 

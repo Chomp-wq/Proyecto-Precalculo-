@@ -349,12 +349,12 @@ $$S_n = \frac{n}{2}\,(a_1 + a_n) = \frac{n}{2}\bigl(2a_1 + (n - 1)d\bigr).$$
       activity: r`Mueve $a$ (primer término) y $d$ (diferencia común). La gráfica muestra los diez primeros términos y su promedio con una línea punteada. **Predice** antes de mover: si $a = 1$ y $d = 1$, ¿cuánto suman los diez términos? Compruébalo en la lectura de $S_{10}$. Luego busca: 1) valores de $a$ y $d$ para que $S_{10} = 0$ con $d$ distinta de cero; 2) una sucesión con $S_{10} = 100$; 3) qué le pasa a la línea del promedio cuando $d$ es negativa. Comprueba una de tus respuestas a mano con $S = \frac{n}{2}(a_1 + a_n)$.`,
       explore: {
         params: [
-          { name: 'a', label: 'a_1', min: -5, max: 5, step: 1, value: 1 },
+          { name: 'a', label: 'a_1', min: -9, max: 9, step: 1, value: 1 },
           { name: 'd', label: 'd', min: -3, max: 3, step: 1, value: 1 },
         ],
         graph: graph({
           x: [0, 11],
-          y: [-35, 35],
+          y: [-38, 38],
           points: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ x: n, y: `a+${n - 1}*d`, color: 'azul' as const })),
           hlines: [{ at: 'a+4.5*d', color: 'verde', dashed: true, label: r`\text{promedio}` }],
           xLabel: 'n',

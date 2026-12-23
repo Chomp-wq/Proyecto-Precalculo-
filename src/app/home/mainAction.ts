@@ -4,6 +4,7 @@ import { TOPIC_BY_ID } from '@/curriculum/curriculum';
 import { topicHref, uiState, unitTitle } from './topicState';
 
 export type MainAction =
+  | { kind: 'mock'; title: string; why: string; cta: string; href: string }
   | { kind: 'placement'; title: string; why: string; cta: string; href: string }
   | { kind: 'check'; title: string; why: string; cta: string; href: string }
   | {
@@ -25,10 +26,20 @@ export type MainAction =
 
 type Input = Pick<
   EngineSnapshot,
-  'needsPlacement' | 'knowledgeCheck' | 'continueLearning' | 'next' | 'nextReason' | 'plan' | 'status' | 'available' | 'goalProgress' | 'placement'
+  'needsPlacement' | 'knowledgeCheck' | 'continueLearning' | 'next' | 'nextReason' | 'plan' | 'status' | 'available' | 'goalProgress' | 'placement' | 'mockInProgress'
 >;
 
 export function mainAction(snap: Input): MainAction {
+  // Antes que nada: su reloj sigue corriendo y deja en pausa lecciones y formulario.
+  if (snap.mockInProgress) {
+    return {
+      kind: 'mock',
+      title: 'Tienes un simulacro a medias',
+      why: 'Si tiene reloj, sigue corriendo. Mientras no lo termines, las lecciones y el formulario quedan en pausa.',
+      cta: 'Volver al simulacro',
+      href: '/examen/simulacro',
+    };
+  }
   if (snap.needsPlacement) {
     const started = snap.placement.state === 'active' || snap.placement.state === 'suspended';
     return {
@@ -43,9 +54,11 @@ export function mainAction(snap: Input): MainAction {
     const n = snap.knowledgeCheck.learnedSince;
     const days = snap.knowledgeCheck.daysSince;
     const why =
-      snap.knowledgeCheck.reason === 'days' || (n === 0 && days > 0)
-        ? `Pasaron ${days} ${days === 1 ? 'día' : 'días'} desde tu última comprobación. Unas preguntas confirman que lo aprendido sigue firme antes de avanzar.`
-        : `Aprendiste ${n} ${n === 1 ? 'tema' : 'temas'} desde la última comprobación. Unas preguntas confirman que lo aprendido sigue firme antes de seguir con temas nuevos.`;
+      snap.knowledgeCheck.reason === 'tamper' || (n === 0 && days === 0)
+        ? 'Antes de seguir con temas nuevos, unas preguntas confirman que lo aprendido sigue firme.'
+        : snap.knowledgeCheck.reason === 'days' || n === 0
+          ? `Pasaron ${days} ${days === 1 ? 'día' : 'días'} desde tu última comprobación. Unas preguntas confirman que lo aprendido sigue firme antes de avanzar.`
+          : `Aprendiste ${n} ${n === 1 ? 'tema' : 'temas'} desde la última comprobación. Unas preguntas confirman que lo aprendido sigue firme antes de seguir con temas nuevos.`;
     return {
       kind: 'check',
       title: snap.knowledgeCheck.inProgress ? 'Continúa tu comprobación' : 'Toca una comprobación de conocimiento',

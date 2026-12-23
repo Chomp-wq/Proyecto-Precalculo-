@@ -393,7 +393,7 @@ Una **solución** es una terna ordenada $(x, y, z)$ que satisface las tres ecuac
 - Si al eliminar aparece una igualdad falsa como $0 = 5$, el sistema no tiene solución; si aparece $0 = 0$, tiene infinitas. Estos casos se estudian con más detalle en el tema de eliminación de Gauss-Jordan.`,
       terms: [
         { term: 'Terna ordenada', def: r`Lista de tres valores $(x, y, z)$ en ese orden; es la forma de escribir la solución.` },
-        { term: 'Sistema $3 \times 3$', def: r`Sistema de tres ecuaciones lineales con tres incógnitas.` },
+        { term: r`Sistema $3 \times 3$`, def: r`Sistema de tres ecuaciones lineales con tres incógnitas.` },
         { term: 'Eliminación en cascada', def: r`Eliminar una incógnita para reducir el sistema $3 \times 3$ a uno $2 \times 2$, y luego resolverlo.` },
       ],
     },

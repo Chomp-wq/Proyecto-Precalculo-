@@ -381,7 +381,7 @@ El plan siempre es el mismo: $y \;\to\; \ln y \;\to\; \frac{y'}{y} \;\to\; y' = 
               { x: 0.368, y: 0.692, color: 'azul', label: r`\left(\tfrac{1}{e},\ \text{mínimo}\right)` },
               { x: 0.368, y: 0, color: 'rojo' },
             ],
-            alt: 'Gráfica de equis a la equis en azul, que baja hasta un mínimo cerca de cero coma treinta y siete y luego sube, y de su derivada en rojo, que es negativa antes de ese punto, cruza el eje horizontal justo ahí y es positiva después.',
+            alt: 'Gráfica de equis a la equis en azul, que baja hasta un mínimo cerca de cero punto treinta y siete y luego sube, y de su derivada en rojo, que es negativa antes de ese punto, cruza el eje horizontal justo ahí y es positiva después.',
           }),
           caption: r`La curva \azul{azul} es $x^{x}$; la \rojo{roja} es su derivada. Donde la roja vale cero, la azul tiene su mínimo.`,
         },
@@ -423,9 +423,9 @@ $$f'(x) = f(x)\cdot\left(\ln f(x)\right)'.$$
     },
 
     kinesthetic: {
-      activity: r`Con el deslizador $a$ mueves el punto sobre la curva $y = x^{x}$ y ves su recta tangente. **Predice** primero: ¿en qué valor de $a$ la tangente será horizontal? Después muévelo y comprueba con la lectura de $\ln a + 1$. Busca (1) el valor de $a$ donde la pendiente se anula, (2) un valor donde la pendiente es negativa y otro donde es positiva, y (3) la pendiente en $a = 1$. ¿Qué signo tiene $\ln a + 1$ en cada caso, y por qué eso manda sobre el signo de la pendiente?`,
+      activity: r`Con el deslizador $a$ mueves el punto sobre la curva $y = x^{x}$ y ves su recta tangente. **Predice** primero: ¿en qué valor de $a$ la tangente será horizontal? Después muévelo y comprueba con la lectura de $\ln a + 1$. Busca (1) el valor de $a$ donde la pendiente es casi cero, (2) un valor donde la pendiente es negativa y otro donde es positiva, y (3) la pendiente en $a = 1$. ¿Qué signo tiene $\ln a + 1$ en cada caso, y por qué eso manda sobre el signo de la pendiente?`,
       explore: {
-        params: [{ name: 'a', label: 'a', min: 0.1, max: 1.8, step: 0.05, value: 1 }],
+        params: [{ name: 'a', label: 'a', min: 0.1, max: 1.8, step: 0.01, value: 1 }],
         graph: graph({
           x: [0, 2],
           y: [-1, 5],

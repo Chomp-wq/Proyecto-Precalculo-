@@ -10,7 +10,7 @@ export type SaveResult = 'saved' | 'cancelled' | 'failed';
 
 interface DeviceFilesPlugin {
   saveText(o: { name: string; text: string }): Promise<{ result: SaveResult }>;
-  openText(): Promise<{ text?: string | null }>;
+  openText(): Promise<{ text?: string | null; failed?: boolean }>;
   shareText(o: { title: string; text: string }): Promise<{ ok: boolean }>;
   copyText(o: { text: string }): Promise<{ ok: boolean }>;
   readClipboard(): Promise<{ text?: string | null }>;
@@ -71,17 +71,33 @@ function pickFile(): Promise<File | null> {
   });
 }
 
-/** Pide un archivo y devuelve su texto (máx. 2 MB); null si se canceló o no se pudo leer. */
-export async function openText(): Promise<string | null> {
-  if (!canUseFiles()) return null;
+export interface OpenedFile {
+  /** Texto del archivo; null si se canceló o no se pudo leer. */
+  text: string | null;
+  /** true si sí se intentó y falló (pasa de 2 MB, no es texto o no se pudo leer): conviene avisarlo. */
+  failed: boolean;
+}
+
+/** Pide un archivo de texto (máx. 2 MB). */
+export async function openFile(): Promise<OpenedFile> {
+  if (!canUseFiles()) return { text: null, failed: true };
   try {
-    if (native()) return (await DeviceFilesNative.openText()).text ?? null;
+    if (native()) {
+      const r = await DeviceFilesNative.openText();
+      return { text: r.text ?? null, failed: r.failed === true };
+    }
     const file = await pickFile();
-    if (!file || file.size > MAX_BYTES) return null;
-    return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+    if (!file) return { text: null, failed: false };
+    if (file.size > MAX_BYTES) return { text: null, failed: true };
+    return { text: new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()), failed: false };
   } catch {
-    return null;
+    return { text: null, failed: true };
   }
+}
+
+/** Como `openFile`, pero solo el texto. */
+export async function openText(): Promise<string | null> {
+  return (await openFile()).text;
 }
 
 /** Abre el menú «Compartir» del sistema. Devuelve false si no se puede. */

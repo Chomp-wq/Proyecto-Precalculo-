@@ -39,6 +39,7 @@
 
 /* Distribución de ejercicios */
 .layout { height: 100%; display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+.main { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
 .content { width: 100%; max-width: var(--max-w); margin: 0 auto; padding: 16px calc(16px + var(--safe-right)) 24px calc(16px + var(--safe-left)); display: flex; flex-direction: column; gap: 16px; }
 .actions { flex: none; background: var(--surface); border-top: 1px solid var(--border); padding: 10px calc(16px + var(--safe-right)) 10px calc(16px + var(--safe-left)); }
@@ -70,3 +71,23 @@
 .muted { color: var(--text-2); font-size: 14px; }
 .reportList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-wrap: break-word; }
 .reportBtns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Con la letra ampliada en un teléfono pequeño no cabe todo: mientras se escribe, se quita el avance. */
+@media (max-height: 700px) {
+  :global(:root[data-font-size='large']) .kbdOpen .progressWrap,
+  :global(:root[data-font-size='xlarge']) .kbdOpen .progressWrap { display: none; }
+  /* Las acciones, en una sola fila: en dos quitarían el sitio del campo. */
+  :global(:root[data-font-size='xlarge']) .kbdOpen .actions { padding: 6px 8px; }
+  :global(:root[data-font-size='xlarge']) .kbdOpen .actionsInner > div { flex-wrap: nowrap; gap: 6px; }
+  :global(:root[data-font-size='xlarge']) .kbdOpen .actionsInner button { padding-left: 8px; padding-right: 8px; }
+}
+
+/* Teléfono en horizontal: el ejercicio a la izquierda y el teclado, a toda la altura, a la derecha. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .layout { flex-direction: row; }
+  .layout > [data-kbd-dock] { width: 50%; align-self: stretch; }
+  .layout > [data-kbd-dock] > [data-math-dock] { height: 100%; max-width: none; padding-bottom: calc(6px + var(--safe-bottom)); border-top: 0; border-left: 1px solid var(--border); }
+  .kbdOpen .progressWrap { display: none; }
+  .kbdOpen .content { padding-top: 8px; padding-bottom: 8px; gap: 8px; }
+  .kbdOpen .actions { padding-top: 6px; padding-bottom: 6px; }
+}

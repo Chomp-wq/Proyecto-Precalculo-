@@ -401,7 +401,7 @@ $$\frac{\sen(\azul{3x})}{5x} = \frac{3}{5} \cdot \frac{\sen(\azul{3x})}{\naranja
               [r`$\dfrac{\sen x}{x}$`, '0.95885', '0.99833', '0.99998', '1.00000'],
               [r`$\dfrac{1 - \cos x}{x}$`, '0.24483', '0.04996', '0.00500', '0.00050'],
             ],
-            alt: 'Tabla de valores. Para equis igual a cero coma cinco, cero coma uno, cero coma cero uno y cero coma cero cero uno, seno de equis entre equis da cero coma noventa y cinco, cero coma noventa y nueve, casi uno y uno. Uno menos coseno de equis entre equis da cero coma veinticuatro, cero coma cero cinco, cero coma cero cero cinco y cero coma cero cero cero cinco.',
+            alt: 'Tabla de valores. Para equis igual a cero punto cinco, cero punto uno, cero punto cero uno y cero punto cero cero uno, seno de equis entre equis da cero punto noventa y cinco, cero punto noventa y nueve, casi uno y uno. Uno menos coseno de equis entre equis da cero punto veinticuatro, cero punto cero cinco, cero punto cero cero cinco y cero punto cero cero cero cinco.',
           }),
           caption: r`La primera fila tiende a $1$; la segunda, a $0$.`,
         },

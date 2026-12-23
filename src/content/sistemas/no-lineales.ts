@@ -345,7 +345,7 @@ $$\begin{cases} ${parab} \\ ${lineTex(m, n)} \end{cases}$$`,
         [r`Discriminante $b^2 - 4ac$`, ans.num(D)],
         [r`Número de soluciones reales`, ans.num(kk)],
       ]),
-      answerLatex: r`D = ${D},\; ${kk} \text{ soluciones}`,
+      answerLatex: r`D = ${D},\; ${kk} \text{ ${kk === 1 ? 'solución' : 'soluciones'}}`,
       oracle: { kind: 'value', expr: `(${B})^2 - 4*(${A})*(${C})`, part: 0 },
       seconds: 90,
       hints: [
@@ -407,7 +407,7 @@ $$\begin{cases} x^{2} + y^{2} = ${R * R} \\ ${lineTex(m, n)} \end{cases}$$`,
       [r`Discriminante $b^2 - 4ac$`, ans.num(D)],
       [r`Número de soluciones reales`, ans.num(kk)],
     ]),
-    answerLatex: r`D = ${D},\; ${kk} \text{ soluciones}`,
+    answerLatex: r`D = ${D},\; ${kk} \text{ ${kk === 1 ? 'solución' : 'soluciones'}}`,
     oracle: { kind: 'value', expr: `(${B})^2 - 4*(${A})*(${C})`, part: 0 },
     seconds: 110,
     hints: [
@@ -542,7 +542,7 @@ La tercera figura explica por qué el número de soluciones puede ser 0, 1 o 2: 
     },
 
     kinesthetic: {
-      activity: r`Resuelve a mano este sistema: $y = x^2$ y $y = x + 2$. Después comprueba en la exploración. Mueve los deslizadores $m$ y $n$ de la recta $y = mx + n$ frente a la parábola $y = x^2$: 1) busca valores donde la recta corte a la parábola en **dos** puntos; 2) mueve solo $n$ hasta que la recta apenas **toque** la parábola (una solución) y anota $m$, $n$ y el discriminante; 3) sigue moviendo $n$ hasta que no haya puntos. ¿Qué valor tiene el discriminante $m^2 + 4n$ justo en el momento en que la recta es tangente?`,
+      activity: r`Resuelve a mano este sistema: $y = x^2$ y $y = x + 2$. Después comprueba en la exploración. Mueve los deslizadores $m$ y $n$ de la recta $y = mx + n$ frente a la parábola $y = x^2$: 1) busca valores donde la recta corte a la parábola en **dos** puntos; 2) pon $m = 2$ y mueve solo $n$ hasta que la recta apenas **toque** la parábola (una solución) y anota $m$, $n$ y el discriminante; 3) sigue moviendo $n$ hasta que no haya puntos. ¿Qué valor tiene el discriminante $m^2 + 4n$ justo en el momento en que la recta es tangente?`,
       explore: {
         params: [
           { name: 'm', label: 'm', min: -3, max: 3, step: 1, value: 1 },

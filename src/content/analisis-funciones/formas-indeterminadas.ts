@@ -633,7 +633,7 @@ y aplica L’Hôpital.
 $$\lim y = e^{L}.$$
 Si $\lim \ln y = \infty$, entonces $\lim y = \infty$; si $\lim \ln y = -\infty$, entonces $\lim y = 0$.
 
-**Límites que conviene recordar.** $\left(1+\frac{a}{x}\right)^{bx} \to e^{ab}$ cuando $x\to\infty$, y $x^{n}\ln x \to 0$ cuando $x \to 0^{+}$.`,
+**Límites que conviene recordar.** $\left(1+\frac{a}{x}\right)^{bx} \to e^{ab}$ cuando $x\to\infty$, y, si $n > 0$, $x^{n}\ln x \to 0$ cuando $x \to 0^{+}$.`,
       terms: [
         { term: 'Forma indeterminada', def: r`Expresión cuyo límite no se decide sólo por el comportamiento de sus partes: $0\cdot\infty$, $\infty-\infty$, $1^{\infty}$, $0^{0}$, $\infty^{0}$ (además de $\frac{0}{0}$ y $\frac{\infty}{\infty}$).` },
         { term: 'Logaritmo natural de la expresión', def: r`Para $y = f^{g}$, $\ln y = g\ln f$ convierte la potencia en un producto; al final se regresa con $y = e^{\ln y}$.` },
