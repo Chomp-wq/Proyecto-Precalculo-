@@ -167,7 +167,7 @@ function planeOf(s: Surface): Plane {
 function commonSteps(s: Surface): SolutionStep[] {
   return [
     step(r`Calcula la altura de la superficie en el punto: es el punto de tangencia.`, r`f${at2(s.x0, s.y0)} = ${s.z0}`, {
-      prompt: r`¿Cuánto vale $f${at2(s.x0, s.y0)}$?`,
+      prompt: r`¿Cuánto vale $f${at2(s.x0, s.y0)}$, el valor de $z$ en $(x, y) = ${at2(s.x0, s.y0)}$?`,
       answer: ans.num(s.z0),
     }),
     step(r`Deriva parcialmente, con la otra variable constante.`, r`f_x = ${s.fxTex}, \qquad f_y = ${s.fyTex}`),

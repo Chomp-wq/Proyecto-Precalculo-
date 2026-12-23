@@ -177,7 +177,7 @@ function analysisSteps(b: Built): SolutionStep[] {
         ? r`Aísla el factor que se anula, $${factorTex(a, k)}$. Lo que queda es la constante $K$, que fija el signo: cerca de $${aTex}$ se tiene $f(x) = \dfrac{K}{${bareTex([{ root: a, mult: k }])}}$.`
         : r`Aísla el factor que se anula, $${factorTex(a, k)}$, y evalúa todo lo demás en $x = ${aTex}$. Ese valor $K$ fija el signo y cerca de $${aTex}$ se tiene $f(x) \approx \dfrac{K}{${bareTex([{ root: a, mult: k }])}}$.`,
       onlyConst ? r`K = ${fmt.num(K)}` : r`K = ${restTex(f, a)}\Big|_{x = ${aTex}} = ${restSubstTex(f, a)} = ${fmt.num(K)}`,
-      { prompt: onlyConst ? r`¿Cuánto vale $K$?` : r`¿Cuánto vale $K$, es decir, todo lo demás evaluado en $x = ${aTex}$?`, answer: ans.frac(K.n, K.d) },
+      { prompt: onlyConst ? r`Cerca de $x = ${aTex}$, $f(x) = \dfrac{K}{${bareTex([{ root: a, mult: k }])}}$. ¿Cuánto vale $K$?` : r`Cerca de $x = ${aTex}$, $f(x) \approx \dfrac{K}{${bareTex([{ root: a, mult: k }])}}$. ¿Cuánto vale $K$, es decir, todo lo demás evaluado en $x = ${aTex}$?`, answer: ans.frac(K.n, K.d) },
     ),
   );
   return steps;

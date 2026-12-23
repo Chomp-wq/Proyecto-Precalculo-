@@ -304,7 +304,7 @@ function promedio(rng: Rng, level: Level): Problem {
       step(
         r`Calcula el área de la región.`,
         r`A(D) = \iint_D 1\,dA = ${fmt.num(A)}`,
-        { prompt: r`¿Cuánto vale el área de $D$?`, answer: ans.frac(A.n, A.d) },
+        { prompt: r`¿Cuánto vale el área de $D$, la región sobre la que se promedia?`, answer: ans.frac(A.n, A.d) },
         regionFigure(reg.g, 'Región sombreada de azul en el plano equis ye.'),
       ),
       step(r`Integra la función sobre la región, primero en $y$ y luego en $x$.`, r`\iint_D ${temp ? 'T' : 'f'}\,dA = ${regionTex(f, reg.g)} = ${fmt.num(I.value)}`, {

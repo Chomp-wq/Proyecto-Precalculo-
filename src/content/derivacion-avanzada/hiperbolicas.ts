@@ -314,7 +314,7 @@ function derivEntry(rng: Rng, level: Level): DEntry {
         dom: [-2, 2],
         hints: [r`Es un producto: $\left(uv\right)' = u'v + uv'$ con $u = x$ y $v = \cosh x$.`, r`$\left(\cosh x\right)' = \senh x$.`],
         steps: [
-          step(r`Es un producto de $u = x$ y $v = \cosh x$.`, r`u' = 1, \qquad v' = \senh x`, { prompt: r`¿Cuánto vale $v'$?`, answer: D('sinh(x)', [-2, 2]) }),
+          step(r`Es un producto de $u = x$ y $v = \cosh x$.`, r`u' = 1, \qquad v' = \senh x`, { prompt: r`Si $v = \cosh x$, ¿cuánto vale $v'$?`, answer: D('sinh(x)', [-2, 2]) }),
           step(r`Aplica la regla del producto.`, r`f'(x) = u'v + uv' = \cosh x + x\senh x`),
         ],
       };
@@ -327,7 +327,7 @@ function derivEntry(rng: Rng, level: Level): DEntry {
         dom: [-2, 2],
         hints: [r`Es un producto: $\left(uv\right)' = u'v + uv'$ con $u = x^{2}$ y $v = \senh x$.`, r`$\left(\senh x\right)' = \cosh x$.`],
         steps: [
-          step(r`Es un producto de $u = x^{2}$ y $v = \senh x$.`, r`u' = 2x, \qquad v' = \cosh x`, { prompt: r`¿Cuánto vale $v'$?`, answer: D('cosh(x)', [-2, 2]) }),
+          step(r`Es un producto de $u = x^{2}$ y $v = \senh x$.`, r`u' = 2x, \qquad v' = \cosh x`, { prompt: r`Si $v = \senh x$, ¿cuánto vale $v'$?`, answer: D('cosh(x)', [-2, 2]) }),
           step(r`Aplica la regla del producto.`, r`f'(x) = u'v + uv' = 2x\senh x + x^{2}\cosh x`),
         ],
       };
@@ -340,7 +340,7 @@ function derivEntry(rng: Rng, level: Level): DEntry {
         dom: [-2, 2],
         hints: [r`Es un producto: $u = e^{x}$ y $v = \senh x$; $\left(e^{x}\right)' = e^{x}$.`, r`Saca $e^{x}$ como factor común.`],
         steps: [
-          step(r`Es un producto de $u = e^{x}$ y $v = \senh x$.`, r`u' = e^{x}, \qquad v' = \cosh x`, { prompt: r`¿Cuánto vale $v'$?`, answer: D('cosh(x)', [-2, 2]) }),
+          step(r`Es un producto de $u = e^{x}$ y $v = \senh x$.`, r`u' = e^{x}, \qquad v' = \cosh x`, { prompt: r`Si $v = \senh x$, ¿cuánto vale $v'$?`, answer: D('cosh(x)', [-2, 2]) }),
           step(r`Aplica la regla del producto y saca $e^{x}$ como factor común.`, r`f'(x) = e^{x}\senh x + e^{x}\cosh x = e^{x}\left(\senh x + \cosh x\right)`),
         ],
       };
@@ -369,7 +369,7 @@ function derivEntry(rng: Rng, level: Level): DEntry {
       dom: [-1.5, 1.5],
       hints: [r`Es una potencia de una función: $\left(u^{n}\right)' = n\,u^{n-1}\,u'$ con $u = \cosh x$.`, r`$u' = \senh x$.`],
       steps: [
-        step(r`Es una potencia $u^{${n}}$ con $u = \cosh x$ y $u' = \senh x$.`, r`\left(u^{${n}}\right)' = ${n}${n === 2 ? 'u' : `u^{${n - 1}}`}\,u'`, { prompt: r`¿Cuánto vale $u'$?`, answer: D('sinh(x)', [-1.5, 1.5]) }),
+        step(r`Es una potencia $u^{${n}}$ con $u = \cosh x$ y $u' = \senh x$.`, r`\left(u^{${n}}\right)' = ${n}${n === 2 ? 'u' : `u^{${n - 1}}`}\,u'`, { prompt: r`Si $u = \cosh x$, ¿cuánto vale $u'$?`, answer: D('sinh(x)', [-1.5, 1.5]) }),
         step(r`Sustituye $u$ y $u'$.`, r`f'(x) = ${dTexN}${n === 2 ? r`\cosh x` : `\cosh^{${n - 1}}x`}\,\senh x`),
       ],
     };
@@ -382,7 +382,7 @@ function derivEntry(rng: Rng, level: Level): DEntry {
       dom: [-1.5, 1.5],
       hints: [r`Es un producto: $\left(uv\right)' = u'v + uv'$ con $u = \senh x$ y $v = \cosh x$.`, r`Las derivadas se intercambian: $\cosh x$ y $\senh x$.`],
       steps: [
-        step(r`Es un producto de $u = \senh x$ y $v = \cosh x$.`, r`u' = \cosh x, \qquad v' = \senh x`, { prompt: r`¿Cuánto vale $v'$?`, answer: D('sinh(x)', [-1.5, 1.5]) }),
+        step(r`Es un producto de $u = \senh x$ y $v = \cosh x$.`, r`u' = \cosh x, \qquad v' = \senh x`, { prompt: r`Si $v = \cosh x$, ¿cuánto vale $v'$?`, answer: D('sinh(x)', [-1.5, 1.5]) }),
         step(r`Aplica la regla del producto.`, r`f'(x) = \cosh x\cdot\cosh x + \senh x\cdot\senh x = \cosh^{2}x + \senh^{2}x`),
       ],
     };
@@ -395,7 +395,7 @@ function derivEntry(rng: Rng, level: Level): DEntry {
       dom: [-2, 2],
       hints: [r`Es un producto: $u = x$ y $v = \tanh x$.`, r`$\left(\tanh x\right)' = \frac{1}{\cosh^{2}x}$.`],
       steps: [
-        step(r`Es un producto de $u = x$ y $v = \tanh x$.`, r`u' = 1, \qquad v' = \frac{1}{\cosh^{2}x}`, { prompt: r`¿Cuánto vale $v'$?`, answer: D('1/cosh(x)^2', [-2, 2]) }),
+        step(r`Es un producto de $u = x$ y $v = \tanh x$.`, r`u' = 1, \qquad v' = \frac{1}{\cosh^{2}x}`, { prompt: r`Si $v = \tanh x$, ¿cuánto vale $v'$?`, answer: D('1/cosh(x)^2', [-2, 2]) }),
         step(r`Aplica la regla del producto.`, r`f'(x) = \tanh x + \frac{x}{\cosh^{2}x}`),
       ],
     };
@@ -408,7 +408,7 @@ function derivEntry(rng: Rng, level: Level): DEntry {
       dom: [0.3, 3],
       hints: [r`Es un cociente: $\left(\frac{u}{v}\right)' = \frac{u'v - uv'}{v^{2}}$ con $u = \senh x$ y $v = x$.`, r`$\left(\senh x\right)' = \cosh x$.`],
       steps: [
-        step(r`Es un cociente de $u = \senh x$ entre $v = x$.`, r`u' = \cosh x, \qquad v' = 1`, { prompt: r`¿Cuánto vale $u'$?`, answer: D('cosh(x)', [0.3, 3]) }),
+        step(r`Es un cociente de $u = \senh x$ entre $v = x$.`, r`u' = \cosh x, \qquad v' = 1`, { prompt: r`Si $u = \senh x$, ¿cuánto vale $u'$?`, answer: D('cosh(x)', [0.3, 3]) }),
         step(r`Aplica la regla del cociente.`, r`f'(x) = \frac{x\cosh x - \senh x}{x^{2}}`),
       ],
     };
@@ -421,7 +421,7 @@ function derivEntry(rng: Rng, level: Level): DEntry {
       dom: [0.2, 4],
       hints: [r`Regla de la cadena con $\ln u$: $\left(\ln u\right)' = \frac{u'}{u}$, con $u = \senh x$ (definida para $x > 0$).`, r`$u' = \cosh x$.`],
       steps: [
-        step(r`La exterior es $\ln$ y la interior $u = \senh x$ (para $x > 0$), con $u' = \cosh x$.`, r`\left(\ln u\right)' = \frac{u'}{u}`, { prompt: r`¿Cuánto vale $u'$?`, answer: D('cosh(x)', [0.2, 4]) }),
+        step(r`La exterior es $\ln$ y la interior $u = \senh x$ (para $x > 0$), con $u' = \cosh x$.`, r`\left(\ln u\right)' = \frac{u'}{u}`, { prompt: r`Si $u = \senh x$, ¿cuánto vale $u'$?`, answer: D('cosh(x)', [0.2, 4]) }),
         step(r`Sustituye.`, r`f'(x) = \frac{\cosh x}{\senh x}`),
       ],
     };
@@ -433,7 +433,7 @@ function derivEntry(rng: Rng, level: Level): DEntry {
     dom: [-2, 2],
     hints: [r`Escribe $\frac{1}{\cosh x} = \left(\cosh x\right)^{-1}$ y usa la regla de la potencia con la cadena.`, r`$\left(u^{-1}\right)' = -u^{-2}\,u'$, con $u = \cosh x$.`],
     steps: [
-      step(r`Reescribe como potencia: $f = u^{-1}$ con $u = \cosh x$ y $u' = \senh x$.`, r`f'(x) = -u^{-2}\,u'`, { prompt: r`¿Cuánto vale $u'$?`, answer: D('sinh(x)', [-2, 2]) }),
+      step(r`Reescribe como potencia: $f = u^{-1}$ con $u = \cosh x$ y $u' = \senh x$.`, r`f'(x) = -u^{-2}\,u'`, { prompt: r`Si $u = \cosh x$, ¿cuánto vale $u'$?`, answer: D('sinh(x)', [-2, 2]) }),
       step(r`Sustituye $u$ y $u'$.`, r`f'(x) = -\frac{\senh x}{\cosh^{2}x}`),
     ],
   };

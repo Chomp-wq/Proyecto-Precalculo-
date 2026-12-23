@@ -292,7 +292,7 @@ function exponencial(rng: Rng, level: Level): Problem {
       step(
         r`Deriva $f'$ otra vez con la regla del producto: $f''(x) = e^{x}\left(g(x) + g'(x)\right)$, donde $g$ es el factor que acompaña a $e^{x}$ en $f'$.`,
         r`f''(x) = e^{x}\left(${h.toLatex('x')}\right)`,
-        { prompt: r`¿Cuánto vale el paréntesis de $f''(${r1})$, es decir, $g(${r1}) + g'(${r1})$?`, answer: ans.num(vals[0].toNumber()) },
+        { prompt: r`Si $f''(x) = e^{x}\left(g(x) + g'(x)\right)$ con $g(x) = ${g.toLatex('x')}$, ¿cuánto vale el paréntesis de $f''(${r1})$, es decir, $g(${r1}) + g'(${r1})$?`, answer: ans.num(vals[0].toNumber()) },
       ),
       step(
         r`Evalúa $f''$ en cada número crítico. Como $e^{x} > 0$, el signo de $f''$ es el del paréntesis.`,

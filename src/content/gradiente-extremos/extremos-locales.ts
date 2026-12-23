@@ -170,7 +170,7 @@ function cubicaMixta(rng: Rng, level: Level): Problem {
       step(
         reason(d, fxx),
         r`D = (${fxx})(${fxx}) - (${fxy})^{2} = ${d}`,
-        { prompt: r`¿Cuánto vale $D$ en ese punto?`, answer: ans.num(d) },
+        { prompt: r`¿Cuánto vale $D$ en el punto crítico distinto del origen?`, answer: ans.num(d) },
       ),
       ...(level === 3 ? [step(r`Sustituye el punto en la función.`, r`f(${k}, ${k}) = ${value}`)] : []),
     ],

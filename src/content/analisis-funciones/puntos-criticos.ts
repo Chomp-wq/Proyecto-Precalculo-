@@ -223,7 +223,7 @@ function potencia(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(r`Llama $g(x) = ${gTex}$ y deriva con la regla de la cadena.`, r`f'(x) = ${n}\left(${gTex}\right)${expo}\cdot g'(x) = ${dfTex}`, {
-        prompt: r`¿Cuál es $g'(x)$?`,
+        prompt: r`Si $g(x) = ${gTex}$, ¿cuál es $g'(x)$?`,
         answer: ans.expr(dg.toExpr()),
       }),
       step(r`$f'$ existe para todo $x$ (es un polinomio), así que solo hay que resolver $f'(x) = 0$. Un producto es cero si algún factor lo es.`, r`g(x) = 0 \quad \text{o} \quad g'(x) = 0`),

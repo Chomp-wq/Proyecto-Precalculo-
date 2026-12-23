@@ -29,6 +29,9 @@ contrato**: si algo no alcanza, descríbelo en tu informe.
   `safety.undo` la anuncia 7 días; `undoReplace()` la restaura una vez y la borra. Al deshacer una importación aplica la regla del punto 2
   y devuelve los ajustes del aparato (`a11y`, `reminder`) exactamente como estaban, incluido «no había». Sin avance que perder no
   se guarda copia y el diálogo no promete deshacer.
+  Al deshacer una restauración en el mismo teléfono, lo que ya no está a medias es porque se terminó: no vuelve a abrirse, y la
+  práctica de un tema fallado después no recupera su racha. Un simulacro que vuelve de la copia (`sealMock`) llega con lo contestado
+  cerrado y lo visto sin contestar con otros números.
 - **Reloj adelantado**: `deps.clockSkew()` = hora de confianza − fecha del teléfono (última lectura nativa). `clockAheadDays` = días
   completos si la diferencia es ≥ 1 día. `fixClock()` llama a `deps.resync()` y recorre **todas** las fechas guardadas (vencimientos,
   últimas prácticas, suspensiones, límites, días de estadística, examen no) por la misma diferencia, así que no se gana nada;
@@ -48,8 +51,8 @@ contrato**: si algo no alcanza, descríbelo en tu informe.
 - **Repaso**: lo ya calificado no se vuelve a preguntar. Al abrir, la sesión avanza sobre los resultados guardados; el «casi» gastado se
   recuerda; el resumen se arma con lo guardado.
 - **Salir y volver**: `reportAppHidden()` (la llama `EngineProvider` siempre que la app se oculta) marca la pregunta pendiente de
-  colocación, comprobación, repaso y simulacro; al reabrir la sesión, esa pregunta sale con otros números (mismo tema).
-  No cuenta como anulación. También cambia la semilla al suspender por tres salidas.
+  colocación, comprobación y repaso; al reabrir la sesión, esa pregunta sale con otros números (mismo tema).
+  No cuenta como anulación. También cambia la semilla al suspender por tres salidas. El simulacro tiene su regla (punto 5).
 - **Consultar durante una evaluación**: `studyBlock(snap, lugar)` (`src/app/studyBlock.ts`) bloquea Laboratorio, Formulario, lecciones
   (`/tema/…`), apuntes y «Fórmulas» del perfil mientras haya colocación, comprobación, repaso o simulacro a medias.
 - **Respaldo usado para deshacer una evaluación**: si el código que se importa viene de esta misma instalación (`installedAt` igual) y el
@@ -61,6 +64,13 @@ contrato**: si algo no alcanza, descríbelo en tu informe.
   errores y práctica. `startReview` rechaza con cualquiera de las tres primeras; `startFixMistakes`, además, con un repaso a medias;
   una comprobación nueva no se abre con evaluación o simulacro a medias (una abierta sí se retoma). Un simulacro sin tiempo no
   bloquea: se califica. Sin nada que preguntar no se crea ni se exige comprobación y la cuenta de temas se conserva.
+  Inicio sigue el mismo orden: su acción principal es terminar lo de mayor prioridad que esté a medias, y «Hoy toca» no ofrece
+  Repaso ni «Corrige tus errores» mientras haya algo a medias.
+- **«Muéstranos cómo lo hiciste»**: cada pregunta se muestra bajo los pasos anteriores de la solución ya resueltos
+  (`VerificationStep.before`, plegables si son más de dos), nunca con el texto del paso preguntado ni de los siguientes.
+  Por eso la pregunta va en el paso donde aparece el dato, no en uno posterior que ya lo trae escrito (`cierre22-fugas`).
+- **Formas**: `'algebraic'` rechaza también variables en el denominador y fracciones dentro de otras que la modelo no tenga;
+  `'factored'`, multiplicar y dividir por lo mismo. Las dos responden «casi» con lo que falta.
 - **Restaurar no borra un fallo**: en un tema fallado después de la copia se conserva el registro actual (dudoso). Si hubo un
   reinicio en medio, el fallo se aplica a lo que trae la copia.
 
@@ -99,7 +109,12 @@ contrato**: si algo no alcanza, descríbelo en tu informe.
 - **Simulacro**: preguntas de temas aprendidos (o de todos con `includeNew`) de las unidades elegidas, repartidas entre unidades y sin
   repetir tema hasta agotarlos; niveles 2 y 3 (1 de cada 4 de nivel 3); variantes distintas. Mínimo 5 preguntas posibles.
   Se puede ir y volver entre preguntas y cambiar respuestas hasta terminar. El reloj usa la hora de confianza y corre aunque se cierre la app.
-  Salir de la app cambia los números de la pregunta abierta y borra su respuesta. Multiventana: no acepta respuestas.
+  **Salir de la app** (oculta, sin foco o pantalla dividida), con o sin reloj: todo lo ya contestado queda cerrado
+  (`items[].locked`; opcional en lo guardado antes), conserva respuesta y números y ya no se cambia (`answer()` devuelve un mensaje,
+  en cualquier copia de la sesión). Las preguntas vistas sin contestar salen con otros números. En la abierta, lo escrito completo
+  y aún sin guardar se guarda antes (`useSaveBeforeHidden`) y se cierra; si ya tenía respuesta guardada se cierra esa (no el cambio
+  a medio hacer); si no está completo, cambia de números. Dos avisos seguidos son una sola salida. La pantalla muestra lo cerrado
+  de solo lectura y, si todo está cerrado, ofrece terminar. Multiventana: no acepta respuestas.
   Sin pistas, sin diagnóstico, sin decir si está bien hasta el final. Se guarda completo: se retoma tras cerrar la app.
 - **Efectos**: cuenta como ejercicios del día y para estadísticas; lo fallado (no lo omitido) entra a «Corrige tus errores»; un tema aprendido que
   se falla queda dudoso (`suspect`). **Nunca** sube de estado un tema ni mueve su calendario de repaso.

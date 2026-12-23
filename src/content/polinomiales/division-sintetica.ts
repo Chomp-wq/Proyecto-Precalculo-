@@ -59,7 +59,7 @@ function dividir(rng: Rng, level: Level): Problem {
         step(
           r`${cLabel(c)} Escribe $c$ a la izquierda y los coeficientes de $P$ en orden de mayor a menor potencia${gapNote ? ', con un cero donde falta una potencia' : ''}.`,
           syntheticArray(P, c, -1),
-          { prompt: r`¿Qué número $c$ va a la izquierda?`, answer: ans.frac(c) },
+          { prompt: r`En la división sintética, ¿qué número $c$ va a la izquierda?`, answer: ans.frac(c) },
         ),
         step(
           r`Baja el primer coeficiente. Luego multiplícalo por $c$, escribe el producto debajo del siguiente coeficiente y suma esa columna.`,

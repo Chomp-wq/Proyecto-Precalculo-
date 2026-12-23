@@ -378,7 +378,7 @@ function escribirConLineaMedia(rng: Rng): Problem {
       step(
         r`Un ciclo completo dura $T = ${T}$, así que $B = \frac{2\pi}{T}$.`,
         r`B = \frac{2\pi}{${T}} = ${piTex(Bf)}`,
-        { prompt: r`¿Cuánto vale $B$? (escríbelo con $\pi$)`, answer: ans.exact(piEx(Bf)) },
+        { prompt: r`En el modelo $${useVar}(t) = c \pm A\cos(Bt)$, ¿cuánto vale $B$? (escríbelo con $\pi$)`, answer: ans.exact(piEx(Bf)) },
       ),
       step(
         startMax

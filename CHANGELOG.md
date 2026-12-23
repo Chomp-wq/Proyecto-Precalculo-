@@ -23,9 +23,11 @@ rumbo a un examen.
 - **Buscador** del mapa y del formulario que tolera errores de dedo y otras formas de llamar a los temas.
 
 ### Tu avance, protegido
-- Si el teléfono no puede guardar o leer tu avance, la app lo dice y reintenta; nunca empieza de cero ni guarda encima.
-- Restaurar un respaldo o reiniciar se puede deshacer durante 7 días.
-- Si la fecha de la app quedó adelantada, se corrige con un botón sin perder nada.
+- Si el teléfono no puede guardar o leer tu avance, la app lo dice y reintenta; nunca empieza de cero ni guarda encima. Si lo
+  guardado se dañó, puedes restaurar un respaldo o empezar de nuevo, y la copia dañada se conserva.
+- Restaurar un respaldo o reiniciar se puede deshacer durante 7 días. No borra los fallos de después ni vuelve a abrir una
+  evaluación ya terminada.
+- Si la fecha de la app quedó adelantada, se corrige con un botón; los repasos y la racha de esos días futuros no cuentan.
 - Si una pantalla falla, las demás siguen funcionando.
 - Actualizaciones: ajuste «solo con Wi-Fi», y una versión que falle al abrir ya no se da por buena.
 
@@ -33,6 +35,9 @@ rumbo a un examen.
 - Escribe como en el cuaderno: `sen x`, `2 ln x`, `sen² x`. Si algo se puede leer de dos formas, la app pregunta en vez de adivinar.
 - Copiar el enunciado sin resolverlo ya no cuenta como respuesta.
 - En evaluaciones, una respuesta sin terminar se avisa una vez y después no cuenta. Olvidar la constante o redondear sigue valiendo.
+- Un simulacro cierra lo que ya contestaste si sales de la app: no se pierde, pero ya no se cambia.
+- «Muéstranos cómo lo hiciste» enseña la figura, las opciones y los pasos anteriores ya resueltos.
+- Las soluciones quedan en pausa mientras haya una evaluación, una comprobación o un simulacro a medias.
 - Ayuda «¿Cómo lo escribo?» en el teclado y tecla de fracción que respeta lo que ya escribiste.
 
 ### Más cómodo
@@ -44,6 +49,8 @@ rumbo a un examen.
 ### Lecciones y ejercicios
 - Se leyeron todas las lecciones: se corrigieron condiciones que faltaban en teoremas, figuras que no correspondían a su texto y
   actividades que pedían valores imposibles de poner en el deslizador.
+- Las preguntas por paso se entienden solas: ya no usan letras que solo aparecían en la explicación.
+- Los deslizadores llegan exactamente a su valor máximo y a la meta de cada actividad.
 - El validador tiene reglas nuevas para que esos errores no regresen.
 
 ## [2.1.0] — 2026-12-22 — Se adapta de verdad

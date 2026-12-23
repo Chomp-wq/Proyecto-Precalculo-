@@ -126,7 +126,7 @@ function velocidadResultante(rng: Rng, level: Level): Problem {
       step(
         r`La rapidez es la magnitud de $\vec{r}$: Pitágoras con sus componentes.`,
         r`\|\vec{r}\| = \sqrt{${fmt.paren(res[0])}^{2} + ${fmt.paren(res[1])}^{2}} = \sqrt{${n2}}`,
-        { prompt: r`¿Cuánto vale $a^{2} + b^{2}$?`, answer: ans.num(n2) },
+        { prompt: r`Si $\vec{r} = ${u(res)} = \langle a, b \rangle$, ¿cuánto vale $a^{2} + b^{2}$?`, answer: ans.num(n2) },
       ),
       step(r`Saca la raíz.`, r`\|\vec{r}\| = ${mag}\ \text{${ctx.unit}}`),
     ],
@@ -186,7 +186,7 @@ function velocidadDireccion(rng: Rng, level: Level): Problem {
       step(
         r`Pasa cada velocidad a componentes con $\langle \|\vec{v}\|\cos\theta,\ \|\vec{v}\|\sen\theta \rangle$. Para la velocidad propia, $\theta = ${thetaTxt(d1)}$.`,
         r`\vec{u} = \langle ${m1}\cos ${thetaTxt(d1)},\ ${m1}\sen ${thetaTxt(d1)} \rangle = ${fmt.vec(ax.tex(), ay.tex())}`,
-        { prompt: r`¿Cuánto vale la primera componente de $\vec{u}$? (valor exacto)`, answer: qAnswer(ax) },
+        { prompt: r`¿Cuánto vale la primera componente de $\vec{u}$, la velocidad ${ctx.own}? (valor exacto)`, answer: qAnswer(ax) },
       ),
       step(
         r`Haz lo mismo con la velocidad del ${whoWind}, con $\theta = ${thetaTxt(d2)}$.`,
@@ -266,7 +266,7 @@ function equilibrioFuerzas(rng: Rng, level: Level): Problem {
       step(
         r`Su magnitud sale de Pitágoras.`,
         r`\|${lastName}\| = \sqrt{${fmt.paren(missing[0])}^{2} + ${fmt.paren(missing[1])}^{2}} = \sqrt{${n2}} = ${mag}\ \text{N}`,
-        { prompt: r`¿Cuánto vale $a^{2} + b^{2}$?`, answer: ans.num(n2) },
+        { prompt: r`Si $${lastName} = ${vecTex(missing)} = \langle a, b \rangle$, ¿cuánto vale $a^{2} + b^{2}$?`, answer: ans.num(n2) },
       ),
     );
   }

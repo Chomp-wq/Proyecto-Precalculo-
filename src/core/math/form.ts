@@ -752,6 +752,22 @@ function hasVariableDenominator(root: Node): boolean {
   return found;
 }
 
+/** Divisor con variables: `a/(x + 1)` o una potencia negativa de algo con variables, `(x + 1)^(-1)`. */
+function variableDivisor(n: Node): Node | null {
+  if (n.k !== 'bin') return null;
+  if (n.op === '/') return hasVars(n.b) ? n.b : null;
+  if (n.op !== '^' || !hasVars(n.a) || hasVars(n.b)) return null;
+  return evalReal(n.b, {}) < 0 ? n.a : null;
+}
+
+const dividesByVariable = (n: Node): boolean => variableDivisor(n) !== null;
+
+/** ¿Algún divisor con variables contiene a su vez una división entre variables? (fracción dentro de otra). */
+const stackedDivisor = (n: Node): boolean => {
+  const d = variableDivisor(n);
+  return d !== null && some(d, dividesByVariable);
+};
+
 /** Numerador de la fracción de nivel superior (con signo o factor numérico al frente), si la hay. */
 function topNumerator(n: Node): Node | null {
   if (n.k === 'neg') return topNumerator(n.a);
@@ -811,10 +827,15 @@ export function exprFormViolation(form: ExprForm, written: Node, model: Node): s
   const expected = expAsPower(model);
   if (sameUpToOrder(student, expected)) return null;
   switch (form) {
-    case 'algebraic':
-      return TRANSCENDENTAL.some((t) => some(student, t) && !some(expected, t))
-        ? 'Falta un paso: escribe el resultado solo con operaciones algebraicas, sin logaritmos, exponenciales ni funciones trigonométricas'
-        : null;
+    case 'algebraic': {
+      // Solo cuenta lo que la respuesta escrita tiene y la modelo no.
+      const extra = (t: (n: Node) => boolean): boolean => some(student, t) && !some(expected, t);
+      if (TRANSCENDENTAL.some(extra)) {
+        return 'Falta un paso: escribe el resultado solo con operaciones algebraicas, sin logaritmos, exponenciales ni funciones trigonométricas';
+      }
+      if (extra(dividesByVariable)) return 'Falta un paso: termina de simplificar, el resultado no lleva variables en el denominador';
+      return extra(stackedDivisor) ? 'Falta un paso: quita la fracción que quedó dentro de otra' : null;
+    }
     case 'expanded':
       if (hasProductWithSum(student)) return 'Desarrolla los productos y las potencias de paréntesis';
       if (hasVariableDenominator(student) && !hasVariableDenominator(expected)) {
@@ -836,6 +857,8 @@ export function exprFormViolation(form: ExprForm, written: Node, model: Node): s
       if (ec >= 2 && isSum(top)) return 'Escribe la expresión como un producto de factores';
       if (sc < ec) return 'Aún se puede factorizar más';
       if (hasCommonFactorInSum(student)) return 'Aún se puede extraer un factor común';
+      // Multiplicar y dividir por lo mismo no factoriza: «(x² − 4)(x + 1)/(x + 1)».
+      if (repeatedBase(student) === 'cancel' && repeatedBase(expected) !== 'cancel') return 'Aún hay factores comunes que se pueden cancelar';
       return null;
     }
     case 'single-fraction':

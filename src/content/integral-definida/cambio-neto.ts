@@ -119,7 +119,7 @@ function buildMotion(rng: Rng, o: { m: Motion; terms: Term[]; a: number; b: numb
         r`${lhs} = ${I}`,
       ),
       step(r`Encuentra una antiderivada de $${f}(t)$ término a término.`, r`F(t) = ${F}`, {
-        prompt: r`¿Cuánto vale $F(${b})$?`,
+        prompt: r`Si $F$ es la antiderivada (sin constante) de $${termsTex(terms, 't')}$, ¿cuánto vale $F(${b})$?`,
         answer: ans.frac(Fb.rat, 1),
       }),
       step(r`Evalúa en los límites y resta: superior menos inferior.`, r`${I} = ${barTex(F, String(a), String(b))} = ${cTex(Fb)} - ${cParen(Fa)} = ${fmt.num(val)}`),
@@ -314,7 +314,7 @@ function razonCambio(rng: Rng, level: Level): Problem {
         useFinal ? r`Q(${b}) = ${init} + ${I}` : r`\text{cambio} = ${I}`,
       ),
       step(r`Encuentra una antiderivada de la razón de cambio.`, r`F(${c.v}) = ${Fx}`, {
-        prompt: r`¿Cuánto vale $F(${b})$?`,
+        prompt: r`Si $F$ es la antiderivada (sin constante) de $${rt}$, ¿cuánto vale $F(${b})$?`,
         answer: ans.frac(Fb.rat, 1),
       }),
       step(r`Evalúa en los límites y resta: superior menos inferior.`, r`${I} = ${barTex(Fx, String(a), String(b))} = ${cTex(Fb)} - ${cParen(Fa)} = ${fmt.num(val.rat)}`),

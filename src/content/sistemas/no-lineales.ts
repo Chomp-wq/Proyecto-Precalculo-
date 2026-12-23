@@ -356,7 +356,7 @@ $$\begin{cases} ${parab} \\ ${lineTex(m, n)} \end{cases}$$`,
         step(
           r`Iguala las dos expresiones de $y$ y pasa todo a un lado${a < 0 ? ' (con el coeficiente de $x^2$ positivo)' : ''}.`,
           r`${quad} = 0`,
-          { prompt: r`¿Cuál es el coeficiente de $x$?`, answer: ans.num(B) },
+          { prompt: r`Al igualar las dos expresiones de $y$ y pasar todo a un lado${a < 0 ? ' (con el coeficiente de $x^2$ positivo)' : ''}, ¿cuál es el coeficiente de $x$?`, answer: ans.num(B) },
         ),
         step(
           r`El número de soluciones reales de la cuadrática lo decide el discriminante.`,
@@ -418,7 +418,7 @@ $$\begin{cases} x^{2} + y^{2} = ${R * R} \\ ${lineTex(m, n)} \end{cases}$$`,
       step(
         r`Sustituye $y = ${sub}$ en la circunferencia, desarrolla y reúne términos.`,
         r`x^{2} + ${m === 0 ? r`${fmt.paren(n)}^{2}` : r`\left(${sub}\right)^{2}`} = ${R * R} \;\Rightarrow\; ${fmt.terms([[A, 'x^{2}'], [B, 'x'], [C, '']])} = 0`,
-        { prompt: r`¿Cuál es el coeficiente de $x^2$?`, answer: ans.num(A) },
+        { prompt: r`Al sustituir la recta en la circunferencia y pasar todo a un lado, ¿cuál es el coeficiente de $x^2$?`, answer: ans.num(A) },
       ),
       step(
         r`El discriminante decide cuántas soluciones reales hay.`,

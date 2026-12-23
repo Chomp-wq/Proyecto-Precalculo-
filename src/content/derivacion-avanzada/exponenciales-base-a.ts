@@ -513,7 +513,7 @@ function enUnPunto(rng: Rng, level: Level): Problem {
     hints: [r`$\frac{d}{dx}\log_{${b}} g = \frac{g'}{g\,\ln ${b}}$ con $g(x) = ${g.toLatex('x')}$. Sustituye $x = ${x0}$ al final.`, r`Calcula $g(${x0})$: es una potencia de $${b}$.`],
     solution: [
       step(r`Deriva con $\frac{d}{dx}\log_{${b}} g = \frac{g'}{g\,\ln ${b}}$.`, r`f'(x) = \frac{${g.deriv().toLatex('x')}}{\left(${g.toLatex('x')}\right)\ln ${b}}`, {
-        prompt: r`¿Cuánto vale $g(${x0})$?`,
+        prompt: r`¿Cuánto vale el argumento del logaritmo, $${g.toLatex('x')}$, cuando $x = ${x0}$?`,
         answer: ans.num(b ** m),
       }),
       step(r`Sustituye $x = ${x0}$: el numerador vale $${2 * x0}$ y $g(${x0}) = ${b ** m}$.`, r`f'(${x0}) = \frac{${2 * x0}}{${b ** m}\ln ${b}}`),

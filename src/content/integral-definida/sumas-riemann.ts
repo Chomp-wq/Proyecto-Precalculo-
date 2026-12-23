@@ -311,7 +311,7 @@ function identificarIntegral(rng: Rng, level: Level): Problem {
       step(
         r`El factor que está fuera de los corchetes es el ancho $\Delta x$. Igualarlo con $\frac{b - a}{n}$ da el límite superior.`,
         r`\Delta x = ${dx} = \frac{b - ${fmt.paren(a)}}{n} \;\Rightarrow\; b - ${fmt.paren(a)} = ${L} \;\Rightarrow\; b = ${b}`,
-        { prompt: r`¿Cuánto vale $b - a$?`, answer: ans.num(L) },
+        { prompt: r`¿Cuánto mide el intervalo de integración, $b - ${fmt.paren(a)}$?`, answer: ans.num(L) },
       ),
       step(
         r`Los puntos de muestra (extremos derechos) son $x_i = a + i\,\Delta x$. Comprueba que ese bloque aparece dentro de los corchetes.`,

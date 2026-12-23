@@ -381,7 +381,7 @@ function planteamiento(rng: Rng, level: Level): Problem {
       step(
         r`Define «éxito» como ${ev.one}; así $p = ${T(p)}$. El fracaso tiene probabilidad $q = 1 - p$. Hay $n = ${n}$ ensayos y buscas $k = ${k}$ éxitos.`,
         r`p = ${T(p)}, \quad q = ${T(q)}, \quad n = ${n}, \quad k = ${k}`,
-        { prompt: r`¿Cuánto vale $q = 1 - p$?`, answer: fracAns(q) },
+        { prompt: r`Llama «éxito» a ${ev.one}, y $p$ a su probabilidad. ¿Cuánto vale $q = 1 - p$?`, answer: fracAns(q) },
       ),
       step(
         r`Cada secuencia con ${plural(k, 'éxito')} y ${plural(n - k, 'fracaso')} tiene probabilidad $${pw('p', k)} ${pw('q', n - k)}$: los éxitos van con $p$, los fracasos con $q$ y los exponentes suman $${n}$.`,

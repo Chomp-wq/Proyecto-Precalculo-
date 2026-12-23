@@ -1012,7 +1012,12 @@ function blockSpeech(b: Block): string {
     case 'ul':
       return b.items.map((it) => endSentence(inlineSpeech(it))).join(' ');
     case 'ol':
-      return b.items.map((it, i) => endSentence(`${i < ORDINAL.length ? ORDINAL[i] : `Número ${i + 1}`}, ${inlineSpeech(it).trim()}`)).join(' ');
+      return b.items
+        .map((it, i) => {
+          const n = (b.start ?? 1) + i;
+          return endSentence(`${ORDINAL[n - 1] ?? `Número ${n}`}, ${inlineSpeech(it).trim()}`);
+        })
+        .join(' ');
   }
 }
 

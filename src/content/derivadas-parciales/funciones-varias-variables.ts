@@ -40,7 +40,7 @@ function evaluarPolinomio(rng: Rng): Problem {
     solution: [
       step(r`Sustituye $x = ${p}$ y $y = ${q}$ en todas las apariciones, con paréntesis.`, r`f(${p}, ${q}) = ${a}\,(${p})^{2}(${q}) ${fmt.signed(b)}\,(${p})(${q}) ${fmt.signed(c)}`),
       step(r`Calcula cada término por separado: primero la potencia y después los productos.`, r`f(${p}, ${q}) = ${fmt.num(t1)} ${fmt.signed(t2)} ${fmt.signed(c)}`, {
-        prompt: r`¿Cuánto vale el primer término, $${a}\,x^{2}y$, en ese punto?`,
+        prompt: r`¿Cuánto vale el primer término, $${a}\,x^{2}y$, en $(x, y) = (${p}, ${q})$?`,
         answer: ans.num(t1),
       }),
       step(r`Suma los términos.`, r`f(${p}, ${q}) = ${fmt.num(value)}`),

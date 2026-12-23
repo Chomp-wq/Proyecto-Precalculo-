@@ -330,7 +330,7 @@ function simplifySteps(rng: Rng, c: SimpCase, style: 'factorizada' | 'expandida'
         : r`Cancela los factores comunes: cada uno dividido entre sí mismo da $1$.`,
       fracTex(prodTex(reducedN), prodTex(reducedD)),
       c.P.length + c.Q.length >= 3 || hasNumeric
-        ? { prompt: r`¿Cuál es el numerador después de cancelar?`, answer: ans.expr(prodExpr(reducedN)) }
+        ? { prompt: r`¿Cuál es el numerador después de cancelar?`, answer: ans.expr(prodExpr(reducedN), { form: 'algebraic' }) }
         : undefined,
     ),
   );

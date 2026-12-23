@@ -11,6 +11,8 @@ export interface FeedbackPanelProps {
   verdict: FeedbackVerdict;
   /** Mensaje (texto enriquecido). Si falta, se usa uno por omisión según el veredicto. */
   message?: RichText;
+  /** Título propio, si el del veredicto no describe lo que pasó. */
+  title?: string;
   children?: ReactNode;
 }
 
@@ -32,7 +34,7 @@ const META: Record<FeedbackVerdict, { title: string; text?: string; icon: ReactN
 };
 
 /** Cuadro de retroalimentación con color, icono y texto (nunca solo color). */
-export function FeedbackPanel({ verdict, message, children }: FeedbackPanelProps) {
+export function FeedbackPanel({ verdict, message, title, children }: FeedbackPanelProps) {
   const m = META[verdict];
   const text = message ?? m.text;
   return (
@@ -43,7 +45,7 @@ export function FeedbackPanel({ verdict, message, children }: FeedbackPanelProps
     >
       <div className={s.fbHead}>
         {m.icon}
-        <strong>{m.title}</strong>
+        <strong>{title ?? m.title}</strong>
       </div>
       {text && (
         <div className={s.fbBody}>

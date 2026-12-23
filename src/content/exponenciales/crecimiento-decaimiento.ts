@@ -64,7 +64,7 @@ function poblacion(rng: Rng, level: Level): Problem {
       hints: [r`Sustituye $t = ${t}$ en el modelo y calcula primero el exponente $k\,t$.`, r`Usa la tecla $e^{x}$ de la calculadora y multiplica por $${P0t}$.`],
       solution: [
         step(r`Sustituye $t = ${t}$ en el modelo.`, r`P(${t}) = ${P0t}\,e^{${fmt.num(k)}\cdot ${t}}`),
-        step(r`Calcula el exponente.`, r`${fmt.num(k)}\cdot ${t} = ${fmt.num(kt)}`, { prompt: r`¿Cuánto vale $k\,t$?`, answer: ans.num(kt) }),
+        step(r`Calcula el exponente.`, r`${fmt.num(k)}\cdot ${t} = ${fmt.num(kt)}`, { prompt: r`¿Cuánto vale el exponente $${fmt.num(k)}\cdot ${t}$?`, answer: ans.num(kt) }),
         step(r`Evalúa $e^{${fmt.num(kt)}}$ con la calculadora (varios decimales).`, r`e^{${fmt.num(kt)}} \approx ${dec(E, 4)}`, {
           prompt: r`¿Cuánto vale $e^{${fmt.num(kt)}}$ con cuatro decimales?`,
           answer: ans.rounded(E, 4),
@@ -217,7 +217,7 @@ function vidaMedia(rng: Rng, level: Level): Problem {
       seconds: 90,
       hints: [r`La cantidad que queda es $A = A_0\left(\tfrac{1}{2}\right)^{t/h}$. Calcula primero $\frac{t}{h}$, que no es un entero.`, r`En la calculadora, escribe el exponente entre paréntesis: $0.5^{(t/h)}$.`],
       solution: [
-        step(r`Calcula cuántas vidas medias han pasado.`, r`\frac{t}{h} = \frac{${thou(t)}}{${thou(h)}} \approx ${dec(e, 4)}`, { prompt: r`¿Cuánto vale $\frac{t}{h}$ con cuatro decimales?`, answer: ans.rounded(e, 4) }),
+        step(r`Calcula cuántas vidas medias han pasado.`, r`\frac{t}{h} = \frac{${thou(t)}}{${thou(h)}} \approx ${dec(e, 4)}`, { prompt: r`¿Cuántas vidas medias han pasado? Escribe $\frac{${thou(t)}}{${thou(h)}}$ con cuatro decimales.`, answer: ans.rounded(e, 4) }),
         step(r`Sustituye en $A = A_0\left(\tfrac{1}{2}\right)^{t/h}$.`, r`A = ${A0}\left(\tfrac{1}{2}\right)^{${dec(e, 4)}}`),
         step(r`Evalúa la potencia: es el factor que queda de la muestra.`, r`\left(\tfrac{1}{2}\right)^{${dec(e, 4)}} \approx ${dec(0.5 ** e, 4)}`, { prompt: r`¿Cuánto vale $\left(\tfrac{1}{2}\right)^{\frac{${thou(t)}}{${thou(h)}}}$ con cuatro decimales?`, answer: ans.rounded(0.5 ** e, 4) }),
         step(r`Multiplica y redondea a dos decimales.`, r`A \approx ${A0}\cdot ${dec(0.5 ** e, 4)} \approx ${dec(A, 2)}\ \text{mg}`),
@@ -344,7 +344,7 @@ function newton(rng: Rng, level: Level): Problem {
       hints: [r`Usa $${lawTex}$ con $T_s = ${Ts}$, $T_0 = ${T0}$, $k = ${fmt.num(k)}$ y $t = ${t}$.`, r`Calcula primero $e^{-kt}$ y multiplícalo por $T_0 - T_s$; después suma $T_s$.`],
       solution: [
         step(r`Sustituye los datos en la ley de enfriamiento de Newton.`, r`T(${t}) = ${Ts} + (${T0} - ${Ts})\,e^{-${fmt.num(k)}\cdot ${t}}`),
-        step(r`Simplifica la diferencia y el exponente.`, r`T(${t}) = ${Ts} + ${fmt.paren(D)}\,e^{-${fmt.num(kt)}}`, { prompt: r`¿Cuánto vale $T_0 - T_s$?`, answer: ans.num(D) }),
+        step(r`Simplifica la diferencia y el exponente.`, r`T(${t}) = ${Ts} + ${fmt.paren(D)}\,e^{-${fmt.num(kt)}}`, { prompt: r`¿Cuánto vale $T_0 - T_s$, la temperatura inicial menos la del ambiente?`, answer: ans.num(D) }),
         step(r`Evalúa $e^{-${fmt.num(kt)}}$ con la calculadora.`, r`e^{-${fmt.num(kt)}} \approx ${dec(E, 4)}`, { prompt: r`¿Cuánto vale $e^{-${fmt.num(kt)}}$ con cuatro decimales?`, answer: ans.rounded(E, 4) }),
         step(r`Multiplica, suma la temperatura ambiente y redondea a un decimal.`, r`T(${t}) \approx ${Ts} + ${fmt.paren(D)}\cdot ${dec(E, 4)} \approx ${dec(T, 1)}^\circ\text{C}`),
       ],

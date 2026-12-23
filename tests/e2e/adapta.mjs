@@ -275,7 +275,8 @@ try {
   await page.getByText('Cambios que hice').waitFor();
   await shot(page, 'adaptacion-con-datos', 2000);
   const prev = await page.evaluate(() => window.__dominio.engine.getSnapshot().profile.primary);
-  await click(page, 'Prefiero como antes');
+  // Puede haber otros cambios que deshacer (p. ej. el orden de la lección): aquí interesa el del formato.
+  await page.locator('li', { hasText: 'El formato' }).getByRole('button', { name: 'Prefiero como antes' }).first().click();
   const after = await page.evaluate(() => window.__dominio.engine.getSnapshot().profile);
   assert.notEqual(after.primary, prev);
   assert.equal(after.locked.modality, true);

@@ -162,7 +162,7 @@ function commonSteps(f: Fn): ReturnType<typeof step>[] {
       step(
         r`El desarrollo es en potencias de $${baseTexSimple(f.x0)}$: llama $t = ${baseTexSimple(f.x0)}$, de modo que $x = t ${fmt.signed(f.x0)}$, y reescribe el denominador: $${C} - x = ${C} - (t ${fmt.signed(f.x0)}) = ${f.d} - t$.`,
         r`f(x) = \frac{${f.a}}{${f.d} - t}`,
-        { prompt: r`¿Cuánto vale $${C} - ${fmt.paren(f.x0)}$, el número que queda antes de $-t$?`, answer: ans.num(f.d) },
+        { prompt: r`Si $t = ${baseTexSimple(f.x0)}$, el denominador $${C} - x$ queda como un número menos $t$. ¿Cuál es ese número, $${C} - ${fmt.paren(f.x0)}$?`, answer: ans.num(f.d) },
       ),
       step(
         r`Para usar la serie geométrica el denominador debe empezar en $1$: factoriza $${f.d}$.`,
@@ -174,7 +174,7 @@ function commonSteps(f: Fn): ReturnType<typeof step>[] {
       step(
         r`Para usar la serie geométrica el denominador debe empezar en $1$: factoriza $${f.c}$ y reconoce $u$.`,
         r`${fmt.terms([[f.c, ''], [-f.b, xk(f.m)]])} = ${f.c}\left(${oneMinusU(f)}\right)`,
-        { prompt: r`¿Cuál es el coeficiente de $${xk(f.m)}$ dentro de $u$? (escríbelo como fracción simplificada)`, answer: ans.frac(f.rho) },
+        { prompt: r`Al escribir $${fmt.terms([[f.c, ''], [-f.b, xk(f.m)]])}$ como $${f.c}\left(1 - u\right)$, ¿cuál es el coeficiente de $${xk(f.m)}$ dentro de $u$? (escríbelo como fracción simplificada)`, answer: ans.frac(f.rho) },
       ),
       step(
         r`Saca el factor $\frac{1}{${f.c}}$ y deja el cociente en la forma $\frac{1}{1-u}$.`,
@@ -227,7 +227,7 @@ function primerosTerminos(rng: Rng, level: Level): Problem {
       step(
         r`Multiplica la serie por el factor de afuera, $${fmt.coef(f.A, xk(f.k))}$, y simplifica el término general.`,
         r`f(x) = \sum_{n=0}^{\infty} ${generalTermTex(f)}`,
-        { prompt: r`¿Cuál es el coeficiente del término con $n = 2$?`, answer: ans.frac(coef2) },
+        { prompt: r`En la serie de $f(x)$, ya multiplicada por el factor de afuera, ¿cuál es el coeficiente del término con $n = 2$?`, answer: ans.frac(coef2) },
       ),
       step(
         r`Sustituye $n = 0, 1, 2, 3$ para obtener los cuatro primeros términos.`,
@@ -258,7 +258,7 @@ function terminoGeneral(rng: Rng, level: Level): Problem {
       step(
         r`Multiplica por el factor de afuera, $${fmt.coef(f.A, xk(f.k))}$, y junta las potencias de $x$ en una sola.`,
         r`f(x) = \sum_{n=0}^{\infty} ${generalTermTex(f)}`,
-        { prompt: r`¿Cuánto vale el coeficiente numérico del término (el número que multiplica a la potencia de $x$) cuando $n = 1$?`, answer: ans.frac(f.A.mul(f.rho)) },
+        { prompt: r`En la serie de $f(x)$, ya multiplicada por el factor de afuera, ¿cuánto vale el coeficiente numérico del término (el número que multiplica a la potencia de $x$) cuando $n = 1$?`, answer: ans.frac(f.A.mul(f.rho)) },
       ),
       step(r`El término general es $a_n = ${generalTermTex(f)}$.`),
     ],

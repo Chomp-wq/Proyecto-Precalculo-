@@ -56,7 +56,7 @@ function polyQuot(s: Poly, a: number, f: string, vr: string): Quot {
     step(
       r`Saca $h$ como factor común del numerador y cancélalo. Se puede, porque $h$ tiende a $0$ pero nunca vale $0$ en el cociente.`,
       r`\frac{h\left(${qTex}\right)}{h} = ${qTex}`,
-      { prompt: r`¿Qué expresión en $h$ queda al cancelar?`, answer: ans.expr(q.toExpr('h')) },
+      { prompt: r`¿Qué expresión en $h$ queda al cancelar?`, answer: ans.expr(q.toExpr('h'), { form: 'algebraic' }) },
     ),
     step(
       r`Ahora sí haz $h \to 0$: el término con $h$ desaparece y queda la derivada.`,

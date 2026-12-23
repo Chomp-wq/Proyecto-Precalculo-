@@ -669,12 +669,16 @@ export class TopicSessionImpl implements TopicSession {
       problem = this.core.generate(this.content, this.core.seed(), 2, known);
     }
     const asked = asks(problem);
-    let steps: VerificationStep[] = problem.solution
-      .filter((s) => s.ask)
-      .map((s) => ({ prompt: s.ask!.prompt, answer: s.ask!.answer }));
+    let steps: VerificationStep[] = [];
+    let from = 0;
+    problem.solution.forEach((s, i) => {
+      if (!s.ask) return;
+      steps.push({ prompt: s.ask.prompt, answer: s.ask.answer, before: problem.solution.slice(from, i) });
+      from = i;
+    });
     let options: ChoiceOption[] | undefined;
     const answer = problem.answer;
-    if (steps.length === 0) steps = [{ prompt: problem.statement, answer: answer as VerificationStep['answer'] }];
+    if (steps.length === 0) steps = [{ prompt: problem.statement, answer: answer as VerificationStep['answer'], before: [] }];
     else if (answer.kind === 'choice' || answer.kind === 'multichoice') {
       // Revueltas con otra semilla: con la del ejercicio se repetiría la mezcla del generador y la correcta quedaría fija.
       const all = answer.options.map((o) => (typeof o === 'string' ? { text: o } : o));

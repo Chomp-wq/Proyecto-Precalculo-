@@ -166,7 +166,7 @@ Escribe ecuaciones paramétricas $\langle x(t), y(t), z(t) \rangle$ con parámet
       step(
         r`La recta de intersección está contenida en ambos planos, así que es perpendicular a las dos normales $${N1} = ${vecTex(n1)}$ y $${N2} = ${vecTex(n2)}$. El producto cruz da un vector con esa propiedad.`,
         r`${N1} \times ${N2} = ${vecTex(c)}`,
-        { prompt: r`Calcula $\mathbf{n}_1 \times \mathbf{n}_2$.`, answer: ans.tuple(c, { brackets: 'angle' }) },
+        { prompt: r`Si $\mathbf{n}_1$ y $\mathbf{n}_2$ son las normales del primer y del segundo plano, calcula $\mathbf{n}_1 \times \mathbf{n}_2$.`, answer: ans.tuple(c, { brackets: 'angle' }) },
       ),
       ...(simplified
         ? [step(r`Cualquier múltiplo sirve como vector director; simplifica para trabajar con números más chicos.`, r`\mathbf{v} = ${vecTex(v)}`)]

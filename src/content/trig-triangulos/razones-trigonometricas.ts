@@ -263,11 +263,11 @@ function tresRazones(rng: Rng, level: Level): Problem {
       step(
         r`Respecto a $\theta$, el cateto opuesto es $${a}$, el adyacente es $${b}$ y la hipotenusa es $${hipTex}$. Escribe los tres cocientes.`,
         r`\sen\theta = ${rawFrac(rs.op, rs.hip)}, \quad \cos\theta = ${rawFrac(rs.ad, rs.hip)}, \quad \tan\theta = ${rawFrac(rs.op, rs.ad)}`,
+        { prompt: r`¿Cuánto vale $\tan\theta$?`, answer: ratios[2].answer },
       ),
       step(
         radical ? r`Simplifica y racionaliza: multiplica arriba y abajo por $${hipTex}$ donde haya radical en el denominador.` : r`Simplifica cada fracción.`,
         r`\sen\theta = ${ratios[0].tex}, \quad \cos\theta = ${ratios[1].tex}, \quad \tan\theta = ${ratios[2].tex}`,
-        { prompt: r`¿Cuánto vale $\tan\theta$?`, answer: ratios[2].answer },
       ),
     ],
   };

@@ -227,12 +227,12 @@ function puntoMedio(rng: Rng, level: Level): Problem {
       step(
         r`Calcula la coordenada $x$ del punto medio: el promedio de las dos coordenadas $x$.`,
         r`x_M = \frac{${show(a[0])} + ${showParen(b[0])}}{2} = \frac{${show(sumX)}}{2} = ${show(mx)}`,
-        { prompt: r`¿Cuánto vale $x_M$?`, answer: askAns(mx) },
+        { prompt: r`¿Cuánto vale $x_M$, la coordenada $x$ del punto medio?`, answer: askAns(mx) },
       ),
       step(
         r`Haz lo mismo con las coordenadas $y$.`,
         r`y_M = \frac{${show(a[1])} + ${showParen(b[1])}}{2} = \frac{${show(sumY)}}{2} = ${show(my)}`,
-        { prompt: r`¿Cuánto vale $y_M$?`, answer: askAns(my) },
+        { prompt: r`¿Cuánto vale $y_M$, la coordenada $y$ del punto medio?`, answer: askAns(my) },
       ),
       step(r`El punto medio es $M = ${fmt.point(show(mx), show(my))}$.`),
     ],

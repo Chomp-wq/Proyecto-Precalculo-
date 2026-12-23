@@ -7,6 +7,7 @@ export type MainAction =
   | { kind: 'mock'; title: string; why: string; cta: string; href: string }
   | { kind: 'placement'; title: string; why: string; cta: string; href: string }
   | { kind: 'check'; title: string; why: string; cta: string; href: string }
+  | { kind: 'review'; title: string; why: string; cta: string; href: string }
   | {
       kind: 'continue' | 'next';
       topicId: string;
@@ -26,12 +27,14 @@ export type MainAction =
 
 type Input = Pick<
   EngineSnapshot,
-  'needsPlacement' | 'knowledgeCheck' | 'continueLearning' | 'next' | 'nextReason' | 'plan' | 'status' | 'available' | 'goalProgress' | 'placement' | 'mockInProgress'
+  'needsPlacement' | 'knowledgeCheck' | 'continueLearning' | 'next' | 'nextReason' | 'plan' | 'status' | 'available' | 'goalProgress' | 'placement' | 'mockInProgress' | 'reviewInProgress'
 >;
 
 export function mainAction(snap: Input): MainAction {
-  // Antes que nada: su reloj sigue corriendo y deja en pausa lecciones y formulario.
-  if (snap.mockInProgress) {
+  // Lo que está a medias, en el orden del motor: evaluación inicial, comprobación, simulacro y repaso.
+  const started = snap.placement.state === 'active' || snap.placement.state === 'suspended';
+  // El simulacro va antes que todo lo demás: su reloj sigue corriendo y deja en pausa lecciones y formulario.
+  if (snap.mockInProgress && !started && !snap.knowledgeCheck.inProgress) {
     return {
       kind: 'mock',
       title: 'Tienes un simulacro a medias',
@@ -40,8 +43,7 @@ export function mainAction(snap: Input): MainAction {
       href: '/examen/simulacro',
     };
   }
-  if (snap.needsPlacement) {
-    const started = snap.placement.state === 'active' || snap.placement.state === 'suspended';
+  if (started || (snap.needsPlacement && !snap.knowledgeCheck.inProgress)) {
     return {
       kind: 'placement',
       title: started ? 'Continúa tu evaluación inicial' : 'Haz tu evaluación inicial',
@@ -50,7 +52,7 @@ export function mainAction(snap: Input): MainAction {
       href: '/evaluacion',
     };
   }
-  if (snap.knowledgeCheck.mandatory) {
+  if (snap.knowledgeCheck.mandatory || snap.knowledgeCheck.inProgress) {
     const n = snap.knowledgeCheck.learnedSince;
     const days = snap.knowledgeCheck.daysSince;
     const why =
@@ -65,6 +67,15 @@ export function mainAction(snap: Input): MainAction {
       why,
       cta: snap.knowledgeCheck.inProgress ? 'Continuar comprobación' : 'Empezar comprobación',
       href: '/comprobacion',
+    };
+  }
+  if (snap.reviewInProgress) {
+    return {
+      kind: 'review',
+      title: 'Tienes un repaso a medias',
+      why: 'Mientras no lo termines, las lecciones y el formulario quedan en pausa.',
+      cta: 'Seguir el repaso',
+      href: '/repaso',
     };
   }
   const first = snap.continueLearning[0]?.id;

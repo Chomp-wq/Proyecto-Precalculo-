@@ -495,11 +495,11 @@ function enUnPunto(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(r`Deriva con $\frac{d}{dx}\ln g = \frac{g'}{g}$${c === 1 ? '' : ' (el coeficiente se queda multiplicando)'}.`, r`f'(x) = ${c === 1 ? '' : `${fmt.paren(c)}\\cdot `}\frac{${dg.toLatex('x')}}{${g.toLatex('x')}}`, {
-        prompt: r`¿Cuánto vale $g'(x)$?`,
+        prompt: r`Si $g(x) = ${g.toLatex('x')}$ es lo de dentro del logaritmo, ¿cuánto vale $g'(x)$?`,
         answer: ans.expr(dg.toExpr('x')),
       }),
       step(r`Evalúa $g$ y $g'$ en $x = ${x0}$.`, r`g(${x0}) = ${fmt.num(g.eval(x0))}, \qquad g'(${x0}) = ${fmt.num(dg.eval(x0))}`, {
-        prompt: r`¿Cuánto vale $g(${x0})$?`,
+        prompt: r`Si $g(x) = ${g.toLatex('x')}$, ¿cuánto vale $g(${x0})$?`,
         answer: ans.frac(g.eval(x0)),
       }),
       step(r`Sustituye en la derivada y simplifica.`, g.eval(x0).equals(1)

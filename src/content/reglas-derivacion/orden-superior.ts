@@ -248,7 +248,7 @@ function aceleracion(rng: Rng, level: Level): Problem {
         ],
         solution: [
           step(r`La velocidad es la derivada de la posición: deriva $s(t)$ con la regla de la potencia.`, r`v(t) = s'(t) = ${polyT(v)}`, {
-            prompt: r`¿Cuánto vale $v(t)$?`,
+            prompt: r`¿Cuánto vale la velocidad $v(t)$?`,
             answer: ans.expr(polyTEx(v), tOpts),
           }),
           step(r`La aceleración es la derivada de la velocidad, es decir, la segunda derivada de la posición.`, r`a(t) = v'(t) = s''(t) = ${polyT(a)}`),
@@ -286,7 +286,7 @@ function aceleracion(rng: Rng, level: Level): Problem {
         ],
         solution: [
           step(r`Deriva la posición para obtener la velocidad.`, r`v(t) = s'(t) = ${polyT(v)}`, {
-            prompt: r`¿Cuánto vale $v(t)$?`,
+            prompt: r`¿Cuánto vale la velocidad $v(t)$?`,
             answer: ans.expr(polyTEx(v), tOpts),
           }),
           step(r`Deriva la velocidad para obtener la aceleración.`, r`a(t) = v'(t) = ${polyT(a)}`),

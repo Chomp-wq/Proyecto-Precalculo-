@@ -255,7 +255,7 @@ function solve(level: Level, variant: Variant, c: Compound): Problem | null {
     step(
       r`Distribuye el MCD en cada término: cada fracción pequeña pierde su denominador y las demás se multiplican por el MCD. Después desarrolla y reduce.`,
       r`${big(distributed(c.top, L), distributed(c.bottom, L))} = ${big(topP.toLatex('x'), botP.toLatex('x'))}`,
-      { prompt: r`¿Cuál es el numerador ya desarrollado?`, answer: ans.expr(topP.toExpr('x'), { form: 'expanded' }) },
+      { prompt: r`Al multiplicar por el MCD y desarrollar, ¿qué queda en el numerador de la fracción grande?`, answer: ans.expr(topP.toExpr('x'), { form: 'expanded' }) },
     ),
   );
   if (!reduced) {

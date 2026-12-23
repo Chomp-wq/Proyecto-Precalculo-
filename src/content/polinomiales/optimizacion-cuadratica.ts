@@ -94,7 +94,7 @@ function ingreso(rng: Rng, level: Level): Problem {
       ],
       solution: [
         modelStep(r`El ingreso es el precio por la cantidad: $R(x) = x \cdot p$. Multiplica y escribe la función en la forma $ax^2 + bx + c$.`, Q.P, 'R(x)', 'x', {
-          prompt: r`¿Cuánto vale el coeficiente $a$ de $x^2$?`,
+          prompt: r`Al desarrollar el ingreso $R(x) = x \cdot p$, ¿cuánto vale el coeficiente $a$ de $x^2$?`,
           answer: ans.num(-B),
         }),
         step(r`Como $a = ${-B} < 0$ el vértice es un máximo. Su coordenada $x$ es la cantidad óptima.`, vertexX(Q), {
@@ -155,7 +155,7 @@ function ingreso(rng: Rng, level: Level): Problem {
         r`\text{precio} = ${fmt.terms([[P, ''], [-d, 'x']])}, \qquad \text{boletos} = ${fmt.terms([[N, ''], [m, 'x']])}`,
       ),
       modelStep(r`El ingreso es el precio por los boletos vendidos. Desarrolla y ordena.`, model, 'R(x)', 'x', {
-        prompt: r`¿Cuánto vale el coeficiente de $x^2$?`,
+        prompt: r`Al desarrollar el ingreso (precio por boletos), ¿cuánto vale el coeficiente de $x^2$?`,
         answer: ans.num(-d * m),
       }),
       step(r`Como $a < 0$, el máximo está en el vértice: busca cuántas rebajas $x$ son las óptimas.`, vertexX(Q), {
@@ -227,7 +227,7 @@ function cerca(rng: Rng, level: Level): Problem {
       ],
       solution: [
         modelStep(r`Desarrolla la función para verla como cuadrática.`, Q.P, 'A(x)', 'x', {
-          prompt: r`¿Cuánto vale el coeficiente $b$ de $x$?`,
+          prompt: r`Al desarrollar $A(x) = x(${L} - 2x)$, ¿cuánto vale el coeficiente $b$ de $x$?`,
           answer: ans.num(L),
         }),
         step(r`Como $a = -2 < 0$ el vértice es un máximo. Calcula su coordenada $x$.`, vertexX(Q), {
@@ -462,7 +462,7 @@ function beneficio(rng: Rng, level: Level): Problem {
       modelStep(r`El ingreso es el precio por la cantidad: $R(x) = x \cdot p$.`, R, 'R(x)'),
       step(r`El costo total es el costo por pieza por la cantidad, más los gastos fijos.`, r`C(x) = ${fmt.terms([[c, 'x'], [F, '']])}`),
       modelStep(r`La utilidad es ingreso menos costo: $U = R - C$. Reduce términos semejantes.`, Q.P, 'U(x)', 'x', {
-        prompt: r`¿Cuánto vale el coeficiente $b$ de $x$ en $U(x)$?`,
+        prompt: r`En la utilidad reducida $U(x) = R(x) - C(x)$, ¿cuánto vale el coeficiente $b$ de $x$?`,
         answer: ans.num(A - c),
       }),
       step(r`Como $a = ${fmt.num(Q.a)} < 0$, el máximo está en el vértice.`, vertexX(Q), {

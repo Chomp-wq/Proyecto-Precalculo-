@@ -87,12 +87,12 @@ function toPolarSteps(c: PowerCase) {
     step(
       r`Primero escribe $z$ en forma polar. El módulo es la distancia al origen: $\rho = \sqrt{a^{2} + b^{2}}$.`,
       r`\rho = \sqrt{${sq(re)} + ${sq(im)}} = \sqrt{${N}} = ${radTex(c.mod)}`,
-      { prompt: r`¿Cuánto vale el módulo $\rho$?`, answer: radAns(c.mod) },
+      { prompt: r`¿Cuánto vale el módulo $\rho$ de $z = ${complexTex(re, im)}$?`, answer: radAns(c.mod) },
     ),
     step(
       r`El argumento $\theta$ es el ángulo que cumple $\cos\theta = \frac{a}{\rho}$ y $\sen\theta = \frac{b}{\rho}$.`,
       r`\cos\theta = ${radTex(cos)}, \quad \sen\theta = ${radTex(sin)} \;\Longrightarrow\; \theta = ${angTex(c.deg)}`,
-      { prompt: r`¿Cuál es el argumento $\theta$ (en radianes, entre $0$ y $2\pi$)?`, answer: ans.exact(angEx(c.deg)) },
+      { prompt: r`¿Cuál es el argumento $\theta$ de $z = ${complexTex(re, im)}$ (en radianes, entre $0$ y $2\pi$)?`, answer: ans.exact(angEx(c.deg)) },
     ),
   ];
 }

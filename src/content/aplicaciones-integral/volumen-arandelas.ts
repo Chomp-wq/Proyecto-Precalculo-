@@ -125,7 +125,7 @@ function washerProblem(sp: WasherSpec): Problem {
     step(
       r`Cada rebanada, perpendicular al eje de giro, es una **arandela**: un disco con un hueco. El eje queda ${where} de la región, así que ${farName} es la más lejana al eje (radio exterior $R$) y ${nearName} es la más cercana (radio interior $r$). Cada radio es la distancia del eje a la curva.`,
       r`R(${v}) = ${Rtex} \qquad r(${v}) = ${rtex}`,
-      { prompt: r`Simplifica el radio exterior $R(${v})$.`, answer: ans.expr(R.toExpr(v), { form: 'expanded' }) },
+      { prompt: r`¿Cuál es, ya simplificado, el radio exterior $R(${v})$: la distancia entre ${axisName} y la curva más lejana?`, answer: ans.expr(R.toExpr(v), { form: 'expanded' }) },
     ),
     step(
       r`El área de la arandela es $\pi R^2 - \pi r^2 = \pi (R^2 - r^2)$. Suma las arandelas de $${v} = ${p}$ a $${v} = ${q}$.`,

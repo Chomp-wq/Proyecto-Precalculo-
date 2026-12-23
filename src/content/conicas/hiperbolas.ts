@@ -190,7 +190,7 @@ function asintotas(rng: Rng, level: Level): Problem {
       step(
         r`${raw === reduced ? 'La pendiente ya es una fracción simplificada.' : 'Simplifica la pendiente.'}`,
         r`m = ${raw === reduced ? raw : `${raw} = ${reduced}`}`,
-        { prompt: r`¿Cuánto vale $m$?`, answer: ans.frac(m) },
+        { prompt: r`Si las asíntotas son $y = \pm m\,x$ con $m > 0$, ¿cuánto vale $m$?`, answer: ans.frac(m) },
       ),
       step(r`Las dos asíntotas pasan por el origen y tienen pendientes opuestas.`, r`y = ${fmt.coef(m, 'x')} \qquad\text{y}\qquad y = ${fmt.coef(m.neg(), 'x')}`),
     ],

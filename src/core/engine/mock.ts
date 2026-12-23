@@ -22,33 +22,59 @@ const summaries = new WeakMap<MockState, { summary: Summary; timeUp: boolean }>(
 
 const expired = (core: EngineCore, m: MockState) => m.endsAt !== null && core.time() >= m.endsAt;
 
-/** Última pregunta cambiada: al salir pueden llegar `staleMock` y `reportFocusLost`, y es una sola salida. */
+/** Última salida atendida: al salir pueden llegar `staleMock` y `reportFocusLost`, y es una sola salida. */
 const renewed = new WeakMap<MockState, { item: Item; uptime: number }>();
 
-/** Cambia los números de la pregunta abierta (y borra su respuesta) y los de las ya vistas sin contestar. */
-function renew(core: EngineCore, m: MockState): void {
+export const LOCKED_MESSAGE = 'Esta respuesta se cerró porque saliste de la app.';
+
+/** Salida de la app: lo contestado queda cerrado y las preguntas vistas sin contestar cambian de números. */
+function leave(core: EngineCore, m: MockState): void {
   const it = m.items[m.cur];
+  let changed = false;
+  for (const x of m.items) {
+    if (x.answer === null || x.locked) continue;
+    x.locked = true;
+    changed = true;
+  }
   const uptime = core.deps.uptime();
   const last = renewed.get(m);
-  if (last && last.item === it && it.answer === null && uptime - last.uptime < SAME_EXIT_MS) return;
-  renewed.set(m, { item: it, uptime });
-  for (const x of m.items) {
-    if (x !== it && (!x.seen || x.answer !== null)) continue;
-    const old = x.seed;
-    x.seed = core.seed();
-    if (x.seed === old) x.seed = old + 1;
-    x.seen = x === it;
+  // El segundo aviso de la misma salida no vuelve a cambiar números.
+  if (!last || last.item !== it || uptime - last.uptime >= SAME_EXIT_MS) {
+    for (const x of m.items) {
+      if (x.answer !== null || (x !== it && !x.seen)) continue;
+      const old = x.seed;
+      x.seed = core.seed();
+      if (x.seed === old) x.seed = old + 1;
+      x.seen = x === it;
+      changed = true;
+    }
+    renewed.set(m, { item: it, uptime });
   }
-  it.answer = null;
-  m.voids += 1;
+  if (changed) m.voids += 1;
 }
 
-/** La app se ocultó: la pregunta abierta saldrá con otros números. Sin efecto si no hay simulacro. */
+/**
+ * Simulacro que vuelve de una copia guardada: mientras no estuvo en el avance nadie anotó si se salió de la app,
+ * así que se trata como una salida (lo contestado se cierra y lo visto sin contestar cambia).
+ */
+export function sealMock(core: EngineCore, m: MockState): void {
+  for (const x of m.items) {
+    if (x.answer !== null) x.locked = true;
+    else if (x.seen || x === m.items[m.cur]) {
+      const old = x.seed;
+      x.seed = core.seed();
+      if (x.seed === old) x.seed = old + 1;
+      x.seen = false;
+    }
+  }
+}
+
+/** La app se ocultó: se cierra lo contestado y cambia lo visto sin contestar. Sin efecto si no hay simulacro. */
 export function staleMock(core: EngineCore): void {
   const m = core.state.mock.active;
   // Con el tiempo agotado ya no hay nada que proteger y se conserva lo contestado.
   if (!m || !m.items[m.cur] || expired(core, m)) return;
-  renew(core, m);
+  leave(core, m);
   core.log('mock-stale', m.items[m.cur].topic);
   core.commit();
 }
@@ -117,7 +143,8 @@ class MockSessionImpl implements MockSession {
     return {
       total: m.items.length,
       current: m.cur,
-      items: m.items.map((x) => ({ topicId: x.topic, answered: x.answer !== null })),
+      items: m.items.map((x) => ({ topicId: x.topic, answered: x.answer !== null, locked: !!x.locked })),
+      locked: !done && !!it.locked,
       topicId: done ? null : it.topic,
       problem: done ? null : this.problem(it),
       answer: done ? null : it.answer,
@@ -132,6 +159,8 @@ class MockSessionImpl implements MockSession {
   answer(answer: StudentAnswer): { invalid: boolean; message?: string; view: MockView } {
     this.checkClock();
     if (!this.open) return { invalid: false, view: this.getView() };
+    // El candado está en lo guardado: vale para todas las sesiones abiertas.
+    if (this.m.items[this.m.cur].locked) return { invalid: true, message: LOCKED_MESSAGE, view: this.getView() };
     if (this.core.multiWindow) {
       return { invalid: true, message: 'Cierra la pantalla dividida para contestar.', view: this.getView() };
     }
@@ -178,7 +207,7 @@ class MockSessionImpl implements MockSession {
     if (u - this.lastExit < SAME_EXIT_MS) return;
     this.lastExit = u;
     const core = this.core;
-    renew(core, this.m);
+    leave(core, this.m);
     core.state.integrity.voids += 1;
     core.addTrust(TRUST_DELTA.focusLost, 'focus-lost');
     core.log('voided', this.m.items[this.m.cur].topic, { why: 'focus-lost', where: 'mock' });

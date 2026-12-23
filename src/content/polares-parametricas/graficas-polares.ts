@@ -470,7 +470,7 @@ function alcance(rng: Rng, level: Level): Problem {
       step(
         r`Como $${c.t === 'cos' ? r`\cos\theta` : r`\sen\theta`}$ va de $-1$ a $1$, el término con $b$ aporta como máximo $b$, y lo hace en el mismo sentido que $a$ para un ángulo adecuado. Entonces, con $a, b > 0$, $|r|$ llega a lo más a $a + b$.`,
         r`|r|_{\text{máx}} = ${a} + ${b}`,
-        { prompt: r`¿Cuánto vale $a + b$?`, answer: ans.num(R) },
+        { prompt: r`La curva es de la forma $r = a \pm b\,${c.t === 'cos' ? r`\cos\theta` : r`\sen\theta`}$ con $a, b > 0$. ¿Cuánto vale $a + b$?`, answer: ans.num(R) },
       ),
       step(r`El alcance máximo es $${R}$.${a < b ? ' (El lazo interior es más pequeño y no llega tan lejos.)' : ''}`, r`|r|_{\text{máx}} = ${R}`),
     );

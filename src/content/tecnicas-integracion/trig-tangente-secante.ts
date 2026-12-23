@@ -71,7 +71,7 @@ function secantePar(rng: Rng, level: Level): Problem {
     step(
       r`Sustituye $u = ${tkx}$, de modo que $\dd u = ${k === 1 ? '' : k}${skx2}\,\dd x$.`,
       r`\int ${integrand}\,\dd x = ${kPref(k)}\int ${onePlusTex(p - 1)}${uPow(m)}${m === 0 && p === 1 ? '1' : ''}\,\dd u`,
-      expandable ? { prompt: r`Desarrolla el polinomio $${onePlusTex(p - 1)}${uPow(m)}$ en $u$.`, answer: ans.expr(P.toExpr('u'), { form: 'expanded', vars: ['u'] }) } : undefined,
+      expandable ? { prompt: r`Con $u = ${tkx}$, desarrolla el polinomio $${onePlusTex(p - 1)}${uPow(m)}$ en $u$.`, answer: ans.expr(P.toExpr('u'), { form: 'expanded', vars: ['u'] }) } : undefined,
     ),
     step(
       r`Integra con la regla de la potencia.`,
@@ -135,7 +135,7 @@ function tangenteImpar(rng: Rng, level: Level): Problem {
     step(
       r`Sustituye $u = ${skx}$, de modo que $\dd u = ${k === 1 ? '' : k}${skx}\,${tkx}\,\dd x$.`,
       r`\int ${integrand}\,\dd x = ${kPref(k)}\int ${uSqMinusTex(j)}${uPow(n - 1)}${j === 0 && n === 1 ? '1' : ''}\,\dd u`,
-      { prompt: r`Desarrolla el polinomio $${uSqMinusTex(j)}${uPow(n - 1)}$ en $u$.`, answer: ans.expr(P.toExpr('u'), { form: 'expanded', vars: ['u'] }) },
+      { prompt: r`Con $u = ${skx}$, desarrolla el polinomio $${uSqMinusTex(j)}${uPow(n - 1)}$ en $u$.`, answer: ans.expr(P.toExpr('u'), { form: 'expanded', vars: ['u'] }) },
     ),
     step(
       r`Integra con la regla de la potencia y regresa a $x$ con $u = ${skx}$.`,

@@ -254,8 +254,9 @@ export type ExprForm =
   /** Sin términos semejantes sin reducir ni fracciones numéricas sin simplificar. */
   | 'simplified'
   /**
-   * Resultado algebraico: sin logaritmos, exponenciales con variable en el exponente ni funciones
-   * trigonométricas (o sus inversas), salvo los que la respuesta modelo ya traiga.
+   * Resultado algebraico ya terminado: sin logaritmos, exponenciales con variable en el exponente,
+   * funciones trigonométricas (o sus inversas), variables en el denominador ni fracciones dentro de
+   * fracciones, salvo los que la respuesta modelo ya traiga.
    */
   | 'algebraic';
 

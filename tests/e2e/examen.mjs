@@ -159,7 +159,7 @@ try {
     set('visible');
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await page.getByText(/cambiamos la pregunta/).waitFor();
+  await page.getByText(/sale con otros números/).waitFor();
   await shot(page, 'pregunta-cambiada');
 
   step('Salir de la pantalla y volver');

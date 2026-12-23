@@ -405,7 +405,7 @@ function medidas(rng: Rng, level: Level): Problem {
       solution: [
         step(r`La traza se obtiene al sustituir $z = ${k}$.`, `${k} = ${signed([[1, sq('x', a)], [1, sq('y', a)]])}`),
         step(r`Multiplica por $${a * a}$ para quitar el denominador y reconocer la circunferencia.`, `x^{2} + y^{2} = ${a * a * k}`, {
-          prompt: r`¿Cuánto vale $R^2$?`,
+          prompt: r`Si la traza es la circunferencia $x^{2} + y^{2} = R^{2}$, ¿cuánto vale $R^2$?`,
           answer: ans.num(a * a * k),
         }),
         step(r`El radio es la raíz cuadrada del lado derecho.`, `R = ${fmt.sqrt(a * a * k)}`),
@@ -488,7 +488,7 @@ function medidas(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(r`Sustituye $z = ${k}$ y pasa la constante a la derecha.`, `${sq('x', a)} + ${sq('y', b)} = ${fmt.num(value)}`, {
-        prompt: r`¿Cuánto vale el lado derecho?`,
+        prompt: r`Al sustituir $z = ${k}$ y pasar la constante a la derecha, ¿cuánto vale el lado derecho?`,
         answer: ans.frac(value.n, value.d),
       }),
       step(

@@ -79,7 +79,7 @@ function buildSub(rng: Rng, c: SubCase, variant: Variant, level: Level): Problem
   const uBAsk = ptTex(uB);
   const solution = [
     step(r`Elige $u$ como la función «de adentro» y calcula su diferencial.`, r`u = ${inner.tex}, \qquad \dd u = ${inner.dTex}\,\dd x`, {
-      prompt: r`¿Cuánto vale $\dfrac{\dd u}{\dd x}$?`,
+      prompt: r`Si $u = ${inner.tex}$, ¿cuánto vale $\dfrac{\dd u}{\dd x}$?`,
       answer: inner.id === 'lin' ? ans.num(inner.lambda.toNumber()) : ans.expr(inner.dEx),
     }),
     step(

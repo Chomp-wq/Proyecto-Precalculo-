@@ -382,7 +382,7 @@ El punto $Q = (${Q[0]}, ${Q[1]}, k)$ está sobre la recta. Halla $k$.`,
         step(
           r`$Q$ está en la recta si un mismo valor de $t$ produce sus tres coordenadas. Empieza con la ecuación de $x$, donde ya conoces la coordenada, y despeja $t$.`,
           r`${fmt.terms([[P[0], ''], [v[0], 't']])} = ${Q[0]} \;\Rightarrow\; t = ${t0}`,
-          { prompt: r`¿Cuánto vale $t$?`, answer: ans.num(t0) },
+          { prompt: r`¿Qué valor de $t$ produce el punto $Q$?`, answer: ans.num(t0) },
         ),
         step(
           r`Comprueba con la ecuación de $y$: con $t = ${t0}$ debe dar $${Q[1]}$.`,

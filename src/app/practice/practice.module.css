@@ -26,6 +26,8 @@
 .verifyDotNow { border-color: var(--primary); color: var(--primary); }
 .verifyDotDone { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .verifyPrompt { font-size: 17px; }
+.fold { align-self: flex-start; min-height: var(--tap); padding: 0 4px; border: 0; background: none; color: var(--primary); font-weight: 700; font-size: 14px; }
+.fold:focus-visible { box-shadow: var(--focus); outline: none; }
 
 /* Logro */
 .achieve { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 8px 0; }

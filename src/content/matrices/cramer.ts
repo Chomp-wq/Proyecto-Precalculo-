@@ -97,7 +97,7 @@ function systemSteps(S: System): SolutionStep[] {
     step(
       r`Escribe la matriz de coeficientes $A$ (las columnas son los coeficientes de ${fmtList(vars)}) y calcula su determinante $D = \det A$. Debe ser distinto de $0$ para poder usar la regla.`,
       r`D = ${detCalc(S.A)}`,
-      { prompt: r`¿Cuánto vale $D = \det A$?`, answer: ans.num(S.D.toNumber()) },
+      { prompt: r`¿Cuánto vale $D$, el determinante de la matriz de coeficientes?`, answer: ans.num(S.D.toNumber()) },
     ),
   ];
   for (let j = 0; j < n; j++) {

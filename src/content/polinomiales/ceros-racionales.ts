@@ -124,7 +124,7 @@ function solveSteps(P: Poly): Solved {
         step(
           r`El cociente cuadrático no se factoriza con enteros. Usa la fórmula general.`,
           r`x = \frac{-(${b}) \pm \sqrt{(${b})^{2} - 4(${a})(${c})}}{2(${a})} = \frac{${-b} \pm \sqrt{${D}}}{${2 * a}}`,
-          { prompt: r`¿Cuánto vale el discriminante $b^{2} - 4ac$?`, answer: ans.num(D) },
+          { prompt: r`¿Cuánto vale el discriminante $b^{2} - 4ac$ de $${Q.toLatex()}$?`, answer: ans.num(D) },
         ),
         step(r`Simplifica los radicales: los dos ceros restantes son irracionales.`, qr.roots.map((q) => `x = ${q.latex}`).join(r`, \quad `)),
       );

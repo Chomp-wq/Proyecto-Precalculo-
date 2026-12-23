@@ -188,7 +188,7 @@ function formaGeneral(rng: Rng, level: Level): Problem {
       step(
         r`Primero despeja $y$ para tener la forma $y = mx + b$: distribuye y reduce.`,
         r`y = ${fmt.terms([[m, 'x'], [m.mul(-x1).add(y1), '']])}`,
-        { prompt: r`¿Cuánto vale el término independiente $b$?`, answer: ans.frac(b) },
+        { prompt: r`¿Cuánto vale $b$ al escribir la recta como $y = mx + b$?`, answer: ans.frac(b) },
       ),
     );
   }

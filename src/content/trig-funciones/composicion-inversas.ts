@@ -440,7 +440,7 @@ function cuandoCancela(rng: Rng, level: Level): Problem {
       step(
         r`Ejemplo con un ángulo que no está en el rango, $\theta = ${fbTex}$: primero se evalúa adentro y después la inversa entrega el ángulo equivalente del rango.`,
         r`${INV_TEX[inv]}\left(${OUT_TEX[base]}\,${firstBad.t.n < 0 || fbTex.includes('frac') ? `\\left(${fbTex}\\right)` : fbTex}\right) = ${INV_TEX[inv]}\left(${fbA.latex}\right) = ${fmt.pi(fbVal)} \neq ${fbTex}`,
-        { prompt: r`¿Cuánto vale ese resultado, $${SELF[inv]}$, para $\theta = ${fbTex}$?`, answer: ans.exact(ex.pi(fbVal)) },
+        { prompt: r`¿Cuánto vale $${SELF[inv]}$ para $\theta = ${fbTex}$?`, answer: ans.exact(ex.pi(fbVal)) },
       ),
       step(
         r`Revisa cada opción:

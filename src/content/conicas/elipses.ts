@@ -460,7 +460,7 @@ function desdeGrafica(rng: Rng, level: Level): Problem {
       step(
         r`Lee en la cuadrícula: la elipse corta al eje $${bigVar}$ (el eje mayor) en $${bigVar} = \pm ${a}$ y al otro eje en $${o === 'h' ? 'y' : 'x'} = \pm ${b}$.`,
         r`a = ${a}, \qquad b = ${b}`,
-        { prompt: r`¿Cuánto vale $b$?`, answer: ans.num(b) },
+        { prompt: r`¿Cuánto vale $b$, el semieje menor?`, answer: ans.num(b) },
       ),
       step(r`Eleva al cuadrado.`, r`a^{2} = ${a * a}, \qquad b^{2} = ${b * b}`),
       step(r`El eje mayor es ${axisWord(o)}, así que $a^2$ va debajo de $${bigVar}^2$.`, stdTex(e)),

@@ -212,7 +212,7 @@ function comparar(rng: Rng, level: Level): Problem {
         step(
           r`Escribe todo como una sola fracción: usa el denominador $${denTex}$ para el número $${k}$.`,
           r`\frac{${fmt.linear(a, b)} ${minus(k, denTex)}}{${denTex}} ${ineqSuffix(rel)}`,
-          { prompt: r`Después de reducir el numerador a la forma $Ax + B$, ¿cuánto vale $A$?`, answer: ans.num(A) },
+          { prompt: r`Al escribir el lado izquierdo como una sola fracción con denominador $${denTex}$, el numerador se reduce a $Ax + B$. ¿Cuánto vale $A$?`, answer: ans.num(A) },
         ),
         step(
           r`Reduce el numerador: reúne los términos con $x$ y los números por separado.`,
@@ -261,7 +261,7 @@ function comparar(rng: Rng, level: Level): Problem {
       step(
         r`Usa el denominador común $(${fmt.linear(1, b)})(${fmt.linear(1, d)})$ y combina en una sola fracción.`,
         r`\frac{(${fmt.linear(1, a)})(${fmt.linear(1, d)}) - (${fmt.linear(1, c)})(${fmt.linear(1, b)})}{(${fmt.linear(1, b)})(${fmt.linear(1, d)})} ${ineqSuffix(rel)}`,
-        { prompt: r`Después de desarrollar y reducir el numerador a $Ax + B$, ¿cuánto vale $A$?`, answer: ans.num(A) },
+        { prompt: r`Al escribir el lado izquierdo como una sola fracción con denominador $(${fmt.linear(1, b)})(${fmt.linear(1, d)})$, el numerador se desarrolla y se reduce a $Ax + B$. ¿Cuánto vale $A$?`, answer: ans.num(A) },
       ),
       step(
         r`Desarrolla y reduce el numerador: los términos en $x^2$ se cancelan.`,

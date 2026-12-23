@@ -145,11 +145,11 @@ function dadasFG(rng: Rng, level: Level): Problem {
         step(
           r`Sustituye los valores conocidos de los límites.`,
           mid ? r`= ${form.subst(A, B, c, d)} = ${mid}` : r`= ${form.subst(A, B, c, d)}`,
+          { prompt: r`¿Cuánto vale el límite?`, answer: limAns(val) },
         ),
         step(
           r`Calcula${val.isInt() ? '' : ' y simplifica la fracción'}.`,
           r`= ${Ltex}`,
-          { prompt: r`¿Cuánto vale el límite?`, answer: limAns(val) },
         ),
       ],
     };

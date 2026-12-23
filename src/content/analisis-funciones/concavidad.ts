@@ -64,7 +64,7 @@ function baseSteps(cs: Case, pieces: Piece[], tail: SolutionStep[]): SolutionSte
       prompt: r`¿Cuál es $f''(x)$?`,
       answer: ans.expr(d2.toExpr()),
     }),
-    step(r`Resuelve $f''(x) = 0$ para hallar dónde puede cambiar la concavidad.`, r`${d2.toLatex('x')} = ${facLatex(lead, roots)} = 0 \;\Rightarrow\; ${eqList(roots)}`, roots.length > 1 ? { prompt: r`¿Cuál es la mayor solución?`, answer: ans.num(roots[roots.length - 1]) } : undefined),
+    step(r`Resuelve $f''(x) = 0$ para hallar dónde puede cambiar la concavidad.`, r`${d2.toLatex('x')} = ${facLatex(lead, roots)} = 0 \;\Rightarrow\; ${eqList(roots)}`, roots.length > 1 ? { prompt: r`¿Cuál es la mayor solución de $f''(x) = 0$?`, answer: ans.num(roots[roots.length - 1]) } : undefined),
     step(
       r`Esos valores dividen la recta en intervalos. Evalúa $f''$ en un valor de prueba de cada uno.`,
       undefined,

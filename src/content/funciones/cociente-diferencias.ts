@@ -148,7 +148,7 @@ function sustituir(rng: Rng, level: Level): Problem {
       step(
         r`Resta $f(x) = ${f}$ término a término. Los términos que no llevan $h$ se cancelan.`,
         r`f(x + h) - f(x) = ${termsTex(target)}`,
-        { prompt: r`¿Cuántos términos tiene el resultado?`, answer: ans.num(target.length) },
+        { prompt: r`¿Cuántos términos tiene $f(x + h) - f(x)$ ya simplificado?`, answer: ans.num(target.length) },
       ),
     );
   }
@@ -226,7 +226,7 @@ function racional(rng: Rng, level: Level): Problem {
     statement: r`Para $f(x) = ${ftex}$, simplifica el cociente de diferencias $\frac{f(x + h) - f(x)}{h}$ (con $h \neq 0$) y escribe el resultado como $\frac{N}{D}$, donde $N$ es un número entero (el signo va en $N$) y $D$ es una expresión en $x$ y $h$.`,
     answer: ans.multi([
       [r`Numerador $N$`, ans.num(N)],
-      [r`Denominador $D$`, ans.expr(Dex)],
+      [r`Denominador $D$`, ans.expr(Dex, { form: 'algebraic' })],
     ]),
     oracle: [
       { kind: 'value', expr: `${N}`, part: 0 },
@@ -249,7 +249,7 @@ function racional(rng: Rng, level: Level): Problem {
       step(
         r`Desarrolla el numerador. Los términos con $x$ y los que no llevan $h$ se cancelan, y queda un múltiplo de $h$.`,
         r`\text{numerador} = ${Nhtex}`,
-        { prompt: r`¿A qué se reduce el numerador? Escríbelo en términos de $h$.`, answer: ans.expr(Nh) },
+        { prompt: r`Al desarrollar el numerador de la fracción ya combinada, ¿a qué se reduce? Escríbelo en términos de $h$.`, answer: ans.expr(Nh) },
       ),
       step(
         r`Ahora divide entre $h$: es lo mismo que multiplicar por $\frac{1}{h}$, y la $h$ se cancela (porque $h \neq 0$).`,

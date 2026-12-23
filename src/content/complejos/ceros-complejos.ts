@@ -158,7 +158,7 @@ function cuartica(rng: Rng, level: Level): Problem {
         step(
           r`El polinomio solo tiene potencias pares. Con $u = x^2$ queda una cuadrática en $u$; factorízala.`,
           r`${fmt.terms([[1, 'u^{2}'], [mid, 'u'], [-m * m * n, '']])} = (u - ${m * m})(u + ${n})`,
-          { prompt: r`¿Cuánto vale $u$ en el primer factor, $u - ${m * m} = 0$?`, answer: ans.num(m * m) },
+          { prompt: r`Con $u = x^2$, ¿cuánto vale $u$ en el primer factor, $u - ${m * m} = 0$?`, answer: ans.num(m * m) },
         ),
         step(
           r`Regresa a $x$: $x^2 = ${m * m}$ da dos ceros reales.`,

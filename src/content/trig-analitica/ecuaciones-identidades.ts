@@ -159,7 +159,7 @@ function multiple(rng: Rng, level: Level): Problem {
     step(
       r`Llama $\theta = ${argTex(k)}$ al ángulo completo: la ecuación queda $${fnOf(fn, r`\theta`)} = ${v.tex}$. Como $0 \le x < 2\pi$, el ángulo $\theta$ recorre ${kv > 1 ? `${k.n} vueltas completas` : 'solo media vuelta'}: $0 \le \theta < ${lim}$.`,
       r`0 \le \theta < ${lim}`,
-      { prompt: r`¿Hasta qué valor llega $\theta$ (sin incluirlo)? Escríbelo en radianes.`, answer: ans.exact(ex.pi(Frac.of(2).mul(k))) },
+      { prompt: r`Si $\theta = ${argTex(k)}$ y $0 \le x < 2\pi$, ¿hasta qué valor llega $\theta$ (sin incluirlo)? Escríbelo en radianes.`, answer: ans.exact(ex.pi(Frac.of(2).mul(k))) },
     ),
   );
   const first = caseSteps(fn, v, r`\theta`);

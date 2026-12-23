@@ -320,7 +320,7 @@ function termino(rng: Rng, level: Level): Problem {
         step(
           r`El término general del desarrollo de $(a + b)^{n}$ es $T_{k+1} = \dbinom{n}{k}\,a^{n-k}\,b^{k}$. El ${ORDINAL[rr]} término corresponde a $k = ${rr} - 1$.`,
           r`k = ${k}`,
-          { prompt: r`¿Qué valor de $k$ corresponde al ${ORDINAL[rr]} término?`, answer: ans.num(k) },
+          { prompt: r`Con el término general $\dbinom{${n}}{k}\,a^{${n}-k}\,b^{k}$, ¿qué valor de $k$ corresponde al ${ORDINAL[rr]} término?`, answer: ans.num(k) },
         ),
         step(
           r`Sustituye $a = ${fmt.terms([[bin.a, 'x']])}$, $b = ${bin.b}$, $n = ${n}$ y $k = ${k}$.`,

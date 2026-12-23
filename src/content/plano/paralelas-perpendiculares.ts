@@ -21,7 +21,7 @@ function render(m: Frac, b: Frac, form: Form, scale = 1): string {
 
 /** Paso «lee la pendiente de esta recta» (con pregunta guiada). */
 function slopeStep(name: string, m: Frac, b: Frac, form: Form, tex: string): SolutionStep {
-  const ask = { prompt: r`¿Cuál es la pendiente $${name}$?`, answer: ans.frac(m) };
+  const ask = { prompt: r`¿Cuál es la pendiente $${name}$ de la recta $${tex}$?`, answer: ans.frac(m) };
   return form === 'slope'
     ? step(r`En $${tex}$ la pendiente es el coeficiente de $x$.`, r`${name} = ${fmt.num(m)}`, ask)
     : step(r`Despeja $y$ en $${tex}$ para leer la pendiente.`, r`${lineTex(m, b)} \qquad\Rightarrow\qquad ${name} = ${fmt.num(m)}`, ask);

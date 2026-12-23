@@ -231,11 +231,9 @@ describe('reloj, cierres y salidas', () => {
     expect(s.finish().done).toBe(true);
   });
 
-  it('salir cambia los números de la pregunta abierta y borra su respuesta', async () => {
+  it('salir cambia los números de la pregunta abierta sin contestar', async () => {
     const { rig, opts } = await ready();
     const s = await rig.engine.startMock(opts);
-    s.answer('7');
-    s.goTo(0);
     const a = s.getView();
     rig.engine.reportFocusLost();
     rig.engine.reportFocusLost(); // los dos avisos de una misma salida
@@ -285,8 +283,6 @@ describe('reloj, cierres y salidas', () => {
     staleMock(core);
     expect(core.version).toBe(version);
     const s = await openMock(core, opts);
-    s.answer('7');
-    s.goTo(0);
     const problem = s.getView().problem;
     staleMock(core);
     expect(s.getView()).toMatchObject({ answer: null, voided: 1 });

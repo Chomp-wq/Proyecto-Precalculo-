@@ -31,6 +31,7 @@ const FN_LABEL: Record<string, string> = {
   sin: 'sen', sen: 'sen', asin: 'arcsen', arcsin: 'arcsen', arcsen: 'arcsen',
   sinh: 'senh', senh: 'senh', asinh: 'arcsenh', arcsinh: 'arcsenh', arcsenh: 'arcsenh',
   acos: 'arccos', arccos: 'arccos', atan: 'arctan', arctan: 'arctan', arctg: 'arctan',
+  asen: 'arcsen', asenh: 'arcsenh',
   asec: 'arcsec', acsc: 'arccsc', acot: 'arccot', acosh: 'arccosh', atanh: 'arctanh',
   tg: 'tan', ctg: 'cot', cosec: 'csc', raiz: '√',
   sqrt: '√', cbrt: '∛', root: 'ⁿ√',

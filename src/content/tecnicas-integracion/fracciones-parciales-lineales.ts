@@ -356,7 +356,7 @@ function definida(rng: Rng, level: Level): Problem {
     step(
       r`Descompón en fracciones parciales y encuentra las constantes (evaluando en las raíces del denominador).`,
       r`${integrand} = ${partial},\qquad ${factors.map((_, i) => `${LETTERS[i]} = ${coefs[i]}`).join(r`,\quad `)}`,
-      { prompt: r`¿Cuánto vale $${LETTERS[0]}$?`, answer: ans.num(coefs[0]) },
+      { prompt: r`Si $${integrand} = ${partial}$, ¿cuánto vale $${LETTERS[0]}$?`, answer: ans.num(coefs[0]) },
     ),
     step(
       r`Integra término a término: la antiderivada es una suma de logaritmos.`,
@@ -410,7 +410,7 @@ function definidaRep(rng: Rng, level: Level): Problem {
     step(
       r`El factor $${xa}$ está al cuadrado: propón $\frac{A}{${xa}} + \frac{B}{${xaT}^{2}}$. Al evaluar en $x = ${a}$ obtienes $B$ y comparando coeficientes de $x$, $A$.`,
       r`${integrand} = \frac{${A}}{${xa}} + \frac{${B}}{${xaT}^{2}}`,
-      { prompt: r`Evaluando en $x = ${a}$, ¿cuánto vale $B$?`, answer: ans.num(B) },
+      { prompt: r`Si $${integrand} = \frac{A}{${xa}} + \frac{B}{${xaT}^{2}}$, al evaluar en $x = ${a}$, ¿cuánto vale $B$?`, answer: ans.num(B) },
     ),
     step(
       r`Integra: logaritmo para $\frac{A}{x - a}$ y potencia para $\frac{B}{(x - a)^{2}}$.`,

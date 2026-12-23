@@ -192,7 +192,7 @@ function build(rng: Rng, level: Level, op: 'mul' | 'div', expanded: boolean, res
       step(
         r`Dividir entre una fracción es multiplicar por su **recíproco**: voltea la segunda fracción y cambia $\div$ por $\cdot$.`,
         r`${fracTex(fac(A, c.ord.A), fac(B, c.ord.B))} \cdot ${fracTex(fac(U, c.ord.U), fac(V, c.ord.V))}`,
-        { prompt: r`Escribe el recíproco de $${fracTex(fac(V, c.ord.V), fac(U, c.ord.U))}$.`, answer: ans.expr(`(${prodExpr(U)})/(${prodExpr(V)})`) },
+        { prompt: r`Escribe el recíproco de $${fracTex(fac(V, c.ord.V), fac(U, c.ord.U))}$.`, answer: ans.expr(`(${prodExpr(U)})/(${prodExpr(V)})`, { form: 'algebraic' }) },
       ),
     );
   }
@@ -210,7 +210,7 @@ function build(rng: Rng, level: Level, op: 'mul' | 'div', expanded: boolean, res
         ? r`Multiplica lo que queda (numerador con numerador y denominador con denominador) y reduce los coeficientes numéricos.`
         : r`Multiplica lo que queda: numerador con numerador y denominador con denominador.`,
       fracTex(prodTex(resN), prodTex(resD)),
-      { prompt: r`¿Cuál es el numerador del resultado?`, answer: ans.expr(prodExpr(resN)) },
+      { prompt: r`¿Cuál es el numerador del resultado?`, answer: ans.expr(prodExpr(resN), { form: 'algebraic' }) },
     ),
   );
   steps.push(

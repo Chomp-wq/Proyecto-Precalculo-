@@ -270,12 +270,12 @@ function magnitud(rng: Rng, level: Level): Problem {
         step(
           r`Calcula las componentes del vector $\vec{w} = ${expr}$.`,
           r`\vec{w} = ${lincomb([a, b], [u, v])} = ${vecTex(w)}`,
-          { prompt: r`¿Cuál es la primera componente de $\vec{w}$?`, answer: ans.num(w[0]) },
+          { prompt: r`Si $\vec{w} = ${expr}$, ¿cuál es la primera componente de $\vec{w}$?`, answer: ans.num(w[0]) },
         ),
         step(
           r`Aplica el teorema de Pitágoras a las componentes.`,
           r`\|\vec{w}\| = \sqrt{${fmt.paren(w[0])}^{2} + ${fmt.paren(w[1])}^{2}} = \sqrt{${w[0] ** 2} + ${w[1] ** 2}} = \sqrt{${n2}}`,
-          { prompt: r`¿Cuánto vale $a^{2} + b^{2}$?`, answer: ans.num(n2) },
+          { prompt: r`Si $\vec{w} = ${vecTex(w)} = \langle a, b \rangle$, ¿cuánto vale $a^{2} + b^{2}$?`, answer: ans.num(n2) },
         ),
         step(
           simplifyText(n2),
@@ -320,7 +320,7 @@ function magnitud(rng: Rng, level: Level): Problem {
       step(
         r`Eleva al cuadrado y suma.`,
         r`\|\vec{v}\| = \sqrt{${v[0] ** 2} + ${v[1] ** 2}} = \sqrt{${n2}}`,
-        { prompt: r`¿Cuánto vale $a^{2} + b^{2}$?`, answer: ans.num(n2) },
+        { prompt: r`Si $\vec{v} = ${vecTex(v)} = \langle a, b \rangle$, ¿cuánto vale $a^{2} + b^{2}$?`, answer: ans.num(n2) },
       ),
       step(
         simplifyText(n2),

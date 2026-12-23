@@ -297,7 +297,7 @@ function cajaAbierta(rng: Rng, level: Level): Problem {
     step(
       r`El volumen es altura por área de la base. Escríbelo en función de $x$ y desarróllalo.`,
       r`V(x) = x\left(${a} - 2x\right)\left(${b} - 2x\right) = ${f.toLatex('x')}`,
-      { prompt: r`Desarrolla $V(x)$. ¿Cuál es su expresión?`, answer: ans.expr(f.toExpr('x'), { form: 'expanded' }) },
+      { prompt: r`Desarrolla el volumen de la caja, $V(x)$. ¿Cuál es su expresión?`, answer: ans.expr(f.toExpr('x'), { form: 'expanded' }) },
     ),
     step(r`Deriva $V$ con respecto a $x$.`, r`V'(x) = ${d.toLatex('x')}`, {
       prompt: r`¿Cuánto vale $V'(x)$?`,
@@ -398,7 +398,7 @@ function volumenFijo(rng: Rng, level: Level): Problem {
           ? r`El material es el área total: dos bases cuadradas y cuatro caras laterales. Sustituye $h$ para que $S$ quede en función de $x$ ($x > 0$).`
           : r`El material es el área sin tapa: una base cuadrada y cuatro caras laterales. Sustituye $h$ para que $S$ quede en función de $x$ ($x > 0$).`,
         closed ? r`S = 2x^{2} + 4xh = 2x^{2} + \frac{${4 * V}}{x}` : r`S = x^{2} + 4xh = x^{2} + \frac{${4 * V}}{x}`,
-        { prompt: r`¿Cuál es la expresión de $S(x)$?`, answer: ans.expr(obj, { domain: { x: [0.5, 30] } }) },
+        { prompt: r`¿Cuál es el área de material, $S(x)$, en términos de $x$?`, answer: ans.expr(obj, { domain: { x: [0.5, 30] } }) },
       ),
       step(r`Deriva (escribe $\frac{${4 * V}}{x} = ${4 * V}x^{-1}$).`, r`S'(x) = ${dTex}`, {
         prompt: r`¿Cuánto vale $S'(x)$?`,
@@ -458,7 +458,7 @@ function cilindro(rng: Rng): Problem {
       step(
         r`El área total es la de dos tapas circulares y la de la pared lateral. Sustituye $h$ para dejarla en función de $r$ ($r > 0$).`,
         r`S = 2\pi r^{2} + 2\pi r h = 2\pi r^{2} + \frac{${2 * Vk}\pi}{r}`,
-        { prompt: r`¿Cuál es la expresión de $S(r)$ en términos de $r$?`, answer: ans.expr(`2*pi*r^2 + ${2 * Vk}*pi/r`, { vars: ['r'], domain: { r: [0.5, 20] } }) },
+        { prompt: r`¿Cuál es el área de material, $S(r)$, en términos de $r$?`, answer: ans.expr(`2*pi*r^2 + ${2 * Vk}*pi/r`, { vars: ['r'], domain: { r: [0.5, 20] } }) },
       ),
       step(r`Deriva con respecto a $r$ ($\pi$ es una constante).`, r`S'(r) = 4\pi r - \frac{${2 * Vk}\pi}{r^{2}}`),
       step(r`Iguala a cero, divide entre $\pi$ y despeja $r^{3}$.`, r`4r = \frac{${2 * Vk}}{r^{2}} \;\Rightarrow\; r^{3} = ${Vk / 2} \;\Rightarrow\; r = ${k}`, {
@@ -538,7 +538,7 @@ function bajoParabola(rng: Rng, level: Level): Problem {
         r`\text{base} = 2x, \qquad \text{altura} = ${parabTex}`,
       ),
       step(r`El área es base por altura. Escríbela con una sola variable y desarróllala.`, r`A(x) = 2x\left(${parabTex}\right) = ${f.toLatex('x')}`, {
-        prompt: r`Desarrolla $A(x)$. ¿Cuál es su expresión?`,
+        prompt: r`Desarrolla el área del rectángulo, $A(x)$. ¿Cuál es su expresión?`,
         answer: ans.expr(f.toExpr('x'), { form: 'expanded' }),
       }),
       step(r`Deriva $A$ con respecto a $x$.`, r`A'(x) = ${d.toLatex('x')}`, {

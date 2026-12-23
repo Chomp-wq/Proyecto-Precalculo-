@@ -170,7 +170,7 @@ function uLn(rng: Rng): Inst {
     seconds: 70,
     hints: [r`¿Qué función aparece junto con su derivada $\frac{1}{x}$?`],
     steps: [
-      step(r`Técnica: **sustitución $u$**. Hay una potencia de $\ln x$ y el factor $\frac{1}{x}$, que es su derivada. Elige $u = \ln x$.`, r`u = \ln x, \qquad \dd u = \frac{\dd x}{x}`, { prompt: r`¿Cuál es $\dd u$ en términos de $x$ (el coeficiente de $\dd x$)?`, answer: ans.expr('1/x') }),
+      step(r`Técnica: **sustitución $u$**. Hay una potencia de $\ln x$ y el factor $\frac{1}{x}$, que es su derivada. Elige $u = \ln x$.`, r`u = \ln x, \qquad \dd u = \frac{\dd x}{x}`, { prompt: r`Si $u = \ln x$, ¿cuál es $\dd u$ en términos de $x$ (el coeficiente de $\dd x$)?`, answer: ans.expr('1/x') }),
       step(r`Sustituye: toda la integral queda en $u$.`, r`\int u^{${n}}\,\dd u = \frac{u^{${n + 1}}}{${n + 1}}`),
       step(r`Regresa a $x$.`, r`${F} + C`),
     ],
@@ -193,7 +193,7 @@ function uExpFrac(rng: Rng): Inst {
     seconds: 60,
     hints: [r`Compara el numerador con la derivada del denominador.`],
     steps: [
-      step(r`Técnica: **sustitución $u$**. El numerador es la derivada del denominador. Elige $u = e^{x} + ${k}$.`, r`u = e^{x} + ${k}, \qquad \dd u = e^{x}\,\dd x`, { prompt: r`¿Cuál es $\dd u$ en términos de $x$ (el coeficiente de $\dd x$)?`, answer: ans.expr('exp(x)') }),
+      step(r`Técnica: **sustitución $u$**. El numerador es la derivada del denominador. Elige $u = e^{x} + ${k}$.`, r`u = e^{x} + ${k}, \qquad \dd u = e^{x}\,\dd x`, { prompt: r`Si $u = e^{x} + ${k}$, ¿cuál es $\dd u$ en términos de $x$ (el coeficiente de $\dd x$)?`, answer: ans.expr('exp(x)') }),
       step(r`Sustituye: queda $\int \frac{\dd u}{u}$.`, r`\int \frac{\dd u}{u} = \ln|u|`),
       step(r`Regresa a $x$. Como $e^{x} + ${k} > 0$, no hace falta valor absoluto.`, r`${termsTex([T])} + C`),
     ],
@@ -284,7 +284,7 @@ function tr3(rng: Rng): Inst {
     seconds: 70,
     hints: [r`Calcula la derivada del denominador y compárala con el numerador.`],
     steps: [
-      step(r`Técnica: **sustitución $u$**. El denominador es irreducible (no hay factores reales que separar) y el numerador es su derivada. Elige $u = ${denTex}$.`, r`u = ${denTex}, \qquad \dd u = \left(${num}\right)\dd x`, { prompt: r`¿Cuánto vale $\dd u$ (el coeficiente de $\dd x$)? Escribe una expresión en $x$.`, answer: ans.expr(ex.linear(2, b)) }),
+      step(r`Técnica: **sustitución $u$**. El denominador es irreducible (no hay factores reales que separar) y el numerador es su derivada. Elige $u = ${denTex}$.`, r`u = ${denTex}, \qquad \dd u = \left(${num}\right)\dd x`, { prompt: r`Si $u = ${denTex}$, ¿cuánto vale $\dd u$ (el coeficiente de $\dd x$)? Escribe una expresión en $x$.`, answer: ans.expr(ex.linear(2, b)) }),
       step(r`Sustituye: queda $\int \frac{\dd u}{u}$.`, r`\int \frac{\dd u}{u} = \ln|u|`),
       step(r`Regresa a $x$. El argumento es siempre positivo.`, r`${termsTex([T])} + C`),
     ],
@@ -364,7 +364,7 @@ function pXSen(rng: Rng, level: Level): Inst {
     seconds: 90,
     hints: [r`Elige $u = x$: al derivarlo desaparece.`, r`Integra $\dd v = ${si.tex}\,\dd x$ con cuidado con el signo y con el factor ${a === 1 ? '' : `$\\frac{1}{${a}}$`}.`],
     steps: [
-      step(r`Técnica: **integración por partes**. Producto de $x$ con una función trigonométrica: elige $u = x$ y $\dd v = ${si.tex}\,\dd x$.`, r`u = x,\; \dd u = \dd x, \qquad \dd v = ${si.tex}\,\dd x,\; v = ${a === 1 ? '-\\cos x' : r`-\frac{1}{${a}}\cos\left(${a}x\right)`}`, { prompt: r`¿Cuánto vale $v$?`, answer: ans.expr(a === 1 ? '-cos(x)' : `-cos(${a}x)/${a}`) }),
+      step(r`Técnica: **integración por partes**. Producto de $x$ con una función trigonométrica: elige $u = x$ y $\dd v = ${si.tex}\,\dd x$.`, r`u = x,\; \dd u = \dd x, \qquad \dd v = ${si.tex}\,\dd x,\; v = ${a === 1 ? '-\\cos x' : r`-\frac{1}{${a}}\cos\left(${a}x\right)`}`, { prompt: r`Si $\dd v = ${si.tex}\,\dd x$, ¿cuánto vale $v$?`, answer: ans.expr(a === 1 ? '-cos(x)' : `-cos(${a}x)/${a}`) }),
       step(r`Aplica $\int u\,\dd v = uv - \int v\,\dd u$.`, r`\int x${si.tex}\,\dd x = ${a === 1 ? r`-x\cos x + \int \cos x\,\dd x` : r`-\frac{x}{${a}}\cos\left(${a}x\right) + \frac{1}{${a}}\int \cos\left(${a}x\right)\dd x`}`),
       step(r`Integra lo que queda.`, r`${termsTex(T)} + C`),
     ],
@@ -397,7 +397,7 @@ function pLn(rng: Rng, level: Level): Inst {
     seconds: 90,
     hints: [r`Con logaritmos, elige siempre $u = \ln x$: derivado se vuelve $\frac{1}{x}$.`, r`Te queda $v\,\dd u = ${m === 1 ? '1' : `\\frac{x^{${n}}}{${m}}`}\,\dd x$, una potencia fácil de integrar.`],
     steps: [
-      step(r`Técnica: **integración por partes**. ${n === 0 ? r`Se ve $\ln x$ como $\ln x \cdot 1$.` : r`Producto de una potencia de $x$ y un logaritmo.`} Elige $u = \ln x$ (derivado se simplifica) y $\dd v = ${n === 0 ? '' : n === 1 ? 'x' : `x^{${n}}`}\,\dd x$.`, r`u = \ln x,\; \dd u = \frac{\dd x}{x}, \qquad v = ${vTex}`, { prompt: r`¿Cuánto vale $v$?`, answer: ans.expr(vEx) }),
+      step(r`Técnica: **integración por partes**. ${n === 0 ? r`Se ve $\ln x$ como $\ln x \cdot 1$.` : r`Producto de una potencia de $x$ y un logaritmo.`} Elige $u = \ln x$ (derivado se simplifica) y $\dd v = ${n === 0 ? '' : n === 1 ? 'x' : `x^{${n}}`}\,\dd x$.`, r`u = \ln x,\; \dd u = \frac{\dd x}{x}, \qquad v = ${vTex}`, { prompt: r`Si $u = \ln x$ y $\dd v = ${n === 0 ? '' : n === 1 ? 'x' : `x^{${n}}`}\,\dd x$, ¿cuánto vale $v$?`, answer: ans.expr(vEx) }),
       step(r`Aplica $\int u\,\dd v = uv - \int v\,\dd u$.`, r`\int ${fT}\,\dd x = ${vTex}\ln x - \int ${vTex}\cdot\frac{1}{x}\,\dd x = ${vTex}\ln x - ${m === 1 ? r`\int \dd x` : r`\frac{1}{${m}}\int ${n === 1 ? 'x' : `x^{${n}}`}\,\dd x`}`),
       step(r`Integra lo que queda.`, r`${termsTex(T)} + C`),
     ],
@@ -432,7 +432,7 @@ function pArctan(): Inst {
     seconds: 120,
     hints: [r`La derivada de $\arctan x$ es $\frac{1}{1 + x^{2}}$.`, r`La integral que queda, $\int \frac{x}{1 + x^{2}}\,\dd x$, se resuelve con una sustitución $u$.`],
     steps: [
-      step(r`Técnica: **integración por partes** (con $\arctan x\cdot 1$). Elige $u = \arctan x$ y $\dd v = \dd x$.`, r`u = \arctan x,\; \dd u = \frac{\dd x}{1 + x^{2}}, \qquad v = x`, { prompt: r`¿Cuál es $\dd u$ (el coeficiente de $\dd x$)?`, answer: ans.expr('1/(1+x^2)') }),
+      step(r`Técnica: **integración por partes** (con $\arctan x\cdot 1$). Elige $u = \arctan x$ y $\dd v = \dd x$.`, r`u = \arctan x,\; \dd u = \frac{\dd x}{1 + x^{2}}, \qquad v = x`, { prompt: r`Si $u = \arctan x$, ¿cuál es $\dd u$ (el coeficiente de $\dd x$)?`, answer: ans.expr('1/(1+x^2)') }),
       step(r`Aplica la fórmula de partes.`, r`\int \arctan x\,\dd x = x\arctan x - \int \frac{x}{1 + x^{2}}\,\dd x`),
       step(r`La integral que queda se resuelve con $w = 1 + x^{2}$, $\dd w = 2x\,\dd x$: da $\frac{1}{2}\ln\left(1 + x^{2}\right)$.`, r`${termsTex(T)} + C`),
     ],
@@ -710,7 +710,7 @@ function trigSub2(rng: Rng): Inst {
     seconds: 200,
     hints: [r`Con $x = ${a}\sen\theta$ el radical se vuelve $${a}\cos\theta$.`, r`Te queda $\int \cos^{2}\theta\,\dd\theta$: usa $\cos^{2}\theta = \frac{1 + \cos 2\theta}{2}$.`],
     steps: [
-      step(r`Técnica: **sustitución trigonométrica**. Con $\sqrt{${a2} - x^{2}}$ haz $x = ${a}\sen\theta$, de modo que $\dd x = ${a}\cos\theta\,\dd\theta$.`, r`\sqrt{${a2} - x^{2}} = ${a}\cos\theta`, { prompt: r`¿Cuánto vale $\sqrt{${a2} - x^{2}}$ en términos de $\theta$? (escribe θ como theta)`, answer: ans.expr(`${a}*cos(theta)`) }),
+      step(r`Técnica: **sustitución trigonométrica**. Con $\sqrt{${a2} - x^{2}}$ haz $x = ${a}\sen\theta$, de modo que $\dd x = ${a}\cos\theta\,\dd\theta$.`, r`\sqrt{${a2} - x^{2}} = ${a}\cos\theta`, { prompt: r`Con $x = ${a}\sen\theta$, ¿cuánto vale $\sqrt{${a2} - x^{2}}$ en términos de $\theta$? (escribe θ como theta)`, answer: ans.expr(`${a}*cos(theta)`) }),
       step(r`Sustituye: el integrando se vuelve $${a}\cos\theta\cdot ${a}\cos\theta$.`, r`${a2}\int \cos^{2}\theta\,\dd\theta = ${fmt.frac(a2, 2)}\int \left(1 + \cos 2\theta\right)\dd\theta = ${fmt.frac(a2, 2)}\left(\theta + \sen\theta\cos\theta\right)`),
       step(r`Regresa a $x$: $\theta = \operatorname{arcsen}\frac{x}{${a}}$, $\sen\theta = \frac{x}{${a}}$ y $\cos\theta = \frac{${R}}{${a}}$.`, r`${termsTex(T)} + C`),
     ],

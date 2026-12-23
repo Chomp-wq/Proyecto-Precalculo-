@@ -143,8 +143,8 @@ function integrando(rng: Rng, level: Level): Problem {
       r`Al derivar respecto a una variable, trata la otra como constante.`,
     ],
     solution: [
-      step(r`Deriva respecto a $x$ (con $y$ constante).`, r`f_x = ${mpTex(fx)}`, { prompt: r`¿Cuál es $f_x$?`, answer: ans.expr(mpEx(fx), { vars: ['x', 'y'] }) }),
-      step(r`Deriva respecto a $y$ (con $x$ constante).`, r`f_y = ${mpTex(fy)}`, { prompt: r`¿Cuál es $f_y$?`, answer: ans.expr(mpEx(fy), { vars: ['x', 'y'] }) }),
+      step(r`Deriva respecto a $x$ (con $y$ constante).`, r`f_x = ${mpTex(fx)}`, { prompt: r`Si la superficie es $z = f(x, y)$, ¿cuál es $f_x$?`, answer: ans.expr(mpEx(fx), { vars: ['x', 'y'] }) }),
+      step(r`Deriva respecto a $y$ (con $x$ constante).`, r`f_y = ${mpTex(fy)}`, { prompt: r`Si la superficie es $z = f(x, y)$, ¿cuál es $f_y$?`, answer: ans.expr(mpEx(fy), { vars: ['x', 'y'] }) }),
       step(r`Sustituye en la fórmula. No se puede «sacar la raíz» término a término.`, r`g(x,y) = ${gTex}`),
     ],
   };

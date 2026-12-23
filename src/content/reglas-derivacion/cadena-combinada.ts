@@ -260,7 +260,7 @@ function fraccionPotencia(rng: Rng, level: Level): Problem {
         r`\frac{df}{du} = ${n}\,${uP}`,
       ),
       step(r`Deriva la interior $u$ con la regla del cociente: $\dfrac{A'B - AB'}{B^{2}}$ con $A = ${Np.toLatex('x')}$ y $B = ${Dp.toLatex('x')}$.`, r`u' = ${mid} = \frac{${num.toLatex('x')}}{\left(${Dp.toLatex('x')}\right)^{2}}`, {
-        prompt: r`¿Cuánto vale el numerador $A'B - AB'$?`,
+        prompt: r`Si $u = \dfrac{A}{B}$ con $A = ${Np.toLatex('x')}$ y $B = ${Dp.toLatex('x')}$, ¿cuánto vale el numerador $A'B - AB'$ de $u'$?`,
         answer: ans.expr(num.toExpr('x')),
       }),
       step(r`Multiplica: derivada de la exterior (con $u$ sustituida) por la derivada de la interior.`, r`f'(x) = ${derivTexAns}`),

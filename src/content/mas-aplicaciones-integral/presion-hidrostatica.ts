@@ -298,7 +298,7 @@ function placaLineal(rng: Rng, level: Level): Problem {
       step(
         r`Toma $h$ como la profundidad desde la superficie. El ancho es lineal: vale $${W1}$ en $h = ${d0}$ y $${W2}$ en $h = ${d1}$, así que la pendiente es $\frac{${W2} - ${W1}}{${H}} = ${fmt.num(s)}$.`,
         r`w(h) = ${wTex}`,
-        { prompt: r`¿Cuánto vale $w(h)$ en función de $h$?`, answer: ans.expr(wPoly.toExpr('h'), { vars: ['h'] }) },
+        { prompt: r`Si $h$ es la profundidad bajo la superficie, ¿cuál es el ancho $w(h)$ de la placa en función de $h$?`, answer: ans.expr(wPoly.toExpr('h'), { vars: ['h'] }) },
       ),
       step(
         r`La franja a la profundidad $h$ tiene área $w(h)\,\dd h$ y presión $\delta\,h$. Suma desde $h = ${d0}$ hasta $h = ${d1}$ y desarrolla el producto.`,

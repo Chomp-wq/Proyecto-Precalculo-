@@ -256,8 +256,9 @@ export function fractionAnswer(nIn: Poly, dIn: Poly): FractionAnswer {
   const dExpr = prodExpr(fd);
   return {
     answer: ans.multi([
-      [r`Numerador:`, ans.expr(nExpr)],
-      [r`Denominador:`, ans.expr(dExpr)],
+      // 'algebraic': no vale copiar el enunciado multiplicado (o dividido) por el otro campo.
+      [r`Numerador:`, ans.expr(nExpr, { form: 'algebraic' })],
+      [r`Denominador:`, ans.expr(dExpr, { form: 'algebraic' })],
     ]),
     latex: fracTex(prodTex(fn), prodTex(fd)),
     nExpr,

@@ -123,7 +123,7 @@ function longitudArco(rng: Rng, level: Level): Problem {
         step(r`El ángulo está en radianes, así que se puede usar $s = r\theta$ directamente.`, r`s = r\theta`),
         step(r`Sustituye el radio y el ángulo.`, r`s = ${rad} \cdot ${piTex(th)}`),
         step(r`Multiplica y simplifica la fracción.`, r`s = ${piTex(c)}\ \text{${u}}`, {
-          prompt: r`¿Cuánto vale el coeficiente de $\pi$ en el resultado?`,
+          prompt: r`¿Cuánto vale el coeficiente de $\pi$ en la longitud del arco?`,
           answer: ans.frac(c.n, c.d),
         }),
       ],
@@ -484,7 +484,7 @@ function rapidez(rng: Rng, level: Level): Problem {
       hints: [r`Una revolución son $2\pi$ rad, y un minuto son $60$ s.`, r`Multiplica $${n}$ por $2\pi$ y divide entre $60$; simplifica la fracción.`],
       solution: [
         step(r`Convierte revoluciones a radianes: cada una es $2\pi$ rad.`, r`${n}\ \text{rev/min} = ${n} \cdot 2\pi = ${fmt.pi(2 * n)}\ \text{rad/min}`, {
-          prompt: r`¿Cuántos radianes por minuto son? (en términos de $\pi$)`,
+          prompt: r`¿A cuántos radianes por minuto equivalen $${n}$ rev/min? (en términos de $\pi$)`,
           answer: ans.exact(ex.pi(2 * n)),
         }),
         step(r`Convierte minutos a segundos: divide entre $60$.`, r`\omega = \frac{${fmt.pi(2 * n)}}{60}`),

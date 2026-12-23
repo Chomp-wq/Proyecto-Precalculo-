@@ -180,7 +180,7 @@ function resorte(rng: Rng, level: Level): Problem {
       n1 === 0
         ? r`W = \frac{${k}}{2}\left( ${d(n2)} \right)^{2} = ${fmt.num(W)}\ \text{J}`
         : r`W = \frac{${k}}{2}\left( ${d(n2)}^{2} - ${d(n1)}^{2} \right) = ${fmt.num(W)}\ \text{J}`,
-      { prompt: r`¿Cuánto vale $x_2^{2} - x_1^{2}$?`, answer: ans.num(Number(((n2 * n2 - n1 * n1) / 100).toFixed(4))) },
+      { prompt: r`Con los estiramientos inicial $x_1 = ${lo}$ y final $x_2 = ${d(n2)}$ (en m), ¿cuánto vale $x_2^{2} - x_1^{2}$?`, answer: ans.num(Number(((n2 * n2 - n1 * n1) / 100).toFixed(4))) },
     ),
   ];
 
@@ -246,7 +246,7 @@ function cable(rng: Rng, level: Level): Problem {
       step(
         r`Sea $y$ la cantidad de cable (en m) que ya subiste. Quedan colgando $${L} - y$ m, que pesan $${w}(${L} - y)$ N${hasLoad ? r`, más el objeto de $${P}$ N` : ''}. Esa es la fuerza necesaria en ese instante.`,
         forceTex,
-        { prompt: r`¿Cuál es la fuerza (en N) cuando $y = 0$, al empezar a subir?`, answer: ans.num(w * L + P) },
+        { prompt: r`¿Qué fuerza (en N) hace falta al empezar a subir, con todo el cable colgando?`, answer: ans.num(w * L + P) },
       ),
       step(
         r`La fuerza cambia con $y$, así que el trabajo es la integral de $F$ desde $y = 0$ hasta $y = ${h}$.`,

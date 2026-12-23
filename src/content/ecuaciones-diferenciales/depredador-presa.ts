@@ -215,12 +215,12 @@ Hoy $x = ${x1}$ y $y = ${y1}$ (cientos de ${s.prey} y de ${s.pred}, respectivame
       step(
         r`Evalúa $\frac{dx}{dt}$ en $x = ${x1}$, $y = ${y1}$.`,
         r`\frac{dx}{dt} = ${fmt.terms([[n(s.a), 'x'], [-n(s.b), 'xy']])} \Big|_{(${x1}, ${y1})} = ${tx(dx)}`,
-        { prompt: r`¿Cuánto vale $\frac{dx}{dt}$ en ese estado?`, answer: ans.num(dx.toNumber()) },
+        { prompt: r`¿Cuánto vale $\frac{dx}{dt}$ cuando $x = ${x1}$ y $y = ${y1}$?`, answer: ans.num(dx.toNumber()) },
       ),
       step(
         r`Evalúa $\frac{dy}{dt}$ en el mismo estado.`,
         r`\frac{dy}{dt} = ${fmt.terms([[-n(s.c), 'y'], [n(s.d), 'xy']])} \Big|_{(${x1}, ${y1})} = ${tx(dy)}`,
-        { prompt: r`¿Cuánto vale $\frac{dy}{dt}$ en ese estado?`, answer: ans.num(dy.toNumber()) },
+        { prompt: r`¿Cuánto vale $\frac{dy}{dt}$ cuando $x = ${x1}$ y $y = ${y1}$?`, answer: ans.num(dy.toNumber()) },
       ),
       step(
         r`$\frac{dx}{dt}$ es ${signWord(dx)}: las presas ${preyUp ? 'aumentan' : 'disminuyen'}. $\frac{dy}{dt}$ es ${signWord(dy)}: los depredadores ${predUp ? 'aumentan' : 'disminuyen'}.`,

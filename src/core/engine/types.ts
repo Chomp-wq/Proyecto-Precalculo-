@@ -404,14 +404,17 @@ export interface MockView {
   total: number;
   /** Pregunta en pantalla (0-based). */
   current: number;
-  items: { topicId: string; answered: boolean }[];
+  /** `locked`: se cerró al salir de la app; ya no se puede cambiar. */
+  items: { topicId: string; answered: boolean; locked: boolean }[];
+  /** La pregunta en pantalla está cerrada (solo lectura). */
+  locked: boolean;
   topicId: string | null;
   problem: Problem | null;
-  /** Respuesta guardada de la pregunta en pantalla (se puede cambiar hasta terminar). */
+  /** Respuesta guardada de la pregunta en pantalla (se puede cambiar hasta terminar, salvo que esté cerrada). */
   answer: StudentAnswer | null;
   /** Milisegundos que quedan, o null sin reloj. */
   leftMs: number | null;
-  /** Preguntas cambiadas por salir de la app. */
+  /** Salidas de la app que cerraron respuestas o cambiaron preguntas. */
   voided: number;
   done: boolean;
   /** true si terminó porque se acabó el tiempo. */
@@ -423,7 +426,7 @@ export interface MockView {
 export interface MockSession {
   /** Al consultar la vista se revisa el reloj: si se acabó el tiempo, el simulacro termina y se califica. */
   getView(): MockView;
-  /** Guarda la respuesta de la pregunta actual y pasa a la siguiente sin contestar. `invalid`: no se pudo leer. */
+  /** Guarda la respuesta de la pregunta actual y pasa a la siguiente sin contestar. `invalid`: no se guardó (ilegible o cerrada). */
   answer(answer: StudentAnswer): { invalid: boolean; message?: string; view: MockView };
   goTo(index: number): MockView;
   /** Termina y califica; lo que quedó sin contestar cuenta como «skip». */
@@ -598,6 +601,8 @@ export interface SubmitResult {
 export interface VerificationStep {
   prompt: string;
   answer: SimpleAnswer;
+  /** Pasos de la solución entre la pregunta anterior y esta (con la ya contestada): se muestran resueltos. */
+  before: SolutionStep[];
 }
 
 export interface VerificationView {

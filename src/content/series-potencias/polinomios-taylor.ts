@@ -423,7 +423,7 @@ function cotaError(rng: Rng, level: Level): Problem {
     oracle: { kind: 'value', expr: `(${k}*${ex.paren(c)})^${n + 1}/${fact(n + 1)}`, at: {} },
     solution: [
       step(r`Para la desigualdad de Taylor necesitas una cota $M$ de $|f^{(${n + 1})}(t)|$. ${justif} Por tanto $M = ${k === 1 ? '1' : `${k}^{${n + 1}}`}${k === 1 ? '' : ` = ${M}`}$.`, INEQ, {
-        prompt: r`¿Cuánto vale $M$?`,
+        prompt: r`En la desigualdad de Taylor, ¿cuál es la menor cota $M$ de $|f^{(${n + 1})}(t)|$ que vale para todo ${fk === 'exp' ? r`$t \ge 0$` : r`número real $t$`}?`,
         answer: ans.num(M),
       }),
       step(r`Con $a = 0$ y $x = ${fmt.num(c)}$ se tiene $|x - a| = ${fmt.num(c)}$ y $(n+1)! = ${n + 1}! = ${fact(n + 1)}$.`, r`|x - a|^{${n + 1}} = ${pwrTex(c, n + 1)} = ${fmt.num(c.pow(n + 1))}`),

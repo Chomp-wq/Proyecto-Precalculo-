@@ -287,7 +287,7 @@ describe('práctica: dominio, verificación e integridad', () => {
     expect(await screen.findByText('Muéstranos cómo lo hiciste')).toBeTruthy();
     expect(screen.getByText(/No es un examen/)).toBeTruthy();
     expect(screen.queryByText(/trampa|sospech|acus/i)).toBeNull();
-    expect(screen.getByText('Paso 1 de 2')).toBeTruthy();
+    expect(screen.getByText('Pregunta 1 de 2')).toBeTruthy();
     expect(screen.getByText('¿Cuál es el numerador?')).toBeTruthy();
     // Un paso ilegible no cuenta.
     await act(async () => void fillAnswer('('));
@@ -295,7 +295,7 @@ describe('práctica: dominio, verificación e integridad', () => {
     expect(await screen.findByText('No pudimos leer tu respuesta')).toBeTruthy();
     await act(async () => void fillAnswer(String(right())));
     await click('Continuar');
-    expect(await screen.findByText('Paso 2 de 2')).toBeTruthy();
+    expect(await screen.findByText('Pregunta 2 de 2')).toBeTruthy();
     await act(async () => void fillAnswer(String(right())));
     await click('Terminar');
     expect(await screen.findByText(/Gracias: así confirmamos tu avance/)).toBeTruthy();

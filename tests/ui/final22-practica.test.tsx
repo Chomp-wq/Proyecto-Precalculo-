@@ -38,7 +38,7 @@ describe('C1 y C2: la comprobación muestra lo que se necesita ver', () => {
             statement: '¿Cuál gráfica es?',
             figure: { type: 'table', headers: ['x'], rows: [['41']], alt: 'tabla del ejercicio' },
             options: [{ text: 'primera opción' }, { text: 'segunda opción' }],
-            steps: [{ prompt: '¿Cuánto vale?', answer: { kind: 'number', value: 1 } }],
+            steps: [{ prompt: '¿Cuánto vale?', answer: { kind: 'number', value: 1 }, before: [] }],
             current: 0,
             reason: 'fast',
           }}
@@ -234,15 +234,16 @@ describe('simulacro: ocultar la app no borra lo escrito', () => {
     const view = session.getView();
     expect(view.items.filter((i) => i.answered)).toHaveLength(1);
     expect(view.items[0].answered).toBe(true);
-    expect(view.current).toBe(1);
+    expect(view.current).toBe(0);
+    expect(view.locked).toBe(true);
     const back = session.goTo(0);
     expect(back.answer).toEqual(typed);
     expect(back.problem!.statement).toBe(first);
   });
 });
 
-describe('simulacro: el aviso de «guardada» no se queda pegado', () => {
-  it('en la siguiente salida sin nada escrito dice que cambió la pregunta abierta', async () => {
+describe('simulacro: el aviso de «cerrada» no se queda pegado', () => {
+  it('en la pregunta siguiente ya no sale, y otra salida cambia sus números', async () => {
     const rig = await learnRig();
     const unit = TOPIC_BY_ID.get(firstReady(rig.engine))!.unit;
     await rig.engine.startMock({ units: [unit], count: 5, minutes: 10, includeNew: true });
@@ -265,10 +266,12 @@ describe('simulacro: el aviso de «guardada» no se queda pegado', () => {
     };
     act(() => fillAnswer(canon(currentProblem())));
     await leaveApp();
-    expect(screen.getByText(/Tu respuesta quedó guardada/)).toBeTruthy();
+    expect(screen.getByText(/Esta respuesta se cerró/)).toBeTruthy();
     rig.clock.advance(5000);
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 60_000);
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Pregunta 2, pendiente' })));
+    expect(screen.queryByText(/Esta respuesta se cerró/)).toBeNull();
     await leaveApp();
-    expect(screen.queryByText(/Tu respuesta quedó guardada/)).toBeNull();
-    expect(screen.getByText(/cambiamos la pregunta que tenías abierta/)).toBeTruthy();
+    expect(screen.getByText(/sale con otros números/)).toBeTruthy();
   });
 });

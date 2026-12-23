@@ -160,7 +160,7 @@ function pairs(rng: Rng): { P: Fn; Q: Fn; T: Fn; S: Fn } {
 }
 
 const exponentAsk = (what: string, value: number) => ({
-  prompt: r`¿Con qué exponente queda ${what}?`,
+  prompt: r`Al reescribir con identidades, ¿con qué exponente queda ${what}?`,
   answer: ans.num(value),
 });
 
@@ -560,7 +560,7 @@ function fracciones(rng: Rng, level: Level): Problem {
       step(
         r`Llama $y = ${t(u)}$. El numerador es $${fmt.terms([[a2, 'y^{2}'], [b1, 'y'], [c0, '']])}$ y el denominador es $${fmt.terms([[1, 'y'], [s, '']])}$. Factoriza el numerador: uno de sus factores es el denominador.`,
         `${numTex} = ${factorTex}`,
-        { prompt: r`En el otro factor $(${p === 1 ? '' : p}y + q)$, ¿cuánto vale $q$?`, answer: ans.num(q) },
+        { prompt: r`Llama $y = ${t(u)}$ y factoriza el numerador: un factor es igual al denominador y el otro es $(${p === 1 ? '' : p}y + q)$. ¿Cuánto vale $q$?`, answer: ans.num(q) },
       ),
       step(
         r`Cancela el factor $${denTex}$ de arriba con el de abajo (donde no vale cero).`,

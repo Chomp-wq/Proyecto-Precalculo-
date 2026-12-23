@@ -43,7 +43,7 @@ export function MockResults({ view, onClose }: { view: MockView; onClose: () => 
             <p className={s.muted}>
               {r.correct === 1 ? 'respuesta correcta' : 'respuestas correctas'} · tiempo: {minutesText(r.minutes)}
               {r.limit === null ? '' : ` de ${r.limit}`}
-              {view.voided > 0 && ` · ${plural(view.voided, 'pregunta cambiada', 'preguntas cambiadas')}`}
+              {view.voided > 0 && ` · ${plural(view.voided, 'salida de la app', 'salidas de la app')}`}
             </p>
           </>
         )}

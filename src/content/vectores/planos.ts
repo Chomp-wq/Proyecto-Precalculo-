@@ -177,7 +177,7 @@ function tresPuntos(rng: Rng, level: Level): Problem {
     step(
       r`Calcula la normal como producto cruz de esos dos vectores.`,
       r`\begin{aligned} n_1 &= ${t(1, 2, 2, 1)} = ${n0[0]} \\ n_2 &= ${t(2, 0, 0, 2)} = ${n0[1]} \\ n_3 &= ${t(0, 1, 1, 0)} = ${n0[2]} \end{aligned}`,
-      { prompt: r`¿Cuánto vale la primera componente de la normal, $n_1$?`, answer: ans.num(n0[0]) },
+      { prompt: r`Con $\mathbf{n} = \overrightarrow{PQ} \times \overrightarrow{PR}$, ¿cuánto vale su primera componente, $n_1$?`, answer: ans.num(n0[0]) },
     ),
   ];
   if (g > 1) {

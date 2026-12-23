@@ -273,7 +273,7 @@ function externaProblem(rng: Rng, level: Level): Problem {
         step(
           r`Reescribe $h$ en términos de $u$: sustituye toda la expresión de $g(x)$ por $u$.`,
           r`h(x) = ${hTex} = ${f.tex('u')}`,
-          { prompt: r`Escribe $h$ en términos de $u$.`, answer: ans.expr(base.exf('u'), { vars: ['u'] }) },
+          { prompt: r`Si $u = ${gTex}$, escribe $h$ en términos de $u$.`, answer: ans.expr(base.exf('u'), { vars: ['u'] }) },
         ),
         step(r`Esa es la regla de $f$. Escríbela con la variable $x$.`, r`f(x) = ${f.tex('x')}`),
       ],
@@ -307,7 +307,7 @@ function externaProblem(rng: Rng, level: Level): Problem {
         step(
           r`Reescribe $h$ sustituyendo toda la expresión de $g(x)$ por $u$.`,
           r`h(x) = ${hTex} = ${outer.tex(base.fn.tex('u'))}`,
-          { prompt: r`Escribe $h$ en términos de $u$.`, answer: ans.expr(affOnBase(a, b, base, 'u'), { vars: ['u'] }) },
+          { prompt: r`Si $u = ${gTex}$, escribe $h$ en términos de $u$.`, answer: ans.expr(affOnBase(a, b, base, 'u'), { vars: ['u'] }) },
         ),
         step(r`Esa es la regla de $f$. Escríbela con la variable $x$.`, r`f(x) = ${fTexX}`),
       ],
@@ -343,7 +343,7 @@ function externaProblem(rng: Rng, level: Level): Problem {
       step(
         r`La función interna es $u = x^2 ${fmt.signed(c)}$. Despeja $x^2$ en términos de $u$.`,
         r`x^{2} = u ${fmt.signed(-c)}`,
-        { prompt: r`Escribe $x^2$ en términos de $u$.`, answer: ans.expr(Poly.of(1, -c).toExpr('u'), { vars: ['u'] }) },
+        { prompt: r`Si $u = x^{2} ${fmt.signed(c)}$, escribe $x^{2}$ en términos de $u$.`, answer: ans.expr(Poly.of(1, -c).toExpr('u'), { vars: ['u'] }) },
       ),
       step(
         r`Sustituye $x^2 = u ${fmt.signed(-c)}$ en $h$ y desarrolla.`,

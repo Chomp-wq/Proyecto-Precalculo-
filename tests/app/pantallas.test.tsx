@@ -117,7 +117,8 @@ describe('se acaba el tiempo del simulacro', () => {
     const view = (): MockView => ({
       total: 5,
       current: 0,
-      items: Array.from({ length: 5 }, (_, i) => ({ topicId: UNITS[0].topics[0].id, answered: i === 0 && stored !== null })),
+      items: Array.from({ length: 5 }, (_, i) => ({ topicId: UNITS[0].topics[0].id, answered: i === 0 && stored !== null, locked: false })),
+      locked: false,
       topicId: UNITS[0].topics[0].id,
       problem,
       answer: stored,

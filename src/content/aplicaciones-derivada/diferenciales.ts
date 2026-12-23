@@ -232,7 +232,7 @@ function errorRelativo(rng: Rng, level: Level): Problem {
       hints: [r`Primero encuentra la relación entre el error relativo de la cantidad calculada y el ${ofV}.`, r`Despeja el error relativo dividiendo entre ${c.n}.`],
       solution: [
         step(r`Escribe la fórmula.`, c.formula),
-        step(r`Calcula el error relativo con diferenciales: divide el diferencial $dQ$ entre la cantidad $Q$.`, c.rel, { prompt: r`¿Por cuánto se multiplica el error relativo ${ofV}?`, answer: ans.num(c.n) }),
+        step(r`Calcula el error relativo con diferenciales: divide el diferencial $dQ$ entre la cantidad $Q$.`, c.rel, { prompt: r`En el error relativo ${c.q}, ¿por cuánto se multiplica el error relativo ${ofV}?`, answer: ans.num(c.n) }),
         step(r`Impón la condición: ${c.n} veces el error relativo ${ofV} no pasa de $${tol}\%$.`, r`${c.n}\cdot \frac{d${symI}}{${symI}} \le ${tol}\%`),
         step(r`Despeja.`, r`\frac{d${symI}}{${symI}} \le \frac{${tol}\%}{${c.n}} = ${pct}\%`),
       ],
@@ -252,7 +252,7 @@ function errorRelativo(rng: Rng, level: Level): Problem {
     hints: [r`El error relativo de una cantidad $Q$ es $\dfrac{dQ}{Q}$.`, r`Calcula $\dfrac{dQ}{Q}$ simplificando: te queda un número por $\dfrac{d${sym}}{${sym}}$.`],
     solution: [
       step(r`Escribe la fórmula de la cantidad que calculas.`, c.formula),
-      step(r`Calcula el error relativo: divide el diferencial entre la cantidad.`, c.rel, { prompt: r`¿Por cuánto se multiplica $\frac{d${sym}}{${sym}}$?`, answer: ans.num(c.n) }),
+      step(r`Calcula el error relativo: divide el diferencial entre la cantidad.`, c.rel, { prompt: r`En el error relativo $\frac{d${c.formula[0]}}{${c.formula[0]}}$, ¿por cuánto se multiplica $\frac{d${sym}}{${sym}}$?`, answer: ans.num(c.n) }),
       step(r`Sustituye $d${sym} = ${fmt.num(dx)}$ y $${sym} = ${x}$.`, r`\frac{d${sym}}{${sym}} = \frac{${fmt.num(dx)}}{${x}} = ${fmt.num(dec(dx / x, 6))}`),
       step(r`Multiplica por ${c.n} y pasa a porcentaje (por 100).`, r`${c.n}\cdot ${fmt.num(dec(dx / x, 6))} = ${fmt.num(dec((dx / x) * c.n, 6))} \;\Rightarrow\; ${fmt.num(pct)}\%`),
     ],

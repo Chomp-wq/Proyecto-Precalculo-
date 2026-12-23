@@ -408,7 +408,7 @@ function transformacion(rng: Rng, level: Level): Problem {
       step(
         r`La asíntota de $y = ${parentTex}$ es $y = 0$. Solo el desplazamiento vertical la mueve: se sube o baja $${Math.abs(k)}$ junto con la curva. Los cambios horizontales y los estiramientos no la afectan.`,
         r`y = ${k}`,
-        { prompt: r`¿Cuál es el valor de $k$ en $y = k$?`, answer: ans.num(k) },
+        { prompt: r`La asíntota horizontal tiene la forma $y = k$. ¿Cuánto vale $k$?`, answer: ans.num(k) },
       ),
       step(
         r`Para cortar con el eje $y$ sustituye $x = 0$.`,

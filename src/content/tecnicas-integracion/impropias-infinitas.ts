@@ -123,7 +123,7 @@ function potencia(rng: Rng, level: Level): Problem {
       m === k
         ? r`\int \frac{1}{x}\,\dd x = \ln|x|`
         : r`\int x^{-${fmt.num(p)}}\,\dd x = ${Ftex}`,
-      m === k ? undefined : { prompt: r`¿Cuánto vale el exponente $1 - p$ de la antiderivada?`, answer: ans.frac(e1) },
+      m === k ? undefined : { prompt: r`Si escribes el integrando como $x^{-p}$, ¿cuánto vale el exponente $1 - p$ de la antiderivada?`, answer: ans.frac(e1) },
     ),
   ];
   let answer: SimpleAnswer;
@@ -282,7 +282,7 @@ function exponencialPartes(rng: Rng, level: Level): Problem {
         step(
           r`Para $\int x\,e^{-${kx2}}\,\dd x$ usa **integración por partes**: $u = x$ (se simplifica al derivar) y $\dd v = e^{-${kx2}}\,\dd x$.`,
           r`u = x,\; \dd u = \dd x, \qquad \dd v = e^{-${kx2}}\,\dd x,\; v = ${vTex}`,
-          { prompt: r`¿Cuánto vale $\dd u$ (coeficiente de $\dd x$)?`, answer: ans.num(1) },
+          { prompt: r`Si $u = x$, ¿cuánto vale $\dd u$ (coeficiente de $\dd x$)?`, answer: ans.num(1) },
         ),
         step(
           r`Aplica $\int u\,\dd v = uv - \int v\,\dd u$ y termina la integral que queda.`,
@@ -346,7 +346,7 @@ function exponencialPartes(rng: Rng, level: Level): Problem {
         step(
           r`Para $\int \frac{\ln x}{x^{${p}}}\,\dd x$ usa **partes**: $u = \ln x$ (su derivada es más simple) y $\dd v = x^{-${p}}\,\dd x$.`,
           r`u = \ln x,\; \dd u = \frac{\dd x}{x}, \qquad \dd v = x^{-${p}}\,\dd x,\; v = -\frac{1}{${p - 1 === 1 ? '' : p - 1}x^{${p - 1}}}`.replace('x^{1}', 'x'),
-          { prompt: r`¿Cuánto vale $\dd u$ en términos de $x$ (coeficiente de $\dd x$)?`, answer: ans.expr('1/x') },
+          { prompt: r`Si $u = \ln x$, ¿cuánto vale $\dd u$ en términos de $x$ (coeficiente de $\dd x$)?`, answer: ans.expr('1/x') },
         ),
         step(r`Aplica $\int u\,\dd v = uv - \int v\,\dd u$ y calcula la integral que queda.`, r`\int \frac{\ln x}{x^{${p}}}\,\dd x = ${Fx}`),
         step(
@@ -401,7 +401,7 @@ function exponencialPartes(rng: Rng, level: Level): Problem {
         step(
           r`Aquí no hace falta partes: con $u = \ln x$ se tiene $\dd u = \frac{\dd x}{x}$, y la integral se vuelve $\int u\,\dd u$.`,
           r`\int \frac{\ln x}{x}\,\dd x = \frac{(\ln x)^{2}}{2}`,
-          { prompt: r`¿Cuánto vale $\dd u$ en términos de $x$ (coeficiente de $\dd x$)?`, answer: ans.expr('1/x') },
+          { prompt: r`Si $u = \ln x$, ¿cuánto vale $\dd u$ en términos de $x$ (coeficiente de $\dd x$)?`, answer: ans.expr('1/x') },
         ),
         step(
           r`Evalúa entre $1$ y $t$. Como $\ln t \to \infty$, también $\frac{(\ln t)^{2}}{2} \to \infty$: la integral **diverge**, aunque $\frac{\ln x}{x}$ tiende a $0$.`,
@@ -486,7 +486,7 @@ function racional(rng: Rng, level: Level): Problem {
         step(
           r`Descompón en fracciones parciales: $\frac{1}{${den}} = \frac{A}{${f1(m)}} + \frac{B}{${f1(n)}}$, con $A = \frac{1}{${d}}$ y $B = -\frac{1}{${d}}$.`,
           r`\frac{1}{${den}} = \frac{1}{${d}}\left(\frac{1}{${f1(m)}} - \frac{1}{${f1(n)}}\right)`.replace('\\frac{1}{1}\\left', '\\left'),
-          { prompt: r`¿Cuánto vale $A$?`, answer: ans.frac(1, d) },
+          { prompt: r`Si $\frac{1}{${den}} = \frac{A}{${f1(m)}} + \frac{B}{${f1(n)}}$, ¿cuánto vale $A$?`, answer: ans.frac(1, d) },
         ),
         step(
           r`Integra cada término y junta los logaritmos: $\ln|x + ${m}| - \ln|x + ${n}| = \ln\left|\frac{x + ${m}}{x + ${n}}\right|$.`.replace('|x + 0|', '|x|').replace('x + 0}', 'x}'),
@@ -520,7 +520,7 @@ function racional(rng: Rng, level: Level): Problem {
         step(
           r`Usa **sustitución**: $u = x^{2} + ${c}$, así que $\dd u = 2x\,\dd x$ y $x\,\dd x = \frac{1}{2}\dd u$.`,
           r`\int \frac{x\,\dd x}{\left(x^{2} + ${c}\right)^{2}} = \frac{1}{2}\int u^{-2}\,\dd u = -\frac{1}{2u} = -\frac{1}{2\left(x^{2} + ${c}\right)}`,
-          { prompt: r`¿Cuánto vale $\dd u$ (coeficiente de $\dd x$)?`, answer: ans.expr('2x') },
+          { prompt: r`Si $u = x^{2} + ${c}$, ¿cuánto vale $\dd u$ (coeficiente de $\dd x$)?`, answer: ans.expr('2x') },
         ),
         step(
           r`Evalúa entre $0$ y $t$. Cuando $t \to \infty$, $\frac{1}{2(t^{2} + ${c})} \to 0$.`,
@@ -571,7 +571,7 @@ function racional(rng: Rng, level: Level): Problem {
         step(
           r`Sustitución: $u = x^{2} + ${c}$, $\dd u = 2x\,\dd x$.`,
           r`\int \frac{x\,\dd x}{x^{2} + ${c}} = \frac{1}{2}\ln\left(x^{2} + ${c}\right)`,
-          { prompt: r`¿Cuánto vale $\dd u$ (coeficiente de $\dd x$)?`, answer: ans.expr('2x') },
+          { prompt: r`Si $u = x^{2} + ${c}$, ¿cuánto vale $\dd u$ (coeficiente de $\dd x$)?`, answer: ans.expr('2x') },
         ),
         step(
           r`Evalúa entre $0$ y $t$. Como $\ln(t^{2} + ${c}) \to \infty$, la integral **diverge**.`,
@@ -671,7 +671,7 @@ function dobleInfinito(rng: Rng, level: Level): Problem {
         step(
           r`Sustituye $u = -${cx}$, $\dd u = -${2 * c}x\,\dd x$: la antiderivada es $-\frac{1}{${2 * c}}e^{-${cx}}$.`,
           r`\int x\,e^{-${cx}}\,\dd x = -\frac{1}{${2 * c}}e^{-${cx}}`,
-          { prompt: r`¿Cuánto vale $\dd u$ (coeficiente de $\dd x$)?`, answer: ans.expr(`-${2 * c}x`) },
+          { prompt: r`Si $u = -${cx}$, ¿cuánto vale $\dd u$ (coeficiente de $\dd x$)?`, answer: ans.expr(`-${2 * c}x`) },
         ),
         step(
           r`Evalúa cada mitad: $e^{-${cx.replace('x', 't')}} \to 0$ cuando $t \to \pm\infty$, así que cada mitad **converge**.`,
@@ -698,7 +698,7 @@ function dobleInfinito(rng: Rng, level: Level): Problem {
         step(
           r`Sustituye $u = x^{2} + ${c}$: la antiderivada es $\frac{1}{2}\ln\left(x^{2} + ${c}\right)$.`,
           r`\int_{0}^{\infty} \frac{x\,\dd x}{x^{2} + ${c}} = \lim_{t\to\infty}\frac{1}{2}\Big[\ln\left(t^{2} + ${c}\right) - \ln ${c}\Big] = \infty`,
-          { prompt: r`¿Cuánto vale $\dd u$ (coeficiente de $\dd x$)?`, answer: ans.expr('2x') },
+          { prompt: r`Si $u = x^{2} + ${c}$, ¿cuánto vale $\dd u$ (coeficiente de $\dd x$)?`, answer: ans.expr('2x') },
         ),
         step(
           r`La mitad $\int_{0}^{\infty}$ **diverge**; por tanto la integral completa no converge (aunque el integrando sea impar, no se puede decir que "se cancela": $\infty - \infty$ no está definido). Como las dos mitades divergen en sentidos opuestos, **no existe**.`,

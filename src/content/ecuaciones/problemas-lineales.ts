@@ -32,6 +32,8 @@ interface Plan {
   planText: string;
   planMath: string;
   ask?: { prompt: string; answer: SimpleAnswer };
+  /** Pregunta cuya respuesta ya sale en `define`: se hace en ese paso, no después de leerla. */
+  askDefine?: { prompt: string; answer: SimpleAnswer };
   /** Pasos intermedios entre el planteo y la solución (p. ej. multiplicar por 100). */
   extra?: SolutionStep[];
   L: Item[];
@@ -46,7 +48,7 @@ interface Plan {
 
 function build(p: Plan): Problem {
   const solution: SolutionStep[] = [
-    step(p.define),
+    step(p.define, undefined, p.askDefine),
     step(p.planText, p.planMath, p.ask),
     ...(p.extra ?? []),
     ...solveItems(p.L, p.R, Frac.of(p.x0)),
@@ -146,7 +148,7 @@ function numeros(rng: Rng, level: Level): Problem {
       define: r`Sea $x$ el menor de los ${nWord} números. Los siguientes ${type === 'enteros' ? 'enteros consecutivos' : type === 'pares' ? 'pares consecutivos' : 'impares consecutivos'} se obtienen sumando ${s === 1 ? '$1$ cada vez' : '$2$ cada vez'}: $${next.join(', \\ ')}$.`,
       planText: r`La suma de los ${n} números es $${S}$.`,
       planMath: `${sideTex(L)} = ${S}`,
-      ask: { prompt: r`Si el menor es $x$, ¿cuál es el ${n === 3 ? 'tercer' : 'cuarto'} número de la lista?`, answer: ans.expr(`x + ${s * (n - 1)}`) },
+      askDefine: { prompt: r`Si el menor es $x$, ¿cuál es el ${n === 3 ? 'tercer' : 'cuarto'} número de la lista?`, answer: ans.expr(`x + ${s * (n - 1)}`) },
       L,
       R: [kt(S)],
       x0,
@@ -174,7 +176,7 @@ function numeros(rng: Rng, level: Level): Problem {
     define: r`Sea $x$ el número menor. Entonces el mayor es «${MULT[k][1]} del menor, ${plus ? 'más' : 'menos'} $${p}$»: $${fmt.terms([[k, 'x'], [plus ? p : -p, '']])}$.`,
     planText: r`La suma de los dos números es $${S}$.`,
     planMath: `x + (${fmt.terms([[k, 'x'], [plus ? p : -p, '']])}) = ${S}`,
-    ask: { prompt: r`¿Cómo se escribe el número mayor en términos de $x$?`, answer: ans.expr(fmt.terms([[k, 'x'], [plus ? p : -p, '']]).replace(/\s/g, '')) },
+    askDefine: { prompt: r`Si el número menor es $x$, ¿cómo se escribe el mayor?`, answer: ans.expr(fmt.terms([[k, 'x'], [plus ? p : -p, '']]).replace(/\s/g, '')) },
     L: [xt(1), grp(1, k, plus ? p : -p)],
     R: [kt(S)],
     x0,
@@ -219,7 +221,7 @@ function mezclas(rng: Rng, level: Level): Problem {
       define: r`Sea $x$ el número de boletos de adulto. Como en total hay $${N}$ boletos, los de niño son $${N} - x$.`,
       planText: r`Lo recaudado por adultos es $${a}x$ y lo recaudado por niños es $${b}(${N} - x)$. Las dos partes suman lo recaudado en total, ${mon(T)}.`,
       planMath: `${sideTex(L)} = ${T}`,
-      ask: { prompt: r`Si se vendieron $x$ boletos de adulto, ¿cuántos boletos de niño se vendieron?`, answer: ans.expr(`${N} - x`) },
+      askDefine: { prompt: r`Si se vendieron $x$ boletos de adulto, ¿cuántos boletos de niño se vendieron?`, answer: ans.expr(`${N} - x`) },
       L,
       R: [kt(T)],
       x0,
@@ -254,7 +256,7 @@ function mezclas(rng: Rng, level: Level): Problem {
       define: r`Sea $x$ la cantidad, en kg, de ${pr.prod} de ${mon(a)} el kilo que se agrega. La mezcla final pesa $x + ${Lk}$ kg.`,
       planText: r`El valor de lo que se mezcla es igual al valor de la mezcla. Valor del ${pr.prod} caro: $${a}x$. Valor del ${pr.prod} barato: $${b}\cdot ${Lk}$. Valor de la mezcla: $${c}(x + ${Lk})$.`,
       planMath: `${a}x + ${b}\\cdot ${Lk} = ${c}(x + ${Lk})`,
-      ask: { prompt: r`¿Cuántos kilogramos pesa la mezcla final, en términos de $x$?`, answer: ans.expr(`x + ${Lk}`) },
+      askDefine: { prompt: r`Si se agregan $x$ kg, ¿cuántos kilogramos pesa la mezcla final?`, answer: ans.expr(`x + ${Lk}`) },
       L,
       R,
       x0,
@@ -375,7 +377,7 @@ function movimiento(rng: Rng, level: Level): Problem {
       define: r`Sea $x$ el tiempo, en horas, que viaja ${n2} hasta alcanzar a ${n1}. Como ${n1} salió $${h}$ ${h === 1 ? 'hora' : 'horas'} antes, ha viajado $x + ${h}$ horas.`,
       planText: r`Cuando ${n2} lo alcanza, los dos han recorrido la **misma distancia**. ${n1} recorre $${v1}(x + ${h})$ km y ${n2} recorre $${v2}x$ km.`,
       planMath: `${v1}(x + ${h}) = ${v2}x`,
-      ask: { prompt: r`¿Cuántas horas ha viajado ${n1} cuando ${n2} lleva $x$ horas de viaje?`, answer: ans.expr(`x + ${h}`) },
+      askDefine: { prompt: r`¿Cuántas horas ha viajado ${n1} cuando ${n2} lleva $x$ horas de viaje?`, answer: ans.expr(`x + ${h}`) },
       L: [grp(v1, 1, h)],
       R: [xt(v2)],
       x0,
@@ -456,7 +458,7 @@ function interes(rng: Rng, level: Level): Problem {
       define: r`Sea $x$ el dinero, en pesos, invertido al $${r1}\%$. El resto, $${M} - x$, está invertido al $${r2}\%$.`,
       planText: r`Interés = tasa × capital (durante un año). La cuenta al $${r1}\%$ da $${fmt.num(r1 / 100)}x$ y la cuenta al $${r2}\%$ da $${fmt.num(r2 / 100)}(${M} - x)$. Juntas dan ${mon(I)}.`,
       planMath: `${fmt.num(r1 / 100)}x + ${fmt.num(r2 / 100)}(${M} - x) = ${I}`,
-      ask: { prompt: r`Si se invierten $x$ pesos al $${r1}\%$, ¿cuánto dinero queda para la otra cuenta?`, answer: ans.expr(`${M} - x`) },
+      askDefine: { prompt: r`Si se invierten $x$ pesos al $${r1}\%$, ¿cuánto dinero queda para la otra cuenta?`, answer: ans.expr(`${M} - x`) },
       extra: [
         step(r`Multiplica toda la ecuación por $100$ para quitar los decimales.`, `${sideTex(L)} = ${sideTex(R)}`),
       ],
@@ -483,7 +485,7 @@ function interes(rng: Rng, level: Level): Problem {
     define: r`Sea $x$ el dinero, en pesos, invertido al $${r1}\%$. En la otra cuenta hay $x + ${pExtra}$ pesos.`,
     planText: r`Interés = tasa × capital. Primera cuenta: $${fmt.num(r1 / 100)}x$. Segunda cuenta: $${fmt.num(r2 / 100)}(x + ${pExtra})$. Juntas dan ${mon(I)}.`,
     planMath: `${fmt.num(r1 / 100)}x + ${fmt.num(r2 / 100)}(x + ${pExtra}) = ${I}`,
-    ask: { prompt: r`¿Cuánto dinero hay en la segunda cuenta, en términos de $x$?`, answer: ans.expr(`x + ${pExtra}`) },
+    askDefine: { prompt: r`Si se invierten $x$ pesos al $${r1}\%$, ¿cuánto dinero hay en la otra cuenta?`, answer: ans.expr(`x + ${pExtra}`) },
     extra: [step(r`Multiplica toda la ecuación por $100$ para quitar los decimales.`, `${sideTex(L)} = ${sideTex(R)}`)],
     L,
     R,

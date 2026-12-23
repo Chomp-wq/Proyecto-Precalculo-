@@ -208,7 +208,7 @@ function estandar(rng: Rng, level: Level): Problem {
       step(
         r`Con $a = ${fmt.num(a)}$, la parábola abre ${opens(a)}. Calcula la coordenada $x$ del vértice con $h = -\frac{b}{2a}$.`,
         r`h = -\frac{${fmt.num(b)}}{2 \cdot ${fmt.paren(a)}} = ${fmt.num(h)}`,
-        { prompt: r`¿Cuánto vale $h$?`, answer: ans.frac(h) },
+        { prompt: r`¿Cuánto vale $h$, la coordenada $x$ del vértice?`, answer: ans.frac(h) },
       ),
       step(
         r`La coordenada $y$ del vértice es $f(h)$.`,

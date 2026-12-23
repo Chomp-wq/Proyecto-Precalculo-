@@ -525,7 +525,7 @@ function demanda(rng: Rng, level: Level, withCost: boolean): Problem {
       withCost ? r`G(q) = q\left(${pTex}\right) - \left(${fmt.terms([[c1, 'q'], [c0, '']])}\right)` : r`I(q) = q\cdot p = q\left(${pTex}\right)`,
     ),
     model: step(r`Desarrolla para dejar un polinomio.`, r`${name}(q) = ${f.toLatex('q')}`, {
-      prompt: r`¿Cuál es la expresión de $${name}(q)$ desarrollada?`,
+      prompt: r`Desarrolla ${name === 'G' ? 'la ganancia' : 'el ingreso'} $${name}(q)$. ¿Cuál es su expresión?`,
       answer: ans.expr(f.toExpr('q'), { form: 'expanded' }),
     }),
     final: step(
@@ -597,7 +597,7 @@ function incrementos(rng: Rng, level: Level): Problem {
     model: step(
       maint ? r`La ganancia es lo que queda de cada renta después del mantenimiento, por el número de ocupados. Desarrolla.` : r`El ingreso es la renta por el número de ocupados. Desarrolla.`,
       maint ? r`G(n) = \left(${p0} + ${s}n - ${maint}\right)\left(${q0} - ${tn}\right) = ${f.toLatex('n')}` : r`I(n) = \left(${p0} + ${s}n\right)\left(${q0} - ${tn}\right) = ${f.toLatex('n')}`,
-      { prompt: r`¿Cuál es la expresión de $${name}(n)$ desarrollada?`, answer: ans.expr(f.toExpr('n'), { form: 'expanded' }) },
+      { prompt: r`Desarrolla ${name === 'G' ? 'la ganancia' : 'el ingreso'} $${name}(n)$. ¿Cuál es su expresión?`, answer: ans.expr(f.toExpr('n'), { form: 'expanded' }) },
     ),
     final: step(
       r`Con $n = ${nStar}$ aumentos la renta es $${p0} + ${s}(${nStar}) = ${rent}$ pesos y hay ${occ} ${place[1]} ocupados.`,
@@ -659,7 +659,7 @@ function grupo(rng: Rng, level: Level): Problem {
     model: step(
       cost ? r`La ganancia es el número de personas por lo que deja cada una (precio menos costo). Desarrolla.` : r`El ingreso es el número de personas por el precio de cada una. Desarrolla.`,
       cost ? r`G(n) = \left(${q0} + n\right)\left(${p0} - ${s}n - ${cost}\right) = ${f.toLatex('n')}` : r`I(n) = \left(${q0} + n\right)\left(${p0} - ${s}n\right) = ${f.toLatex('n')}`,
-      { prompt: r`¿Cuál es la expresión de $${name}(n)$ desarrollada?`, answer: ans.expr(f.toExpr('n'), { form: 'expanded' }) },
+      { prompt: r`Desarrolla ${name === 'G' ? 'la ganancia' : 'el ingreso'} $${name}(n)$. ¿Cuál es su expresión?`, answer: ans.expr(f.toExpr('n'), { form: 'expanded' }) },
     ),
     final: step(
       r`Con $n = ${nStar}$ van ${people} personas y cada una paga $${p0} - ${s}(${nStar}) = ${price}$ pesos.`,

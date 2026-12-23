@@ -103,7 +103,7 @@ function buildPolarARect(rng: Rng, kind: PolarKind): Built {
         seconds: 40,
         hints: [r`¿A qué letra equivale $r\cos\theta$?`],
         solution: [
-          step(r`Reconoce en el lado izquierdo la fórmula de $x$.`, r`x = r\cos\theta`, { prompt: r`¿Por qué se sustituye $r\cos\theta$?`, answer: ans.expr('x') }),
+          step(r`Reconoce en el lado izquierdo la fórmula de $x$.`, r`x = r\cos\theta`, { prompt: r`¿Por qué expresión se sustituye $r\cos\theta$?`, answer: ans.expr('x') }),
           step(r`Sustituye. Es una recta vertical.`, r`x = ${a}`),
         ],
       };
@@ -117,7 +117,7 @@ function buildPolarARect(rng: Rng, kind: PolarKind): Built {
         seconds: 40,
         hints: [r`¿A qué letra equivale $r\sen\theta$?`],
         solution: [
-          step(r`Reconoce en el lado izquierdo la fórmula de $y$.`, r`y = r\sen\theta`, { prompt: r`¿Por qué se sustituye $r\sen\theta$?`, answer: ans.expr('y') }),
+          step(r`Reconoce en el lado izquierdo la fórmula de $y$.`, r`y = r\sen\theta`, { prompt: r`¿Por qué expresión se sustituye $r\sen\theta$?`, answer: ans.expr('y') }),
           step(r`Sustituye. Es una recta horizontal.`, r`y = ${b}`),
         ],
       };
@@ -145,7 +145,7 @@ function buildPolarARect(rng: Rng, kind: PolarKind): Built {
           step(
             r`Sustituye $r^2 = x^2 + y^2$ y $r${trig} = ${v}$.`,
             r`x^{2} + y^{2} = ${fmt.terms([[a, v]])}`,
-            { prompt: r`¿Por qué se sustituye $r${trig}$?`, answer: ans.expr(v) },
+            { prompt: r`¿Por qué expresión se sustituye $r${trig}$?`, answer: ans.expr(v) },
           ),
           step(r`Esa es la ecuación rectangular: una circunferencia que pasa por el origen (completando cuadrados se ve su centro y su radio).`),
         ],
@@ -171,7 +171,7 @@ function buildPolarARect(rng: Rng, kind: PolarKind): Built {
         step(
           r`Sustituye $r${COS} = x$ y $r${SEN} = y$.`,
           r`${fmt.terms([[a, 'x'], [b, 'y']])} = ${k}`,
-          { prompt: r`¿Por qué se sustituye $r${SEN}$?`, answer: ans.expr('y') },
+          { prompt: r`¿Por qué expresión se sustituye $r${SEN}$?`, answer: ans.expr('y') },
         ),
         step(r`Es la ecuación de una recta.`),
       );
@@ -197,7 +197,7 @@ function buildPolarARect(rng: Rng, kind: PolarKind): Built {
         hints: [r`Multiplica los dos lados por $${trig}$ para quitar el denominador.`],
         solution: [
           step(r`Multiplica ambos lados por $${trig}$ para quitar el denominador.`, r`r${trig} = ${n}`),
-          step(r`Sustituye $r${trig} = ${v}$.`, r`${v} = ${n}`, { prompt: r`¿Por qué se sustituye $r${trig}$?`, answer: ans.expr(v) }),
+          step(r`Sustituye $r${trig} = ${v}$.`, r`${v} = ${n}`, { prompt: r`¿Por qué expresión se sustituye $r${trig}$?`, answer: ans.expr(v) }),
           step(r`Es una recta ${useCos ? 'vertical' : 'horizontal'}.`),
         ],
       };
@@ -219,7 +219,7 @@ function buildPolarARect(rng: Rng, kind: PolarKind): Built {
           step(
             r`Sustituye cada pieza por su equivalente rectangular.`,
             r`x^{2} + y^{2} = ${fmt.terms([[a, 'x'], [b, 'y']])}`,
-            { prompt: r`¿Por qué se sustituye $r^2$?`, answer: ans.expr('x^2 + y^2') },
+            { prompt: r`¿Por qué expresión se sustituye $r^2$?`, answer: ans.expr('x^2 + y^2') },
           ),
           step(r`Es una circunferencia que pasa por el origen.`),
         ],
@@ -250,7 +250,7 @@ function buildPolarARect(rng: Rng, kind: PolarKind): Built {
           step(
             r`Sustituye $r^2 = x^2 + y^2$ y $r${trig} = ${v}$. Queda una $r$ que no se puede reemplazar sola.`,
             r`x^{2} + y^{2} = ${fmt.terms([[a, 'r'], [s * a, v]])}`,
-            { prompt: r`¿Por qué se sustituye $r${trig}$?`, answer: ans.expr(v) },
+            { prompt: r`¿Por qué expresión se sustituye $r${trig}$?`, answer: ans.expr(v) },
           ),
           step(r`Pasa los términos sin $r$ al lado izquierdo y deja sola la parte con $r$.`, r`${inner} = ${fmt.coef(a, 'r')}`),
           step(
@@ -270,7 +270,7 @@ function buildPolarARect(rng: Rng, kind: PolarKind): Built {
         hints: [r`Desarrolla $\cos 2\theta$ con $\cos 2\theta = \cos^2\theta - \sen^2\theta$.`, r`Reparte $r^2$ para formar $(r\cos\theta)^2$ y $(r\sen\theta)^2$.`],
         solution: [
           step(r`Desarrolla el ángulo doble con $\cos 2\theta = \cos^{2}\theta - \sen^{2}\theta$.`, r`r^{2}\left(\cos^{2}\theta - \sen^{2}\theta\right) = ${k}`),
-          step(r`Reparte $r^2$ para formar los cuadrados de $r\cos\theta$ y de $r\sen\theta$.`, r`\left(r\cos\theta\right)^{2} - \left(r\sen\theta\right)^{2} = ${k}`, { prompt: r`¿Por qué se sustituye $r\cos\theta$?`, answer: ans.expr('x') }),
+          step(r`Reparte $r^2$ para formar los cuadrados de $r\cos\theta$ y de $r\sen\theta$.`, r`\left(r\cos\theta\right)^{2} - \left(r\sen\theta\right)^{2} = ${k}`, { prompt: r`¿Por qué expresión se sustituye $r\cos\theta$?`, answer: ans.expr('x') }),
           step(r`Sustituye $r\cos\theta = x$ y $r\sen\theta = y$. Es una hipérbola.`, r`x^{2} - y^{2} = ${k}`),
         ],
       };
@@ -286,7 +286,7 @@ function buildPolarARect(rng: Rng, kind: PolarKind): Built {
         hints: [r`Desarrolla $\sen 2\theta = 2\sen\theta\cos\theta$.`, r`Reparte $r^2$ para formar $r\cos\theta$ y $r\sen\theta$.`],
         solution: [
           step(r`Desarrolla el ángulo doble con $\sen 2\theta = 2\sen\theta\cos\theta$.`, r`2r^{2}\sen\theta\cos\theta = ${2 * k}`),
-          step(r`Reparte $r^2$ en dos factores $r$ para formar $r\cos\theta$ y $r\sen\theta$.`, r`2\left(r\cos\theta\right)\left(r\sen\theta\right) = ${2 * k}`, { prompt: r`¿Por qué se sustituye $r\sen\theta$?`, answer: ans.expr('y') }),
+          step(r`Reparte $r^2$ en dos factores $r$ para formar $r\cos\theta$ y $r\sen\theta$.`, r`2\left(r\cos\theta\right)\left(r\sen\theta\right) = ${2 * k}`, { prompt: r`¿Por qué expresión se sustituye $r\sen\theta$?`, answer: ans.expr('y') }),
           step(r`Sustituye $r\cos\theta = x$ y $r\sen\theta = y$, y divide entre $2$.`, r`2xy = ${2 * k} \quad\Rightarrow\quad xy = ${k}`),
         ],
       };
@@ -333,7 +333,7 @@ function buildRectAPolar(rng: Rng, kind: RectKind): Built {
         seconds: 40,
         hints: [r`$x^2 + y^2$ es justamente $r^2$.`],
         solution: [
-          step(r`Sustituye $x^2 + y^2 = r^2$.`, r`r^{2} = ${c * c}`, { prompt: r`¿Por qué se sustituye $x^2 + y^2$?`, answer: ans.expr('r^2') }),
+          step(r`Sustituye $x^2 + y^2 = r^2$.`, r`r^{2} = ${c * c}`, { prompt: r`¿Por qué expresión se sustituye $x^2 + y^2$?`, answer: ans.expr('r^2') }),
           step(r`Toma la raíz cuadrada positiva: $r$ es una distancia.`, r`r = \sqrt{${c * c}} = ${c}`),
         ],
       };
@@ -403,7 +403,7 @@ function buildRectAPolar(rng: Rng, kind: RectKind): Built {
           step(
             r`Sustituye $x^2 + y^2 = r^2$ y $${v} = r${trig}$.`,
             r`r^{2} = ${fmt.terms([[a, `r${trig}`]])}`,
-            { prompt: r`¿Por qué se sustituye $${v}$?`, answer: ans.expr(`r*${cosine ? 'cos' : 'sin'}(theta)`) },
+            { prompt: r`¿Por qué expresión se sustituye $${v}$?`, answer: ans.expr(`r*${cosine ? 'cos' : 'sin'}(theta)`) },
           ),
           step(
             r`Divide entre $r$ para despejarla. (El polo $r = 0$ también está en la curva, así que no se pierde ningún punto.)`,
@@ -444,7 +444,7 @@ function buildRectAPolar(rng: Rng, kind: RectKind): Built {
           step(
             r`Sustituye $x^2 + y^2 = r^2$, $x = r\cos\theta$ y $y = r\sen\theta$.`,
             r`r^{2} = ${fmt.terms([[a, `r${COS}`], [b, `r${SEN}`]])}`,
-            { prompt: r`¿Por qué se sustituye $x^2 + y^2$?`, answer: ans.expr('r^2') },
+            { prompt: r`¿Por qué expresión se sustituye $x^2 + y^2$?`, answer: ans.expr('r^2') },
           ),
           step(r`Divide entre $r$ (el polo $r = 0$ ya está en la curva).`, r`r = ${fmt.terms([[a, COS], [b, SEN]])}`),
         ],
@@ -562,11 +562,11 @@ function circuloCentroRadio(rng: Rng, level: Level): Problem {
       step(
         r`Pasa los términos lineales al lado izquierdo y completa cuadrados: suma a ambos lados el cuadrado de la mitad de cada coeficiente lineal (${extra.join(' y ')}).`,
         r`${groupX} + ${groupY} = ${extra.join(' + ')}`,
+        { prompt: r`En la forma $(x - h)^{2} + (y - k)^{2} = \rho^{2}$, ¿cuánto vale el lado derecho, $\rho^{2}$?`, answer: ans.num(rad2) },
       ),
       step(
         r`Escribe cada trinomio como un cuadrado y suma el lado derecho.`,
         r`${sqx} + ${sqy} = ${rad2}`,
-        { prompt: r`¿Cuánto vale el lado derecho, $h^2 + k^2$?`, answer: ans.num(rad2) },
       ),
       step(
         r`Compara con $(x - h)^2 + (y - k)^2 = \rho^2$: el centro es $(h, k)$ y el radio es $\rho = \sqrt{${rad2}} = ${rho}$.`,

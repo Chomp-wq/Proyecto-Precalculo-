@@ -338,7 +338,7 @@ function decimalPeriodico(rng: Rng, level: Level): Problem {
       step(
         r`Escribe la parte periódica $${pureDec}$ como una suma infinita: cada repetición del bloque está ${k === 1 ? 'un lugar' : `${k} lugares`} más a la derecha, así que se multiplica por $${rRaw}$.`,
         r`${pureDec} = ${terms} + \cdots`,
-        { prompt: r`¿Cuál es la razón común de esta serie geométrica?`, answer: ans.frac(1, base) },
+        { prompt: r`¿Cuál es la razón común de la serie geométrica que forma $${pureDec}$?`, answer: ans.frac(1, base) },
       ),
       step(
         r`Identifica el primer término y la razón. Como $|r| < 1$, la serie tiene suma.`,

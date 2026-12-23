@@ -203,8 +203,11 @@ export interface PlacementPersist {
 /** Simulacro a medias: se guarda completo para poder retomarlo. */
 export interface MockState {
   units: string[];
-  /** `seen`: ya se mostró con esos números; si queda sin contestar y se sale de la app, cambia. */
-  items: { topic: string; seed: number; level: Level; variant?: string; answer: StudentAnswer | null; seen?: boolean }[];
+  /**
+   * `seen`: ya se mostró con esos números; si queda sin contestar y se sale de la app, cambia.
+   * `locked`: se salió de la app ya contestada: la respuesta no se cambia (los simulacros anteriores no lo traen).
+   */
+  items: { topic: string; seed: number; level: Level; variant?: string; answer: StudentAnswer | null; seen?: boolean; locked?: boolean }[];
   cur: number;
   startedAt: number;
   /** Hora límite (hora de confianza), o null sin reloj. */

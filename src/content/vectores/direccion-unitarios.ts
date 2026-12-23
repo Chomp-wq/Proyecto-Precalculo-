@@ -145,7 +145,7 @@ function anguloNotable(rng: Rng, level: Level): Problem {
       step(
         r`Calcula el ángulo de referencia $\alpha$ (el ángulo agudo con el eje $x$) usando los valores absolutos de las componentes.`,
         r`\tan\alpha = \frac{|b|}{|a|} = ${tanChain}`,
-        { prompt: r`Es un valor notable: ¿cuántos grados mide el ángulo agudo $\alpha$?`, answer: ans.num(alpha, { unit: 'grados' }) },
+        { prompt: r`Es un valor notable: ¿cuántos grados mide el ángulo de referencia $\alpha$ (el agudo que forma el vector con el eje $x$)?`, answer: ans.num(alpha, { unit: 'grados' }) },
       ),
       step(`${rule.text}`, r`${rule.formula} = ${fmt.deg(applyQuad(quad, alpha))}`),
       step(r`El ángulo de dirección es $\theta = ${fmt.deg(deg)}$.`),
@@ -199,7 +199,7 @@ function anguloDireccion(rng: Rng, level: Level): Problem {
     step(
       r`Calcula el ángulo de referencia $\alpha$ (agudo) con los valores absolutos de las componentes.`,
       r`\alpha = \arctan\frac{|b|}{|a|} = \arctan ${Math.abs(a) === 1 ? `${Math.abs(b)}` : r`\frac{${Math.abs(b)}}{${Math.abs(a)}}`} \approx ${degDec(alphaR)}`,
-      { prompt: r`¿Cuánto mide $\alpha$ en grados (redondea a un decimal)?`, answer: ans.rounded(alpha, 1, { unit: 'grados' }) },
+      { prompt: r`¿Cuánto mide en grados el ángulo de referencia $\alpha$ (el agudo que forma el vector con el eje $x$)? Redondea a un decimal.`, answer: ans.rounded(alpha, 1, { unit: 'grados' }) },
     ),
     step(`${rule.text}`, quad === 1 ? r`\theta = \alpha = ${degDec(thetaR)}` : r`${rule.formula} = ${quad === 2 ? r`180^\circ - ${degDec(alphaR)}` : quad === 3 ? r`180^\circ + ${degDec(alphaR)}` : r`360^\circ - ${degDec(alphaR)}`} = ${degDec(thetaR)}`),
   );
@@ -264,13 +264,13 @@ function vectorUnitario(rng: Rng, level: Level): Problem {
     ),
     rationalMag
       ? step(r`Simplifica las fracciones.`, r`\hat{u} = ${unitTex}`, {
-          prompt: r`¿Cuánto vale la primera componente de $\hat{u}$?`,
+          prompt: r`¿Cuánto vale la primera componente del vector unitario pedido, $\hat{u}$?`,
           answer: radAnswer(comps[0]),
         })
       : step(
           r`Racionaliza: multiplica numerador y denominador por $\sqrt{${s}}$ y simplifica.`,
           r`\hat{u} = ${unitTex}`,
-          { prompt: r`¿Cuánto vale la primera componente de $\hat{u}$?`, answer: radAnswer(comps[0]) },
+          { prompt: r`¿Cuánto vale la primera componente del vector unitario pedido, $\hat{u}$?`, answer: radAnswer(comps[0]) },
         ),
     step(
       r`Comprobación: la magnitud de $\hat{u}$ debe ser $1$.`,

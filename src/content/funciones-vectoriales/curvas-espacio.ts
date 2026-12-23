@@ -723,7 +723,7 @@ function proyeccion(rng: Rng, level: Level): Problem {
     steps = [
       step(r`Quédate con $x$ y $y$ y despeja el coseno y el seno.`, r`\cos t = \frac{${fmt.linear(1, -h, 'x')}}{${a}}, \qquad \sen t = \frac{${fmt.linear(1, -k, 'y')}}{${b}}`),
       step(r`Sustituye en $\cos^{2} t + \sen^{2} t = 1$.`, r`\left(\frac{${fmt.linear(1, -h, 'x')}}{${a}}\right)^{2} + \left(\frac{${fmt.linear(1, -k, 'y')}}{${b}}\right)^{2} = 1`, {
-        prompt: r`¿Cuál es la coordenada $x$ del centro de esta curva?`,
+        prompt: r`¿Cuál es la coordenada $x$ del centro de la proyección de la curva sobre el plano $xy$?`,
         answer: ans.num(h),
       }),
       step(a === b ? r`Como los dos radios son iguales, es una circunferencia; multiplica por $${a * a}$.` : r`Es una elipse con centro $${fmt.point(h, k)}$.`, eqTex),

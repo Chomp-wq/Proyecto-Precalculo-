@@ -248,7 +248,7 @@ function parabola(rng: Rng, level: Level): Problem {
       step(r`Usa $x$ como parámetro: $\mathbf{r}(x) = \left\langle x,\; ${y} \right\rangle$.`, r`\dd s = \sqrt{1 + (y')^2} \dd x = \sqrt{${rad}} \dd x`),
       step(r`Arma la integral en $x$.`, r`\int_C ${f} \dd s = \int_0^{${Xtex}} ${f}\sqrt{${rad}} \dd x`),
       step(r`Haz la sustitución $u = ${rad}$, de modo que $\dd u = ${du}x \dd x$, y cambia los límites.`, r`u(0) = 1, \qquad u\left(${Xtex}\right) = ${mm * mm}`, {
-        prompt: r`¿Cuánto vale $u$ en el límite superior?`,
+        prompt: r`Si $u = ${rad}$, ¿cuánto vale $u$ en el límite superior, $x = ${Xtex}$?`,
         answer: ans.num(mm * mm),
       }),
       step(r`Integra la potencia $u^{1/2}$.`, r`\int_1^{${mm * mm}} ${Frac.of(c, du).toLatex()}\, u^{1/2} \dd u = ${Frac.of(c, du).toLatex()} \cdot \frac{2}{3}\left(${mm ** 3} - 1\right)`),

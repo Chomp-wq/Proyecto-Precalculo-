@@ -294,7 +294,7 @@ function planosParalelos(rng: Rng, level: Level): Problem {
         m === 1 ? r`\mathbf{n} = ${vecTex(n)}` : planeTex(n, d2),
       ),
       step(r`Identifica los términos independientes y resta.`, r`|d_2 - d_1| = |${d2} - ${fmt.paren(d1)}| = ${e}`, {
-        prompt: r`¿Cuánto vale $|d_2 - d_1|$ cuando las dos normales ya son iguales?`,
+        prompt: r`Ya con las dos normales iguales, ¿cuánto vale $|d_2 - d_1|$, la diferencia de los términos independientes?`,
         answer: ans.num(e),
       }),
       step(r`Calcula la magnitud de la normal.`, r`|\mathbf{n}| = ${normTex(n)}`),

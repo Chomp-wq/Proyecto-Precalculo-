@@ -256,7 +256,7 @@ function conSustitucion(kind: Kind, rng: Rng, level: Level): Problem {
     step(
       r`El integrando contiene $${rad.tex(a)}$, de la forma ${kind === 'sen' ? r`$\sqrt{a^{2} - x^{2}}$` : kind === 'tan' ? r`$\sqrt{x^{2} + a^{2}}$` : r`$\sqrt{x^{2} - a^{2}}$`} con $a = ${a}$. Esa forma pide la **sustitución trigonométrica** $${sub}$.`,
       r`${sub},\qquad ${dx},\qquad ${rad.tex(a)} = ${radSimplified}`,
-      { prompt: r`Con $${sub}$, ¿cuánto vale $${rad.tex(a)}$? Escríbelo en términos de $\theta$ usando la letra $t$`, answer: ans.expr(radAsk, { vars: ['t'] }) },
+      { prompt: r`Con $${sub}$, ¿cuánto vale $${rad.tex(a)}$ en términos de $\theta$? (en tu respuesta, escribe $t$ en lugar de $\theta$)`, answer: ans.expr(radAsk, { vars: ['t'] }) },
     ),
     step(
       r`Sustituye en la integral ${range}: el radical desaparece y queda una integral trigonométrica.`,

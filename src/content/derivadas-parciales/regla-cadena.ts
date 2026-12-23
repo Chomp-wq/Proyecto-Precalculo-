@@ -97,7 +97,7 @@ function numerica(rng: Rng, level: 1 | 2): Problem {
       step(r`Dibuja el árbol: $z$ depende de $x$ y de $y$, y cada una depende de $t$. Hay dos caminos de $z$ a $t$.`, r`\frac{dz}{dt} = \frac{\partial z}{\partial x}\frac{dx}{dt} + \frac{\partial z}{\partial y}\frac{dy}{dt}`),
       step(r`Halla el punto $(x, y)$ que corresponde a $t = ${t0}$.`, r`x = ${x0}, \qquad y = ${y0}`),
       step(r`Deriva $z$ parcialmente y evalúa en $${at2(x0, y0)}$.`, r`\frac{\partial z}{\partial x} = ${evaluated(toTex(fx), zx)}, \qquad \frac{\partial z}{\partial y} = ${evaluated(toTex(fy), zy)}`, {
-        prompt: r`¿Cuánto vale $\frac{\partial z}{\partial x}$ en ese punto?`,
+        prompt: r`¿Cuánto vale $\frac{\partial z}{\partial x}$ en $(x, y) = ${at2(x0, y0)}$?`,
         answer: ans.num(zx),
       }),
       step(r`Deriva las funciones de $t$ y evalúa en $t = ${t0}$.`, r`\frac{dx}{dt} = ${evaluated(toTex(dx), xt)}, \qquad \frac{dy}{dt} = ${evaluated(toTex(dy), yt)}`),
@@ -311,7 +311,7 @@ function dosVariables(rng: Rng, level: Level): Problem {
       step(r`En el árbol, $z$ se ramifica en $x$ y $y$, y cada una en $s$ y $t$. Sigue los dos caminos que terminan en $${wrt}$.`, r`${P} = \frac{\partial z}{\partial x}\frac{\partial x}{\partial ${wrt}} + \frac{\partial z}{\partial y}\frac{\partial y}{\partial ${wrt}}`),
       step(r`Halla el punto $(x, y)$ para $(s, t) = ${at2(s0, t0)}$.`, r`x = ${x0}, \qquad y = ${y0}`),
       step(r`Evalúa las parciales de $z$ en $(x, y) = ${at2(x0, y0)}$.`, r`\frac{\partial z}{\partial x} = ${evaluated(toTex(fx), zx)}, \qquad \frac{\partial z}{\partial y} = ${evaluated(toTex(fy), zy)}`, {
-        prompt: r`¿Cuánto vale $\frac{\partial z}{\partial x}$ en ese punto?`,
+        prompt: r`¿Cuánto vale $\frac{\partial z}{\partial x}$ en $(x, y) = ${at2(x0, y0)}$?`,
         answer: ans.num(zx),
       }),
       step(r`Deriva $x$ y $y$ respecto a $${wrt}$, con $${otherV}$ constante, y evalúa.`, r`\frac{\partial x}{\partial ${wrt}} = ${evaluated(toTex(xw), xv)}, \qquad \frac{\partial y}{\partial ${wrt}} = ${evaluated(toTex(yw), yv)}`),

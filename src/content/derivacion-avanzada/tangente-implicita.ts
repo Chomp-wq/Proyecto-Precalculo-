@@ -50,7 +50,10 @@ function recta(rng: Rng, level: Level, kind: 'tangente' | 'normal'): Problem {
           : r`Para la normal hay que invertir **y** cambiar el signo: $-\frac{1}{m}$.`,
     },
   ].filter((t) => !(t.answer === `y = ${L.ex}`));
-  const slopeSteps = [implicitOneStep(s), slopeAtStep(s)];
+  // La pendiente se pregunta en el paso donde se calcula, no después de escribirla.
+  const slope = slopeAtStep(s);
+  if (kind === 'tangente') slope.ask = { prompt: r`¿Cuánto vale $\frac{dy}{dx}$, la pendiente de la tangente, en $${fmt.point(a, b)}$?`, answer: ans.frac(m) };
+  const slopeSteps = [implicitOneStep(s), slope];
   const normalStep =
     kind === 'normal'
       ? [
@@ -84,9 +87,11 @@ function recta(rng: Rng, level: Level, kind: 'tangente' | 'normal'): Problem {
       step(
         r`Escribe la ecuación con la forma punto-pendiente: la recta ${kind} pasa por $${fmt.point(a, b)}$ y tiene pendiente $${fmt.num(used)}$.`,
         pointSlope(used, a, b),
-        { prompt: r`¿Cuál es la pendiente de la recta ${kind}?`, answer: ans.frac(used) },
       ),
-      step(r`Despeja $y$ para dejar la ecuación en la forma $y = mx + k$.`, `y = ${L.tex}`),
+      step(r`Despeja $y$ para dejar la ecuación en la forma $y = mx + k$.`, `y = ${L.tex}`, {
+        prompt: r`Al despejar $y$, ¿cuánto vale el término independiente $k$?`,
+        answer: ans.frac(Frac.of(b).sub(used.mul(a))),
+      }),
     ],
   };
 }

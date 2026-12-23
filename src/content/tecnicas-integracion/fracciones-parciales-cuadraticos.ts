@@ -331,7 +331,7 @@ function divisionPrevia(rng: Rng, level: Level): Problem {
       step(
         r`Descompón la fracción propia en fracciones parciales y multiplica por el denominador. Sustituye $x = ${a}$ para hallar $A$ y $x = ${b}$ para hallar $B$.`,
         r`\frac{${Rm.toLatex('x')}}{${denFactored}} = \frac{A}{x ${fmt.signed(-a)}} + \frac{B}{x ${fmt.signed(-b)}}, \qquad A = ${quot(Ra, a - b)},\quad B = ${quot(Rb, b - a)}`,
-        { prompt: r`¿Cuánto vale $A$?`, answer: ans.num(A) },
+        { prompt: r`Si $\frac{${Rm.toLatex('x')}}{${denFactored}} = \frac{A}{x ${fmt.signed(-a)}} + \frac{B}{x ${fmt.signed(-b)}}$, ¿cuánto vale $A$?`, answer: ans.num(A) },
       ),
       step(
         r`Integra el polinomio término a término y cada fracción como logaritmo.`,

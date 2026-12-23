@@ -386,7 +386,7 @@ function cotaError(rng: Rng, level: Level): Problem {
       step(
         r`Las hipótesis se cumplen ($b_n = ${d.bTex}$ es positiva, decreciente y tiende a $0$), así que se puede acotar el error: $|S - S_N| \le b_{N+1}$, el primer término omitido.`,
         r`|S - S_{${sumN}}| \le b_{${sumN} + 1} = b_{${N + 1}}`,
-        { prompt: r`¿Qué valor de $n$ hay que sustituir en $b_n$ para la cota?`, answer: ans.num(N + 1) },
+        { prompt: r`Con $b_n = ${d.bTex}$, ¿qué valor de $n$ hay que sustituir en $b_n$ para la cota?`, answer: ans.num(N + 1) },
       ),
       step(r`Sustituye $n = ${N + 1}$ en $b_n$.`, r`b_{${N + 1}} = \frac{1}{${d.tex(String(N + 1), String(N + 1))}} = \frac{1}{${den}}`),
       step(r`Por lo tanto, el error de la aproximación es a lo más $\frac{1}{${den}}$.`, r`|S - S_{${sumN}}| \le \frac{1}{${den}}`),

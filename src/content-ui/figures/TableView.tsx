@@ -3,6 +3,12 @@ import type { TableSpec } from '@/core/types';
 import { RichTextView } from '@/content-ui/richtext';
 import s from './figures.module.css';
 
+/**
+ * Una celda de un solo renglón como «2. Texto» es un paso, no una lista: como lista, en una celda centrada el
+ * número queda lejos de su texto. Se une con caracteres invisibles para que salga como texto corrido.
+ */
+const asProse = (c: string) => (c.includes('\n') ? c : c.replace(/^(\s*\d+)([.)])\s+/, '$1\u2060$2\u00a0'));
+
 /** Tabla con encabezado destacado y filas alternadas; si no cabe, se desliza y una flecha en el borde lo avisa. */
 export const TableView = memo(function TableView({ spec }: { spec: TableSpec }) {
   const box = useRef<HTMLDivElement>(null);
@@ -27,7 +33,7 @@ export const TableView = memo(function TableView({ spec }: { spec: TableSpec }) 
             <tr>
               {spec.headers.map((h, i) => (
                 <th key={i} scope="col">
-                  <RichTextView text={h} />
+                  <RichTextView text={asProse(h)} />
                 </th>
               ))}
             </tr>
@@ -37,7 +43,7 @@ export const TableView = memo(function TableView({ spec }: { spec: TableSpec }) 
               <tr key={r}>
                 {row.map((c, i) => (
                   <td key={i}>
-                    <RichTextView text={c} />
+                    <RichTextView text={asProse(c)} />
                   </td>
                 ))}
               </tr>

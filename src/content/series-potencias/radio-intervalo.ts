@@ -103,7 +103,7 @@ function radio(rng: Rng, level: Level): Problem {
           ? r`Ya no depende de $n$, así que el límite es el mismo número.`
           : r`El factor $${s.den.ratio}$ tiende a $1$ (numerador y denominador crecen igual), así que solo queda el número que multiplica a $|x - a|$.`,
         r`\lim_{n \to \infty} \left|\frac{u_{n+1}}{u_n}\right| = ${limTex(L, s.a)}`,
-        { prompt: r`¿Qué número multiplica a $|x - a|$ en el límite?`, answer: ans.frac(L) },
+        { prompt: r`¿Qué número multiplica a $${absX(s.a)}$ en el límite?`, answer: ans.frac(L) },
       ),
       step(
         r`La serie converge cuando ese límite es menor que $1$. Despeja $|x - a|$: el número que queda es el radio.`,
@@ -222,7 +222,7 @@ function factItem(rng: Rng, level: Level, a: number): FactItem {
         limit: r`\frac{1}{${b}}${mod}`,
         why: r`El factor $\frac{n+${j + 1}}{n+1}$ tiende a $1$, así que el límite es $\frac{1}{${b}}${mod}$.`,
         R: fr(b),
-        ask: { prompt: r`¿Qué número multiplica a $|x - a|$ en el límite?`, answer: ans.frac(1, b) },
+        ask: { prompt: r`¿Qué número multiplica a $${mod}$ en el límite?`, answer: ans.frac(1, b) },
       };
     }
     case 'central':
@@ -337,7 +337,7 @@ function raiz(rng: Rng, level: Level): Problem {
         ? r`Cuando $n \to \infty$, $\frac{n}{${k}n+1} \to \frac{1}{${k}}$ (el término dominante es $${k}n$).`
         : r`Cuando $n \to \infty$, $\frac{${k}n}{n+1} \to ${k}$ (el término dominante en el denominador es $n$).`,
       r`\lim_{n \to \infty} \sqrt[n]{|u_n|} = ${limTex(L, a)}`,
-      { prompt: r`¿Qué número multiplica a $|x - a|$ en el límite?`, answer: ans.frac(L) },
+      { prompt: r`¿Qué número multiplica a $${mod}$ en el límite?`, answer: ans.frac(L) },
     ),
     step(
       r`La serie converge si ese límite es menor que $1$.`,

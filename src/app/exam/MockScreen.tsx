@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import type { Engine, MockSession, MockView } from '@/core/engine';
+import { shuffledOrder } from '@/content-ui/input/answer';
 import { isAnswerComplete } from '@/core/math';
 import type { StudentAnswer } from '@/core/types';
 import { Button, Dialog, EmptyState, Screen, Spinner, TopBar, cx } from '@/ui';
@@ -22,7 +23,8 @@ const AUTOSAVE_MS = 2000;
 /** El último resultado, para poder volver a las soluciones después de abrir un tema. */
 const lastResult = new WeakMap<Engine, MockView>();
 
-const questionKey = (v: MockView) => `${v.current}|${v.voided}|${v.problem?.variant}|${v.problem?.statement}`;
+const questionKey = (v: MockView) => `${v.current}|${v.voided}|${v.locked}|${v.problem?.variant}|${v.problem?.statement}`;
+const CLOSED = 'Esta respuesta se cerró porque saliste de la app.';
 
 /** Simulacro de examen (`/examen/simulacro`). */
 export function MockScreen() {
@@ -39,8 +41,6 @@ export function MockScreen() {
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState(false);
   const voided = useRef(0);
-  /** Salida (número de cambio de pregunta) en la que se alcanzó a guardar lo escrito: su aviso lo dice. */
-  const [keptAt, setKeptAt] = useState<number | null>(null);
   /** Cuándo apareció la pregunta actual (-inf en la primera: ahí no hay doble toque que evitar). */
   const shown = useRef({ key: '', at: -Infinity });
 
@@ -138,12 +138,7 @@ export function MockScreen() {
       view={view}
       session={session.current!}
       notice={notice}
-      kept={keptAt === view.voided}
-      onKept={setKeptAt}
-      onDismissNotice={() => {
-        setNotice(false);
-        setKeptAt(null);
-      }}
+      onDismissNotice={() => setNotice(false)}
       onView={show}
       onLeave={leaveScreen}
       limit={engine.getSetting<number | null>(MOCK_LIMIT_SETTING) ?? null}
@@ -156,8 +151,6 @@ interface QuestionProps {
   view: MockView;
   session: MockSession;
   notice: boolean;
-  kept: boolean;
-  onKept: (voided: number) => void;
   onDismissNotice: () => void;
   onView: (v: MockView) => void;
   onLeave: () => void;
@@ -165,7 +158,7 @@ interface QuestionProps {
   shownAt: number;
 }
 
-function Question({ view, session, notice, kept, onKept, onDismissNotice, onView, onLeave, limit, shownAt }: QuestionProps) {
+function Question({ view, session, notice, onDismissNotice, onView, onLeave, limit, shownAt }: QuestionProps) {
   const problem = view.problem!;
   const [value, setValue] = useState<StudentAnswer | undefined>(view.answer ?? undefined);
   const [invalid, setInvalid] = useState<string | null>(null);
@@ -176,6 +169,15 @@ function Question({ view, session, notice, kept, onKept, onDismissNotice, onView
   const dirty = complete && JSON.stringify(value) !== JSON.stringify(view.answer);
   const answered = view.items.filter((i) => i.answered).length;
   const missing = view.total - answered;
+  const allClosed = view.items.every((i) => i.locked);
+  /** La siguiente que todavía se puede contestar o cambiar (-1 si no hay otra). */
+  const nextOpen = () => {
+    for (let k = 1; k < view.total; k++) {
+      const i = (view.current + k) % view.total;
+      if (!view.items[i].locked) return i;
+    }
+    return -1;
+  };
   const locked = () => performance.now() - shownAt < TAP_LOCK_MS;
 
   const change = (v: StudentAnswer) => {
@@ -194,17 +196,17 @@ function Question({ view, session, notice, kept, onKept, onDismissNotice, onView
     // Guardar pasa a otra pregunta: se regresa a esta.
     if (!r.invalid) onView(session.goTo(view.current));
   }, [lastCall, dirty, value]);
-  // Con reloj, lo escrito completo no se pierde al salir. El motor cambia la pregunta abierta, así que se guarda antes. Guardar
-  // pasa a la siguiente sin contestar, así que el cambio cae en esa y no en la contestada.
+  // Al salir, lo escrito completo no se pierde: se guarda antes de que el motor se entere, y ahí se cierra.
   const engine = useEngine();
   useSaveBeforeHidden(engine, () => {
-    if (view.leftMs === null || !dirty || view.answer !== null) return;
+    if (view.locked || !dirty || view.answer !== null) return;
+    // Un orden que nadie ha movido no es una respuesta escrita.
+    const spec = problem.answer;
+    if (spec.kind === 'order' && JSON.stringify(value) === JSON.stringify(shuffledOrder(spec.items.length, problemSeed(problem), 'order'))) return;
     // Solo si la sesión sigue en esta misma pregunta (dos avisos seguidos no contestan la que sigue).
     if (questionKey(session.getView()) !== questionKey(view)) return;
-    // Si no queda otra pendiente a dónde pasar, el motor cambia esta misma: entonces no se promete nada.
-    const r = session.answer(value!);
-    // El cambio de pregunta que viene enseguida es el siguiente al que ya se contó.
-    if (!r.invalid && r.view.current !== view.current) onKept(r.view.voided + 1);
+    // Guardar pasa a otra pregunta: se regresa a esta, que es la que se va a cerrar.
+    if (!session.answer(value!).invalid) session.goTo(view.current);
   });
   const lastMinute = view.leftMs !== null && view.leftMs <= 60_000;
 
@@ -231,6 +233,11 @@ function Question({ view, session, notice, kept, onKept, onDismissNotice, onView
   };
 
   const next = () => {
+    if (view.locked) {
+      const i = nextOpen();
+      if (i >= 0) go(i);
+      return;
+    }
     if (locked() || !complete) return;
     if (dirty) save();
     else onView(session.goTo((view.current + 1) % view.total));
@@ -268,11 +275,8 @@ function Question({ view, session, notice, kept, onKept, onDismissNotice, onView
             {notice && (
               <FeedbackPanel
                 verdict="voided"
-                message={
-                  kept
-                    ? 'Saliste de la app. Tu respuesta quedó guardada y cambiamos los números de la pregunta que sigue.'
-                    : 'Saliste de la app, así que cambiamos la pregunta que tenías abierta. Contéstala de nuevo.'
-                }
+                title="Saliste de la app"
+                message="Lo que ya habías contestado quedó cerrado y lo que viste sin contestar sale con otros números."
               />
             )}
             <nav className={s.strip} ref={strip} aria-label="Preguntas">
@@ -280,31 +284,50 @@ function Question({ view, session, notice, kept, onKept, onDismissNotice, onView
                 <button
                   key={i}
                   type="button"
-                  className={cx(s.dot, it.answered && s.dotDone)}
+                  className={cx(s.dot, it.answered && s.dotDone, it.locked && s.dotLocked)}
                   aria-current={i === view.current ? 'step' : undefined}
-                  aria-label={`Pregunta ${i + 1}, ${it.answered ? 'contestada' : 'pendiente'}`}
+                  aria-label={`Pregunta ${i + 1}, ${it.locked ? 'cerrada' : it.answered ? 'contestada' : 'pendiente'}`}
                   onClick={() => go(i)}
                 >
                   {i + 1}
                 </button>
               ))}
             </nav>
+            {/* Arriba del enunciado: con preguntas largas, abajo quedaría fuera de la vista. */}
+            {view.locked && (
+              <p className={s.closed} role="status">
+                {CLOSED}
+                {allClosed && ' Todas tus respuestas están cerradas: ya puedes terminar.'}
+              </p>
+            )}
           </>
         }
         actions={
           <div className={s.pair}>
-            <Button variant="secondary" onClick={askFinish}>
+            <Button variant={allClosed ? 'primary' : 'secondary'} onClick={askFinish}>
               Terminar
             </Button>
-            <Button onClick={next} disabled={!complete}>
-              Guardar y seguir
-            </Button>
+            {!view.locked ? (
+              <Button onClick={next} disabled={!complete}>
+                Guardar y seguir
+              </Button>
+            ) : (
+              nextOpen() >= 0 && <Button onClick={next}>Siguiente pregunta</Button>
+            )}
           </div>
         }
       >
-        <ProblemCard problem={problem} value={value} onChange={change} seed={problemSeed(problem)} onSubmit={next} />
+        <ProblemCard
+          problem={problem}
+          value={value}
+          onChange={change}
+          seed={problemSeed(problem)}
+          onSubmit={next}
+          readOnly={view.locked}
+          noScratch={view.locked}
+        />
         {invalid && <FeedbackPanel verdict="invalid" message={invalid} />}
-        {view.answer !== null && !dirty && !invalid && <p className={s.muted}>Respuesta guardada. Puedes cambiarla antes de terminar.</p>}
+        {!view.locked && view.answer !== null && !dirty && !invalid && <p className={s.muted}>Respuesta guardada. Puedes cambiarla antes de terminar.</p>}
       </ExerciseLayout>
       <Dialog
         open={confirm === 'finish'}

@@ -6,6 +6,7 @@ import { backupPayload, decodeBackup, packBackup, type BackupDecode } from './ba
 import type { EngineCore } from './core';
 import { TRUST_DELTA } from './integrity';
 import { pruneMistakes } from './mistakes';
+import { MOCK_HISTORY, sealMock } from './mock';
 import { memoryFactor } from './memory';
 import { DAY_MS, intervalForStage, reviewLapse } from './srs';
 import type { EngineState, MockState, PlacementPersist, PracticePersist, QuizState } from './state';
@@ -160,6 +161,7 @@ function keepLaterResults(core: EngineCore, next: EngineState, from: Decoded): b
       r.suspect = true;
     }
   }
+  next.mock.history = [...clone(cur.mock.history.filter((m) => m.at > t)), ...next.mock.history.filter((m) => m.at <= t)].slice(0, MOCK_HISTORY);
   next.check.forced = true;
   next.check.lastAt = Math.max(next.check.lastAt ?? 0, cur.check.lastAt ?? 0) || null;
   return true;
@@ -178,8 +180,10 @@ function placementAhead(cur: PlacementPersist, next: PlacementPersist): boolean 
 function restore(core: EngineCore, from: Decoded, undo?: UndoRecord): void {
   const cur = core.state;
   const next = from.state;
+  let undone: MockState | null = null;
   if (undo) {
     const s = clone(undo.sessions);
+    undone = s.mock;
     next.placement = s.placement;
     next.check.active = s.check;
     next.review.active = s.review;
@@ -196,10 +200,15 @@ function restore(core: EngineCore, from: Decoded, undo?: UndoRecord): void {
     const later = keepLaterResults(core, next, from);
     if ((!undo || later) && placementAhead(cur.placement, next.placement)) next.placement = cur.placement;
     // Lo que está a medias sigue a medias. Son copias: las sesiones abiertas de antes ya no lo alcanzan.
-    next.check.active = clone(cur.check.active) ?? next.check.active;
-    next.review.active = clone(cur.review.active) ?? next.review.active;
-    next.mock.active = clone(cur.mock.active) ?? next.mock.active;
+    // Al restaurar nada de esto se cerró, así que si al deshacer ya no está es porque se terminó: no vuelve a abrirse.
+    const finished = undo?.kind === 'import';
+    next.check.active = clone(cur.check.active) ?? (finished ? null : next.check.active);
+    next.review.active = clone(cur.review.active) ?? (finished ? null : next.review.active);
+    next.mock.active = clone(cur.mock.active) ?? (finished ? null : next.mock.active);
+    // La práctica de un tema que se falló después no recupera su racha.
+    if (next.practice && (cur.ledger.failed[next.practice.topic] ?? 0) > (from.ev ?? 0)) next.practice = null;
   }
+  if (undo && next.mock.active && next.mock.active === undone) sealMock(core, next.mock.active);
   if (next.check.active) next.check.active.reseed = true;
   if (next.review.active) next.review.active.reseed = true;
   if (next.placement.cur) next.placement.reseed = true;

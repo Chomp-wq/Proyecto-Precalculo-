@@ -107,7 +107,7 @@ function aPolarPitagorico(rng: Rng): Problem {
       step(
         r`Calcula el ángulo de referencia $\alpha$ con los valores absolutos (calculadora en modo radianes).`,
         r`\alpha = \arctan\frac{|b|}{|a|} = \arctan\frac{${q}}{${p}} \approx ${fmt.dec(alpha, 4)}`,
-        { prompt: r`¿Cuánto vale $\alpha$ redondeado a dos decimales?`, answer: ans.rounded(alpha, 2) },
+        { prompt: r`¿Cuánto vale el ángulo de referencia $\alpha$, redondeado a dos decimales?`, answer: ans.rounded(alpha, 2) },
       ),
       step(
         r`La parte real es ${a > 0 ? 'positiva' : 'negativa'} y la imaginaria es ${b > 0 ? 'positiva' : 'negativa'}: $z$ está en el ${QUAD[quad]} cuadrante (${QUAD_ROMAN[quad]}). Ajusta $\alpha$ para que $\theta$ quede entre $-\pi$ y $\pi$.`,
@@ -189,7 +189,7 @@ function aPolar(rng: Rng, level: Level): Problem {
       step(
         r`Calcula el ángulo de referencia $\alpha$ con $\tan\alpha = \frac{|b|}{|a|}$ (valores absolutos, para ubicar el cuadrante después).`,
         r`\tan\alpha = ${ratio === tanTex ? tanTex : `${ratio} = ${tanTex}`} \quad\Rightarrow\quad \alpha = ${refT}`,
-        { prompt: r`¿Cuánto vale $\alpha$?`, answer: ans.exact(angEx(ref)) },
+        { prompt: r`¿Cuánto vale el ángulo de referencia $\alpha$?`, answer: ans.exact(angEx(ref)) },
       ),
     );
     let formula: string;

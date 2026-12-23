@@ -91,7 +91,7 @@ function lnSpec(rng: Rng, level: Level): Spec {
       finalEx: coefEx(coef, `ln(x^2 + ${c})`),
       steps: [
         step(r`Elige $u$ como el denominador: su derivada, $2x$, es (salvo una constante) el numerador.`, r`u = x^{2} + ${c}, \qquad \dd u = 2x\,\dd x`, {
-          prompt: r`¿Cuánto vale $\dfrac{\dd u}{\dd x}$?`,
+          prompt: r`Si $u = x^{2} + ${c}$, ¿cuánto vale $\dfrac{\dd u}{\dd x}$?`,
           answer: ans.expr('2x'),
         }),
         step(r`Escribe el numerador con $\dd u$: $${k}x\,\dd x = ${fmt.coef(coef, r`\dd u`)}$.`, r`${indefTex(r`\frac{${k < 0 ? '-' : ''}${Math.abs(k)}x}{x^{2} + ${c}}`)} = ${coefTex(coef, r`\int \frac{\dd u}{u}`)}`, {
@@ -120,7 +120,7 @@ function lnSpec(rng: Rng, level: Level): Spec {
       domain: [0.2, 4],
       steps: [
         step(r`Elige $u$ como el denominador: su derivada, $3x^{2}$, aparece en el numerador salvo una constante.`, r`u = x^{3} + ${c}, \qquad \dd u = 3x^{2}\,\dd x`, {
-          prompt: r`¿Cuánto vale $\dfrac{\dd u}{\dd x}$?`,
+          prompt: r`Si $u = x^{3} + ${c}$, ¿cuánto vale $\dfrac{\dd u}{\dd x}$?`,
           answer: ans.expr('3x^2'),
         }),
         step(r`El numerador es $${k}x^{2}\,\dd x = ${fmt.coef(coef, r`\dd u`)}$. Reescribe todo en $u$.`, r`${indefTex(r`\frac{${num}}{x^{3} + ${c}}`)} = ${coefTex(coef, r`\int \frac{\dd u}{u}`)}`, {
@@ -200,7 +200,7 @@ function lnSpec(rng: Rng, level: Level): Spec {
       steps: [
         step(r`Escribe la tangente como cociente.`, r`${indefTex(coefTex(fr(k), r`\tan x`))} = ${indefTex(r`\frac{${k < 0 ? '-' : ''}${Math.abs(k) === 1 ? '' : Math.abs(k)}\sen x}{\cos x}`)}`),
         step(r`Elige $u$ como el denominador; su derivada es $-\sen x$.`, r`u = \cos x, \qquad \dd u = -\sen x\,\dd x`, {
-          prompt: r`¿Cuánto vale $\dfrac{\dd u}{\dd x}$?`,
+          prompt: r`Si $u = \cos x$, ¿cuánto vale $\dfrac{\dd u}{\dd x}$?`,
           answer: ans.expr('-sin(x)'),
         }),
         step(r`Reescribe: $\sen x\,\dd x = -\dd u$.`, r`${coefTex(coef, r`\int \frac{\dd u}{u}`)}`, {
@@ -291,11 +291,11 @@ function arctanSpec(rng: Rng, level: Level): Spec {
       finalEx: coefEx(coef, `arctan(${argEx(1, c, h)})`),
       steps: [
         step(r`El denominador no tiene la forma $1 + u^{2}$. Completa el cuadrado: $x^{2} ${sgn(2 * h)} ${2 * Math.abs(h)}x$ pide sumar y restar $${h * h}$.`, r`${den} = ${sq}`, {
-          prompt: r`¿Qué número va dentro del paréntesis junto a $x$ (el $h$ de $(x + h)^{2}$)?`,
+          prompt: r`Al completar el cuadrado, el denominador queda como $(x + h)^{2}$ más un número. ¿Cuánto vale $h$?`,
           answer: ans.num(h),
         }),
         step(r`Saca $${c * c}$ como factor común para obtener $1 + u^{2}$ con $u = ${argTex(1, c, h)}$.`, r`${indefTex(body)} = ${coefTex(coef, r`\int \frac{\dd u}{1 + u^{2}}`)}`, {
-          prompt: r`¿Qué número multiplica a $\int \frac{\dd u}{1 + u^{2}}$?`,
+          prompt: r`Si $u = ${argTex(1, c, h)}$, ¿qué número multiplica a $\int \frac{\dd u}{1 + u^{2}}$?`,
           answer: ans.frac(coef, 1),
         }),
         step(r`Integra con $\arctan u$ y regresa a $x$.`, r`${coefTex(coef, r`\arctan\left(${argTex(1, c, h)}\right)`)} + C`),

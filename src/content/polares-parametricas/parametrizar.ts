@@ -342,7 +342,7 @@ function proyectil(rng: Rng, level: Level): Problem {
         alpha === 0
           ? r`v_x = ${v0}, \qquad v_y = 0`
           : r`v_x = ${v0}\cos ${alpha}^\circ = ${radTex(vx)}, \qquad v_y = ${v0}\sen ${alpha}^\circ = ${radTex(vy)}`,
-        { prompt: r`¿Cuánto vale $v_x$?`, answer: radAns(vx) },
+        { prompt: r`¿Cuánto vale $v_x$, la componente horizontal de la velocidad inicial?`, answer: radAns(vx) },
       ),
       step(
         r`Horizontalmente no hay fuerzas, así que el movimiento es uniforme: $x = v_x t$.`,

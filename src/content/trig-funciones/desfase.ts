@@ -160,12 +160,12 @@ function analizar(rng: Rng, level: Level): Problem {
       step(
         r`Compara con la forma $y = a\,${FN_TEX[fn]}(b(x - c)) + d$.${c.sign() < 0 ? ' Como aparece $x + ' + piTex(c.abs()) + '$, es $x - (' + piTex(c) + ')$: el desfase es negativo.' : ''}`,
         r`a = ${num(a)}, \quad b = ${num(b)}, \quad c = ${piTex(c)}, \quad d = ${d}`,
+        { prompt: r`¿Cuál es el desfase $c$? (como múltiplo de $\pi$)`, answer: ans.exact(piEx(c)) },
       ),
       ...readSteps(a, b, d).slice(0, 2),
       step(
         r`El desfase es $c$: la gráfica del ${fnName(fn)} se desplaza ${dirText} respecto a la de $y = ${FN_TEX[fn]}\,x$ (ahí el ciclo empieza en $x = 0$ y aquí empieza en $x = c$).`,
         r`c = ${piTex(c)}`,
-        { prompt: r`¿Cuál es el desfase $c$? (como múltiplo de $\pi$)`, answer: ans.exact(piEx(c)) },
       ),
       readSteps(a, b, d)[2]!,
     ],

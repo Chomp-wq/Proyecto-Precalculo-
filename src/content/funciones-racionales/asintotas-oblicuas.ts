@@ -240,7 +240,7 @@ function clasificar(rng: Rng, level: Level): Problem {
       step(
         r`Calcula el grado del numerador, $n = ${n}$, y el del denominador, $m = ${m}$, y compáralos.`,
         r`n - m = ${n} - ${m} = ${diff}`,
-        { prompt: r`¿Cuánto vale $n - m$?`, answer: ans.num(diff) },
+        { prompt: r`¿Cuánto vale $n - m$ (grado del numerador menos grado del denominador)?`, answer: ans.num(diff) },
       ),
       step(
         kind === 'menor'

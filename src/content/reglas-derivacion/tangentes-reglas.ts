@@ -102,14 +102,14 @@ function tangenteNormal(rng: Rng, level: Level, kind: 'tangente' | 'normal'): Pr
         ? r`Escribe cada término como potencia de $x$ y deriva con la regla de la potencia: la derivada de $f$ da la pendiente de la tangente en cualquier punto.`
         : r`Deriva con la regla de la potencia: $f'(x)$ da la pendiente de la tangente en cualquier punto.`,
       rad && showRad ? alignedRows([['f(x)', sumTex(ts)], ["f'(x)", sumTex(d1)]]) : r`f'(x) = ${sumTex(d1)}`,
-      { prompt: r`¿Cuánto vale $f'(x)$?`, answer: ans.expr(sumEx(d1), { domain: pos ? POS_DOMAIN : undefined }) },
+      { prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`, answer: ans.expr(sumEx(d1), { domain: pos ? POS_DOMAIN : undefined }) },
     ),
     step(r`La pendiente de la tangente en $x = ${a}$ es $f'(${a})$.`, r`m_{\text{tang}} = f'(${a}) = ${sub(sumTex(d1), a)} = ${fmt.num(m)}`, {
       prompt: r`¿Cuánto vale la pendiente de la tangente, $f'(${a})$?`,
       answer: ans.frac(m),
     }),
     step(r`Calcula la altura del punto de tangencia sustituyendo $x = ${a}$ en $f$.`, r`f(${a}) = ${sub(sumTex(ts), a)} = ${fmt.num(y0)}, \qquad \text{punto } ${fmt.point(a, fmt.num(y0))}`, {
-      prompt: r`¿Cuánto vale $f(${a})$?`,
+      prompt: r`¿Cuánto vale $f(${a})$, la altura de la curva en $x = ${a}$?`,
       answer: ans.frac(y0),
     }),
   ];
@@ -177,7 +177,7 @@ function horizontal(rng: Rng, level: Level): Problem {
           r`Cuando tengas el valor de $x$, sustitúyelo en la función original (no en la derivada) para obtener la $y$ del punto.`,
         ],
         solution: [
-          step(r`La pendiente de la tangente es la derivada. Derivamos con la regla de la potencia.`, r`f'(x) = ${d.toLatex('x')}`, { prompt: r`¿Cuánto vale $f'(x)$?`, answer: ans.expr(polyD(d)) }),
+          step(r`La pendiente de la tangente es la derivada. Derivamos con la regla de la potencia.`, r`f'(x) = ${d.toLatex('x')}`, { prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`, answer: ans.expr(polyD(d)) }),
           step(r`Una tangente horizontal tiene pendiente cero: iguala $f'(x)$ a $0$ y despeja $x$.`, r`${d.toLatex('x')} = 0 \;\Rightarrow\; x = ${x0}`, { prompt: r`¿En qué valor de $x$ se cumple $f'(x) = 0$?`, answer: ans.num(x0) }),
           step(r`Calcula la coordenada $y$ sustituyendo $x = ${x0}$ en $f$ (la función original).`, r`f(${x0}) = ${sub(p.toLatex('x'), x0)} = ${y}`),
           step(r`El punto de la parábola con tangente horizontal es el vértice.`, r`${fmt.point(x0, y)}`),
@@ -206,7 +206,7 @@ function horizontal(rng: Rng, level: Level): Problem {
           r`La ecuación $f'(x) = 0$ es cuadrática: saca el factor común y factoriza.`,
         ],
         solution: [
-          step(r`La pendiente de la tangente es la derivada: derívala con la regla de la potencia.`, r`f'(x) = ${d.toLatex('x')}`, { prompt: r`¿Cuánto vale $f'(x)$?`, answer: ans.expr(polyD(d)) }),
+          step(r`La pendiente de la tangente es la derivada: derívala con la regla de la potencia.`, r`f'(x) = ${d.toLatex('x')}`, { prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`, answer: ans.expr(polyD(d)) }),
           step(r`Una tangente horizontal tiene pendiente cero: plantea $f'(x) = 0$ y factoriza (primero saca $${k}$ como factor común).`, r`${k}\left(${g.toLatex('x')}\right) = ${k}${factor(p)}${factor(q)} = 0`),
           step(r`Cada factor igual a cero da una solución.`, r`x = ${p} \quad \text{o} \quad x = ${q}`),
           step(
@@ -236,7 +236,7 @@ function horizontal(rng: Rng, level: Level): Problem {
       ],
       solution: [
         step(r`Escribe el cociente como potencia, $\frac{${bq}}{x} = ${bq}x^{-1}$, y deriva.`, r`f(x) = ${fmt.coef(a, 'x')} + ${bq}x^{-1}, \qquad f'(x) = ${a} - ${bq}x^{-2} = ${a} - \frac{${bq}}{x^{2}}`, {
-          prompt: r`¿Cuánto vale $f'(x)$?`,
+          prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`,
           answer: ans.expr(`${a} - ${bq}/x^2`),
         }),
         step(r`Tangente horizontal: $f'(x) = 0$. Pasa la fracción al otro lado y despeja $x^{2}$ (con $x \neq 0$).`, r`${a} = \frac{${bq}}{x^{2}} \;\Rightarrow\; x^{2} = ${bq / a}`),
@@ -263,7 +263,7 @@ function horizontal(rng: Rng, level: Level): Problem {
         r`Después de sacar el factor común queda una diferencia de cuadrados.`,
       ],
       solution: [
-        step(r`Deriva con la regla de la potencia.`, r`f'(x) = ${d.toLatex('x')}`, { prompt: r`¿Cuánto vale $f'(x)$?`, answer: ans.expr(polyD(d)) }),
+        step(r`Deriva con la regla de la potencia.`, r`f'(x) = ${d.toLatex('x')}`, { prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`, answer: ans.expr(polyD(d)) }),
         step(r`Tangente horizontal: $f'(x) = 0$. Saca factor común $${fmt.coef(lead, 'x')}$.`, r`${fmt.coef(lead, 'x')}\left(x^{2} - ${k * k}\right) = 0`),
         step(r`Factoriza la diferencia de cuadrados.`, r`${fmt.coef(lead, 'x')}\left(x - ${k}\right)\left(x + ${k}\right) = 0`),
         step(r`Cada factor igual a cero da una solución.`, r`x = 0, \qquad x = ${k}, \qquad x = ${-k}`),
@@ -286,7 +286,7 @@ function horizontal(rng: Rng, level: Level): Problem {
       ],
       solution: [
         step(r`Escribe el cociente como potencia, $\frac{${w}}{x} = ${w}x^{-1}$, y deriva.`, r`f'(x) = ${2 * c}x - ${w}x^{-2} = ${2 * c}x - \frac{${w}}{x^{2}}`, {
-          prompt: r`¿Cuánto vale $f'(x)$?`,
+          prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`,
           answer: ans.expr(`${2 * c}x - ${w}/x^2`),
         }),
         step(r`Tangente horizontal: $f'(x) = 0$. Multiplica por $x^{2}$ (con $x \neq 0$) y despeja $x^{3}$.`, r`${2 * c}x^{3} = ${w} \;\Rightarrow\; x^{3} = ${k ** 3} \;\Rightarrow\; x = ${k}`),
@@ -310,7 +310,7 @@ function horizontal(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(r`Escribe $x\sqrt{x} = x^{3/2}$ y deriva con la regla de la potencia.`, r`f(x) = ${2 * m}x^{3/2} - ${3 * m * k}x, \qquad f'(x) = ${3 * m}x^{1/2} - ${3 * m * k}`, {
-        prompt: r`¿Cuánto vale $f'(x)$?`,
+        prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`,
         answer: ans.expr(`${3 * m}x^(1/2) - ${3 * m * k}`, { domain: POS_DOMAIN }),
       }),
       step(r`Tangente horizontal: $f'(x) = 0$. Despeja $\sqrt{x}$ y luego eleva al cuadrado.`, r`${3 * m}\sqrt{x} = ${3 * m * k} \;\Rightarrow\; \sqrt{x} = ${k} \;\Rightarrow\; x = ${x0}`),
@@ -349,7 +349,7 @@ function paralela(rng: Rng, level: Level): Problem {
         ],
         solution: [
           step(r`La recta $y = ${lineTex(f(m), f(kk))}$ tiene pendiente $${m}$, y una tangente paralela a ella debe tener la misma pendiente.`, r`f'(x) = ${m}`),
-          step(r`Deriva $f$ con la regla de la potencia.`, r`f'(x) = ${d.toLatex('x')}`, { prompt: r`¿Cuánto vale $f'(x)$?`, answer: ans.expr(polyD(d)) }),
+          step(r`Deriva $f$ con la regla de la potencia.`, r`f'(x) = ${d.toLatex('x')}`, { prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`, answer: ans.expr(polyD(d)) }),
           step(r`Iguala la derivada a la pendiente y despeja $x$.`, r`${d.toLatex('x')} = ${m} \;\Rightarrow\; x = ${x0}`, { prompt: r`¿Cuánto vale $x$?`, answer: ans.num(x0) }),
           step(r`Sustituye en la función original para hallar la altura del punto.`, r`f(${x0}) = ${sub(p.toLatex('x'), x0)} = ${y0} \;\Rightarrow\; ${fmt.point(x0, y0)}`),
         ],
@@ -422,7 +422,7 @@ function paralela(rng: Rng, level: Level): Problem {
       ],
       solution: [
         first,
-        step(r`Deriva $f$ con la regla de la potencia.`, r`f'(x) = ${d.toLatex('x')}`, { prompt: r`¿Cuánto vale $f'(x)$?`, answer: ans.expr(polyD(d)) }),
+        step(r`Deriva $f$ con la regla de la potencia.`, r`f'(x) = ${d.toLatex('x')}`, { prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`, answer: ans.expr(polyD(d)) }),
         step(r`Iguala $f'(x)$ a la pendiente $${slope}$, pasa todo a un lado y factoriza.`, r`${d.toLatex('x')} = ${slope} \;\Rightarrow\; ${eq.toLatex('x')} = 0 \;\Rightarrow\; ${k3}\left(${g.toLatex('x')}\right) = ${k3}${factor(p)}${factor(q)} = 0`),
         step(r`Cada factor igual a cero da una solución.`, r`x = ${p} \quad \text{o} \quad x = ${q}`),
       ],

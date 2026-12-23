@@ -55,6 +55,7 @@ class FakeMock implements MockSession {
     this.answers = Array.from({ length: total }, () => null);
     this.leftMs = leftMs;
   }
+  closed = new Set<number>();
   private problems = new Map<string, Problem>();
   getView(): MockView {
     const total = this.answers.length;
@@ -63,7 +64,8 @@ class FakeMock implements MockSession {
     return {
       total,
       current: this.current,
-      items: this.answers.map((a) => ({ topicId: TOPIC.id, answered: a !== null })),
+      items: this.answers.map((a, i) => ({ topicId: TOPIC.id, answered: a !== null, locked: this.closed.has(i) })),
+      locked: !this.done && this.closed.has(this.current),
       topicId: TOPIC.id,
       problem: this.done ? null : this.problems.get(key)!,
       answer: this.answers[this.current],
@@ -101,7 +103,7 @@ class FakeMock implements MockSession {
   }
   reportFocusLost() {
     this.voided++;
-    this.answers[this.current] = null;
+    this.answers.forEach((a, i) => a !== null && this.closed.add(i));
   }
 }
 
@@ -394,27 +396,37 @@ describe('MockScreen', () => {
     const mock = new FakeMock();
     await open(mock);
     hide();
-    expect(screen.getByText(/cambiamos la pregunta que tenías abierta/)).toBeTruthy();
+    expect(screen.getByText(/lo que viste sin contestar sale con otros números/)).toBeTruthy();
     expect(screen.getByText('Pregunta número 11')).toBeTruthy();
     expect(button('Guardar y seguir').disabled).toBe(true);
   });
 
-  it('con reloj, lo escrito completo se guarda antes de salir', async () => {
-    const mock = new FakeMock();
+  it.each([600_000, null])('con o sin reloj (%s), lo escrito completo se guarda y queda cerrado al salir', async (left) => {
+    const mock = new FakeMock(3, left);
     await open(mock);
     await pick('dos');
     hide();
     expect(mock.answers[0]).not.toBeNull();
-    expect(screen.getByText(/Tu respuesta quedó guardada/)).toBeTruthy();
+    expect(mock.current).toBe(0);
+    // Va antes que el enunciado: con preguntas largas, debajo quedaría fuera de la vista.
+    const note = screen.getByText(/Esta respuesta se cerró porque saliste de la app/);
+    expect(note.compareDocumentPosition(screen.getByText('Pregunta número 11')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect((screen.getByRole('radio', { name: /dos/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Guardar y seguir' })).toBeNull();
+    expect(button('Pregunta 1, cerrada')).toBeTruthy();
+    await tap(button('Siguiente pregunta'));
+    expect(screen.getByText('Pregunta número 12')).toBeTruthy();
   });
 
-  it('sin reloj, salir borra lo escrito sin guardar', async () => {
-    const mock = new FakeMock(3, null);
+  it('con todas cerradas solo ofrece terminar', async () => {
+    const mock = new FakeMock(1, null);
     await open(mock);
     await pick('dos');
     hide();
-    expect(mock.answers[0]).toBeNull();
-    expect(button('Guardar y seguir').disabled).toBe(true);
+    expect(screen.getByText(/ya puedes terminar/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Siguiente pregunta' })).toBeNull();
+    await tap(button('Terminar'));
+    expect(screen.getByRole('alertdialog').textContent).toContain('Contestaste todas');
   });
 
   it('salir por decisión propia confirma y avisa que el reloj sigue', async () => {

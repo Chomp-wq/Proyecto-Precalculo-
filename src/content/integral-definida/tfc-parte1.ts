@@ -119,7 +119,7 @@ function limiteSuperior(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(r`Identifica el integrando $f(t)$ y el límite que depende de $x$.`, r`f(t) = ${f.tex('t')}`, {
-        prompt: lowerVar ? r`¿Qué signo aparece al pasar la $x$ al límite superior?` : r`¿Cuál es $f(x)$?`,
+        prompt: lowerVar ? r`¿Qué signo aparece al pasar la $x$ al límite superior?` : String.raw`Si $g(x) = \int_{${a}}^{x} f(t)\,dt$, ¿cuál es $f(x)$?`,
         answer: lowerVar ? ans.choice(['Positivo', 'Negativo', 'Ninguno: no cambia nada'], 1, { fixedOrder: true }) : ans.expr(f.ex('x')),
       }),
       ...(lowerVar
@@ -219,7 +219,7 @@ function dosLimites(rng: Rng, level: Level): Problem {
       step(
         r`Deriva cada integral con la regla de la cadena: integrando evaluado en el límite, por la derivada del límite. El segundo término lleva signo menos porque $v(x)$ era el límite inferior.`,
         String.raw`g'(x) = ${chainTex(f, u)} ${signedTex(f, v)}`,
-        { prompt: r`¿Cuánto vale $v'(x)$?`, answer: ans.expr(v.dEx) },
+        { prompt: r`Si $v(x) = ${v.tex}$ es el límite inferior, ¿cuánto vale $v'(x)$?`, answer: ans.expr(v.dEx) },
       ),
     ],
   };
@@ -289,7 +289,7 @@ function enPunto(rng: Rng, level: Level): Problem {
       step(
         r`Sustituye $x = ${c}$: el límite vale $u(${c}) = ${uc}$ y $u'(${c}) = ${dc}$.`,
         evalTex,
-        { prompt: r`¿Cuánto vale $u(${c})$?`, answer: ans.num(uc) },
+        { prompt: r`¿Cuánto vale el límite variable, $u(x) = ${u.l.tex}$, cuando $x = ${c}$?`, answer: ans.num(uc) },
       ),
       step(r`Calcula.`, String.raw`g'(${c}) = ${answerValue}`),
     ],

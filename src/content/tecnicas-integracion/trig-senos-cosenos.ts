@@ -87,7 +87,7 @@ function potenciaImpar(rng: Rng, level: Level): Problem {
       r`Sustituye $${uDef}$, de modo que $${duDef}$${k === 1 && sinOdd ? '' : r`, es decir, $${keep}\,\dd x = ${sinOdd ? '-' : ''}${k === 1 ? '' : r`\frac{1}{${k}}`}\dd u$`}.`,
       r`\int ${integrand}\,\dd x = ${pref}\int ${pythTex(j)}${uPow(other)}${j === 0 && other === 0 ? '1' : ''}\,\dd u`,
       j > 0
-        ? { prompt: r`Desarrolla el polinomio $${pythTex(j)}${uPow(other)}$ en $u$.`, answer: ans.expr(P.toExpr('u'), { form: 'expanded', vars: ['u'] }) }
+        ? { prompt: r`Con $${sinOdd ? r`u = ${fnTex('cos', k)}` : r`u = ${fnTex('sen', k)}`}$, desarrolla el polinomio $${pythTex(j)}${uPow(other)}$ en $u$.`, answer: ans.expr(P.toExpr('u'), { form: 'expanded', vars: ['u'] }) }
         : undefined,
     ),
     step(
@@ -251,7 +251,7 @@ function definidaImpar(rng: Rng, level: Level): Problem {
       sinOdd
         ? r`\int_{${loLbl}}^{${hiLbl}} -${pythTex(j)}${uPow(other)}\,\dd u = \int_{${hiLbl}}^{${loLbl}} ${pythTex(j)}${uPow(other)}${j === 0 && other === 0 ? '1' : ''}\,\dd u`
         : r`\int_{${loLbl}}^{${hiLbl}} ${pythTex(j)}${uPow(other)}${j === 0 && other === 0 ? '1' : ''}\,\dd u`,
-      { prompt: r`¿Cuánto vale $u$ cuando $x = ${upperTex}$?`, answer: ans.num(hi) },
+      { prompt: r`Si $u = ${sinOdd ? r`\cos x` : r`\sen x`}$, ¿cuánto vale $u$ cuando $x = ${upperTex}$?`, answer: ans.num(hi) },
     ),
     step(
       r`Integra el polinomio en $u$ y evalúa en los nuevos límites (no hace falta regresar a $x$).`,

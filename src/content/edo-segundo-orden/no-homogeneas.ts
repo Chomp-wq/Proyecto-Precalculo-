@@ -165,7 +165,7 @@ function buildUC(rng: Rng, level: Level, type: UCType, s: Setup): UC {
         step(
           r`Sustituye en la ecuación y saca factor común $Ae^{${kx}}$.`,
           r`A\left(${sub}\right)${ek} = ${fmt.coef(Pk, 'A')}${ek} = ${fmt.coef(G, ek)}`,
-          { prompt: r`¿Cuánto vale $a k^{2} + b k + c$ con $k = ${k}$?`, answer: ans.num(Pk) },
+          { prompt: r`¿Cuánto vale $a k^{2} + b k + c$ con $a = ${a}$, $b = ${b}$, $c = ${c}$ y $k = ${k}$?`, answer: ans.num(Pk) },
         ),
         step(r`Compara los coeficientes de $${ek}$ y despeja $A$.`, r`${fmt.coef(Pk, 'A')} = ${G} \;\Rightarrow\; A = ${fmt.frac(G, Pk)}`),
       ],
@@ -199,7 +199,7 @@ function buildUC(rng: Rng, level: Level, type: UCType, s: Setup): UC {
         step(
           r`Sustituye, agrupa los términos en $\cos ${arg}$ y en $\sen ${arg}$ e iguala con $g(x)$. Los coeficientes forman un sistema de dos ecuaciones.`,
           cases([`${fmt.terms([[D, 'A'], [b * w, 'B']])} = ${p}`, `${fmt.terms([[-b * w, 'A'], [D, 'B']])} = ${q}`]),
-          { prompt: r`¿Cuánto vale $c - a\omega^{2}$ con $\omega = ${w}$?`, answer: ans.num(D) },
+          { prompt: r`¿Cuánto vale $c - a\omega^{2}$ con $a = ${a}$, $c = ${c}$ y $\omega = ${w}$?`, answer: ans.num(D) },
         ),
         step(r`Resuelve el sistema (por sustitución o eliminación).`, r`A = ${A}, \qquad B = ${B}`),
       ],
@@ -227,7 +227,7 @@ function buildUC(rng: Rng, level: Level, type: UCType, s: Setup): UC {
         step(
           r`Sustituye: el coeficiente de $xe^{${kx}}$ es $a k^{2} + b k + c = 0$ (porque $k$ es raíz) y solo sobrevive $\left(2ak + b\right)Ae^{${kx}}$.`,
           r`${fmt.coef(d1, 'A')}${ek} = ${fmt.coef(G, ek)}`,
-          { prompt: r`¿Cuánto vale $2ak + b$ con $k = ${k}$?`, answer: ans.num(d1) },
+          { prompt: r`¿Cuánto vale $2ak + b$ con $a = ${a}$, $b = ${b}$ y $k = ${k}$?`, answer: ans.num(d1) },
         ),
         step(r`Despeja $A$.`, r`A = ${fmt.frac(G, d1)}`),
       ],
@@ -250,7 +250,7 @@ function buildUC(rng: Rng, level: Level, type: UCType, s: Setup): UC {
       step(
         r`Sustituye: como $${k}$ es raíz doble, los términos con $x^{2}$ y con $x$ se cancelan y solo queda $2aAe^{${kx}}$.`,
         r`${fmt.coef(2 * a, 'A')}${ek} = ${fmt.coef(G, ek)}`,
-        { prompt: r`¿Cuánto vale $2a$?`, answer: ans.num(2 * a) },
+        { prompt: r`¿Cuánto vale $2a$, si $a = ${a}$ es el coeficiente de $y''$?`, answer: ans.num(2 * a) },
       ),
       step(r`Despeja $A$.`, r`A = ${fmt.frac(G, 2 * a)}`),
     ],
@@ -534,19 +534,19 @@ function variacionTrig(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(r`Calcula el wronskiano con $y_{1} = \cos ${arg}$, $y_{2} = \sen ${arg}$ y sus derivadas.`, r`${wTex} = \cos ${arg}\cdot ${fmt.coef(beta, `\\cos ${arg}`)} - \left(${fmt.coef(-beta, `\\sen ${arg}`)}\right)\sen ${arg} = ${fmt.coef(beta, `\\left(\\cos^{2} ${arg} + \\sen^{2} ${arg}\\right)`)} = ${beta}`, {
-        prompt: r`¿Cuánto vale $W$?`,
+        prompt: r`¿Cuánto vale el wronskiano $W = y_{1}y_{2}' - y_{1}'y_{2}$?`,
         answer: ans.num(beta),
       }),
       step(r`La ecuación ya tiene $y''$ con coeficiente $1$, así que $g(x) = ${gName}$. Aplica $u_{1}' = -\frac{y_{2}\,g}{W}$ y simplifica.`, sec
         ? r`u_{1}' = -${over(r`\sen ${arg}\cdot \sec ${arg}`)} = ${u1Tex}`
         : r`u_{1}' = -${over(r`\sen ${arg}\cdot \csc ${arg}`)} = ${u1Tex}`, {
-        prompt: r`Escribe $u_{1}'$.`,
+        prompt: r`Si $y_{p} = u_{1}y_{1} + u_{2}y_{2}$, escribe $u_{1}'$.`,
         answer: ans.expr(u1Ex, { domain }),
       }),
       step(r`Aplica $u_{2}' = \frac{y_{1}\,g}{W}$ y simplifica.`, sec
         ? r`u_{2}' = ${over(r`\cos ${arg}\cdot \sec ${arg}`)} = ${u2Tex}`
         : r`u_{2}' = ${over(r`\cos ${arg}\cdot \csc ${arg}`)} = ${u2Tex}`, {
-        prompt: r`Escribe $u_{2}'$.`,
+        prompt: r`Si $y_{p} = u_{1}y_{1} + u_{2}y_{2}$, escribe $u_{2}'$.`,
         answer: ans.expr(u2Ex, { domain }),
       }),
       step(r`Resumen: el siguiente paso sería integrar para obtener $u_{1}$ y $u_{2}$ y formar $y_{p} = u_{1}y_{1} + u_{2}y_{2}$.`, r`W = ${beta}, \quad u_{1}' = ${u1Tex}, \quad u_{2}' = ${u2Tex}`),
@@ -586,13 +586,13 @@ function variacionRepetida(rng: Rng, level: Level): Problem {
     solution: [
       step(r`Resuelve la homogénea: la raíz doble $r = ${k}$ da dos soluciones independientes.`, r`y_{1} = ${ek}, \qquad y_{2} = x${ek}`),
       step(r`Calcula el wronskiano $W = y_{1}y_{2}' - y_{1}'y_{2}$.`, r`W = ${ek}\left(${fmt.terms([[1, ''], [k, 'x']])}\right)${ek} - \left(${fmt.coef(k, ek)}\right)\cdot x${ek} = e^{${fmt.coef(2 * k, 'x')}}`, {
-        prompt: r`Escribe $W$.`,
+        prompt: r`Escribe el wronskiano $W = y_{1}y_{2}' - y_{1}'y_{2}$.`,
         answer: ans.expr(`e^(${ex.coef(f(2 * k), 'x')})`),
       }),
       step(
         r`Con $g(x) = ${gTex}$ calcula $u_{1}'$ y $u_{2}'$; las exponenciales se cancelan.`,
         r`u_{1}' = -\frac{x${ek}\cdot ${gTex}}{e^{${fmt.coef(2 * k, 'x')}}} = -${xp(n + 1)}, \qquad u_{2}' = \frac{${ek}\cdot ${gTex}}{e^{${fmt.coef(2 * k, 'x')}}} = ${xp(n)}`,
-        { prompt: r`Escribe $u_{2}'$.`, answer: ans.expr(n === 0 ? '1' : `x^${n}`) },
+        { prompt: r`Si $y_{p} = u_{1}y_{1} + u_{2}y_{2}$, escribe $u_{2}'$.`, answer: ans.expr(n === 0 ? '1' : `x^${n}`) },
       ),
       step(r`Integra (con constante $0$).`, r`u_{1} = -\frac{x^{${n + 2}}}{${n + 2}}, \qquad u_{2} = ${n === 0 ? 'x' : r`\frac{x^{${n + 1}}}{${n + 1}}`}`),
       step(r`Forma $y_{p} = u_{1}y_{1} + u_{2}y_{2}$ y junta los términos con el mismo factor $x^{${n + 2}}${ek}$.`, r`y_{p} = x^{${n + 2}}${ek}\left(-\frac{1}{${n + 2}} + ${fmt.frac(1, n + 1)}\right) = ${ypTex}`),

@@ -79,7 +79,7 @@ function analisis(rng: Rng, level: Level): Problem {
         step(
           r`Compara con el modelo logístico $\frac{dP}{dt} = kP\left(1 - \frac{P}{M}\right)$: el número que divide a $P$ dentro del paréntesis es la capacidad de carga.`,
           r`k = ${p.kd}, \qquad M = ${M}`,
-          { prompt: r`¿Cuánto vale $M$?`, answer: ans.num(M) },
+          { prompt: r`¿Cuánto vale la capacidad de carga $M$?`, answer: ans.num(M) },
         ),
       ];
   solution.push(
@@ -166,7 +166,7 @@ function solucion(rng: Rng, level: Level): Problem {
     step(
       r`Descompón en fracciones parciales: $\frac{1}{P(${M} - P)} = \frac{a}{P} + \frac{a}{${M} - P}$ con la misma constante $a$.`,
       r`\frac{1}{P\,(${M} - P)} = \frac{1}{${M}}\left(\frac{1}{P} + \frac{1}{${M} - P}\right)`,
-      { prompt: r`¿Cuánto vale $a$? Escríbelo como fracción.`, answer: ans.frac(1, M) },
+      { prompt: r`Si $\frac{1}{P(${M} - P)} = \frac{a}{P} + \frac{a}{${M} - P}$, ¿cuánto vale $a$? Escríbelo como fracción.`, answer: ans.frac(1, M) },
     ),
     step(
       r`Integra ($\int\frac{dP}{${M} - P} = -\ln|${M} - P|$), multiplica por $${M}$ y aplica la exponencial; las constantes se juntan en $C$.`,
@@ -179,7 +179,7 @@ function solucion(rng: Rng, level: Level): Problem {
     step(
       r`Usa $P(0) = ${P0}$: en $t = 0$ la exponencial vale $1$, así que $${P0} = \frac{${M}}{1 + A}$.`,
       r`A = \frac{${M} - ${P0}}{${P0}} = ${fmt.num(A)}`,
-      { prompt: r`¿Cuánto vale $A$?`, answer: ans.frac(A.n, A.d) },
+      { prompt: r`En $P(t) = \frac{${M}}{1 + A\,${kt}}$, con $P(0) = ${P0}$, ¿cuánto vale $A$?`, answer: ans.frac(A.n, A.d) },
     ),
     step(r`Sustituye $A$.`, r`P(t) = \frac{${M}}{${denTex}}`),
   ];
@@ -231,7 +231,7 @@ function maximoCrecimiento(rng: Rng, level: Level): Problem {
       step(
         r`Recuerda la solución del modelo, $P(t) = \frac{M}{1 + Ae^{-kt}}$, y calcula $A$ con $P(0) = ${P0}$.`,
         r`A = \frac{${M} - ${P0}}{${P0}} = ${A}`,
-        { prompt: r`¿Cuánto vale $A$?`, answer: ans.num(A) },
+        { prompt: r`En $P(t) = \frac{M}{1 + Ae^{-kt}}$, con $M = ${M}$ y $P(0) = ${P0}$, ¿cuánto vale $A$?`, answer: ans.num(A) },
       ),
       step(
         r`Iguala $P(t) = \frac{${M}}{2}$: el denominador debe valer $2$.`,

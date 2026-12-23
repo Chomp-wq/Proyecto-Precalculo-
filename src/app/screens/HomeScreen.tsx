@@ -14,6 +14,7 @@ import { TopicRow } from '../home/StateIcon';
 import { STATE_LABEL, topicHref, uiState, unitTitle } from '../home/topicState';
 import { NewCoursesCard } from '../release/NewCoursesCard';
 import { newCourses } from '../release/newCourses';
+import { studyBlock } from '../studyBlock';
 import s from '../home/home.module.css';
 import shared from '../home/shared.module.css';
 
@@ -98,7 +99,10 @@ function TodayCard({ heroId, stuckId }: { heroId: string | null; stuckId: string
   const [edit, setEdit] = useState(false);
   const { daily, plan, stats, goalHint } = snap;
   // Los temas de la tarjeta grande ya están arriba: no se repiten en la lista.
-  const rows = planRows(plan).filter((r) => r.key !== 'placement' && !(snap.mockInProgress && r.key === 'mock') && !(r.topicId && (r.topicId === heroId || r.topicId === stuckId)));
+  // Con algo a medias no se ofrece lo que tiene que esperar a que se termine (ni se repite la tarjeta grande).
+  const pending = studyBlock(snap, 'esto')?.what;
+  const waits = !pending ? [] : pending === 'review' ? ['review', 'fix'] : ['review', 'fix', 'check'];
+  const rows = planRows(plan).filter((r) => r.key !== 'placement' && !waits.includes(r.key) && !(snap.mockInProgress && r.key === 'mock') && !(r.topicId && (r.topicId === heroId || r.topicId === stuckId)));
   const unit = daily.goal.kind === 'minutes' ? 'min' : daily.goal.n === 1 ? 'ejercicio' : 'ejercicios';
   const graceRecent = stats.graceDay !== null && stats.streakDays > 0 && stats.today.day - stats.graceDay <= 2;
   return (
@@ -216,7 +220,7 @@ export function HomeScreen() {
       ) : (
         <Card tone="soft" className={s.hero} aria-labelledby="home-main-title">
           <span className={s.eyebrow}>
-            {action.kind === 'mock'
+            {action.kind === 'mock' || action.kind === 'review'
               ? 'En curso'
               : action.kind === 'placement'
               ? 'Para empezar'

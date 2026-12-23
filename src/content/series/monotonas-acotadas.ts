@@ -221,7 +221,7 @@ function cotas(rng: Rng, level: Level): Problem {
       step(
         r`Decide si es creciente o decreciente. Al restar $a_{n+1} - a_n$ el numerador queda $ad - bc$ y el denominador es positivo.`,
         r`a_{n+1} - a_n = \frac{${a} \cdot ${fmt.paren(d)} - ${fmt.paren(b)} \cdot ${c}}{${par(c, c + d)}${par(c, d)}} = \frac{${k}}{${par(c, c + d)}${par(c, d)}}`,
-        { prompt: r`¿Cuánto vale $ad - bc$ aquí?`, answer: ans.num(k) },
+        { prompt: r`Al restar $a_{n+1} - a_n$ con denominador $${par(c, c + d)}${par(c, d)}$, ¿qué número queda en el numerador?`, answer: ans.num(k) },
       ),
       step(
         inc

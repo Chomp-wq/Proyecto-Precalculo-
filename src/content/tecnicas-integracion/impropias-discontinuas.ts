@@ -143,7 +143,7 @@ function potenciaCero(rng: Rng, level: Level): Problem {
       step(
         r`Escribe $${fTex}$ como $${bs}^{-${fmt.num(p)}}$ e intégrala con la regla de la potencia. Como $1 - p = ${expTex}$ es **negativo**, la antiderivada tiene el exponente negativo.`,
         r`\int ${bs}^{-${fmt.num(p)}}\dd x = ${Ftex}`,
-        { prompt: r`¿Cuánto vale el exponente $1 - p$?`, answer: ans.frac(e1) },
+        { prompt: r`Si escribes el integrando como $${bs}^{-p}$, ¿cuánto vale el exponente $1 - p$?`, answer: ans.frac(e1) },
       ),
       step(
         r`Evalúa entre $t$ y $${b}$. Cuando $t \to ${a}^{+}$, el término $${ts}^{${expTex}}$ tiene exponente negativo y **crece sin cota**.`,
@@ -162,7 +162,7 @@ function potenciaCero(rng: Rng, level: Level): Problem {
       step(
         r`Escribe $${fTex}$ como $${bs}^{-${fmt.num(p)}}$ e intégrala con la regla de la potencia. Como $1 - p = ${expTex} > 0$, el exponente es positivo.`,
         r`\int ${bs}^{-${fmt.num(p)}}\dd x = ${Ftex}`,
-        { prompt: r`¿Cuánto vale el exponente $1 - p$?`, answer: ans.frac(e1) },
+        { prompt: r`Si escribes el integrando como $${bs}^{-p}$, ¿cuánto vale el exponente $1 - p$?`, answer: ans.frac(e1) },
       ),
       step(
         r`Evalúa entre $t$ y $${b}$. Cuando $t \to ${a}^{+}$, el término $${ts}^{${expTex}}$ tiende a $0$ (exponente positivo).`,
@@ -239,7 +239,7 @@ function extremoRaiz(rng: Rng, level: Level): Problem {
         step(
           left ? r`Sustituye $u = x - ${c}$ ($\dd u = \dd x$): es $\int u^{-1/2}\,\dd u = 2\sqrt{u}$.` : r`Sustituye $u = ${c} - x$ ($\dd u = -\dd x$): es $-\int u^{-1/2}\,\dd u = -2\sqrt{u}$.`,
           left ? r`\int \frac{\dd x}{\sqrt{${g}}} = 2\sqrt{${g}}` : r`\int \frac{\dd x}{\sqrt{${g}}} = -2\sqrt{${g}}`,
-          { prompt: r`¿Cuánto vale $\dd u$ en términos de $\dd x$? Escribe el coeficiente de $\dd x$.`, answer: ans.num(left ? 1 : -1) },
+          { prompt: r`Si $u = ${g}$, ¿cuánto vale $\dd u$ en términos de $\dd x$? Escribe el coeficiente de $\dd x$.`, answer: ans.num(left ? 1 : -1) },
         ),
         step(
           left
@@ -307,7 +307,7 @@ function extremoRaiz(rng: Rng, level: Level): Problem {
         step(
           r`Sustituye $u = ${a * a} - x^{2}$: $\dd u = -2x\,\dd x$, así que $x\,\dd x = -\frac{1}{2}\dd u$.`,
           r`\int \frac{x\,\dd x}{\sqrt{${a * a} - x^{2}}} = -\frac{1}{2}\int u^{-1/2}\,\dd u = -\sqrt{u} = -\sqrt{${a * a} - x^{2}}`,
-          { prompt: r`Si $x\,\dd x = k\,\dd u$, ¿cuánto vale $k$?`, answer: ans.frac(-1, 2) },
+          { prompt: r`Si $u = ${a * a} - x^{2}$ y $x\,\dd x = k\,\dd u$, ¿cuánto vale $k$?`, answer: ans.frac(-1, 2) },
         ),
         step(
           r`Evalúa entre $0$ y $t$. Cuando $t \to ${a}^{-}$, $\sqrt{${a * a} - t^{2}} \to 0$.`,
@@ -343,7 +343,7 @@ function extremoRaiz(rng: Rng, level: Level): Problem {
         step(
           r`Integra por partes: $u = \ln x$ (su derivada es sencilla) y $\dd v = x^{-${fmt.num(Frac.of(m, k))}}\,\dd x$, con $v = \frac{x^{${qTex}}}{${qTex}}$.`,
           r`\int x^{-${fmt.num(Frac.of(m, k))}}\ln x\,\dd x = \frac{x^{${qTex}}\ln x}{${qTex}} - \frac{x^{${qTex}}}{${qTex}^{\,2}}`.replace(`${qTex}^{\\,2}`, `\\left(${qTex}\\right)^{2}`),
-          { prompt: r`¿Cuánto vale $\dd u$ en términos de $x$ (coeficiente de $\dd x$)?`, answer: ans.expr('1/x') },
+          { prompt: r`Si $u = \ln x$, ¿cuánto vale $\dd u$ en términos de $x$ (coeficiente de $\dd x$)?`, answer: ans.expr('1/x') },
         ),
         step(
           r`Evalúa entre $t$ y $1$. En $x = 1$, $\ln 1 = 0$. Cuando $t \to 0^{+}$, $t^{${qTex}}\ln t \to 0$ (la potencia positiva gana al logaritmo; se ve con L'Hôpital) y $t^{${qTex}} \to 0$.`,

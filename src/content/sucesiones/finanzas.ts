@@ -281,7 +281,7 @@ function intereses(rng: Rng, level: Level): Problem {
       step(
         r`Calcula el **valor futuro** de la anualidad. ${POWER_NOTE}`,
         r`V_f = ${peso(R)}\cdot\frac{(1 + ${iTxt})^{${n}} - 1}{${iTxt}} \approx ${cents(fv)}`,
-        { prompt: r`¿Cuánto vale $V_f$? Redondea al peso.`, answer: ans.rounded(fv, 0) },
+        { prompt: r`¿Cuánto vale el valor futuro $V_f$ del ahorro? Redondea al peso.`, answer: ans.rounded(fv, 0) },
       ),
       step(r`Calcula cuánto se depositó en total: $n$ depósitos de $${peso(R)}$.`, r`nR = ${n} \cdot ${peso(R)} = ${peso(total)}`, {
         prompt: r`¿Cuánto se depositó en total?`,

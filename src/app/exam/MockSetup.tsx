@@ -46,6 +46,7 @@ export function MockSetup({ initialUnits, onCancel }: { initialUnits: string[]; 
       <Card className={s.stack}>
         <h2 className={s.h2}>Simulacro</h2>
         <p className={s.muted}>Preguntas mezcladas, sin pistas. Sabrás cómo te fue hasta el final.</p>
+        <p className={s.muted}>Si sales de la app, lo que ya contestaste se cierra y lo que viste sin contestar cambia de números.</p>
         <div className={s.field}>
           <span className={s.h3}>Preguntas</span>
           <SegmentedControl label="Número de preguntas" options={COUNTS} value={count} onChange={setCount} />

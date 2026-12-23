@@ -80,7 +80,7 @@ function potencia(rng: Rng, level: Level): Problem {
       step(
         r`La longitud de la curva es $L = \int_{a}^{b} \sqrt{1 + [f'(x)]^{2}}\,\dd x$. Empieza derivando.`,
         r`f'(x) = ${fmt.num(coefF)}\cdot\frac{3}{2}\,x^{1/2} = ${dTex}`,
-        { prompt: r`¿Cuánto vale $f'(x)$?`, answer: ans.expr(`${k}*x^(1/2)`, { domain: { x: [0.1, 12] } }) },
+        { prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`, answer: ans.expr(`${k}*x^(1/2)`, { domain: { x: [0.1, 12] } }) },
       ),
       step(
         r`Eleva la derivada al cuadrado y suma $1$. Es una expresión sencilla.`,
@@ -186,7 +186,7 @@ function reciproca(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(r`Deriva $f$ (la derivada de $x^{k}$ es $kx^{k-1}$).`, r`f'(x) = ${sp.dTex}`, {
-        prompt: r`¿Cuánto vale $f'(x)$?`,
+        prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`,
         answer: ans.expr(n === 1 ? 'x/2 - 1/(2x)' : `x^${n}/2 - 1/(2x^${n})`, { domain: { x: [0.5, 6] } }),
       }),
       step(
@@ -254,7 +254,7 @@ function catenaria(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(r`Deriva la función.`, r`f'(x) = \frac{e^{x} - e^{-x}}{2}`, {
-        prompt: r`¿Cuánto vale $f'(x)$?`,
+        prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`,
         answer: ans.expr('(e^x - e^(-x))/2'),
       }),
       step(
@@ -381,7 +381,7 @@ function plantear(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(r`Deriva la función: la fórmula de la longitud usa $f'$.`, r`f'(x) = ${c.dTex}`, {
-        prompt: r`¿Cuánto vale $f'(x)$?`,
+        prompt: r`¿Cuánto vale $f'(x)$, la derivada de la función de la curva?`,
         answer: ans.expr(c.dEx, { domain: { x: [0.5, 8] } }),
       }),
       step(r`Eleva $f'$ al cuadrado, suma $1$ y pon todo bajo la raíz.`, r`\sqrt{${c.correct}}`),

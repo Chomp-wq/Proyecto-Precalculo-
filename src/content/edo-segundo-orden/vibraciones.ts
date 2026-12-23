@@ -505,7 +505,7 @@ function circuito(rng: Rng, level: Level): Problem {
       solution: [
         step(r`Aplica la ley de voltajes de Kirchhoff: la suma de caídas $L\,q'' + R\,q' + \frac{1}{C}q$ iguala al voltaje de la fuente, que es $0$. Con $\frac{1}{C} = ${k}$:`, r`${eq} = 0`),
         step(r`Su ecuación característica es $${charLhs(L, R, k)} = 0$.`, r`\Delta = ${R}^{2} - 4\cdot ${L}\cdot ${k} = ${R * R - 4 * L * k}`, {
-          prompt: r`¿Cuánto vale el discriminante?`,
+          prompt: r`¿Cuánto vale el discriminante de la ecuación característica?`,
           answer: ans.num(R * R - 4 * L * k),
         }),
         step(r`Como $\Delta < 0$, las raíces son complejas, $r = ${cplxTex(h.alpha, h.beta, '\\pm')}$: la carga **oscila** y se apaga (circuito subamortiguado).`, r`q = ${tv(generalForm(h).ltx)}`),
@@ -542,7 +542,7 @@ function circuito(rng: Rng, level: Level): Problem {
     solution: [
       step(r`Aplica la ley de voltajes de Kirchhoff con $\frac{1}{C} = ${k}$.`, r`${eq} = ${E0}`),
       step(r`Solución particular: prueba una constante $q_{p} = A$. Como $q_{p}' = q_{p}'' = 0$, queda $${k}A = ${E0}$.`, r`q_{p} = \frac{${E0}}{${k}} = ${qp}`, {
-        prompt: r`¿Cuánto vale $q_{p}$?`,
+        prompt: r`¿Cuánto vale la solución particular constante $q_{p}$?`,
         answer: ans.num(qp),
       }),
       step(r`Solución homogénea: la ecuación característica $${charLhs(L, R, k)} = 0$ tiene raíces $r = ${cplxTex(h.alpha, h.beta, '\\pm')}$.`, r`q_{h} = ${tv(generalForm(h).ltx)}`),

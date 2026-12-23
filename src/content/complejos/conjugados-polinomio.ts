@@ -39,7 +39,7 @@ function pairSteps(a: number, b: number, lead: string, withAsk: boolean): Soluti
     r`= ${q.toLatex('x')}`,
   );
   if (withAsk) {
-    second.ask = { prompt: r`¿Cuánto vale el término constante, $a^2 + b^2$?`, answer: ans.num(a * a + b * b) };
+    second.ask = { prompt: r`Al desarrollar $${base}^{2} + ${b * b}$, ¿cuál es el término constante?`, answer: ans.num(a * a + b * b) };
   }
   return a === 0 ? [first] : [first, second];
 }
@@ -158,7 +158,7 @@ function soloComplejo(rng: Rng, level: Level): Problem {
       step(
         r`Multiplica cada pareja conjugada: $(x - a)^2 + b^2$ para el cero $a + bi$.`,
         r`(${Q1.toLatex('x')})(${Q2.toLatex('x')})`,
-        { prompt: r`¿Cuál es el término constante de la primera cuadrática?`, answer: ans.num(a! * a! + b * b) },
+        { prompt: r`¿Cuál es el término constante de la cuadrática cuyos ceros son $${z1.latex()}$ y $${z1.conj().latex()}$?`, answer: ans.num(a! * a! + b * b) },
       ),
       step(
         r`Multiplica las dos cuadráticas y reduce términos semejantes.`,
