@@ -180,8 +180,8 @@ function valorExacto(rng: Rng, level: Level): Problem {
     seconds: level === 1 ? 30 : 50,
     hints: [
       deg === 45
-        ? r`Usa el triángulo de $45^\circ$: sus catetos son iguales (por ejemplo $1$ y $1$) y por Pitágoras la hipotenusa es $\sqrt{2}$.`
-        : r`Usa el triángulo de $30^\circ$-$60^\circ$-$90^\circ$ con lados $1$, $\sqrt{3}$ y $2$: el cateto menor está frente al ángulo menor.`,
+        ? r`Usa el triángulo de $45^\circ$: sus catetos son iguales (por ejemplo $1$ y $1$) y la hipotenusa sale con Pitágoras.`
+        : r`Usa el triángulo de $30^\circ$-$60^\circ$-$90^\circ$, la mitad de un equilátero de lado $2$: el cateto menor está frente al ángulo menor y el otro cateto sale con Pitágoras.`,
       r`${FN_NAME[fn][0].toUpperCase()}${FN_NAME[fn].slice(1)} = ${WORD[nR]} entre ${WORD[dR]}.`,
     ],
     solution: [
@@ -485,7 +485,7 @@ function ladoDesconocido(rng: Rng, level: Level): Problem {
       kind === 't45'
         ? r`En un triángulo ${triName} los catetos son iguales y la hipotenusa mide $\sqrt{2}$ veces un cateto.`
         : r`En un triángulo ${triName} los lados guardan la proporción $1 : \sqrt{3} : 2$ (cateto menor : cateto mayor : hipotenusa).`,
-      r`Llama $s$ a ${sName} y escribe cada lado en términos de $s$.`,
+      r`Llama $s$ ${kind === 't45' ? 'al cateto' : 'al cateto menor'} y escribe cada lado en términos de $s$.`,
     ],
     solution: [
       step(

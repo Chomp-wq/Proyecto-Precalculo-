@@ -302,6 +302,20 @@ function repetidos(rng: Rng, level: Level, variant: string): Problem {
 /*  Integrales definidas                                                        */
 /* -------------------------------------------------------------------------- */
 
+/** Escribe `n` como `base^exponente` con el mayor exponente posible. */
+function asPower(n: number): [number, number] {
+  for (let base = 2; base * base <= n; base++) {
+    let p = base;
+    let exp = 1;
+    while (p < n) {
+      p *= base;
+      exp += 1;
+    }
+    if (p === n) return [base, exp];
+  }
+  return [n, 1];
+}
+
 function definida(rng: Rng, level: Level): Problem {
   const useRep = level >= 2 && rng.bool(0.4);
   if (useRep) return definidaRep(rng, level);
@@ -317,8 +331,13 @@ function definida(rng: Rng, level: Level): Problem {
   const integrand = r`\frac{${P.toLatex('x')}}{${denTex}}`;
   const fEx = `(${P.toExpr('x')})/(${factors.map(linEx).join('*')})`;
   const lnMap = new Map<number, Frac>();
+  const powers: string[] = [];
   const add = (kk: number, c: Frac): void => {
-    lnMap.set(kk, (lnMap.get(kk) ?? F(0)).add(c));
+    // ln 8 = 3 ln 2: con las potencias reducidas se juntan los logaritmos semejantes.
+    const [base, exp] = asPower(kk);
+    const rule = r`\ln ${kk} = ${exp}\ln ${base}`;
+    if (exp > 1 && !powers.includes(rule)) powers.push(rule);
+    lnMap.set(base, (lnMap.get(base) ?? F(0)).add(c.mul(exp)));
   };
   factors.forEach((l, i) => {
     const c = F(coefs[i], l.c);
@@ -344,7 +363,7 @@ function definida(rng: Rng, level: Level): Problem {
       r`\int ${integrand}\,\dd x = ${sumTex(antiTerms)} + C`,
     ),
     step(
-      r`Evalúa entre $${m}$ y $${n}$ (los dos límites son mayores que las raíces, así que los valores dentro del logaritmo son positivos).`,
+      r`Evalúa entre $${m}$ y $${n}$ (los dos límites son mayores que las raíces, así que los valores dentro del logaritmo son positivos).${powers.length ? ` Usa $${powers.join(r`,\ `)}$ y junta los términos semejantes.` : ''}`,
       r`\int_{${m}}^{${n}} ${integrand}\,\dd x = \left[${sumTex(antiTerms)}\right]_{${m}}^{${n}} = ${sumTex(final)}`,
     ),
   ];

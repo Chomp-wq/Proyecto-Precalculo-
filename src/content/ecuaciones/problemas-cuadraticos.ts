@@ -623,7 +623,7 @@ En la segunda figura la curva \azul{azul} es la altura de una pelota en el tiemp
       activity: r`Mueve los deslizadores $v$ (rapidez inicial) y $h_0$ (altura de lanzamiento) y observa la trayectoria de la pelota. Antes de mover, **predice**: si aumentas $h_0$, ¿el punto donde la curva toca el suelo se mueve a la derecha o a la izquierda? Luego consigue que la pelota tarde exactamente 4 segundos en caer (usa la lectura del tiempo). Anota los valores de $v$ y $h_0$ que encontraste y comprueba con la ecuación $-5t^2 + vt + h_0 = 0$ que $t = 4$ es solución. ¿Qué pasa con la otra solución de la ecuación? Ubícala en la gráfica.`,
       explore: {
         params: [
-          { name: 'v', label: r`v`, min: 0, max: 30, step: 5, value: 15 },
+          { name: 'v', label: r`v`, min: 0, max: 30, step: 5, value: 10 },
           { name: 'h', label: r`h_0`, min: 0, max: 40, step: 5, value: 20 },
         ],
         graph: graph({

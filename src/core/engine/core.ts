@@ -277,8 +277,8 @@ export class EngineCore {
   }
 
   /**
-   * Verifica una respuesta. En práctica y repaso usa `checkProblem` (con diagnóstico del error) si se inyectó;
-   * las evaluaciones llaman a `deps.check` directamente y nunca muestran mensajes de error.
+   * Verifica una respuesta con `checkProblem` (con diagnóstico del error) si se inyectó. Las evaluaciones usan el
+   * mismo criterio, pero nunca muestran el diagnóstico (ver `gradeSilently`).
    */
   checkProblem(problem: Problem, answer: StudentAnswer): CheckResult {
     return this.deps.checkProblem ? this.deps.checkProblem(problem, answer) : this.deps.check(problem.answer, answer);

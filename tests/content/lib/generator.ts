@@ -8,6 +8,8 @@ import { validateAnswer, validateAskAnswer } from './answers';
 import { engineMissing, errMsg, realEngine, type Engine } from './engine';
 import { validateFigure } from './figures';
 import { validateOracles } from './oracles';
+import { calcIssues, copyIssues, giveawayIssues, signIssues, typedBackIssues } from './problem-rules';
+import { controlChars } from './style';
 import { Reporter } from './report';
 import { findNonFinite, short, stable } from './util';
 
@@ -75,6 +77,7 @@ function checkProblem(r: Reporter, p: Problem, topic: TopicContent, stats: GenSt
   }
   const bad = findNonFinite(p, 'problema');
   for (const b of bad) r.add(b.path, `valor no válido (${b.what})`);
+  for (const c of controlChars(p, 'problema')) r.add(c.path, 'carácter de control: ¿cadena sin String.raw?', c.at);
 
   if (typeof p.variant !== 'string' || !topic.variants.includes(p.variant)) {
     r.add('variant', `«${String(p.variant)}» no está en variants (${topic.variants.join(', ')})`);
@@ -157,6 +160,19 @@ function checkProblem(r: Reporter, p: Problem, topic: TopicContent, stats: GenSt
         else if (res.verdict === 'invalid') r.add(f, `la respuesta de la trampa no es interpretable por el motor (${short(res.message ?? '', 50)}): escríbela como la teclearía un estudiante`);
       });
     }
+  }
+
+  /* reglas sobre el ejercicio completo */
+  if (typeof p.statement === 'string' && p.answer) {
+    const found = calcIssues(p);
+    if (r.engineOn) {
+      try {
+        found.push(...giveawayIssues(r.E, p), ...copyIssues(r.E, p), ...typedBackIssues(r.E, p), ...signIssues(r.E, p));
+      } catch (e) {
+        r.add('reglas', `no se pudieron aplicar: ${errMsg(e)}`);
+      }
+    }
+    for (const i of found) r.add(i.field, i.rule, i.at);
   }
 
   if (stats) {

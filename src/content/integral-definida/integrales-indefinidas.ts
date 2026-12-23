@@ -458,7 +458,7 @@ donde $C$ es una constante arbitraria (dos antiderivadas de $f$ en un intervalo 
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $c$ y mira cómo se desplaza la curva $F(x) = x^{2} + c$, mientras la pendiente en $x = 1$ (segmento tangente) **no cambia**. Antes de mover, predice: ¿cuánto vale $F(0)$ cuando $c = 3$? Luego haz tres pruebas: 1) encuentra la antiderivada de $f(x) = 2x$ que pasa por $(1, 4)$; 2) escribe en papel la antiderivada de $f(x) = 3x^{2}$ y compruébala derivándola; 3) escribe una antiderivada de $\cos x$ y otra de $-\sen x$, y derívalas: ¿qué pasa con los signos?`,
+      activity: r`Mueve el deslizador $C$ y mira cómo se desplaza la curva $F(x) = x^{2} + C$, mientras la pendiente en $x = 1$ (segmento tangente) **no cambia**. Antes de mover, predice: ¿cuánto vale $F(0)$ cuando $C = 3$? Luego haz tres pruebas: 1) encuentra la antiderivada de $f(x) = 2x$ que pasa por $(1, 4)$; 2) escribe en papel la antiderivada de $f(x) = 3x^{2}$ y compruébala derivándola; 3) escribe una antiderivada de $\cos x$ y otra de $-\sen x$, y derívalas: ¿qué pasa con los signos?`,
       explore: {
         params: [{ name: 'c', label: 'C', min: -4, max: 4, step: 1, value: 0 }],
         graph: graph({

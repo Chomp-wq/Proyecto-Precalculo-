@@ -444,11 +444,11 @@ Con esos cinco puntos ya se ve toda la forma: baja hasta el vértice y vuelve a 
           { name: 's', label: r`\text{signo de } a`, min: -1, max: 1, step: 2, value: 1 },
           { name: 'a', label: r`|a|`, min: 0.5, max: 1.5, step: 0.5, value: 1 },
           { name: 'p', label: r`p`, min: -3, max: 3, step: 1, value: -1 },
-          { name: 'q', label: r`q`, min: -3, max: 3, step: 1, value: 3 },
+          { name: 'q', label: r`q`, min: -3, max: 4, step: 1, value: 3 },
         ],
         graph: graph({
           x: [-6, 6],
-          y: [-14, 14],
+          y: [-19, 19],
           fns: [{ expr: 's*a*(x-p)*(x-q)', color: 'azul' }],
           vlines: [{ at: '(p+q)/2', color: 'morado', dashed: true }],
           points: [

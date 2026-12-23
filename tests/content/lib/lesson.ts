@@ -6,6 +6,8 @@ import type { Lesson, TopicContent } from '@/core/types';
 import { realEngine, type Engine } from './engine';
 import { validateExplore, validateFigure } from './figures';
 import { findNonFinite } from './util';
+import { sliderIssues } from './sliders';
+import { controlChars } from './style';
 import { Reporter } from './report';
 
 export interface LessonOpts {
@@ -63,6 +65,8 @@ export function validateLesson(topic: TopicContent, opts: LessonOpts = {}): stri
   }
   const bad = findNonFinite(L, 'lesson');
   for (const b of bad) r.add(b.path, `valor no válido (${b.what})`);
+  // Cualquier cadena sin String.raw, incluidas las que no pasan por `r.text`.
+  for (const c of controlChars(L, 'lesson')) r.add(c.path, 'carácter de control: ¿cadena sin String.raw?', c.at);
 
   /* --- intro --- */
   between(r, 'intro', L.intro, 150, 700);
@@ -119,6 +123,7 @@ export function validateLesson(topic: TopicContent, opts: LessonOpts = {}): stri
       if (len(t.term) === 0) r.add(`reading.terms[${i}].term`, 'está vacío');
       if (len(t.def) === 0) r.add(`reading.terms[${i}].def`, 'está vacía');
       else r.text(`reading.terms[${i}].def`, t.def);
+      if (len(t.term) > 0) r.text(`reading.terms[${i}].term`, t.term);
     });
   }
 
@@ -128,7 +133,12 @@ export function validateLesson(topic: TopicContent, opts: LessonOpts = {}): stri
   else {
     if (len(K.activity) < 120) r.add('kinesthetic.activity', `debe tener al menos 120 caracteres (tiene ${len(K.activity)})`);
     r.text('kinesthetic.activity', K.activity);
-    if (K.explore) validateExplore(K.explore, r, 'kinesthetic.explore');
+    if (K.explore) {
+      validateExplore(K.explore, r, 'kinesthetic.explore');
+      if (Array.isArray(K.explore.params) && typeof K.activity === 'string' && typeof K.explore.prompt === 'string') {
+        for (const i of sliderIssues(K.explore, K.activity)) r.add(i.field, i.rule, i.at);
+      }
+    }
   }
 
   /* --- fórmulas, errores, mundo real --- */

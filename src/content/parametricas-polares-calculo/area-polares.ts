@@ -607,10 +607,10 @@ $$A = \frac{1}{2}\int_{\alpha}^{\beta} \left(r_{\text{ext}}^{2} - r_{\text{int}}
     },
 
     kinesthetic: {
-      activity: r`Gira el radio vector de la rosa $r = a\cos n\theta$ con el deslizador $k$ y mira cómo crece el área barrida. 1) Con $n = 3$ y $a = 2$, lleva $k$ hasta el borde del pétalo ($k = \frac{\pi}{6} \approx 0.52$) y anota el área barrida; **predice** qué fracción del área de un pétalo es y compárala con la lectura «Área de un pétalo». 2) Cambia $n$ a $2$: ¿cuántos pétalos ves y cuánto vale el área de uno? 3) Duplica $a$: ¿por qué factor se multiplican las áreas?`,
+      activity: r`Gira el radio vector de la rosa $r = a\cos n\theta$ con el deslizador $\theta$ y mira cómo crece el área barrida. 1) Con $n = 3$ y $a = 2$, lleva $\theta$ hasta el borde del pétalo ($\theta = \frac{\pi}{6} \approx 0.52$) y anota el área barrida; **predice** qué fracción del área de un pétalo es y compárala con la lectura «Área de un pétalo». 2) Cambia $n$ a $2$: ¿cuántos pétalos ves y cuánto vale el área de uno? 3) Duplica $a$: ¿por qué factor se multiplican las áreas?`,
       explore: {
         params: [
-          { name: 'k', label: r`\theta`, min: 0, max: 3.14, step: 0.05, value: 0.5 },
+          { name: 'k', label: r`\theta`, min: 0, max: Math.PI, step: Math.PI / 24, value: Math.PI / 12 },
           { name: 'a', label: 'a', min: 1, max: 3, step: 0.5, value: 2 },
           { name: 'n', label: 'n', min: 1, max: 5, step: 1, value: 3 },
         ],
@@ -627,7 +627,7 @@ $$A = \frac{1}{2}\int_{\alpha}^{\beta} \left(r_{\text{ext}}^{2} - r_{\text{int}}
           { label: r`Área barrida de $0$ a $\theta$: $\frac{a^{2}}{4}\left(\theta + \frac{\sen 2n\theta}{2n}\right)$`, expr: 'a^2/4*(k + sin(2*n*k)/(2*n))', decimals: 3 },
           { label: r`Área de un pétalo $\frac{\pi a^{2}}{4n}$`, expr: 'pi*a^2/(4*n)', decimals: 3 },
         ],
-        prompt: r`El segmento \naranja{naranja} es el radio vector en $\theta = k$. El área barrida desde $\theta = 0$ llega a la mitad del pétalo cuando el radio vector llega al borde del pétalo.`,
+        prompt: r`El segmento \naranja{naranja} es el radio vector en el ángulo $\theta$. El área barrida desde $\theta = 0$ llega a la mitad del pétalo cuando el radio vector llega al borde del pétalo.`,
       },
     },
 

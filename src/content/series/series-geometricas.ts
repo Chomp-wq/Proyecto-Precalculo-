@@ -430,7 +430,7 @@ La fórmula sale de restar: $S - rS = a$, porque todo lo demás se cancela. Desp
     },
 
     kinesthetic: {
-      activity: r`Con los deslizadores, juega con la serie $\sum a\,r^{n-1}$ y sus sumas parciales $S_N = a\,\frac{1 - r^{N}}{1 - r}$. Antes de mover, **predice** y luego comprueba. 1) Con $a = 1$ y $r = 0.5$, ¿a qué número se acercan los puntos? 2) Sube $r$ a $0.9$: ¿se acercan al mismo número? ¿Más rápido o más lento? 3) Pon $r$ negativa, por ejemplo $-0.5$: ¿qué forma tienen los puntos? 4) Escribe en tu cuaderno una regla para predecir el valor de la recta verde sin mirar.`,
+      activity: r`Con los deslizadores, juega con la serie $\sum a\,r^{n-1}$ y sus sumas parciales $S_N = a\,\frac{1 - r^{N}}{1 - r}$. Antes de mover, **predice** y luego comprueba. 1) Con $a = 1$ y $r = 0.5$, ¿a qué número se acercan los puntos? 2) Sube $r$ a $0.8$: ¿se acercan al mismo número? ¿Más rápido o más lento? 3) Pon $r$ negativa, por ejemplo $-0.5$: ¿qué forma tienen los puntos? 4) Escribe en tu cuaderno una regla para predecir el valor de la recta verde sin mirar.`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: 1, max: 3, step: 1, value: 1 },

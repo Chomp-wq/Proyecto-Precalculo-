@@ -168,7 +168,7 @@ function productoASuma(rng: Rng, level: Level): Problem {
     oracle,
     seconds: level === 3 ? 100 : 70,
     hints: [
-      r`Las fórmulas de producto a suma llevan un factor $\frac{1}{2}$ y usan la **suma** y la **diferencia** de los dos ángulos.`,
+      r`Las fórmulas de producto a suma llevan un factor fijo al frente y usan la **suma** y la **diferencia** de los dos ángulos.`,
       kind === 'ss'
         ? r`Para $\sen a\,\sen b$ la fórmula es $\frac{1}{2}[\cos(a-b) - \cos(a+b)]$: el coseno de la diferencia va primero. Reescríbela para que empiece con $a+b$ y fíjate en el signo de $k$.`
         : r`Para este producto la fórmula es $${d.book}$.${c === 1 ? '' : r` Recuerda multiplicar por el factor $${c}$ del enunciado.`}`,

@@ -571,7 +571,7 @@ Las otras tres figuras muestran los tres espejos. Con simetría respecto al eje 
 
 - Las intersecciones son **puntos**: $(3, 0)$, no solo «3». Puede haber varias, una o ninguna.
 - Al resolver $x^2 = k$ con $k > 0$ hay dos soluciones, $\pm\sqrt{k}$.
-- Si la gráfica es simétrica respecto a los dos ejes, lo es también respecto al origen. Lo contrario no es cierto: $y = x^3$ es simétrica respecto al origen y respecto a ningún eje.
+- Si la gráfica es simétrica respecto a los dos ejes, lo es también respecto al origen. Lo contrario no es cierto: $y = x^3$ es simétrica respecto al origen, pero no respecto a ninguno de los ejes.
 - Una sola comprobación con un punto no demuestra una simetría: hay que sustituir variables, no números.`,
       terms: [
         { term: 'Intersección', def: r`Punto donde la gráfica corta un eje coordenado: $(a, 0)$ en el eje $x$, $(0, b)$ en el eje $y$.` },

@@ -481,7 +481,7 @@ donde las cuatro últimas solo están definidas si el denominador no es cero: $\
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $a$ por los ángulos especiales (usa los valores cercanos a $0.52$, $0.79$, $1.05$, $1.57$, ... que son $\frac{\pi}{6}$, $\frac{\pi}{4}$, $\frac{\pi}{3}$, $\frac{\pi}{2}$, ...). En una hoja arma una tabla con tres columnas: ángulo, $\cos$ y $\sen$ (lee $x$ y $y$ en los indicadores). **Predice** antes de mover: ¿qué signo tendrán $x$ y $y$ en el siguiente ángulo? Después calcula tú a mano $\tan$ como $\frac{y}{x}$ para cada fila y busca los ángulos donde $x$ o $y$ valen cero. ¿Qué función deja de estar definida en cada uno?`,
+      activity: r`Mueve el deslizador $t$ por los ángulos especiales (usa los valores cercanos a $0.52$, $0.79$, $1.05$, $1.57$, ... que son $\frac{\pi}{6}$, $\frac{\pi}{4}$, $\frac{\pi}{3}$, $\frac{\pi}{2}$, ...). En una hoja arma una tabla con tres columnas: ángulo, $\cos$ y $\sen$ (lee $x$ y $y$ en los indicadores). **Predice** antes de mover: ¿qué signo tendrán $x$ y $y$ en el siguiente ángulo? Después calcula tú a mano $\tan$ como $\frac{y}{x}$ para cada fila y busca los ángulos donde $x$ o $y$ valen cero. ¿Qué función deja de estar definida en cada uno?`,
       explore: {
         params: [{ name: 'a', label: 't', min: 0, max: 6.2832, step: 0.2618, value: 0.5236 }],
         graph: {

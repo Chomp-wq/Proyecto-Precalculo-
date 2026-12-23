@@ -280,11 +280,11 @@ function extremoRaiz(rng: Rng, level: Level): Problem {
         step(
           r`Evalúa entre $0$ y $t$. Cuando $t \to ${a}^{-}$, $\frac{t}{${a}} \to 1$ y $\operatorname{arcsen} 1 = \frac{\pi}{2}$.`,
           r`\lim_{t\to ${a}^{-}}\left[\operatorname{arcsen}${a === 1 ? ' t' : r`\frac{t}{${a}}`} - \operatorname{arcsen} 0\right] = \frac{\pi}{2} - 0`,
-          { prompt: r`¿Cuánto vale $\operatorname{arcsen} 1$? (escribe pi/2)`, answer: ans.exact('pi/2') },
+          { prompt: r`¿Cuánto vale $\operatorname{arcsen} 1$? (escribe π como pi)`, answer: ans.exact('pi/2') },
         ),
         step(r`La integral **converge**.`, r`\int_{0}^{${a}} \frac{\dd x}{\sqrt{${a * a} - x^{2}}} = \frac{\pi}{2}`),
       ],
-      hints: [r`Reconoce la derivada del arcoseno: $\frac{1}{\sqrt{a^{2} - x^{2}}}$.`, r`El resultado no depende de $a$: el arco recorre de $0$ a $\frac{\pi}{2}$.`],
+      hints: [r`Reconoce la derivada del arcoseno: $\frac{1}{\sqrt{a^{2} - x^{2}}}$.`, r`El resultado no depende de $a$: al evaluar en el límite, el argumento del arcoseno llega a $1$.`],
       seconds: 120,
     };
   } else if (kind === 'xRoot') {
@@ -737,7 +737,7 @@ y converge solo si **ambas** convergen.
     },
 
     kinesthetic: {
-      activity: r`Mueve $p$ y observa $f(x) = x^{-p}$ en $(0, 1]$. **Predice** antes de mirar: ¿con $p = 0.8$ el área de $0.001$ a $1$ será grande o chica? Anota el área desde $0.001$ hasta $1$ para $p = 0.2, 0.5, 0.8, 1.1, 1.4$. Para $p < 1$ el área se estabiliza cerca de $\frac{1}{1-p}$; para $p > 1$ crece mucho. Después imagina cambiar $0.001$ por $10^{-9}$: ¿en qué casos el área casi no cambia?`,
+      activity: r`Mueve $p$ y observa $f(x) = x^{-p}$ en $(0, 1]$. **Predice** antes de mirar: ¿con $p = 0.8$ el área de $0.001$ a $1$ será grande o chica? Anota el área desde $0.001$ hasta $1$ para $p = 0.2, 0.5, 0.8, 1.1, 1.4$. Para $p < 1$, al acercar el extremo izquierdo a $0$ el área tiende a $\frac{1}{1-p}$ (más despacio si $p$ está cerca de $1$); para $p > 1$ crece sin límite. Después imagina cambiar $0.001$ por $10^{-9}$: ¿en qué casos el área casi no cambia?`,
       explore: {
         params: [{ name: 'p', label: 'p', min: 0.2, max: 2, step: 0.3, value: 0.5 }],
         graph: graph({
@@ -745,7 +745,7 @@ y converge solo si **ambas** convergen.
           y: [-0.3, 8],
           fns: [{ expr: 'x^(-p)', color: 'azul' }],
           areas: [{ expr: 'x^(-p)', from: 0.02, to: 1, color: 'azul' }],
-          alt: `Gráfica de x elevado a menos p en el intervalo de cero a uno, con el área sombreada de cero coma cero dos a uno. Cerca de cero se dispara hacia arriba y cambia al mover p.`,
+          alt: `Gráfica de x elevado a menos p en el intervalo de cero a uno, con el área sombreada de 0.02 a 1. Cerca de cero se dispara hacia arriba y cambia al mover p.`,
         }),
         readouts: [
           { label: r`Área de $0.001$ a $1$`, expr: '(1 - 0.001^(1 - p))/(1 - p)', decimals: 3 },

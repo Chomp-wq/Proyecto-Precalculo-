@@ -397,7 +397,7 @@ La tabla de abajo muestra cómo se decide: se mira el signo de cada factor un po
               { x: 2.3, y: -6.5, text: r`-\infty`, color: 'naranja' },
               { x: 3.7, y: 6.5, text: r`+\infty`, color: 'naranja' },
             ],
-            alt: `Curva azul con dos rectas verticales punteadas rojas en x igual a uno y x igual a tres. A la izquierda de uno la curva sube; entre uno y tres hay dos ramas que bajan hacia menos infinito; a la derecha de tres sube.`,
+            alt: `Curva azul con dos rectas verticales punteadas rojas en x igual a uno y x igual a tres. A la izquierda de uno la curva sube; entre uno y tres hay una rama que baja hacia menos infinito por los dos extremos; a la derecha de tres sube.`,
           }),
           caption: r`Las \rojo{rectas punteadas} son las asíntotas. Las flechas \naranja{$\pm\infty$} indican si la curva sube o baja junto a cada una.`,
         },

@@ -573,7 +573,7 @@ Esas cuatro soluciones salen de $\theta = 2x$ en $\verde{[0, 4\pi)}$: primero la
 **Procedimiento para $f(kx) = c$ en $[0, 2\pi)$.**
 
 1. Despeja $f(kx)$ y resuelve $f(\theta) = c$ para $\theta = kx$.
-2. Como $0 \le x < 2\pi$, se tiene $0 \le \theta < 2k\pi$: busca **todas** las soluciones $\theta$ de ese intervalo (suma $2\pi$ a las de la primera vuelta; para $\tan$ y $\cot$ también bastan $2\pi$ porque ya se tomaron las dos de $[0, 2\pi)$).
+2. Como $0 \le x < 2\pi$, se tiene $0 \le \theta < 2k\pi$: busca **todas** las soluciones $\theta$ de ese intervalo (suma $2\pi$ a las de la primera vuelta las veces que haga falta; en $\tan$ y $\cot$ parte de sus dos soluciones en $[0, 2\pi)$).
 3. Despeja $x = \theta / k$. Si $k = \tfrac12$, solo valen los $\theta < \pi$.
 
 **Procedimiento con identidades.**

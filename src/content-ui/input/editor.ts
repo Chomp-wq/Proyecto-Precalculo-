@@ -158,13 +158,32 @@ function openDepth(s: string): number {
   return d;
 }
 
-/** Dónde empieza lo que la tecla a/b toma como numerador: tras el último paréntesis abierto, coma, = o ∪. */
+/** Para cada barra de `s` (por posición): `true` si abre un valor absoluto, `false` si lo cierra. */
+function barRoles(s: string): Map<number, boolean> {
+  const roles = new Map<number, boolean>();
+  let open = 0;
+  // ¿Lo anterior es algo completo (número, letra, constante, «)»)? Entonces una barra pendiente se cierra aquí.
+  let operand = false;
+  for (const u of unitsOf(s)) {
+    if (u.text === ' ') continue;
+    if (u.text === '|') {
+      const opens: boolean = open === 0 || !operand;
+      roles.set(u.start, opens);
+      open += opens ? 1 : -1;
+      operand = !opens;
+    } else operand = /^(?:[0-9A-Za-z)\]}!πθφρλαβγμω∞]|[A-Za-z]_\d+|pi|inf|infinito|theta|lambda|omega|alpha|gamma|beta|phi|rho|mu|ans)$/.test(u.text);
+  }
+  return roles;
+}
+
+/** Dónde empieza lo que la tecla a/b toma como numerador: tras el último paréntesis o barra abiertos, coma, = o ∪. */
 function groupStart(before: string): number {
+  const bars = barRoles(before);
   let depth = 0;
   for (let i = before.length - 1; i >= 0; i--) {
     const c = before[i]!;
-    if (c === ')' || c === ']' || c === '}') depth++;
-    else if (c === '(' || c === '[' || c === '{') {
+    if (c === ')' || c === ']' || c === '}' || bars.get(i) === false) depth++;
+    else if (c === '(' || c === '[' || c === '{' || bars.get(i) === true) {
       if (depth === 0) return i + 1;
       depth--;
     } else if (depth === 0 && (c === ',' || c === '=')) return i + 1;
@@ -177,12 +196,13 @@ function groupStart(before: string): number {
 function needsParentheses(part: string): boolean {
   let depth = 0;
   let prev = '';
+  const bars = barRoles(part);
   for (const u of unitsOf(part)) {
     const t = u.text;
     const bare = u.named && /^(a(rc)?)?(sinh?|senh?|cosh?|tanh?|cot|sec|csc|ln|log|sen)_?$/i.test(t);
     if (depth === 0 && (bare || t === '/' || t === '±' || ((t === '+' || t === '-') && /[0-9A-Za-z)\]|!πθ]$/.test(prev)))) return true;
-    if (t.endsWith('(') || t === '[') depth++;
-    else if (t === ')' || t === ']') depth--;
+    if (t.endsWith('(') || t === '[' || bars.get(u.start) === true) depth++;
+    else if (t === ')' || t === ']' || bars.get(u.start) === false) depth--;
     if (t !== ' ') prev = t;
   }
   return false;
@@ -193,7 +213,11 @@ function fraction(text: string, cursor: number): EditState {
   while (start < cursor && text[start] === ' ') start++;
   const part = text.slice(start, cursor);
   const rest = text.slice(cursor);
-  const pair = rest === '' || /^[)\]}+\-*/^,=\s]/.test(rest);
+  // Ante la barra que cierra un valor absoluto, la fracción se arma dentro de él, igual que ante un «)».
+  // (En «||», la segunda barra cierra aunque no haya nada dentro.)
+  const closesBar = rest.startsWith('|')
+    && (barRoles(text.slice(0, cursor + 1)).get(cursor) === false || barRoles(text.slice(0, cursor)).get(cursor - 1) === true);
+  const pair = rest === '' || closesBar || /^[)\]}+\-*/^,=\s]/.test(rest);
   let next: string;
   let caret: number;
   if (!part.trim()) {

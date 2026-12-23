@@ -347,7 +347,7 @@ function placaCircular(rng: Rng, level: Level): Problem {
         { from: [0, -c], to: [R, -c], color: 'rojo', label: m(R) },
       ],
       points: [{ x: 0, y: -c, color: 'rojo' }],
-      alt: `Círculo naranja de radio ${R} metros sumergido en un líquido azul claro, con su centro a ${c} metros de la superficie.`,
+      alt: `Círculo naranja de radio ${mts(R)} sumergido en un líquido azul claro, con su centro a ${mts(c)} de la superficie.`,
     }),
     answer: ans.exact(ex.pi(coef.n, coef.d), { unit: 'N' }),
     oracle: { kind: 'integral', f: `${liq.delta}*x*2*sqrt(${circ}^2 - (x - ${c})^2)`, a: c - R, b: c + R },
@@ -528,7 +528,7 @@ $$F = \int_{a}^{b} \delta\,h\,w(h)\,\dd h .$$
       {
         wrong: r`Olvidar el factor $h$ y calcular $F = \int \delta\,w(h)\,\dd h$`,
         right: r`$F = \int \delta\,h\,w(h)\,\dd h$`,
-        why: r`Sin $h$ no hay presión: $\delta\,w\,\dd h$ solo tiene unidades de peso por longitud. Cada franja pesa $\delta\,h\cdot$ (área de la franja).`,
+        why: r`Sin $h$ no hay presión: $\delta\,w\,\dd h$ da newtons por metro, no newtons. La fuerza sobre cada franja es la presión $\delta\,h$ por su área.`,
       },
     ],
 

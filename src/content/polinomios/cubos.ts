@@ -387,7 +387,7 @@ $$a^3 + b^3 = (a + b)(a^2 - ab + b^2), \qquad a^3 - b^3 = (a - b)(a^2 + ab + b^2
           { label: r`Cero del binomio $x + k$`, expr: '-k', decimals: 0 },
           { label: r`Discriminante de $x^2 - kx + k^2$`, expr: '-3*k^2', decimals: 0 },
         ],
-        prompt: r`La cúbica \azul{azul} vale $(x + k)(x^2 - kx + k^2)$. El único cruce con el eje viene del binomio; la parábola \naranja{naranja} nunca lo toca.`,
+        prompt: r`La cúbica \azul{azul} vale $(x + k)(x^2 - kx + k^2)$. Si $k \ne 0$, el único cruce con el eje viene del binomio y la parábola \naranja{naranja} no lo toca.`,
       },
     },
 

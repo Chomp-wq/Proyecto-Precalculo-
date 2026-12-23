@@ -238,7 +238,7 @@ function formaCerrada(rng: Rng, level: Level): Problem {
       step(
         r`Desarrolla y reúne los términos semejantes.`,
         r`${poly.toLatex('n')}`,
-        { prompt: r`¿Cuál es el coeficiente del término de mayor grado, $n^{${poly.degree}}$?`, answer: exactAns(poly.lead) },
+        { prompt: r`¿Cuál es el coeficiente del término de mayor grado (grado ${poly.degree})?`, answer: exactAns(poly.lead) },
       ),
     ],
   };

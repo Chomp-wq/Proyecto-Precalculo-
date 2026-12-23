@@ -592,7 +592,7 @@ La segunda tabla hace lo mismo con tres funciones: $h(x) = \naranja{\dfrac{1}{\v
     },
 
     kinesthetic: {
-      activity: r`Elige tres números para $a$ y $b$ y, **antes** de ver la gráfica, calcula a mano $h(x) = \sqrt{a x + b}$ para $x = 0$ y $x = 1$, anotando cada operación en orden. Luego mueve los deslizadores: la recta roja discontinua es la función interna $g(x) = ax + b$ y la curva azul es $h = f \circ g$ con $f(u) = \sqrt{u}$. Observa: 1) ¿en qué zona la curva azul no existe? ¿Qué tiene la recta roja en esa zona? 2) Pon $a = 0$: ¿por qué $h$ se vuelve una recta horizontal? 3) Escribe con tus palabras qué hace $g$ y qué hace $f$.`,
+      activity: r`Elige valores para $a$ y $b$ y, **antes** de ver la gráfica, calcula a mano $h(x) = \sqrt{a x + b}$ para $x = 0$ y $x = 1$, anotando cada operación en orden. Luego mueve los deslizadores: la recta roja discontinua es la función interna $g(x) = ax + b$ y la curva azul es $h = f \circ g$ con $f(u) = \sqrt{u}$. Observa: 1) ¿en qué zona la curva azul no existe? ¿Qué tiene la recta roja en esa zona? 2) Pon $a = 0$: ¿por qué $h$ se vuelve una recta horizontal? 3) Escribe con tus palabras qué hace $g$ y qué hace $f$.`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: -3, max: 3, step: 1, value: 1 },

@@ -533,7 +533,7 @@ $$\mu = \int_{-\infty}^{\infty} x\,f(x)\,\dd x.$$
     },
 
     kinesthetic: {
-      activity: r`Explora la densidad exponencial $f(t) = \frac{1}{\mu}e^{-t/\mu}$ y la cola $P(T > b)$. **Predice** antes de mover: si aumentas la media $\mu$ con $b$ fijo, ¿la probabilidad de esperar más de $b$ sube o baja? Haz esto: 1) con $\mu = 4$ y $b = 4$, anota $P(T > b)$; 2) duplica $\mu$ y vuelve a anotar; 3) busca el valor de $b$ donde la probabilidad es $0.5$ (debe ser $\mu\ln 2 \approx 0.69\,\mu$); 4) comprueba tu hallazgo con la lectura.`,
+      activity: r`Explora la densidad exponencial $f(t) = \frac{1}{\mu}e^{-t/\mu}$ y la cola $P(T > b)$. **Predice** antes de mover: si aumentas la media $\mu$ con $b$ fijo, ¿la probabilidad de esperar más de $b$ sube o baja? Haz esto: 1) con $\mu = 4$ y $b = 4$, anota $P(T > b)$; 2) duplica $\mu$ y vuelve a anotar; 3) busca el valor de $b$ donde la probabilidad queda más cerca de $0.5$ (compáralo con $\mu\ln 2 \approx 0.69\,\mu$); 4) comprueba tu hallazgo con la lectura.`,
       explore: {
         params: [
           { name: 'm', label: 'm', min: 1, max: 8, step: 0.5, value: 4 },
@@ -566,7 +566,7 @@ $$\mu = \int_{-\infty}^{\infty} x\,f(x)\,\dd x.$$
 
     mistakes: [
       {
-        wrong: r`Hallar $k$ de $\int f = k$ y dejarlo así`,
+        wrong: r`Si $\int g(x)\,\dd x = I$ y $f = k\,g$, tomar $k = I$`,
         right: r`Hallar $k$ de $k\cdot\int g = 1$, es decir $k = \dfrac{1}{\int g}$`,
         why: r`La integral total debe valer $1$. Si $\int g(x)\,\dd x = I$, entonces $k\cdot I = 1$ y $k$ es el **recíproco** de $I$.`,
       },

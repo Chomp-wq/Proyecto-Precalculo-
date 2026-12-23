@@ -72,7 +72,7 @@ function absSolve({ a, b, c, rel }: Basic): { steps: SolutionStep[]; set: Piece[
     const set: Piece[] = [{ lo: e1.cmp(e2) < 0 ? e1 : e2, hi: e1.cmp(e2) < 0 ? e2 : e1, loC: closed, hiC: closed }];
     steps.push(
       step(
-        r`«Menor que $${c}$» significa que lo de adentro está a menos de $${c}$ unidades del cero: queda **entre $-${c}$ y $${c}$**. Se plantea una sola cadena.`,
+        r`«Menor que $${c}$» significa que lo de adentro está a menos de $${c}$ ${String(c) === '1' ? 'unidad' : 'unidades'} del cero: queda **entre $-${c}$ y $${c}$**. Se plantea una sola cadena.`,
         chain3(String(-c), rel, u, rel, String(c)),
       ),
     );
@@ -127,7 +127,7 @@ function absSolve({ a, b, c, rel }: Basic): { steps: SolutionStep[]; set: Piece[
   const ext = [s1.x0.toNumber(), s2.x0.toNumber()];
   steps.push(
     step(
-      r`«Mayor que $${c}$» significa que lo de adentro está **lejos** del cero: a más de $${c}$ unidades, ya sea hacia la izquierda o hacia la derecha. Se plantean **dos** desigualdades unidas por «o».`,
+      r`«Mayor que $${c}$» significa que lo de adentro está **lejos** del cero: a más de $${c}$ ${String(c) === '1' ? 'unidad' : 'unidades'}, ya sea hacia la izquierda o hacia la derecha. Se plantean **dos** desigualdades unidas por «o».`,
       r`${u} ${REL_TEX[relA]} ${-c} \quad \text{o} \quad ${u} ${REL_TEX[rel]} ${c}`,
     ),
   );

@@ -291,7 +291,7 @@ function lineal(rng: Rng, level: Level, recip: boolean): Problem {
     oracle: impossible ? undefined : { kind: 'roots', lhs: lin.lhsEx, rhs: lin.rhsEx, var: 'x' },
     seconds: impossible ? 70 : recip ? 100 : 80,
     hints: impossible
-      ? [r`Despeja $${fnOf(fn)}$ y compara el valor con el rango de ${FN_ART[fn]}.`]
+      ? [r`Despeja $${fnOf(fn)}$ y compara el valor con el rango ${`de ${FN_ART[fn]}`.replace('de el ', 'del ')}.`]
       : hintsFor(fn, v, recip),
     solution: steps,
   };

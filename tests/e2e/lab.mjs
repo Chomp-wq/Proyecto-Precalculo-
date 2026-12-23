@@ -131,7 +131,19 @@ async function learnSome(page, n) {
 }
 
 const field = (page, i = 0) => page.getByRole('textbox').nth(i);
-const key = (page, name) => page.getByRole('button', { name, exact: true }).dispatchEvent('pointerdown', { button: 0 });
+/**
+ * Toca una tecla: apoya y suelta. Sin el `pointerup`, «Borrar» y las flechas se quedan repitiendo, como
+ * con el dedo puesto, y borran lo que se escriba después.
+ */
+const key = async (page, name) => {
+  // Con el elemento en la mano: una tecla de función cambia de página y desaparece al apoyarla.
+  const k = await page.getByRole('button', { name, exact: true }).elementHandle({ timeout: 5000 });
+  await k.dispatchEvent('pointerdown', { button: 0 });
+  await k.dispatchEvent('pointerup', { button: 0 });
+};
+/** Espera a que el primer campo (ya sin espacios) cumpla el patrón. */
+const fieldShows = (page, re) =>
+  page.waitForFunction(([src]) => new RegExp(src).test(document.querySelector('[role=textbox]').textContent), [re.source], { timeout: 5000 });
 const pathOf = (page, i = 0) => page.locator('[data-testid="lab-plot"] path[stroke-width="2.6"]').nth(i).getAttribute('d');
 
 const browser = await chromium.launch();
@@ -157,22 +169,58 @@ try {
   step('Laboratorio: teclado y funciones nuevas');
   await field(page).click();
   await page.waitForSelector('[data-math-dock]');
-  await page.getByRole('button', { name: 'Borrar' }).dispatchEvent('pointerdown', { button: 0 });
-  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Borrar' }).dispatchEvent('pointerdown', { button: 0 });
+  // La gráfica por defecto trae x²: con el campo vacío queda el texto de ayuda.
+  for (let i = 0; i < 5; i++) await key(page, 'Borrar');
+  await fieldShows(page, /^Escribe f\(x\)$/);
   await page.getByRole('tab', { name: 'Funciones' }).dispatchEvent('pointerdown');
   await shot(page, 'teclado-funciones');
   await key(page, 'secante');
-  await page.waitForTimeout(100);
+  await fieldShows(page, /^sec\(\)$/);
   await page.getByRole('tab', { name: 'Números y operaciones' }).dispatchEvent('pointerdown');
   await key(page, 'variable x');
-  await page.waitForTimeout(150);
-  assert.equal(await page.evaluate(() => document.querySelector('[role=textbox]').textContent.includes('sec(')), true);
+  await fieldShows(page, /^sec\(x\)$/);
   await page.getByRole('tab', { name: 'Funciones' }).dispatchEvent('pointerdown');
   await key(page, 'segunda página de funciones');
   await shot(page, 'teclado-2a');
   await page.getByRole('tab', { name: 'Constantes y letras griegas' }).dispatchEvent('pointerdown');
   await shot(page, 'teclado-constantes');
   await page.getByRole('button', { name: 'Ocultar teclado' }).dispatchEvent('pointerdown');
+
+  step('Laboratorio: en horizontal se ve lo que se escribe');
+  for (const [width, height, zoom] of [[640, 360, ''], [800, 360, ''], [851, 393, ''], [360, 640, '1.3'], [640, 360, '1.3']]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((z) => {
+      document.documentElement.style.zoom = z;
+      document.documentElement.dataset.fontSize = z ? 'xlarge' : 'normal';
+    }, zoom);
+    await field(page).click();
+    await page.waitForSelector('[data-math-dock]');
+    // El campo activo y algo de la gráfica quedan destapados, y el teclado entero cabe.
+    await page.waitForFunction(() => {
+      const seen = (el, x, y) => el.contains(document.elementFromPoint(x, y));
+      const f = document.querySelector('[data-math-field]:focus');
+      const plot = document.querySelector('[data-testid="lab-plot"]');
+      const dock = document.querySelector('[data-math-dock]');
+      if (!f || !plot || !dock) return false;
+      const a = f.getBoundingClientRect();
+      const p = plot.getBoundingClientRect();
+      const fieldOk = [a.top + 3, a.bottom - 3].every((y) => seen(f, a.left + a.width / 2, y));
+      const plotOk = p.height > 50 && seen(plot, p.left + p.width / 2, p.bottom - 10);
+      const keysOk = [...dock.querySelectorAll('button')].every((k) => {
+        const r = k.getBoundingClientRect();
+        return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1 && r.height >= 28;
+      });
+      return fieldOk && plotOk && keysOk;
+    }, null, { timeout: 5000 });
+    await shot(page, `teclado-${width}x${height}${zoom ? '-muy-grande' : ''}`);
+    await page.getByRole('button', { name: 'Ocultar teclado' }).dispatchEvent('pointerdown');
+    await page.waitForSelector('[data-math-dock]', { state: 'detached' });
+  }
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => {
+    document.documentElement.style.zoom = '';
+    document.documentElement.dataset.fontSize = 'normal';
+  });
 
   step('Laboratorio: ejemplos y herramientas');
   await page.getByRole('button', { name: /Compara x² y su derivada/ }).click();

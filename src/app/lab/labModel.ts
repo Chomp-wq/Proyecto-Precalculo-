@@ -264,7 +264,7 @@ export function derivatives(expr: string, params: Record<string, number>, f: (x:
 /*  Raíces, extremos e inflexiones (ver `notable.ts`)                   */
 /* ------------------------------------------------------------------ */
 
-export { notablePoints, type Notable, type NotableKind } from './notable';
+export { MAX_POINTS, notablePoints, type Notable, type NotableKind } from './notable';
 
 export const NOTABLE_LABEL: Record<NotableKind, string> = {
   zero: 'Cero',

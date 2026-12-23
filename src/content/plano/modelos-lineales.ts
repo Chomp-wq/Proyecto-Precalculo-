@@ -177,7 +177,10 @@ function model(ctx: Ctx, b: number, m: Frac, s: 1 | -1, swap = false): { tex: st
   return { tex: `${ctx.dep} = ${rhsTex}`, expr: ex.terms(list), rhsTex };
 }
 
-const varsText = (ctx: Ctx): string => `${ctx.depNp}, $${ctx.dep}$ (en ${ctx.unitDep}), en términos de ${ctx.indepNp}, $${ctx.indep}$`;
+/** «de» + grupo nominal, con la contracción «del». */
+const de = (np: string): string => (np.startsWith('el ') ? `del ${np.slice(3)}` : `de ${np}`);
+
+const varsText = (ctx: Ctx): string => `${ctx.depNp}, $${ctx.dep}$ (en ${ctx.unitDep}), en términos ${de(ctx.indepNp)}, $${ctx.indep}$`;
 
 /* -------------------------------------------------------------------------- */
 /*  Variante 1: construir el modelo                                            */
@@ -197,15 +200,15 @@ function construir(rng: Rng, level: Level): Problem {
   if (k > 1) {
     steps.push(
       step(
-        r`La **razón de cambio** es lo que cambia ${ctx.depNp} por **una** unidad de ${ctx.indepNp}: divide el cambio entre las $${k}$ unidades.`,
+        r`La **razón de cambio** es lo que cambia ${ctx.depNp} por **una** unidad ${de(ctx.indepNp)}: divide el cambio entre las $${k}$ unidades.`,
         r`m = ${s < 0 ? '-' : ''}\frac{${fmt.num(total)}}{${k}} = ${fmt.num(m.mul(s).toNumber())}`,
-        { prompt: r`¿Cuánto cambia (con su signo) por cada unidad de ${ctx.indepNp}?`, answer: ans.num(m.mul(s).toNumber()) },
+        { prompt: r`¿Cuánto cambia (con su signo) por cada unidad ${de(ctx.indepNp)}?`, answer: ans.num(m.mul(s).toNumber()) },
       ),
     );
   } else {
     steps.push(
       step(
-        r`La **razón de cambio** es el cambio por cada unidad de ${ctx.indepNp}: aquí vale $${fmt.num(m.toNumber())}$ por unidad. ${ctx.dec ? 'Como la cantidad **disminuye**, la pendiente es negativa.' : 'Como la cantidad **aumenta**, la pendiente es positiva.'}`,
+        r`La **razón de cambio** es el cambio por cada unidad ${de(ctx.indepNp)}: aquí vale $${fmt.num(m.toNumber())}$ por unidad. ${ctx.dec ? 'Como la cantidad **disminuye**, la pendiente es negativa.' : 'Como la cantidad **aumenta**, la pendiente es positiva.'}`,
         undefined,
         { prompt: r`¿Cuál es la pendiente del modelo (con su signo)?`, answer: ans.num(m.mul(s).toNumber()) },
       ),
@@ -510,7 +513,7 @@ Con el modelo se predice: para $x = 5$ km, $C = 20 + 8 \cdot 5 = 60$ pesos (el p
     },
 
     kinesthetic: {
-      activity: r`Elige una situación de tu día a día con cambio constante (el saldo de tu celular, el nivel de una botella que vacías, una tarifa de transporte). Anota dos mediciones reales, calcula con ellas la razón de cambio y el valor inicial, y escribe tu modelo. Luego usa el deslizador para reproducirlo: ajusta $b$ y $m$ hasta que la recta pase por tus dos datos. **Predice** el valor para un tercer momento y compáralo con una medición real. ¿Qué pasa con la recta cuando $m$ es negativa?`,
+      activity: r`Elige una situación de tu día a día con cambio constante (el saldo de tu celular, el nivel de una botella que vacías, una tarifa de transporte). Anota dos mediciones reales (usa unidades que den números pequeños para que quepan en los deslizadores, como decenas de pesos), calcula con ellas la razón de cambio y el valor inicial, y escribe tu modelo. Luego usa el deslizador para reproducirlo: ajusta $b$ y $m$ hasta que la recta pase por tus dos datos. **Predice** el valor para un tercer momento y compáralo con una medición real. ¿Qué pasa con la recta cuando $m$ es negativa?`,
       explore: {
         params: [
           { name: 'b', label: r`b\ (\text{valor inicial})`, min: 0, max: 20, step: 1, value: 10 },

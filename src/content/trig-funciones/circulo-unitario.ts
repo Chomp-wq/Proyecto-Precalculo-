@@ -347,7 +347,7 @@ El *número de referencia* $\bar t$ de $t$ es la distancia más corta, medida so
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $a$ (el número $t$) y observa el punto rojo sobre el círculo. **Predice** antes de cada cambio en qué cuadrante va a quedar. Luego: 1) pon $a$ cerca de $2.62$ (que es $\frac{5\pi}{6}$) y compara $x$ y $y$ con los valores de $a$ cerca de $0.52$ (que es $\frac{\pi}{6}$); 2) pon $a$ en un valor negativo y ve hacia dónde gira el punto; 3) busca dos valores de $a$ que den el mismo punto. ¿Qué tienen en común? Anota cómo cambia el número de referencia al pasar de un cuadrante al siguiente.`,
+      activity: r`Mueve el deslizador $t$ y observa el punto rojo sobre el círculo. **Predice** antes de cada cambio en qué cuadrante va a quedar. Luego: 1) pon $t$ cerca de $2.62$ (que es $\frac{5\pi}{6}$) y compara $x$ y $y$ con los valores de $t$ cerca de $0.52$ (que es $\frac{\pi}{6}$); 2) pon $t$ en un valor negativo y ve hacia dónde gira el punto; 3) busca dos valores de $t$ que den el mismo punto. ¿Qué tienen en común? Anota cómo cambia el número de referencia al pasar de un cuadrante al siguiente.`,
       explore: {
         params: [{ name: 'a', label: 't', min: -6.28, max: 6.28, step: 0.2618, value: 1.0472 }],
         graph: {

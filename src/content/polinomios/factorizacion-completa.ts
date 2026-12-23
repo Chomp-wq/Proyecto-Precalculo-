@@ -615,7 +615,7 @@ export default defineTopic({
     },
 
     kinesthetic: {
-      activity: r`Mueve los deslizadores para armar el polinomio $(x - a)(x - b)(x - c)$ y mira cómo cambian los coeficientes de su forma desarrollada. 1) Con $a = 1$, $b = -2$ y $c = 3$, anota los tres coeficientes y escribe el polinomio desarrollado; luego **predice** el polinomio que saldrá con $a = 0$, $b = 2$ y $c = -2$ y compruébalo. 2) Reto al revés: encuentra valores de $a$, $b$ y $c$ para que el polinomio sea $x^3 - 4x$ y escríbelo factorizado. ¿Qué te dicen los cruces con el eje sobre los factores? 3) En papel, factoriza por completo $3x^3 - 12x$ y comprueba que sus cruces con el eje coinciden con tus factores.`,
+      activity: r`Mueve los deslizadores para armar el polinomio $(x - a)(x - b)(x - c)$ y mira cómo cambian los coeficientes de su forma desarrollada. 1) Con $a = 1$, $b = -2$ y $c = 3$, anota los tres coeficientes y escribe el polinomio desarrollado; luego **predice** el polinomio que saldrá con $a = 0$, $b = 3$ y $c = -3$ y compruébalo. 2) Reto al revés: encuentra valores de $a$, $b$ y $c$ para que el polinomio sea $x^3 - 4x$ y escríbelo factorizado. ¿Qué te dicen los cruces con el eje sobre los factores? 3) En papel, factoriza por completo $3x^3 - 12x$ y comprueba que sus cruces con el eje coinciden con tus factores.`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: -3, max: 3, step: 1, value: 1 },

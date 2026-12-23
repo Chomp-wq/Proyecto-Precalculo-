@@ -16,7 +16,8 @@ const fin = Number.isFinite;
 const SAMPLES = 1200;
 /** Un tramo plano (o una curvatura nula) más largo que esto, en muestras, no es un punto aislado. */
 const FLAT = 8;
-const MAX_POINTS = 40;
+/** Los que se listan y se marcan a la vez; con más, la gráfica ya no se entiende. */
+export const MAX_POINTS = 40;
 
 /** Mínimo de `g` en [lo, hi] por sección áurea; NaN si la función deja de estar definida. */
 function golden(g: (x: number) => number, lo: number, hi: number): number {
@@ -115,8 +116,11 @@ export function notablePoints(f: (x: number) => number, a: number, b: number): N
     }
     return sides > 0;
   };
-  const tryZero = (r: number) => {
-    if (fin(r) && !hole(r) && isZero(r)) found.zero.push(r);
+  /** Se prueba el número «redondo» de al lado y, si ahí ya no hay cero (raíz irracional), el que se halló. */
+  const tryZero = (raw: number) => {
+    if (!fin(raw)) return;
+    const r = [snap(raw), raw].find((c) => !hole(c) && isZero(c));
+    if (r !== undefined) found.zero.push(r);
   };
 
   for (let i = 0; i <= SAMPLES; i++) {
@@ -133,13 +137,13 @@ export function notablePoints(f: (x: number) => number, a: number, b: number): N
         const v = at(m);
         return v === 0 || !fin(v) ? null : v * y > 0;
       });
-      tryZero(snap((lo + hi) / 2));
+      tryZero((lo + hi) / 2);
     } else if (
       y !== 0 && prev !== undefined && next !== undefined && prev * y > 0 && next * y > 0 &&
       Math.abs(y) <= Math.abs(prev) && Math.abs(y) < Math.abs(next)
     ) {
       // Toca el eje sin cruzarlo (cero doble o esquina).
-      tryZero(snap(golden((t) => Math.abs(at(t)), xs[i - 1]!, xs[i + 1]!)));
+      tryZero(golden((t) => Math.abs(at(t)), xs[i - 1]!, xs[i + 1]!));
     }
     // Orilla del dominio (por ejemplo √(x − 2)).
     for (const j of [i - 1, i + 1]) {
@@ -153,7 +157,11 @@ export function notablePoints(f: (x: number) => number, a: number, b: number): N
         else outside = m;
       }
       const round = Math.round(inside * 1e9) / 1e9;
-      const edge = Math.abs(round - inside) <= 1e-9 * Math.max(1, Math.abs(inside)) ? round + 0 : inside;
+      const off = Math.abs(round - inside) / Math.max(1, Math.abs(inside));
+      // Pegada a un número redondo donde no está definida: es un agujero (x·ln x en 0), no una orilla con cero.
+      if (off <= 1e-15 && !fin(at(round))) continue;
+      // Si el redondeo cae apenas fuera del dominio (orilla irracional), vale el número hallado.
+      const edge = off <= 1e-9 && fin(at(round)) ? round + 0 : inside;
       if (fin(at(edge)) && isZero(edge)) found.zero.push(edge);
     }
   }
@@ -197,6 +205,20 @@ export function notablePoints(f: (x: number) => number, a: number, b: number): N
     i = j;
   }
 
+  // Un extremo que asoma al otro lado del eje tiene un cero a cada lado, aunque caigan los dos entre
+  // dos muestras o una muestra justo encima de uno: (x − 1)(x − 1.001).
+  for (const r of [...found.max, ...found.min]) {
+    const v = at(r);
+    for (const q of [r - dx, r + dx]) {
+      if (!(at(q) * v < 0)) continue;
+      const [lo, hi] = bisect(Math.min(r, q), Math.max(r, q), (m) => {
+        const w = at(m);
+        return w === 0 || !fin(w) ? null : w * at(Math.min(r, q)) > 0;
+      });
+      tryZero((lo + hi) / 2);
+    }
+  }
+
   /* ----------------------------- inflexiones ---------------------------- */
 
   let last = 0;
@@ -233,14 +255,42 @@ export function notablePoints(f: (x: number) => number, a: number, b: number): N
     lastSign = sign;
   }
 
-  const out: Notable[] = [];
-  for (const kind of ['zero', 'max', 'min', 'inflection'] as const) {
+  /**
+   * ¿`p` y `q`, a menos de dos muestras, son dos ceros y no el mismo hallado dos veces? Entre dos ceros
+   * distintos la función se aparta de 0 más que el ruido de redondeo: (x − 1)(x − 1.001).
+   */
+  const apart = (p: number, q: number) => q - p > dx * 1e-2 && Math.abs(at((p + q) / 2)) > 1e-9 * scale;
+
+  const lists = (['zero', 'max', 'min', 'inflection'] as const).map((kind) => {
+    const list: Notable[] = [];
     let prev = -Infinity;
     for (const x of found[kind].sort((p, q) => p - q)) {
-      if (x - prev <= dx * 1.5) continue;
+      if (x - prev <= dx * 1.5 && !(kind === 'zero' && apart(prev, x))) continue;
       prev = x;
-      out.push({ kind, x, y: kind === 'zero' ? 0 : at(x) });
+      list.push({ kind, x, y: kind === 'zero' ? 0 : at(x) });
     }
+    return list;
+  });
+  return trim(lists, (a + b) / 2);
+}
+
+/**
+ * Si no caben todos, se reparten los lugares entre los cuatro tipos y de cada uno quedan los más cercanos
+ * al centro (antes se cortaba la lista: con muchos ceros no salía ni un máximo, y solo los de la izquierda).
+ */
+function trim(lists: Notable[][], mid: number): Notable[] {
+  const near = lists.map((l) => [...l].sort((p, q) => Math.abs(p.x - mid) - Math.abs(q.x - mid)));
+  const take = lists.map(() => 0);
+  let left = MAX_POINTS;
+  for (let grew = true; grew && left > 0; ) {
+    grew = false;
+    near.forEach((l, k) => {
+      if (left > 0 && take[k]! < l.length) {
+        take[k]!++;
+        left--;
+        grew = true;
+      }
+    });
   }
-  return out.slice(0, MAX_POINTS);
+  return near.flatMap((l, k) => l.slice(0, take[k]).sort((p, q) => p.x - q.x));
 }

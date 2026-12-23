@@ -323,7 +323,7 @@ $$A = \azul{P}\left(1 + \frac{\rojo{r}}{\verde{n}}\right)^{\verde{n}\,\naranja{t
             ],
             xLabel: r`\text{años}`,
             yLabel: r`\text{pesos}`,
-            alt: `Dos curvas crecientes que parten de mil pesos. La azul, con interés anual al cinco por ciento, queda un poco por debajo de la roja, con capitalización continua, y tras veinte años llegan a unos dos mil seiscientos cincuenta y dos mil setecientos pesos.`,
+            alt: `Dos curvas crecientes que parten de mil pesos. La azul, con interés anual al cinco por ciento, queda un poco por debajo de la roja, con capitalización continua, y tras veinte años llegan la azul a unos dos mil seiscientos cincuenta pesos y la roja a unos dos mil setecientos.`,
           }),
           caption: r`Mismo capital y misma tasa: la capitalización \rojo{continua} gana un poco más que la \azul{anual}.`,
         },
@@ -333,9 +333,9 @@ $$A = \azul{P}\left(1 + \frac{\rojo{r}}{\verde{n}}\right)^{\verde{n}\,\naranja{t
     auditory: {
       script:
         'Imagina que depositas un peso en un banco que te paga cien por ciento de interés al año. Si paga una sola vez, al final, terminas con dos pesos. Pero si paga dos veces, el interés del primer pago también gana interés, y terminas con dos pesos veinticinco centavos. Con pagos cada mes llegas a dos sesenta y uno, y con pagos cada día, a dos setenta y uno. ' +
-        'Cada vez que divides el año en más partes ganas un poquito más, pero no sin límite: el resultado se acerca a un número muy especial, dos coma siete uno ocho dos ocho, al que llamamos e. ' +
+        'Cada vez que divides el año en más partes ganas un poquito más, pero no sin límite: el resultado se acerca a un número muy especial, dos punto siete uno ocho dos ocho, al que llamamos e. ' +
         'Cuando el interés se calcula en cada instante, hablamos de capitalización continua. El dinero final es el capital inicial multiplicado por e elevado a la tasa por el tiempo. ' +
-        'Si el interés se paga un número de veces al año, usa uno más la tasa entre ese número, todo elevado al número de pagos por los años. Y recuerda: la tasa siempre va en decimal. Cinco por ciento es cero coma cero cinco.',
+        'Si el interés se paga un número de veces al año, usa uno más la tasa entre ese número, todo elevado al número de pagos por los años. Y recuerda: la tasa siempre va en decimal. Cinco por ciento es cero punto cero cinco.',
       mnemonic: 'Más pagos al año, más dinero, pero con un tope: el número e.',
       selfTalk: '¿Por qué el dinero final no crece sin límite aunque capitalices el interés mil veces al año? Explícalo con tus palabras.',
     },

@@ -421,11 +421,11 @@ donde $P$ y $Q$ son polinomios y $Q$ no es el polinomio cero. Su **dominio** es 
     },
 
     kinesthetic: {
-      activity: r`Mueve los deslizadores de $a$ y $h$ en la función $f(x) = \frac{(x - a)(x - h)}{(x - h)(x - 3)}$ y observa. 1) Predice y comprueba: ¿dónde corta el eje $x$ la curva? 2) Mueve $h$: ¿qué le pasa al hueco y qué NO cambia en la curva? 3) Haz que $a$ y $h$ valgan lo mismo: ¿qué pasa con la intersección con el eje $x$? 4) Intenta que el hueco caiga sobre la asíntota. ¿Qué te dice el deslizador de $h$ sobre eso?`,
+      activity: r`Mueve los deslizadores de $a$ y $h$ en la función $f(x) = \frac{(x - a)(x - h)}{(x - h)(x - 3)}$ y observa. 1) Predice y comprueba: ¿dónde corta el eje $x$ la curva? 2) Mueve $h$: ¿qué le pasa al hueco y qué NO cambia en la curva? 3) Haz que $a$ y $h$ valgan lo mismo: ¿qué pasa con la intersección con el eje $x$? 4) El deslizador no llega a $h = 3$: razona en papel qué pasaría ahí. ¿Quedaría un hueco sobre la asíntota o algo distinto?`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: -4, max: 4, step: 1, value: -2 },
-          { name: 'h', label: 'h', min: -4, max: 2, step: 1, value: 1 },
+          { name: 'h', label: 'h', min: -3, max: 1, step: 2, value: 1 }, // salta h = 0, donde no habría f(0)
         ],
         graph: graph({
           x: [-7, 7],

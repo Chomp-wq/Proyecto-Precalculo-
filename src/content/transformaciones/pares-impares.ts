@@ -706,7 +706,7 @@ La tabla resume la prueba algebraica: calcula $f(-x)$ y compárala con $f(x)$. S
 
     auditory: {
       script:
-        'Piensa en un espejo. Una función par es como una mariposa: si dobla la hoja por el eje vertical, las dos mitades coinciden. Lo que pasa en la equis tres es lo mismo que pasa en la menos tres. ' +
+        'Piensa en un espejo. Una función par es como una mariposa: si doblas la hoja por el eje vertical, las dos mitades coinciden. Lo que pasa en la equis tres es lo mismo que pasa en la menos tres. ' +
         'Una función impar es distinta: si giras la gráfica media vuelta alrededor del origen, queda igual. Lo que pasa en menos tres es lo contrario de lo que pasa en tres. ' +
         'Para comprobarlo con álgebra, cambia cada equis por menos equis. Si el resultado es exactamente la misma función, es par. Si es la misma función con todos los signos cambiados, es impar. Y si no es ninguna de las dos cosas, la función no tiene esa simetría. ' +
         'Un truco: los exponentes pares no notan el signo, y los exponentes impares sí. Pero ojo con los números sueltos: una constante rompe la simetría impar. Y revisa que el dominio sea simétrico.',

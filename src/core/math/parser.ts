@@ -6,13 +6,15 @@
  *  - Como en el cuaderno (trigonométricas, ln, log, log_2): sen x, 2sen x, sen 2x, sen²x, ln x^2 = ln(x^2).
  *    El argumento sin paréntesis es un solo término (número, variables, constantes y sus potencias) y se corta
  *    en + − / = , otra función o un paréntesis que cierra. Si es ambiguo (sen x/2, sen x·y, sen 2(x+1)) es un
- *    error que muestra las dos lecturas. sqrt, abs, root, cbrt y exp siempre llevan paréntesis.
+ *    error que muestra las dos lecturas; también `sen 2√x`, `ln 5e^x` o `log2 x`. sqrt, abs, root, cbrt y exp
+ *    siempre llevan paréntesis.
  */
 import { MathSyntaxError } from './errors';
 import {
   type ConstName,
   type FnName,
   type Node,
+  hasVars,
   mkBin,
   mkCall,
   mkConst,
@@ -69,6 +71,9 @@ const POWERABLE = new Set<FnName>([
 
 /** Funciones que se pueden escribir sin paréntesis, como en el cuaderno: `sen x`, `ln x`, `log_2 x`. */
 const BARE = new Set<FnName>([...POWERABLE, 'logb'].filter((f) => f !== 'exp') as FnName[]);
+
+/** Funciones que, pegadas a `sen 2`, dejan duda de si son parte del argumento. */
+const OUTER_FNS = new Set<FnName>(['sqrt', 'cbrt', 'root', 'abs', 'exp']);
 
 const GREEK_SYMBOLS: Record<string, string> = {
   'θ': 'theta', 'φ': 'phi', 'α': 'alpha', 'β': 'beta', 'γ': 'gamma',
@@ -448,6 +453,13 @@ class Parser {
     return t.t === 'const' && t.name === 'e' && hat?.t === 'op' && hat.v === '^' && this.toks[k + 2]?.t !== 'num';
   }
 
+  /** ¿Empieza aquí una raíz, un valor absoluto o una exponencial? */
+  private isOuterFnAt(k: number): boolean {
+    const t = this.toks[k]!;
+    if (t.t === 'func') return OUTER_FNS.has(t.fn);
+    return this.isExpAt(k);
+  }
+
   private isFactorAt(k: number): boolean {
     const t = this.toks[k]!;
     // La unidad imaginaria no entra en el argumento: `sen x i` es sen(x)·i.
@@ -484,7 +496,9 @@ class Parser {
     const explicit = next.t === 'op' && (next.v === '*' || next.v === '/');
     const doubtful = explicit
       ? this.isFactorAt(this.i + 1)
-      : next.t === 'num' || next.t === 'lp' || next.t === 'bo';
+      : next.t === 'num' || next.t === 'lp' || next.t === 'bo'
+        // `sen 2√x`, `ln 5e^x`: tras un número o una constante, la raíz o la exponencial pegada parece del argumento.
+        || (!hasVars(arg) && this.isOuterFnAt(this.i));
     if (doubtful) {
       const name = f.raw === 'sin' ? 'sen' : f.raw;
       const a = (neg ? '-' : '') + this.src.slice(from, next.pos).trim();
@@ -492,15 +506,37 @@ class Parser {
       const start = this.cur().pos;
       this.parsePow();
       const rest = this.src.slice(start, this.cur().pos).trim();
-      const op = explicit ? (next.v === '*' ? '·' : '/') : '';
+      // Dos números seguidos se separan con · para que no se lean como uno solo.
+      const op = explicit ? (next.v === '*' ? '·' : '/') : /^[\d.]/.test(rest) ? '·' : '';
       throw new MathSyntaxError(`Pon paréntesis para que se entienda: ¿${name}(${a})${op}${rest} o ${name}(${a}${op}${rest})?`, next.pos);
     }
     return arg;
   }
 
+  /**
+   * `log2 x`, `log2x`, `log2(x)`: el número pegado a «log» puede ser la base o parte del argumento. No se adivina.
+   * (`log100` o `log2 + 1`, sin nada que multiplicar después, sí son el logaritmo del número.)
+   */
+  private checkGluedBase(f: Tok & { t: 'func' }): void {
+    const t = this.cur();
+    if (f.fn !== 'log' || t.t !== 'num' || !Number.isInteger(t.v) || t.pos !== f.pos + f.raw.length) return;
+    this.i++;
+    if (this.startsOperand()) {
+      const base = this.src.slice(t.pos, this.cur().pos).trim();
+      const start = this.cur().pos;
+      this.parsePow();
+      let rest = this.src.slice(start, this.cur().pos).trim();
+      if (/^\([^()]*\)$/.test(rest)) rest = rest.slice(1, -1);
+      const product = `${base}${/^[\d.]/.test(rest) ? '·' : ''}${rest}`;
+      throw new MathSyntaxError(`Pon paréntesis para que se entienda: ¿log_${base}(${rest}) o log(${product})?`, t.pos);
+    }
+    this.i--;
+  }
+
   private parseFunc(): Node {
     const f = this.cur() as Tok & { t: 'func' };
     this.i++;
+    this.checkGluedBase(f);
     let base: Node | null = null;
     if (f.fn === 'logb') {
       const t = this.cur();

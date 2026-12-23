@@ -536,7 +536,7 @@ export default defineTopic({
           { label: r`$f(1.5)$`, expr: '1.5^n', decimals: 2 },
           { label: r`$f(-1.5)$`, expr: '(-1.5)^n', decimals: 2 },
         ],
-        prompt: r`Con $n = 1$ y $n = 3$ la curva baja para $x < 0$ (como la lineal y la cúbica); con $n = 2$ y $n = 4$ queda siempre por encima de $0$. Compara el punto \rojo{rojo} con el \verde{verde}: ¿cuándo están a la misma altura?`,
+        prompt: r`Con $n = 1$ y $n = 3$ la curva queda debajo del eje para $x < 0$ (como la lineal y la cúbica); con $n = 2$ y $n = 4$ queda siempre por encima de $0$. Compara el punto \rojo{rojo} con el \verde{verde}: ¿cuándo están a la misma altura?`,
       },
     },
 

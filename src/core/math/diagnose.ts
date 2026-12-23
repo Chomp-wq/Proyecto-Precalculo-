@@ -4,8 +4,9 @@
  * coordenadas intercambiadas…) y devuelve una pista que no revela el valor correcto.
  */
 import type { AnswerSpec, CheckResult, EquationAnswer, ErrorKind, ExprAnswer, IntervalAnswer, Problem, RichText, SetAnswer, SimpleAnswer, StudentAnswer, TupleAnswer } from '../types';
-import type { Node } from './ast';
+import { type Node, walk } from './ast';
 import { MSG_NOT_EQUIVALENT, checkAnswer, parseSetText, sharedKind } from './check';
+import { withCommonFactor } from './form';
 import { INTEGER_VARS, closeEnough, samplePoints } from './equiv';
 import { compile, evalReal, evaluateComplex, variables } from './evaluate';
 import { type IntervalSet, intervalsEqual, normalizeIntervals, parseIntervals } from './intervals';
@@ -482,6 +483,7 @@ function pointHint(spec: AnswerSpec, answer: StudentAnswer): string | null {
   const S = compile(r.node, vars);
   const E = compile(e, vars);
   let approximate: string | null = null;
+  let tiny = false;
   for (let i = 0; i < FRIENDLY.length; i++) {
     const point = vars.map((_, j) => FRIENDLY[(i + j) % FRIENDLY.length]!);
     const inDomain = vars.every((v, j) => {
@@ -492,16 +494,28 @@ function pointHint(spec: AnswerSpec, answer: StudentAnswer): string | null {
     const s = S(...point);
     const value = E(...point);
     if (!Number.isFinite(s) || !Number.isFinite(value) || Math.abs(s) > 1e4) continue;
-    if (Math.abs(s - value) <= 1e-6 * Math.max(1, Math.abs(value))) continue;
-    const where = vars.map((v, j) => `${toLatex({ k: 'var', name: v })} = ${point[j]}`).join(',\\ ');
+    const gap = Math.abs(s - value);
+    if (gap <= 1e-6 * Math.max(1, Math.abs(value))) continue;
     const whole = Math.abs(s - Math.round(s)) < 1e-9;
+    // Con tres cifras, una diferencia diminuta se vería como «vale 1.333, y debería dar otro valor».
+    if (gap <= 5e-3 * Math.max(1, Math.abs(value)) && !(whole && gap >= 0.5)) {
+      tiny = true;
+      continue;
+    }
+    const where = vars.map((v, j) => `${toLatex({ k: 'var', name: v })} = ${point[j]}`).join(',\\ ');
     const shown = whole ? String(Math.round(s)) : formatNumber(s, 3);
     const text = `Con $${where}$ tu expresión vale ${whole ? '' : 'aproximadamente '}$${shown}$, y debería dar otro valor.`;
     if (whole) return text;
     approximate ??= text;
   }
-  return approximate;
+  if (approximate || !tiny) return approximate;
+  let decimals = false;
+  walk(r.node, (n) => { if (n.k === 'num' && !Number.isInteger(n.v)) decimals = true; });
+  return decimals ? 'Hay decimales redondeados y el resultado cambia un poco: usa fracciones o raíces exactas.' : null;
 }
+
+/** Un radical junto a un paréntesis en LaTeX, en cualquier orden. */
+const RADICAL_TIMES_GROUP = /\\sqrt(?:\[[^\]]*\])?\{[^{}]*\}\s*(?:\\cdot\s*|\\times\s*)?(?:\\left\s*)?\(|\)\s*(?:\\cdot\s*|\\times\s*)?\\sqrt/;
 
 /** `pointHint` de la respuesta, o de la primera parte incorrecta que lo admita. */
 function whereItFails(spec: AnswerSpec, answer: StudentAnswer): string | null {
@@ -519,8 +533,13 @@ function whereItFails(spec: AnswerSpec, answer: StudentAnswer): string | null {
  * trampa del autor que coincida con lo que escribió el estudiante, el diagnóstico genérico o un punto donde falla.
  * El tipo de descuido (`kind`) sale siempre del diagnóstico genérico.
  */
-export function checkProblem(problem: Pick<Problem, 'answer' | 'traps' | 'oracle'>, answer: StudentAnswer): CheckResult {
+export function checkProblem(problem: Pick<Problem, 'answer' | 'traps' | 'oracle'> & { statement?: RichText }, answer: StudentAnswer): CheckResult {
   const res = checkAnswer(problem.answer, answer);
+  // √2(√3 − 1) es la forma de libro de √6 − √2, salvo que el enunciado pida justo multiplicar un radical por un paréntesis.
+  if (res.verdict === 'almost' && problem.statement !== undefined && !RADICAL_TIMES_GROUP.test(problem.statement)) {
+    const again = withCommonFactor(() => checkAnswer(problem.answer, answer));
+    if (again.verdict === 'correct') return again;
+  }
   if (res.verdict !== 'incorrect') return res;
   const oracles = problem.oracle === undefined ? [] : Array.isArray(problem.oracle) ? problem.oracle : [problem.oracle];
   const d = diagnose(problem.answer, answer, { derivative: oracles.some((o) => o.kind === 'derivative') });

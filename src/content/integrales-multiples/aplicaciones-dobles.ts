@@ -38,6 +38,9 @@ function lineParabola(k: number): Reg {
   return withArea(shape('x', 0, k, mono(1, 2), mono(k, 1), []), r`la región acotada por $y = x^{2}$ y $y = ${fmt.coef(k, 'x')}$`);
 }
 
+/** «de» seguido de la región, con la contracción «del». */
+const deLa = (desc: string) => (desc.startsWith('el ') ? `del ${desc.slice(3)}` : `de ${desc}`);
+
 function pickRegion(rng: Rng, level: Level): Reg {
   if (level === 1) return rectangle(rng.int(1, 6), rng.int(1, 4));
   if (level === 2) return rng.bool(0.75) ? triangle(rng.int(1, 4), rng.int(1, 4)) : rectangle(rng.int(2, 5), rng.int(2, 4));
@@ -88,14 +91,14 @@ function volumen(rng: Rng, level: Level): Problem {
       const c = p * a + q * b + rng.int(0, 4);
       reg = rectangle(a, b);
       f = [term(c, 0, 0), term(-p, 1, 0), ...(q ? [term(-q, 0, 1)] : [])];
-      statement = r`Halla el volumen del sólido que está debajo del plano $z = ${sumTex(f)}$ y arriba de ${reg.desc}.`;
+      statement = r`Halla el volumen del sólido que está debajo del plano $z = ${sumTex(f)}$ y arriba ${deLa(reg.desc)}.`;
     } else if (kind === 'paraboloide') {
       const a = rng.int(1, 3);
       const b = rng.int(1, 3);
       const k = rng.int(0, 4);
       reg = rectangle(a, b);
       f = [term(1, 2, 0), term(1, 0, 2), ...(k ? [term(k, 0, 0)] : [])];
-      statement = r`Halla el volumen del sólido que está debajo de la superficie $z = ${sumTex(f)}$ y arriba de ${reg.desc}.`;
+      statement = r`Halla el volumen del sólido que está debajo de la superficie $z = ${sumTex(f)}$ y arriba ${deLa(reg.desc)}.`;
     } else if (kind === 'bajo-curva') {
       reg = rng.bool() ? lineParabola(rng.int(1, 3)) : underParabola(rng.int(1, 2));
       f = rng.pick([
@@ -105,7 +108,7 @@ function volumen(rng: Rng, level: Level): Problem {
         [term(rng.int(1, 6), 1, 1)],
         [term(rng.int(10, 14), 0, 0), term(-1, 0, 1)],
       ]);
-      statement = r`Halla el volumen del sólido que está debajo de la superficie $z = ${sumTex(f)}$ y arriba de ${reg.desc}, en el plano $xy$.`;
+      statement = r`Halla el volumen del sólido que está debajo de la superficie $z = ${sumTex(f)}$ y arriba ${deLa(reg.desc)}, en el plano $xy$.`;
     } else {
       const a = rng.int(1, 6);
       const b = rng.int(1, 6);

@@ -538,7 +538,7 @@ Así, el logaritmo es un exponente; es la función inversa de $f(x) = b^{x}$.
     },
 
     kinesthetic: {
-      activity: r`Con los deslizadores fija una base $b$ y un exponente $k$. El punto \azul{azul} es $(k, b^{k})$ y el \rojo{rojo} es $(b^{k}, k)$. 1) **Predice** dónde estará el punto rojo antes de mover nada y compruébalo. 2) Para $b = 2$, busca el valor de $k$ que hace que el punto azul sea $(3, 8)$: ¿cuánto vale $\log_{2}(8)$? 3) Pon $k$ negativo y observa que $b^{k}$ queda entre $0$ y $1$: ¿cuánto vale entonces el logaritmo? 4) Intenta que el punto rojo tenga $x$ negativa o cero. ¿Se puede? Explica por qué.`,
+      activity: r`Con los deslizadores fija una base $b$ y un exponente $k$. El punto \azul{azul} es $(k, b^{k})$ y el \rojo{rojo} es $(b^{k}, k)$. 1) **Predice** dónde estará el punto rojo antes de mover nada y compruébalo. 2) Para $b = 2$, busca el valor de $k$ que hace que el punto azul sea $(2, 4)$: ¿cuánto vale $\log_{2}(4)$? 3) Pon $k$ negativo y observa que $b^{k}$ queda entre $0$ y $1$: ¿cuánto vale entonces el logaritmo? 4) Intenta que el punto rojo tenga $x$ negativa o cero. ¿Se puede? Explica por qué.`,
       explore: {
         params: [
           { name: 'b', label: 'b', min: 1.5, max: 3, step: 0.5, value: 2 },

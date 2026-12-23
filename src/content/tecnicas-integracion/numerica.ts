@@ -31,9 +31,13 @@ function numAnswer(v: Frac, round: number | null): SimpleAnswer {
   return terminating(v) ? ans.num(v.toNumber()) : ans.frac(v);
 }
 
+/** Une los términos de una suma respetando el signo (nada de `+ -`). */
+const joinSum = (terms: string[]): string =>
+  terms.reduce((acc, t) => (t.startsWith('-') ? `${acc} - ${t.slice(1)}` : `${acc} + ${t}`));
+
 /** Pasos de la suma con pesos: `f_0 + 2 f_1 + …` con los valores sustituidos. */
 function weightedSum(weights: number[], values: Frac[]): string {
-  return weights.map((w, i) => (w === 1 ? num(values[i]!) : r`${w}\cdot ${par(values[i]!)}`)).join(' + ');
+  return joinSum(weights.map((w, i) => (w === 1 ? num(values[i]!) : r`${w}\cdot ${par(values[i]!)}`)));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -140,7 +144,7 @@ function ruleWithFunction(rng: Rng, level: Level, rule: Rule): Problem {
   const value = isR ? F(0) : coef.mul(total);
   const valueN = coef.toNumber() * totalN;
   const shown = (q: Frac): string => (isR ? fmt.dec(q.toNumber(), 5) : num(q));
-  const wsum = isR ? w.map((wi, i) => (wi === 1 ? fmt.dec(fvN[i]!, 5) : r`${wi}\cdot ${fmt.dec(fvN[i]!, 5)}`)).join(" + ") : weightedSum(w, fv);
+  const wsum = isR ? joinSum(w.map((wi, i) => (wi === 1 ? fmt.dec(fvN[i]!, 5) : r`${wi}\cdot ${fmt.dec(fvN[i]!, 5)}`))) : weightedSum(w, fv);
   const lo = num(s.lo);
   const hi = num(s.hi);
   const coefTex = rule === 'trapecio' ? r`\frac{\Delta x}{2}` : rule === 'simpson' ? r`\frac{\Delta x}{3}` : r`\Delta x`;
@@ -204,7 +208,7 @@ ${formatNote(s.round)}`,
     seconds: s.round !== null ? 200 : 140,
     hints: [
       r`Primero calcula $\Delta x = \frac{b - a}{n}$ y los ${rule === 'punto-medio' ? 'puntos medios de cada subintervalo' : 'nodos $x_0, x_1, \\dots, x_n$'}.`,
-      formula,
+      `$${formula}$`,
     ],
     solution: [step(r`La fórmula ${rule === 'punto-medio' ? '' : 'con $n$ subintervalos '}es:`, formula), ...useSteps],
     answerLatex: isR ? fmt.dec(valueN, s.round!) : num(value),
@@ -255,7 +259,7 @@ ${formatNote(roundDec)}`,
     oracle: { kind: 'value', expr: arith(coef, w, vals) },
     calc: tenths,
     seconds: 130,
-    hints: [r`Cuenta los subintervalos: hay ${n + 1} valores, así que $n = ${n}$. El ancho $\Delta x$ es la distancia entre dos valores consecutivos de $x$.`, formula],
+    hints: [r`Cuenta los subintervalos: hay ${n + 1} valores, así que $n = ${n}$. El ancho $\Delta x$ es la distancia entre dos valores consecutivos de $x$.`, `$${formula}$`],
     solution: [
       step(
         r`Hay ${n + 1} nodos, así que $n = ${n}$ subintervalos, de ancho $\Delta x = ${num(dx)}$ (la distancia entre dos $x$ consecutivos).`,
@@ -415,7 +419,7 @@ function cotaError(rng: Rng, level: Level): Problem {
     answer,
     oracle: askMin ? undefined : { kind: 'value', expr: `${b.K}*${L}^${power}/(${den}*${n}^${nPow})` },
     seconds: askMin ? 180 : 120,
-    hints: [fm.tex, askMin ? r`Despeja $n$ de la desigualdad: ${rule === 'simpson' ? 'saca raíz cuarta' : 'saca raíz cuadrada'} y toma el menor entero ${rule === 'simpson' ? 'par ' : ''}que la cumpla.` : r`Sustituye $K$, $b - a$ y $n$ en la fórmula y simplifica.`],
+    hints: [`$${fm.tex}$`, askMin ? r`Despeja $n$ de la desigualdad: ${rule === 'simpson' ? 'saca raíz cuarta' : 'saca raíz cuadrada'} y toma el menor entero ${rule === 'simpson' ? 'par ' : ''}que la cumpla.` : r`Sustituye $K$, $b - a$ y $n$ en la fórmula y simplifica.`],
     solution: steps,
     answerLatex: askMin ? String(nMin) : num(boundFor(b, n)),
   };

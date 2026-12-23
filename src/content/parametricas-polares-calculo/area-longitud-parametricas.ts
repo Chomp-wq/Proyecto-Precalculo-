@@ -629,10 +629,10 @@ $$L = \int_{\alpha}^{\beta} \sqrt{\left(f'(t)\right)^{2} + \left(g'(t)\right)^{2
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $k$ para trazar un arco de cicloide y mira cómo crecen la longitud recorrida y el área bajo la curva. 1) Pon $a = 1$ y $k = 2\pi \approx 6.28$: ¿cuánto vale la longitud? ¿Y el área? Compáralas con $8a$ y $3\pi a^{2}$. 2) **Predice** qué pasa con la longitud y con el área si duplicas $a$ y compruébalo: ¿cuál se multiplica por 2 y cuál por 4? 3) Busca el valor de $k$ para el que la longitud recorrida es exactamente la mitad de la total. ¿Es $k = \pi$?`,
+      activity: r`Mueve el deslizador $t$ para trazar un arco de cicloide y mira cómo crecen la longitud recorrida y el área bajo la curva. 1) Pon $a = 1$ y $t = 2\pi \approx 6.28$: ¿cuánto vale la longitud? ¿Y el área? Compáralas con $8a$ y $3\pi a^{2}$. 2) **Predice** qué pasa con la longitud y con el área si duplicas $a$ y compruébalo: ¿cuál se multiplica por 2 y cuál por 4? 3) Busca el valor de $t$ para el que la longitud recorrida es exactamente la mitad de la total. Antes de mover, predice: ¿será $t = \pi$?`,
       explore: {
         params: [
-          { name: 'k', label: r`t`, min: 0.5, max: 6.28, step: 0.25, value: 3 },
+          { name: 'k', label: r`t`, min: 0, max: 2 * Math.PI, step: Math.PI / 16, value: (3 * Math.PI) / 4 },
           { name: 'a', label: 'a', min: 0.5, max: 2, step: 0.5, value: 1 },
         ],
         graph: graph({
@@ -648,7 +648,7 @@ $$L = \int_{\alpha}^{\beta} \sqrt{\left(f'(t)\right)^{2} + \left(g'(t)\right)^{2
           { label: r`Longitud recorrida $L = 4a\left(1 - \cos\frac{t}{2}\right)$`, expr: '4*a*(1 - cos(k/2))', decimals: 3 },
           { label: r`Área bajo el arco hasta $t$`, expr: 'a^2*(1.5*k - 2*sin(k) + sin(2*k)/4)', decimals: 3 },
         ],
-        prompt: r`El punto \rojo{rojo} está en $t = k$. La longitud y el área se acumulan desde $t = 0$ hasta $t = k$; al llegar a $t = 2\pi$ valen $8a$ y $3\pi a^{2}$.`,
+        prompt: r`El punto \rojo{rojo} marca el valor actual de $t$. La longitud y el área se acumulan desde $0$ hasta ese valor; al llegar a $t = 2\pi$ valen $8a$ y $3\pi a^{2}$.`,
       },
     },
 

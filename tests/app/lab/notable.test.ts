@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bindFn, derivatives, notablePoints, type NotableKind } from '@/app/lab/labModel';
+import { MAX_POINTS, bindFn, derivatives, notablePoints, type NotableKind } from '@/app/lab/labModel';
 
 type Expected = Partial<Record<NotableKind, number[]>>;
 const PI = Math.PI;
@@ -57,6 +57,46 @@ const CASES: [string, [number, number], Expected][] = [
   ['abs(sin(x))', [-4, 4], { zero: [-PI, 0, PI], max: [-PI / 2, PI / 2], min: [-PI, 0, PI] }],
   ['x+1/x', [-6, 6], { max: [-1], min: [1] }],
   ['sin(x)/x', [-4, 4], { zero: [-PI, PI], inflection: [-2.0816, 2.0816] }],
+  // Raíces irracionales lejos del origen: redondearlas al «número bonito» de al lado las perdía.
+  ['x^2-30', [-10, 10], { zero: [-Math.sqrt(30), Math.sqrt(30)], min: [0] }],
+  ['sin(x)', [-7, 7], { zero: [-2 * PI, -PI, 0, PI, 2 * PI], max: [-3 * PI / 2, PI / 2], min: [-PI / 2, 3 * PI / 2], inflection: [-2 * PI, -PI, 0, PI, 2 * PI] }],
+  ['x-sqrt(50)', [-10, 10], { zero: [Math.sqrt(50)] }],
+  ['ln(x)-2', [-1, 10], { zero: [Math.E ** 2] }],
+  ['x^3-200', [-10, 10], { zero: [Math.cbrt(200)], inflection: [0] }],
+  ['1000x^2-1000000', [-40, 40], { zero: [-Math.sqrt(1000), Math.sqrt(1000)], min: [0] }],
+  ['sqrt(x-sqrt(50))', [-1, 10], { zero: [Math.sqrt(50)] }],
+  ['sqrt(sqrt(50)-x)', [-1, 10], { zero: [Math.sqrt(50)] }],
+  ['(x-sqrt(50))^2', [-1, 10], { zero: [Math.sqrt(50)], min: [Math.sqrt(50)] }],
+  ['abs(x-sqrt(50))', [-1, 10], { zero: [Math.sqrt(50)], min: [Math.sqrt(50)] }],
+  ['(x-sqrt(50))^3', [-1, 10], { zero: [Math.sqrt(50)], inflection: [Math.sqrt(50)] }],
+  ['cbrt(x-sqrt(50))', [-1, 10], { zero: [Math.sqrt(50)], inflection: [Math.sqrt(50)] }],
+  ['(x-2)*ln(x-2)', [-1, 6], { zero: [3], min: [2 + 1 / Math.E] }],
+  ['sqrt(x)*ln(x)', [-1, 3], { zero: [1], min: [1 / Math.E ** 2], inflection: [1] }],
+  // Dos ceros a menos de una muestra de distancia: antes solo salía el primero.
+  ['(x-1)*(x-1.001)', [-6, 6], { zero: [1, 1.001], min: [1.0005] }],
+  ['10^6*x^2-1', [-6, 6], { zero: [-0.001, 0.001], min: [0] }],
+  // Un mismo cero hallado con ruido no se repite.
+  ['x^3-3x^2+3x-1', [-6, 6], { zero: [1], inflection: [1] }],
+  ['x^4-4x^3+6x^2-4x+1', [-6, 6], { zero: [1], min: [1] }],
+  // Agujeros: no son puntos, caigan o no en un número redondo.
+  ['(x^2-4)/(x-2)', [-6, 6], { zero: [-2] }],
+  ['(x-pi)^2/(x-pi)', [-6, 6], {}],
+  ['(x-1)^2/(x-1)', [-6, 6], {}],
+  ['(x^2-1/9)/(x-1/3)', [-6, 6], { zero: [-1 / 3] }],
+  ['(e^x-1)/x', [-4, 4], {}],
+  // Asíntotas.
+  ['1/(x-2)', [-6, 6], {}],
+  ['1/(x^2-4)', [-6, 6], { max: [0] }],
+  ['(x^2-1)/(x^2-4)', [-6, 6], { zero: [-1, 1], max: [0] }],
+  ['ln(abs(x-2))', [-6, 6], { zero: [1, 3] }],
+  ['e^(1/x)', [-6, 6], { inflection: [-0.5] }],
+  ['x^2+1/x', [-4, 4], { zero: [-1], min: [Math.cbrt(0.5)], inflection: [-1] }],
+  // Definidas solo en una parte del intervalo.
+  ['ln(4-x^2)', [-6, 6], { zero: [-Math.sqrt(3), Math.sqrt(3)], max: [0] }],
+  ['acos(x)', [-6, 6], { zero: [1], inflection: [0] }],
+  ['sqrt(x)*sqrt(4-x)', [-6, 6], { zero: [0, 4], max: [2] }],
+  ['sqrt(1-x)*x', [-3, 3], { zero: [0, 1], max: [2 / 3] }],
+  ['x^2*e^x', [-8, 2], { zero: [0], max: [-2], min: [0], inflection: [-2 - Math.SQRT2, -2 + Math.SQRT2] }],
 ];
 
 const KINDS: NotableKind[] = ['zero', 'max', 'min', 'inflection'];
@@ -79,6 +119,17 @@ describe('Laboratorio: puntos notables en funciones con respuesta conocida', () 
     const f = bindFn('x^2-4', ['x'], {})!;
     for (const [a, b] of [[-3, 3], [-1000, 1000], [1.99, 2.01]] as const) {
       expect(notablePoints(f, a, b).filter((p) => p.kind === 'zero').some((p) => Math.abs(p.x - 2) < 1e-6)).toBe(true);
+    }
+  });
+
+  it('con más puntos de los que caben, hay de todos los tipos y alrededor del centro', () => {
+    const got = notablePoints(bindFn('sin(x)', ['x'], {})!, -100, 100);
+    expect(got).toHaveLength(MAX_POINTS);
+    for (const k of KINDS) {
+      const xs = got.filter((p) => p.kind === k).map((p) => p.x);
+      expect(xs.length, k).toBe(MAX_POINTS / 4);
+      expect(Math.max(...xs.map(Math.abs))).toBeLessThan(35);
+      expect(xs.some((x) => x < 0) && xs.some((x) => x > 0)).toBe(true);
     }
   });
 

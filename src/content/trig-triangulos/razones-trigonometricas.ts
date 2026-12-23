@@ -469,7 +469,7 @@ $$\csc\theta = \frac{\text{hip}}{\text{op}}, \quad \sec\theta = \frac{\text{hip}
     },
 
     kinesthetic: {
-      activity: r`Con el deslizador $c$ cambias el **tamaño** del triángulo (la hipotenusa) y con $a$ cambias el **ángulo** $\theta$. Primero deja $a = 30$ y mueve $c$ de 1 a 6: **predice** si el cociente opuesto$\div$hipotenusa va a cambiar y comprueba la lectura. Después deja $c$ fijo y mueve $a$: encuentra el ángulo donde $\sen\theta = \cos\theta$ y los ángulos donde $\tan\theta$ es mayor que $1$. ¿Qué descubres sobre el efecto del tamaño y del ángulo?`,
+      activity: r`Con el deslizador $c$ cambias el **tamaño** del triángulo (la hipotenusa) y con $a$ cambias el **ángulo** $\theta$. Primero deja $a = 30$ y mueve $c$ de 2 a 6: **predice** si el cociente opuesto$\div$hipotenusa va a cambiar y comprueba la lectura. Después deja $c$ fijo y mueve $a$: encuentra el ángulo donde $\sen\theta = \cos\theta$ y los ángulos donde $\tan\theta$ es mayor que $1$. ¿Qué descubres sobre el efecto del tamaño y del ángulo?`,
       explore: {
         params: [
           { name: 'a', label: r`a \text{ (ángulo en grados)}`, min: 15, max: 75, step: 5, value: 30 },

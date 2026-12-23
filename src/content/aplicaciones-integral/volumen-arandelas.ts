@@ -295,7 +295,7 @@ function ejeYDespejando(rng: Rng, level: Level): Problem {
     ],
     solution: [
       step(
-        r`Las curvas se cortan en $x = 0$ y en $x = ${xm}$ (de ${sx2} $= ${c === 1 ? '' : c}x$ sale $x(${s === 1 ? 'x' : `${s}x`} - ${c}) = 0$). Como se gira alrededor del eje $y$, las rebanadas son horizontales y los límites son valores de $y$: la recta vale $y = ${Y}$ en $x = ${xm}$.`,
+        r`Las curvas se cortan en $x = 0$ y en $x = ${xm}$ (de $${sx2} = ${c === 1 ? '' : c}x$ sale $x(${s === 1 ? 'x' : `${s}x`} - ${c}) = 0$). Como se gira alrededor del eje $y$, las rebanadas son horizontales y los límites son valores de $y$: la recta vale $y = ${Y}$ en $x = ${xm}$.`,
         r`0 \le y \le ${Y}`,
         { prompt: r`¿Cuál es el límite superior de integración en $y$?`, answer: ans.num(Y) },
       ),
@@ -566,7 +566,7 @@ Si el giro es alrededor de una recta vertical y la región se describe con $x$ e
     },
 
     kinesthetic: {
-      activity: r`La región entre \azul{$y = 2x$} y \naranja{$y = x^2$} (de $x = 0$ a $x = 2$) gira alrededor de la recta \morado{$y = k$}. Mueve el deslizador $k$ de $0$ hacia $-3$ (el eje se aleja de la región). **Predice** antes: ¿el volumen aumenta o disminuye? Luego: 1) anota el volumen para $k = 0$, $k = -1$ y $k = -2$; 2) ¿cuánto aumenta el volumen cada vez que bajas el eje una unidad? 3) Compara ese aumento con el área de la región, que vale $\frac{4}{3}$: ¿qué relación hay? Mira también cómo cambian $R$ y $r$ en $x = 1$ mientras el hueco, $R - r$, no cambia.`,
+      activity: r`La región entre \azul{$y = 2x$} y \naranja{$y = x^2$} (de $x = 0$ a $x = 2$) gira alrededor de la recta \morado{$y = k$}. Mueve el deslizador $k$ de $0$ hacia $-3$ (el eje se aleja de la región). **Predice** antes: ¿el volumen aumenta o disminuye? Luego: 1) anota el volumen para $k = 0$, $k = -1$ y $k = -2$; 2) ¿cuánto aumenta el volumen cada vez que bajas el eje una unidad? 3) Compara ese aumento con el área de la región, que vale $\frac{4}{3}$: ¿qué relación hay? Mira también cómo cambian $R$ y $r$ en $x = 1$ mientras el ancho del anillo, $R - r$, no cambia.`,
       explore: {
         params: [{ name: 'k', label: 'k', min: -3, max: 0, step: 0.5, value: -1 }],
         graph: graph({

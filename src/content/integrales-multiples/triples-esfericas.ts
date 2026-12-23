@@ -407,9 +407,9 @@ donde $\rho \ge 0$, $0 \le \theta \le 2\pi$ y $0 \le \phi \le \pi$, se tiene $dV
       ],
     },
     kinesthetic: {
-      activity: r`Mueve el deslizador $a$ para abrir o cerrar el cono en el corte vertical de una bola de radio $2$. Antes de mover, **predice** qué volumen tendrá el sólido sobre el cono cuando $a = \pi/2$. Luego calcula a mano $2\pi\cdot\frac{8}{3}\cdot(1 - \cos a)$ para $a = 1$ (en radianes, con calculadora) y compara con la lectura.`,
+      activity: r`Mueve el deslizador $a$ para abrir o cerrar el cono en el corte vertical de una bola de radio $2$. Antes de mover, **predice** qué volumen tendrá el sólido sobre el cono cuando $a = \pi/2$. Luego calcula a mano $2\pi\cdot\frac{8}{3}\cdot(1 - \cos a)$ para $a = \pi/3$ y compara con la lectura.`,
       explore: {
-        params: [{ name: 'a', label: 'a', min: 0.2, max: 3, step: 0.2, value: 0.8 }],
+        params: [{ name: 'a', label: 'a', min: Math.PI / 12, max: Math.PI, step: Math.PI / 12, value: Math.PI / 4 }],
         graph: graph({
           x: [-2.4, 2.4],
           y: [-2.4, 2.4],

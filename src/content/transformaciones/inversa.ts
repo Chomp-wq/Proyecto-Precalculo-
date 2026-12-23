@@ -811,7 +811,7 @@ Equivalentemente, $f^{-1}(f(x)) = x$ para todo $x$ en $A$ y $f\big(f^{-1}(x)\big
     },
 
     kinesthetic: {
-      activity: r`Mueve $a$ y $b$ para cambiar la recta azul $f(x) = ax + b$. La recta verde es su inversa y la punteada es $y = x$. **Predice** antes de mover: si aumentas $a$, ¿la verde se vuelve más empinada o más plana? Luego: 1) elige $a = 2$ y $b = 1$ y comprueba que los puntos rojos $(1, a + b)$ y $(a + b, 1)$ son simétricos respecto a la punteada; 2) halla un valor de $a$ y $b$ para el que $f$ y $f^{-1}$ coincidan (sin que sea $y = x$ ni una recta horizontal); 3) calcula a mano $f^{-1}(5)$ para $a = 2$, $b = 1$ y compáralo con la gráfica.`,
+      activity: r`Mueve $a$ y $b$ para cambiar la recta azul $f(x) = ax + b$. La recta verde es su inversa y la punteada es $y = x$. **Predice** antes de mover: si aumentas $a$, ¿la verde se vuelve más empinada o más plana? Luego: 1) elige $a = 2$ y $b = 1$ y comprueba que los puntos rojos $(1, a + b)$ y $(a + b, 1)$ son simétricos respecto a la punteada; 2) busca $a$ y $b$ para los que $f$ y $f^{-1}$ coincidan: ¿hay alguna pareja que no dé $y = x$ con estos deslizadores? Explica por qué; 3) calcula a mano $f^{-1}(5)$ para $a = 2$, $b = 1$ y compáralo con la gráfica.`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: 0.5, max: 3, step: 0.5, value: 2 },

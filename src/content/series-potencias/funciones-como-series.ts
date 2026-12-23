@@ -452,7 +452,7 @@ $$\frac{a}{c - bx} = \sum_{n=0}^{\infty} \frac{a\,b^{n}}{c^{n+1}}\,x^{n}, \qquad
     },
 
     kinesthetic: {
-      activity: r`Mueve $a$ y $b$ para estudiar $f(x) = \frac{a}{1 - bx}$. **Predice** primero: ¿qué coeficiente tendrá $x^{2}$ cuando $a = 2$ y $b = 3$? Comprueba con la lectura. Luego haz esto: 1) con $b = 2$, busca entre qué rayas rojas la suma parcial naranja se pega a la curva azul; 2) cambia $b$ y mide cómo se mueven las rayas; 3) escribe una regla que relacione $b$ con la posición de las rayas, y otra que relacione $a$ y $b$ con el coeficiente de $x^{2}$.`,
+      activity: r`Mueve $a$ y $b$ para estudiar $f(x) = \frac{a}{1 - bx}$. **Predice** primero: ¿qué coeficiente tendrá $x^{2}$ cuando $a = 2$ y $b = 2$? Comprueba con la lectura. Luego haz esto: 1) con $b = 2$, busca entre qué rayas rojas la suma parcial naranja se pega a la curva azul; 2) cambia $b$ y mide cómo se mueven las rayas; 3) escribe una regla que relacione $b$ con la posición de las rayas, y otra que relacione $a$ y $b$ con el coeficiente de $x^{2}$.`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: 1, max: 3, step: 1, value: 1 },

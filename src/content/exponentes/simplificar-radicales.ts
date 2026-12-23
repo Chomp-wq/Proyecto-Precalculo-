@@ -335,10 +335,10 @@ El factor \azul{azul} (cuadrado perfecto) sale de la raíz y se convierte en el 
     kinesthetic: {
       activity: r`Mueve el deslizador $k$: es el cateto de un triángulo rectángulo isósceles. Anota en una tabla $k$, la hipotenusa $\sqrt{k^2 + k^2}$ y $k\sqrt{2}$ para $k = 1, 2, 3, 4, 5, 6$. **Predice** antes de mirar: ¿qué debe pasar con las dos lecturas? Luego, sin calculadora, escribe $\sqrt{50}$, $\sqrt{98}$ y $\sqrt{200}$ en la forma $k\sqrt{2}$ (¿cuánto debe valer $k$ en cada caso?) y comprueba tus tres respuestas moviendo $k$ hasta que la hipotenusa coincida con el valor de la raíz.`,
       explore: {
-        params: [{ name: 'k', label: 'k', min: 1, max: 6, step: 1, value: 3 }],
+        params: [{ name: 'k', label: 'k', min: 1, max: 10, step: 1, value: 3 }],
         graph: graph({
-          x: [-1, 7],
-          y: [-1, 7],
+          x: [-1, 11],
+          y: [-1, 11],
           equalAspect: true,
           axes: false,
           grid: false,

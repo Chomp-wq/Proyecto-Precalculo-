@@ -573,14 +573,14 @@ La segunda figura muestra la resonancia: la fuerza empuja a la frecuencia natura
       figures: [
         {
           figure: graph({
-            x: [0, 8],
+            x: [0, 10],
             y: [-1.2, 1.4],
             fns: [
-              { expr: 'e^(-x/2)*(cos(2x) + (1/4)*sin(2x))', color: 'verde', label: r`\text{sub}` },
+              { expr: 'e^(-x/4)*(cos(sqrt(15)*x/4) + sin(sqrt(15)*x/4)/sqrt(15))', color: 'verde', label: r`\text{sub}` },
               { expr: '(1 + x)*e^(-x)', color: 'naranja', label: r`\text{crítico}` },
               { expr: '(4*e^(-x/2) - e^(-2x))/3', color: 'azul', label: r`\text{sobre}` },
-              { expr: 'sqrt(17)/4*e^(-x/2)', color: 'verde', dashed: true },
-              { expr: '-sqrt(17)/4*e^(-x/2)', color: 'verde', dashed: true },
+              { expr: '4/sqrt(15)*e^(-x/4)', color: 'verde', dashed: true },
+              { expr: '-4/sqrt(15)*e^(-x/4)', color: 'verde', dashed: true },
             ],
             alt: `Tres curvas que parten de uno y tienden a cero: una verde que oscila entre dos curvas punteadas que se acercan al eje, una naranja que baja sin oscilar y una azul que baja más lento sin oscilar.`,
           }),

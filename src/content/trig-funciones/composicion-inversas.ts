@@ -534,7 +534,7 @@ En la segunda figura la curva \azul{azul} es $y = \arcsen(\sen x)$ y la recta pu
     },
 
     kinesthetic: {
-      activity: r`En la exploración, el punto \azul{azul} es $(\theta, \arcsen(\sen\theta))$ y el punto \verde{verde} es el ángulo equivalente en el rango. 1) Mueve $\theta$ entre $-\frac{\pi}{2}$ y $\frac{\pi}{2}$ (aprox. entre $-1.57$ y $1.57$): ¿qué pasa con los dos puntos y con las lecturas? 2) Pon $\theta = 2$: **predice** el valor de $\arcsen(\sen\theta)$ antes de mirar la lectura y comprueba con $\pi - 2$. 3) Busca otro $\theta$ mayor que $\frac{\pi}{2}$ para el que $\arcsen(\sen\theta)$ valga lo mismo que en $\theta = 2$... ¿qué relación hay entre los dos ángulos? 4) Haz una regla: ¿cómo se obtiene $\arcsen(\sen\theta)$ cuando $\frac{\pi}{2} < \theta < \frac{3\pi}{2}$?`,
+      activity: r`En la exploración, el punto \azul{azul} es $(\theta, \arcsen(\sen\theta))$ y el punto \verde{verde} es el ángulo equivalente en el rango. 1) Mueve $\theta$ entre $-\frac{\pi}{2}$ y $\frac{\pi}{2}$ (aprox. entre $-1.57$ y $1.57$): ¿qué pasa con los dos puntos y con las lecturas? 2) Pon $\theta = 2$: **predice** el valor de $\arcsen(\sen\theta)$ antes de mirar la lectura y comprueba con $\pi - 2$. 3) Calcula otros ángulos con el mismo valor que $\theta = 2$ (uno es $\pi - 2$; busca uno negativo) y acércate a ellos con el deslizador: ¿qué relación tienen con $2$? 4) Haz una regla: ¿cómo se obtiene $\arcsen(\sen\theta)$ cuando $\frac{\pi}{2} < \theta < \frac{3\pi}{2}$?`,
       explore: {
         params: [{ name: 'a', label: r`\theta`, min: -6, max: 6, step: 0.25, value: 2 }],
         graph: graph({

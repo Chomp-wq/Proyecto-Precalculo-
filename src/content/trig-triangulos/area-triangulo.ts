@@ -598,7 +598,7 @@ $$\text{Área} = \sqrt{s\,(s - a)(s - b)(s - c)}.$$
 
 **Notas.**
 
-- Si te dan el área y buscas un dato, despeja: $b = \frac{2\cdot\text{Área}}{a\,\sen C}$ o $\sen C = \frac{2\cdot\text{Área}}{ab}$. En este último caso hay dos ángulos entre $0^\circ$ y $180^\circ$ (uno agudo y su suplementario).
+- Si te dan el área y buscas un dato, despeja: $b = \frac{2\cdot\text{Área}}{a\,\sen C}$ o $\sen C = \frac{2\cdot\text{Área}}{ab}$. En este último caso, si $\sen C < 1$, hay dos ángulos entre $0^\circ$ y $180^\circ$ (uno agudo y su suplementario).
 - La fórmula de Herón solo tiene sentido si cada lado es menor que la suma de los otros dos; entonces $s - a$, $s - b$ y $s - c$ son positivos.
 - Con $C = 90^\circ$, $\sen C = 1$ y se recupera «base por altura entre dos».`,
       terms: [

@@ -298,6 +298,7 @@ function definidaExpTrig(rng: Rng, level: Level): Problem {
   let rem: Term[]; // ∫ v du evaluada
   let fin: Term[];
   let hintLimit: string;
+  let limitTip = ''; // versión para la pista, sin escribir la potencia de e (a veces es la respuesta)
   if (kind === 'exp') {
     const kb = k * bE;
     bTex = String(bE);
@@ -315,6 +316,7 @@ function definidaExpTrig(rng: Rng, level: Level): Problem {
       { c: F(-c, k).add(F(a, k * k)), tex: '', ex: '' },
     ];
     hintLimit = r`en $x = ${bE}$ aparece $${eT(kb)}$ y en $x = 0$ aparece $e^{0} = 1$`;
+    limitTip = r`sustituye $x = ${bE}$ también en el exponente; en $x = 0$ queda $e^{0} = 1$`;
   } else {
     const th = thetaVals(t);
     const [c1, c0] = trigValue(kind, a, c, k, t, th);
@@ -344,7 +346,7 @@ function definidaExpTrig(rng: Rng, level: Level): Problem {
       { c: c1, tex: r`\pi`, ex: 'pi' },
       { c: c0, tex: '', ex: '' },
     ];
-    hintLimit = r`en $x = ${bTex}$ el ángulo $${fmt.pi(t.n, t.d)}$ da seno $${th.sin}$ y coseno $${th.cos}$; en $x = 0$ el seno vale $0$ y el coseno $1$`;
+    hintLimit = r`en $x = ${bTex}$ el seno del ángulo vale $${th.sin}$ y el coseno $${th.cos}$; en $x = 0$ el seno vale $0$ y el coseno $1$`;
   }
   const finEx = sumEx(fin);
   const finTex = sumTex(fin);
@@ -385,7 +387,7 @@ function definidaExpTrig(rng: Rng, level: Level): Problem {
     seconds: level === 1 ? 110 : level === 2 ? 140 : 180,
     hints: [
       r`Usa $u = ${p.toLatex('x')}$ y $\dd v = ${Ftex}\,\dd x$; evalúa $\left[uv\right]$ en los límites y resta la integral que queda.`,
-      r`Cuida los valores en los límites: ${hintLimit}.`,
+      r`Cuida los valores en los límites: ${limitTip || hintLimit}.`,
     ],
     solution,
   };

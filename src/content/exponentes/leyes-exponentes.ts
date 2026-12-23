@@ -540,7 +540,7 @@ export default defineTopic({
             { expr: 'x^m*x^n', color: 'azul' },
             { expr: 'x^(m+n)', color: 'rojo', dashed: true },
           ],
-          alt: `Dos curvas que se encimen exactamente: la azul es x elevada a m por x elevada a n, y la roja punteada es x elevada a m más n. Siempre coinciden.`,
+          alt: `Dos curvas que se enciman exactamente: la azul es x elevada a m por x elevada a n, y la roja punteada es x elevada a m más n. Siempre coinciden.`,
         }),
         readouts: [
           { label: r`Suma $m + n$`, expr: 'm+n', decimals: 0 },

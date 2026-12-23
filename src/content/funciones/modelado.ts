@@ -533,15 +533,15 @@ Así el área $A = \naranja{x}\,\verde{y}$ queda con una sola variable: $A(x) = 
       figures: [
         {
           figure: graph({
-            x: [-1.5, 9.5],
-            y: [-1, 6.5],
+            x: [-1.5, 7.5],
+            y: [-1, 5.5],
             axes: false,
             grid: false,
             segments: [
-              { from: [0, 0], to: [0, 5], color: 'naranja', label: 'x' },
-              { from: [8, 0], to: [8, 5], color: 'naranja' },
-              { from: [0, 5], to: [8, 5], color: 'verde', label: 'y' },
-              { from: [0, 0], to: [8, 0], color: 'verde' },
+              { from: [0, 0], to: [0, 4], color: 'naranja', label: 'x' },
+              { from: [6, 0], to: [6, 4], color: 'naranja' },
+              { from: [0, 4], to: [6, 4], color: 'verde', label: 'y' },
+              { from: [0, 0], to: [6, 0], color: 'verde' },
             ],
             alt: 'Rectángulo visto desde arriba con los lados verticales en naranja, que miden equis, y los horizontales en verde, que miden i griega.',
           }),

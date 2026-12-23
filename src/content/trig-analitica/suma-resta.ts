@@ -594,7 +594,7 @@ $$\tan(A \pm B) = \frac{\tan A \pm \tan B}{1 \mp \tan A\tan B}$$
           { label: r`$\sen a\cos 1 + \cos a\sen 1$`, expr: 'sin(a)*cos(1) + cos(a)*sin(1)', decimals: 3 },
           { label: r`$\sen a + \sen 1$`, expr: 'sin(a) + sin(1)', decimals: 3 },
         ],
-        prompt: r`La \azul{azul} y la \rojo{roja} nunca se separan; la gris solo las toca cuando $a = 0$.`,
+        prompt: r`La \azul{azul} y la \rojo{roja} nunca se separan; la gris solo coincide por completo con ellas cuando $a = 0$; con otros valores solo las cruza en algunos puntos.`,
       },
     },
 

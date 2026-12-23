@@ -79,7 +79,7 @@ function monomio(rng: Rng, level: Level): Problem {
       step(
         r`Antes de racionalizar, simplifica el radical del denominador: $${n} = ${c * c}\cdot ${T}$. Así el número por el que multiplicarás será más pequeño.`,
         r`\frac{${numL}}{${denL}} = \frac{${numL}}{${lead(b)}\sqrt{${c * c}\cdot ${T}}} = \frac{${numL}}{${lead(B)}\sqrt{${T}}}`,
-        { prompt: r`¿Qué coeficiente queda delante de $\sqrt{${T}}$ en el denominador?`, answer: ans.num(B) },
+        { prompt: r`Ya simplificada la raíz, ¿qué coeficiente queda delante de ella en el denominador?`, answer: ans.num(B) },
       ),
     );
   }
@@ -381,7 +381,7 @@ function conjugado(rng: Rng, level: Level): Problem {
     oracle: { kind: 'equiv', expr: `(${sumE(num)})/(${sumE(den)})` },
     seconds: level === 1 ? 90 : level === 2 ? 120 : 180,
     hints: [
-      r`Multiplica arriba y abajo por el conjugado del denominador, $${den2L}$.`,
+      r`Multiplica arriba y abajo por el conjugado del denominador: el mismo binomio con el signo de en medio cambiado.`,
       r`Abajo, $(A + B)(A - B) = A^{2} - B^{2}$ elimina las raíces; arriba, reparte con cuidado y simplifica.`,
     ],
     solution,
@@ -469,7 +469,7 @@ function multiplicador(rng: Rng, level: Level): Problem {
   return {
     variant: 'multiplicador',
     statement: r`Para racionalizar $\dfrac{${numerator}}{${denL}}$ se multiplica el numerador y el denominador por el mismo número. ¿Por cuál de estas fracciones (todas iguales a $1$) conviene multiplicar para que el denominador **no tenga radicales**?`,
-    answer: ans.choice([correct, ...wrong], 0),
+    answer: ans.choice([correct, ...wrong].map((x) => `$${x}$`), 0),
     seconds: 40,
     hints: [r`Piensa qué debe quedar en el denominador: un producto que no tenga raíces.`],
     solution: why,
@@ -499,7 +499,7 @@ un número **sin radicales**. Esa es la razón de multiplicar por el conjugado: 
           figure: numberline({
             range: [0, 2],
             points: [{ x: Math.SQRT1_2, label: r`\dfrac{1}{\sqrt{2}} = \dfrac{\sqrt{2}}{2} \approx 0.707`, color: 'azul' }],
-            alt: `Recta numérica de cero a dos con un punto marcado en aproximadamente cero coma siete cero siete, que representa tanto uno entre raíz de dos como raíz de dos entre dos.`,
+            alt: `Recta numérica de cero a dos con un punto marcado en aproximadamente cero punto siete cero siete, que representa tanto uno entre raíz de dos como raíz de dos entre dos.`,
           }),
           caption: r`Las dos expresiones valen lo mismo; solo cambia la forma.`,
         },

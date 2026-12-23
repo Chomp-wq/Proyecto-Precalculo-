@@ -371,7 +371,7 @@ La base \azul{b} va **abajo** y el argumento $a$ va **arriba**. En $x = 8$ puede
               { x: 8, y: Math.log(8) / Math.log(10), color: 'verde', label: r`0.903` },
             ],
             xLabel: 'x',
-            alt: `Tres curvas logarítmicas que cruzan el eje x en uno: la azul de base dos, la roja de base tres y la verde de base diez. Una recta punteada en x igual a ocho marca los valores tres, uno coma ochocientos noventa y tres, y cero coma novecientos tres.`,
+            alt: `Tres curvas logarítmicas que cruzan el eje x en uno: la azul de base dos, la roja de base tres y la verde de base diez. Una recta punteada en x igual a ocho marca los valores tres, uno punto ochocientos noventa y tres, y cero punto novecientos tres.`,
           }),
           caption: r`En $x = 8$: $\log_2 8 = \frac{\ln 8}{\ln 2} = 3$ (\azul{azul}), $\log_3 8 \approx 1.893$ (\rojo{roja}) y $\log_{10} 8 \approx 0.903$ (\verde{verde}). Cambiar de base solo reescala la curva.`,
         },
@@ -395,7 +395,7 @@ La base \azul{b} va **abajo** y el argumento $a$ va **arriba**. En $x = 8$ puede
         'Imagina que necesitas medir algo, pero tu regla solo trae centímetros y pulgadas. Si hace falta otra unidad, conviertes. Con los logaritmos pasa lo mismo: tu calculadora solo tiene logaritmo en base diez y logaritmo natural. ' +
         'Para calcular un logaritmo en otra base, por ejemplo logaritmo base dos de diez, lo conviertes. Escribes el logaritmo natural del número, arriba, dividido entre el logaritmo natural de la base, abajo. ' +
         'El número que está dentro del logaritmo va arriba. La base va abajo. Da igual si usas el natural o el común, siempre que uses el mismo en los dos. ' +
-        'Tecleas, divides, y listo: el resultado es unas tres coma tres dos. Para saber si vas bien, piensa que dos al cubo es ocho y dos a la cuarta es dieciséis, así que el logaritmo base dos de diez debe estar entre tres y cuatro.',
+        'Tecleas, divides, y listo: el resultado es unas tres punto tres dos. Para saber si vas bien, piensa que dos al cubo es ocho y dos a la cuarta es dieciséis, así que el logaritmo base dos de diez debe estar entre tres y cuatro.',
       mnemonic: 'El argumento sube y la base baja: logaritmo del número entre logaritmo de la base.',
       selfTalk: '¿Cómo le explicarías a alguien, con tus palabras, qué número va arriba y cuál abajo al cambiar de base, y cómo comprobarías que tu resultado es razonable?',
     },

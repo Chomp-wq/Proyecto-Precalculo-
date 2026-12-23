@@ -152,7 +152,7 @@ function desarrollar(rng: Rng, level: Level): Problem {
     seconds: level === 1 ? 70 : level === 2 ? 100 : 130,
     hints: [
       r`Leyes: $\log(MN) = \log M + \log N$, $\log\frac{M}{N} = \log M - \log N$ y $\log\left(M^{k}\right) = k\log M$.`,
-      root > 1 ? r`Una raíz de índice $${root}$ es una potencia $\frac{1}{${root}}$.` : r`Los factores del denominador se restan; los del numerador se suman.`,
+      root > 1 ? r`Escribe la raíz como potencia con exponente fraccionario: el índice $${root}$ queda en el denominador.` : r`Los factores del denominador se restan; los del numerador se suman.`,
     ],
     solution: steps,
   };

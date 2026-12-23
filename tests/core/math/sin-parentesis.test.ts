@@ -52,7 +52,7 @@ describe('funciones sin paréntesis, como en el cuaderno', () => {
     ['ln x/x', '¿ln(x)/x o ln(x/x)?'],
     ['sen pi/2', '¿sen(pi)/2 o sen(pi/2)?'],
     ['sen 2(x+1)', '¿sen(2)(x+1) o sen(2(x+1))?'],
-    ['sen x 2', '¿sen(x)2 o sen(x2)?'],
+    ['sen x 2', '¿sen(x)·2 o sen(x·2)?'],
   ])('%s es ambiguo: muestra las dos lecturas', (input, both) => {
     const r = tryParse(input);
     expect(r.ok).toBe(false);

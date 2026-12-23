@@ -319,7 +319,7 @@ export default defineTopic({
     intro: r`Antes de buscar los ceros de un polinomio conviene saber cuántos puede haber y dónde. La **regla de los signos de Descartes** acota cuántos ceros positivos y negativos tiene, solo contando cuántas veces cambia el signo de los coeficientes. El **teorema de las cotas** te da un intervalo $[a, b]$ fuera del cual no hay ceros reales, así que no pierdes tiempo buscando donde no hay.`,
 
     visual: {
-      text: r`Para $P(x) = x^{3} - 2x^{2} - 5x + 6$, los signos de los coeficientes son $+,\ -,\ -,\ +$: hay \rojo{dos cambios}, así que $P$ tiene $2$ o $0$ ceros positivos (en realidad tiene $1$ y $3$). Al cambiar $x$ por $-x$ queda $P(-x) = -x^{3} - 2x^{2} + 5x + 6$, con signos $-,\ -,\ +,\ +$: \rojo{un solo cambio}, así que hay exactamente $1$ cero negativo (es $-2$).
+      text: r`Para $P(x) = x^{3} - 2x^{2} - 5x + 6$, los signos de los coeficientes son $+,\ -,\ -,\ +$: hay \rojo{dos cambios}, así que $P$ tiene $2$ o $0$ ceros positivos (en realidad son dos: $1$ y $3$). Al cambiar $x$ por $-x$ queda $P(-x) = -x^{3} - 2x^{2} + 5x + 6$, con signos $-,\ -,\ +,\ +$: \rojo{un solo cambio}, así que hay exactamente $1$ cero negativo (es $-2$).
 
 La segunda tabla muestra dos divisiones sintéticas. Entre $x - 4$ la fila de abajo no tiene negativos: \verde{$4$ es cota superior}. Entre $x + 3$ la fila de abajo alterna $+,\ -,\ +,\ -$: \naranja{$-3$ es cota inferior}. En la gráfica, todos los ceros quedan entre las dos rectas punteadas.`,
       figures: [
@@ -373,7 +373,7 @@ La segunda tabla muestra dos divisiones sintéticas. Entre $x - 4$ la fila de ab
         'Antes de buscar los ceros de un polinomio, vale la pena preguntar cuántos puede haber. La regla de Descartes responde con un truco muy simple: cuenta cuántas veces cambia el signo de los coeficientes, leyendo de izquierda a derecha. Los coeficientes que valen cero se ignoran. ' +
         'Ese número de cambios es el máximo de ceros positivos. Y el número real de ceros positivos puede ser ese, o dos menos, o cuatro menos, siempre bajando de dos en dos, hasta llegar a cero o a uno. ' +
         'Para los ceros negativos haces lo mismo, pero con el polinomio evaluado en menos equis. Ahí cambian de signo solo los términos de exponente impar. ' +
-        'Luego están las cotas. Divides sintéticamente entre equis menos un número positivo. Si abajo no sale ningún número negativo, ese número es una cota superior: no hay ceros más grandes. ' +
+        'Luego están las cotas. Con el coeficiente principal positivo, divides sintéticamente entre equis menos un número positivo. Si abajo no sale ningún número negativo, ese número es una cota superior: no hay ceros más grandes. ' +
         'Con un número negativo, si abajo los signos se van alternando, es una cota inferior. Así sabes en qué tramo buscar.',
       mnemonic: 'Cuenta los cambios, baja de dos en dos.',
       selfTalk: 'Explica en voz alta por qué, para contar ceros negativos, se cambia equis por menos equis y por qué el resultado baja de dos en dos.',
@@ -401,7 +401,7 @@ La segunda tabla muestra dos divisiones sintéticas. Entre $x - 4$ la fila de ab
     },
 
     kinesthetic: {
-      activity: r`Con el deslizador $c$ divide en tu mente $P(x) = x^{3} - 2x^{2} - 5x + 6$ entre $x - c$: los cuatro números de la fila de abajo se muestran a la derecha. 1) Con $c$ positivo, busca el menor entero para el que los cuatro números sean $0$ o positivos y observa dónde queda la recta punteada respecto a los ceros. 2) Con $c$ negativo, busca el entero más cercano a cero para el que los signos alternen. 3) Después, en papel, haz el mismo experimento con $x^{3} + 2x^{2} - 4x - 8$: primero predice con Descartes cuántos ceros positivos y negativos puede tener, y comprueba con la gráfica.`,
+      activity: r`Con el deslizador $c$ divide en tu mente $P(x) = x^{3} - 2x^{2} - 5x + 6$ entre $x - c$: los cuatro números de la fila de abajo se muestran a la derecha. 1) Con $c$ positivo, busca el menor entero para el que los cuatro números sean $0$ o positivos y observa dónde queda la recta punteada respecto a los ceros. 2) Con $c$ negativo, busca el entero más cercano a cero para el que los signos alternen. 3) Después, en papel, haz el mismo experimento con $x^{3} + 2x^{2} - 4x - 8$: primero predice con Descartes cuántos ceros positivos y negativos puede tener, y compruébalo hallando los ceros (agrupa términos).`,
       explore: {
         params: [{ name: 'c', label: 'c', min: -5, max: 5, step: 1, value: 1 }],
         graph: graph({

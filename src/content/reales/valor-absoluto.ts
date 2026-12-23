@@ -680,7 +680,7 @@ La distancia entre dos números reales $a$ y $b$ es $d(a, b) = |a - b|$.
     },
 
     kinesthetic: {
-      activity: r`Mueve los deslizadores $a$ y $b$ para colocar los dos puntos en la recta numérica y observa las lecturas. **Predice** antes de cada movimiento. Haz esto: 1) pon $a = -4$ y $b = 4$ y compara $|a|$ con $|b|$; 2) deja $a$ fijo y mueve $b$ hasta que la distancia $|a - b|$ valga $7$: ¿cuántas posiciones de $b$ lo logran?; 3) intercambia los valores de $a$ y $b$: ¿cambia la distancia?; 4) busca dos números **negativos** con distancia $3$. ¿Qué observas sobre $|a - b|$ y $|b - a|$?`,
+      activity: r`Mueve los deslizadores $a$ y $b$ para colocar los dos puntos en la recta numérica y observa las lecturas. **Predice** antes de cada movimiento. Haz esto: 1) pon $a = -4$ y $b = 4$ y compara $|a|$ con $|b|$; 2) deja $a$ fijo y mueve $b$ hasta que la distancia $|a - b|$ valga $4$: ¿cuántas posiciones de $b$ lo logran?; 3) intercambia los valores de $a$ y $b$: ¿cambia la distancia?; 4) busca dos números **negativos** con distancia $3$. ¿Qué observas sobre $|a - b|$ y $|b - a|$?`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: -8, max: 8, step: 1, value: -3 },

@@ -414,7 +414,7 @@ La tabla resume las tres escalas del tema; en todas aparece el mismo logaritmo d
 
     auditory: {
       script:
-        'Imagina que tienes que comparar el ruido de un susurro con el de un avión despegando. El avión tiene billones de veces más intensidad. Con números tan distintos, es incómodo trabajar. Por eso se usan escalas logarítmicas: en vez de la cantidad, se reporta su logaritmo, que cuenta cuántas veces se multiplicó por diez. ' +
+        'Imagina que tienes que comparar el ruido de un susurro con el de un avión despegando. El avión tiene miles de millones de veces más intensidad. Con números tan distintos, es incómodo trabajar. Por eso se usan escalas logarítmicas: en vez de la cantidad, se reporta su logaritmo, que cuenta cuántas veces se multiplicó por diez. ' +
         'La clave es esta: subir un punto en la escala significa multiplicar la cantidad por diez. Subir dos puntos significa multiplicar por cien. ' +
         'En la escala de Richter, la magnitud es el logaritmo de la intensidad dividida entre una intensidad de referencia. Un sismo de magnitud siete es diez veces más intenso que uno de magnitud seis. ' +
         'En el pe hache, se usa el logaritmo de la concentración de iones de hidrógeno, pero con signo negativo. Por eso, a más ácido, menor pe hache. ' +
@@ -452,7 +452,7 @@ La tabla resume las tres escalas del tema; en todas aparece el mismo logaritmo d
     },
 
     kinesthetic: {
-      activity: r`Antes de mover nada, **predice**: si la magnitud de un sismo sube de $a$ a $b$, ¿cuántas veces aumenta la intensidad? Usa los deslizadores $a$ y $b$ (dos magnitudes) para colocar los puntos \rojo{rojo} y \morado{morado} sobre la curva $I/I_0 = 10^{M}$. 1) Pon $a = 2$ y $b = 3$ y lee la lectura «veces mayor». 2) Sube $b$ a $4$ y luego a $5$: observa cómo la intensidad se dispara aunque la magnitud sube poco. 3) Deja $b - a = 1$ y cambia $a$: ¿el factor cambia? 4) Prueba $b - a = 0.5$. Anota cuál es la regla que descubriste.`,
+      activity: r`Antes de mover nada, **predice**: si la magnitud de un sismo sube de $a$ a $b$, ¿cuántas veces aumenta la intensidad? Usa los deslizadores $a$ y $b$ (dos magnitudes) para colocar los puntos \rojo{rojo} y \morado{morado} sobre la curva $I/I_0 = 10^{M}$. 1) Pon $a = 2$ y $b = 3$ y lee la lectura «veces mayor». 2) Sube $b$ a $3.5$ y luego a $4$: observa cómo la intensidad se dispara aunque la magnitud sube poco. 3) Deja $b - a = 1$ y cambia $a$: ¿el factor cambia? 4) Prueba $b - a = 0.5$. Anota cuál es la regla que descubriste.`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: 1, max: 4, step: 0.5, value: 2 },

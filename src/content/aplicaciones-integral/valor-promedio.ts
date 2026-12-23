@@ -93,7 +93,7 @@ function avgCore(f: Poly, a: number, b: number, v: string, name: string, unit = 
     if (!val.equals(avg)) traps.push({ answer: val.toExpr(), message });
   };
   if (len !== 1) push(I, r`Esa es la integral (el área), no el valor promedio. Falta dividir entre la longitud del intervalo, $b - a = ${len}$.`);
-  if (f.degree >= 2) push(f.eval(a).add(f.eval(b)).div(2), r`Promediaste solo los valores en los extremos. Eso no es el valor promedio (solo coincide si $f$ es una recta): hay que integrar.`);
+  if (f.degree >= 2) push(f.eval(a).add(f.eval(b)).div(2), r`Promediaste solo los valores en los extremos. Eso no es el valor promedio (con una recta coinciden, pero en general no): hay que integrar.`);
   if (a !== 0 && b !== 0) push(I.div(b), r`Dividiste entre $b$ en lugar de entre la longitud del intervalo $b - a = ${len}$.`);
   return { I, len, avg, steps, traps };
 }
@@ -747,8 +747,8 @@ $$f(c) = f_{\text{prom}}, \qquad\text{es decir,}\qquad \int_a^b f(x)\,\dd x = f(
 
 **Notas.**
 
-- El promedio de los valores en los extremos, $\frac{f(a) + f(b)}{2}$, solo coincide con $f_{\text{prom}}$ cuando $f$ es lineal.
-- El número $c$ del teorema puede no ser único; para una recta es el punto medio $\frac{a + b}{2}$.
+- El promedio de los valores en los extremos, $\frac{f(a) + f(b)}{2}$, siempre coincide con $f_{\text{prom}}$ cuando $f$ es lineal, pero en general no.
+- El número $c$ del teorema puede no ser único; para una recta no horizontal es el punto medio $\frac{a + b}{2}$.
 - Es lineal: $\left( kf + n \right)_{\text{prom}} = k\,f_{\text{prom}} + n$, y si $[a, b]$ se parte en $[a, m]$ y $[m, b]$, el promedio total es el promedio de los dos promedios **ponderado por la longitud** de cada tramo.`,
       terms: [
         { term: 'Valor promedio', def: r`$f_{\text{prom}} = \frac{1}{b - a}\int_a^b f(x)\,\dd x$: altura del rectángulo de base $b - a$ con la misma área que la región bajo $f$.` },
@@ -791,7 +791,7 @@ $$f(c) = f_{\text{prom}}, \qquad\text{es decir,}\qquad \int_a^b f(x)\,\dd x = f(
       {
         wrong: r`Promedio de $f(x) = x^{2}$ en $[0, 3]$: $\frac{f(0) + f(3)}{2} = \frac{9}{2}$`,
         right: r`$\frac{1}{3}\int_0^3 x^{2}\,\dd x = \frac{1}{3}\cdot 9 = 3$`,
-        why: r`Promediar solo los extremos ignora todos los valores intermedios. Solo funciona con rectas. El promedio de verdad requiere la integral.`,
+        why: r`Promediar solo los extremos ignora todos los valores intermedios. Con una recta siempre acierta, pero en general no: el promedio requiere la integral.`,
       },
       {
         wrong: r`$f_{\text{prom}} = \int_1^4 f(x)\,\dd x$ (olvidar dividir) o $\frac{1}{4}\int_1^4 f(x)\,\dd x$ (dividir entre $b$)`,

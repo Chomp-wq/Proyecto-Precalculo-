@@ -30,6 +30,7 @@
 /* Con la letra ampliada todo el teclado crece: se le da menos altura para que quepa lo demás. */
 :global(:root[data-font-size='large']) .keyboard { height: 280px; }
 :global(:root[data-font-size='xlarge']) .keyboard { height: 264px; }
+:global(:root[data-font-size='xlarge']) .action { font-size: 15.5px; }
 
 /* Teléfono en horizontal (en la práctica va a un lado: ver `problem.module.css`). */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -38,6 +39,9 @@
   .keyboard .tabs { flex-basis: 30px; }
   .keyboard .controls { flex-basis: 40px; }
   .keyboard .grid { gap: 4px; }
+  .keyboard .controls { gap: 4px; grid-template-columns: 1fr 1fr 1.1fr 2.4fr; }
+  .keyboard .withUndo { grid-template-columns: 1fr 1fr 1fr 1.1fr 2.4fr; }
+  .keyboard .action { font-size: 14px; letter-spacing: -0.2px; }
 }
 
 .tabs {
@@ -126,6 +130,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
+  padding: 0 2px;
+  white-space: nowrap;
   border: 0;
   border-radius: 10px;
   background: var(--primary);

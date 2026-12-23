@@ -1,5 +1,5 @@
 import { FlaskConical, Maximize2, Minus, Plus, Trash2, Undo2 } from 'lucide-react';
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MathField, MathInputProvider, MathKeyboardDock } from '@/content-ui/input';
 import { useMathInputState } from '@/content-ui/input/context';
@@ -10,10 +10,12 @@ import { Tex } from '@/content-ui/richtext';
 import type { SpaceSpec } from '@/core/types';
 import { Button, Card, Screen, SegmentedControl, TopBar, cx } from '@/ui';
 import { useEngine, useSnapshot } from '../engine';
+// El mismo acomodo que los ejercicios: en horizontal, el teclado a toda la altura, a la derecha.
+import p from '../problem/problem.module.css';
 import { studyBlock } from '../studyBlock';
 import { StudyBlocked } from '../StudyBlocked';
 import {
-  EXAMPLES, FN_COLORS, INDEP, MAX_FNS, NOTABLE_LABEL, PARAM_RANGE, SETTING_KEY, analyze, bindFn, clampView, defaultState,
+  EXAMPLES, FN_COLORS, INDEP, MAX_FNS, MAX_POINTS, NOTABLE_LABEL, PARAM_RANGE, SETTING_KEY, analyze, bindFn, clampView, defaultState,
   derivatives, defaultTools, exactArea, fitY, fmt, fmtPi, limitInfo, limitVerdict, newFn, parseLimitPoint, snapSlider, notablePoints, paramNames, parseNumber, resolveParams,
   riemannRects, riemannSum, sanitizeState, serializeState, unknownNames, valueTable, withParams,
   type Derivative, type LabMode, type LabState, type LabTools, type RiemannMethod, type View,
@@ -113,7 +115,11 @@ export function LabScreen() {
       </Screen>
     );
   }
-  return <LabBody />;
+  return (
+    <MathInputProvider>
+      <LabBody />
+    </MathInputProvider>
+  );
 }
 
 function LabBody() {
@@ -155,7 +161,9 @@ function LabBody() {
   const paramKey = JSON.stringify(params);
   const unknown = useMemo(() => unknownNames({ mode, fns }), [mode, fns]);
 
-  const plotH = usePlotHeight();
+  const typing = !!useMathInputState().active;
+  const stageRef = useRef<HTMLDivElement>(null);
+  const { height: plotH, room, sideways } = usePlotSize(stageRef, typing);
   const view$ = useDeferredValue(view);
 
   /* ------------------------------ curvas ------------------------------ */
@@ -347,18 +355,23 @@ function LabBody() {
   const tapText = tap ? `${tap.onCurve ? 'Punto en la curva' : 'Posición'}: (${fmt(tap.x, 3)}, ${fmt(tap.y, 3)})` : 'Toca la gráfica para leer coordenadas.';
 
   return (
-    <MathInputProvider>
+    <div className={p.layout}>
+      <div className={p.main}>
       <Screen
         top={<TopBar title="Laboratorio" onBack={() => navigate(-1)} />}
-        bottom={<MathKeyboardDock doneLabel="Listo" />}
-        className={s.content}
+        className={cx(s.content, typing ? s.typing : s.split)}
       >
-        <Stage free={mode === 'surface'}>
+        <Stage ref={stageRef} free={mode === 'surface' && !typing} layout={`${room} ${plotH}`}>
           {mode === 'surface' ? (
-            spaceSpec ? <SpaceView spec={spaceSpec} /> : <div className={s.placeholder} style={{ height: plotH }}>Escribe z = f(x, y) para ver la superficie.</div>
+            spaceSpec ? (
+              // La vista 3D mide de alto 0.92 veces su ancho: se angosta para que quepa (y, al escribir, con el campo).
+              <div className={s.spaceFit} style={room && (typing || sideways) ? { maxWidth: Math.max(90, Math.round((room - (typing ? 90 : 76)) / 0.92)) } : undefined}>
+                <SpaceView spec={spaceSpec} />
+              </div>
+            ) : <div className={s.placeholder} style={{ height: plotH }}>Escribe z = f(x, y) para ver la superficie.</div>
           ) : (
             <div className={s.plotBox}>
-              <PlotArea
+              <PlotView
                 view={view}
                 onView={setView}
                 height={plotH}
@@ -385,6 +398,7 @@ function LabBody() {
           )}
         </Stage>
 
+        <div className={s.rest}>
         {undo && (
           <div className={s.undo} role="status">
             <span>{undo.label}</span>
@@ -555,61 +569,85 @@ function LabBody() {
           </p>
           <Button variant="ghost" onClick={() => navigate('/formulario')}>Abrir el formulario</Button>
         </Card>
+        </div>
       </Screen>
-    </MathInputProvider>
+      </div>
+      <MathKeyboardDock doneLabel="Listo" />
+    </div>
   );
 }
 
-/** Zona fija de la gráfica: se queda arriba al desplazar y se hace más baja con el teclado abierto. */
-function Stage({ children, free }: { children: ReactNode; free?: boolean }) {
+/** Zona fija de la gráfica: se queda arriba al desplazar y, con el teclado abierto, deja el campo a la vista. */
+function Stage({ children, free, layout, ref }: { children: ReactNode; free?: boolean; layout: string; ref: Ref<HTMLDivElement> }) {
   const { active } = useMathInputState();
-  const ref = useRef<HTMLDivElement>(null);
   const activeId = active?.id;
-  // Al abrir el teclado deja el campo a la vista: entre la gráfica fija y el teclado.
+  // Al abrir el teclado (o cambiar de campo, o girar el teléfono) el campo queda bajo la gráfica fija y a la vista.
   useEffect(() => {
     if (!activeId) return;
     const t = setTimeout(() => {
       const el = document.querySelector<HTMLElement>('[data-math-field]:focus');
       const main = el?.closest('main');
-      const dock = document.querySelector<HTMLElement>('[data-math-dock]');
-      if (!el || !main || !dock) return;
-      const row = el.closest<HTMLElement>('[data-fnrow]') ?? el;
-      const top = (free ? main.getBoundingClientRect().top : (ref.current?.getBoundingClientRect().bottom ?? 0)) + 6;
-      const bottom = dock.getBoundingClientRect().top - 6;
-      const r = row.getBoundingClientRect();
+      const stage = main?.querySelector<HTMLElement>('[data-lab-stage]');
+      if (!el || !main || !stage) return;
+      const box = main.getBoundingClientRect();
+      const top = (free ? box.top : box.top + stage.getBoundingClientRect().height) + 4;
+      const bottom = box.bottom - 4;
+      // La fila completa de la función si cabe (x(t) e y(t) juntas); si no, solo el campo activo.
+      let r = (el.closest<HTMLElement>('[data-fnrow]') ?? el).getBoundingClientRect();
+      if (r.height > bottom - top) r = (el.closest<HTMLElement>('[data-math-wrap]') ?? el).getBoundingClientRect();
       // Con letra grande (zoom) las medidas en pantalla no son las del desplazamiento.
-      const k = main.offsetWidth ? main.getBoundingClientRect().width / main.offsetWidth : 1;
+      const k = main.offsetWidth ? box.width / main.offsetWidth : 1;
       if (r.bottom > bottom) main.scrollTop += (r.bottom - bottom) / k;
       else if (r.top < top) main.scrollTop -= (top - r.top) / k;
-    }, 320);
+    }, 320); // después de la animación del teclado
     return () => clearTimeout(t);
-  }, [activeId, free]);
+  }, [activeId, free, layout]);
   return (
-    <div ref={ref} className={cx(s.stage, free && s.stageFree, active && s.stageKb)}>
+    <div ref={ref} data-lab-stage="" className={cx(s.stage, free && s.stageFree, active && s.stageKb)}>
       {children}
     </div>
   );
 }
 
-/** Con el teclado abierto la gráfica se hace más baja (y sigue midiendo bien los toques). */
-function PlotArea(props: ComponentProps<typeof PlotView>) {
-  const { active } = useMathInputState();
-  return <PlotView {...props} height={active ? Math.min(200, props.height) : props.height} />;
-}
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-/** Altura de la gráfica: deja sitio a lo demás en pantallas bajas o con letra grande. */
-function usePlotHeight(): number {
+/**
+ * Altura de la gráfica según el sitio que de verdad queda (`room`: la zona desplazable, sin la barra
+ * superior ni el teclado). Con el teclado abierto se reserva lugar para el campo en el que se escribe.
+ */
+function usePlotSize(stage: { current: HTMLElement | null }, typing: boolean): { height: number; room: number; sideways: boolean } {
   const measure = () => {
     const zoom = parseFloat(document.documentElement.style.zoom) || 1;
-    return Math.round(Math.min(280, Math.max(150, (window.innerHeight / zoom) * 0.48 - 56)));
+    return {
+      base: Math.round(clamp((window.innerHeight / zoom) * 0.48 - 56, 150, 280)),
+      room: stage.current?.closest('main')?.clientHeight ?? 0,
+      // La misma condición que la consulta de `lab.module.css` para el teléfono en horizontal.
+      sideways: window.innerWidth > window.innerHeight && window.innerHeight <= 500,
+    };
   };
-  const [h, setH] = useState(measure);
-  useEffect(() => {
-    const on = () => setH(measure());
+  const [m, setM] = useState(measure);
+  useLayoutEffect(() => {
+    const on = () => setM((prev) => {
+      const next = measure();
+      return next.base === prev.base && next.room === prev.room && next.sideways === prev.sideways ? prev : next;
+    });
+    on();
     window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
-  return h;
+    const main = stage.current?.closest('main');
+    const ro = main && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(on) : null;
+    if (main) ro?.observe(main);
+    return () => {
+      window.removeEventListener('resize', on);
+      ro?.disconnect();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const { base, room, sideways } = m;
+  let height = base;
+  if (typing) {
+    const fits = room ? clamp(room - 90, 72, 200) : 200;
+    height = sideways ? fits : Math.min(base, fits);
+  } else if (sideways && room) height = clamp(room - 76, 110, 320);
+  return { height, room, sideways };
 }
 
 /* ====================================================================== */
@@ -722,6 +760,9 @@ function ToolPanel(p: ToolPanelProps) {
             ))}
           </ul>
         )}
+        {tools.points && p.notables.length === MAX_POINTS && (
+          <p className={s.muted}>Puede haber más: se marcan hasta {MAX_POINTS}, los más cercanos al centro. Acerca la gráfica para verlos todos.</p>
+        )}
         <p className={s.muted}>□ cero · ▲ máximo · ▼ mínimo · ◆ inflexión. Se buscan en lo que ves en pantalla.</p>
       </div>
     );
@@ -738,6 +779,7 @@ function ToolPanel(p: ToolPanelProps) {
           onChange={(v) => p.setTabStep(Number(v))}
           label="Paso entre valores"
         />
+        <div className={s.tableScroll}>
         <table className={s.table} data-testid="lab-table">
           <thead><tr><th scope="col">x</th><th scope="col">f(x)</th><th scope="col">f′(x)</th></tr></thead>
           <tbody>
@@ -746,6 +788,7 @@ function ToolPanel(p: ToolPanelProps) {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     );
   }
@@ -765,6 +808,7 @@ function ToolPanel(p: ToolPanelProps) {
       </div>
       {info ? (
         <>
+          <div className={s.tableScroll}>
           <table className={s.table} data-testid="lab-limit">
             {Number.isFinite(info.at) ? (
               <>
@@ -786,6 +830,7 @@ function ToolPanel(p: ToolPanelProps) {
               </>
             )}
           </table>
+          </div>
           <p className={s.verdict} role="status">{limitVerdict(info)}</p>
           <p className={s.muted}>
             {Number.isFinite(info.at) ? 'Izquierda: x se acerca por abajo. Derecha: por arriba.' : `x crece sin parar hacia ${info.at > 0 ? '∞' : '−∞'}.`}

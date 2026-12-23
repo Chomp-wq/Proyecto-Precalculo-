@@ -591,7 +591,7 @@ $$\left|R_{n}(x)\right| \le \frac{M}{(n+1)!}\,|x - a|^{n+1}.$$
 
 **Notas.**
 
-- Para $\sen$ y $\cos$ (y sus versiones $\sen(kx)$, $\cos(kx)$, con $M = k^{n+1}$) se toma $M = 1$ en la versión sencilla, porque nunca superan $1$ en valor absoluto.
+- Para $\sen x$ y $\cos x$ se toma $M = 1$, porque sus derivadas nunca superan $1$ en valor absoluto; para $\sen(kx)$ y $\cos(kx)$ con $k > 0$ se toma $M = k^{n+1}$.
 - La derivada que se acota es la de orden $n + 1$, no la de orden $n$.
 - Si la aproximación viene de una serie alternante con términos decrecientes, el error también está acotado por el primer término omitido.
 - El polinomio es exacto en $a$ ($T_{n}(a) = f(a)$) y su calidad empeora al alejarse del centro.`,

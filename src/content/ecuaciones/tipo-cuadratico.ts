@@ -467,12 +467,12 @@ La tabla resume el camino: cambiar de variable, resolver la cuadrática y deshac
     },
 
     kinesthetic: {
-      activity: r`La curva es $y = (x^2 - 1)(x^2 - a) = x^4 - (1 + a)x^2 + a$. Mueve $a$ y cuenta en cuántos puntos corta la curva al eje horizontal (los puntos \verde{verdes} son $x = \pm\sqrt{a}$). **Predice** antes de mover: ¿qué pasa con $a = 1$? ¿Y con $a = 0$? Después consigue exactamente cuatro cruces distintos y escribe cuáles son las dos soluciones de $u$ en $u^2 - (1 + a)u + a = 0$. ¿Se puede conseguir una curva que no cruce el eje? Piensa qué signo debería tener $u$ y cuál es el menor valor posible de $a$ en el deslizador.`,
+      activity: r`La curva es $y = (x^2 - 1)(x^2 - a) = x^4 - (1 + a)x^2 + a$. Mueve $a$ y cuenta en cuántos puntos corta la curva al eje horizontal (los puntos \naranja{naranjas} son $x = \pm\sqrt{a}$). **Predice** antes de mover: ¿qué pasa con $a = 1$? ¿Y con $a = 0$? Después consigue exactamente cuatro cruces distintos y escribe cuáles son las dos soluciones de $u$ en $u^2 - (1 + a)u + a = 0$. ¿Se puede conseguir una curva que no cruce el eje? Piensa en las soluciones que vienen de $u = 1$.`,
       explore: {
         params: [{ name: 'a', label: r`a`, min: 0, max: 9, step: 1, value: 4 }],
         graph: graph({
           x: [-3.5, 3.5],
-          y: [-12, 20],
+          y: [-18, 20],
           fns: [{ expr: '(x^2 - 1)*(x^2 - a)', color: 'azul' }],
           points: [
             { x: 1, y: 0, color: 'verde' },

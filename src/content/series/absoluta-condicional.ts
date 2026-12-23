@@ -491,7 +491,7 @@ Esta serie converge **solo** porque los signos cancelan; sin ellos diverge. Eso 
               ];
             }).flat(),
             xLabel: 'N',
-            alt: `Sumas parciales de dos series. Los puntos rojos, de la serie sin signos de uno entre n, suben sin detenerse hasta pasar de tres. Los puntos azules, de la serie con signos alternados, se estabilizan cerca de cero coma seis nueve tres, marcado con una recta verde punteada.`,
+            alt: `Sumas parciales de dos series. Los puntos rojos, de la serie sin signos de uno entre n, suben sin detenerse hasta pasar de tres. Los puntos azules, de la serie con signos alternados, se estabilizan cerca de cero punto seis nueve tres, marcado con una recta verde punteada.`,
           }),
           caption: r`Sin signos (\rojo{rojo}) la suma crece sin límite; con signos alternados (\azul{azul}) se estabiliza cerca de \verde{$\ln 2$}.`,
         },
@@ -539,7 +539,7 @@ Esta serie converge **solo** porque los signos cancelan; sin ellos diverge. Eso 
     },
 
     kinesthetic: {
-      activity: r`Mueve $p$ y compara dos lecturas: la suma de los primeros $12$ términos **sin signos**, $\sum \frac{1}{n^{p}}$, y **con signos alternados**, $\sum \frac{(-1)^{n+1}}{n^{p}}$. **Predice** primero: ¿para $p = 2$ las dos sumas serán parecidas o muy distintas? ¿Y para $p = 1$? Después busca el valor de $p$ en el que la diferencia entre ambas se vuelve pequeña. Anota con qué valores de $p$ la serie sin signos converge (la lectura se estabiliza al aumentar los términos) y con cuáles solo converge la serie con signos.`,
+      activity: r`Mueve $p$ y compara las sumas **sin signos**, $\sum \frac{1}{n^{p}}$, y **con signos alternados**, $\sum \frac{(-1)^{n+1}}{n^{p}}$, con $6$ y con $12$ términos. **Predice** primero: para $p = 2$, ¿cuál de las dos sumas será mayor? ¿Y cuál cambiará más al pasar de $6$ a $12$ términos cuando $p = 1$? Después comprueba con las lecturas y, usando lo que sabes de la serie $p$, anota con qué valores de $p$ converge la serie sin signos y con cuáles solo converge la serie con signos.`,
       explore: {
         params: [{ name: 'p', label: 'p', min: 0.5, max: 3, step: 0.5, value: 1 }],
         graph: graph({
@@ -551,14 +551,20 @@ Esta serie converge **solo** porque los signos cancelan; sin ellos diverge. Eso 
           alt: `Puntos azules que representan el tamaño de cada término, uno entre n elevado a p, para n de uno a ocho, sobre una curva punteada decreciente.`,
         }),
         readouts: [
+          { label: r`Suma de $6$ términos sin signos`, expr: Array.from({ length: 6 }, (_, k) => `1/${k + 1}^p`).join(' + '), decimals: 3 },
           { label: r`Suma de $12$ términos sin signos`, expr: Array.from({ length: 12 }, (_, k) => `1/${k + 1}^p`).join(' + '), decimals: 3 },
+          {
+            label: r`Suma de $6$ términos con signos`,
+            expr: Array.from({ length: 6 }, (_, k) => `${k % 2 === 0 ? '+' : '-'} 1/${k + 1}^p`).join(' '),
+            decimals: 3,
+          },
           {
             label: r`Suma de $12$ términos con signos`,
             expr: Array.from({ length: 12 }, (_, k) => `${k % 2 === 0 ? '+' : '-'} 1/${k + 1}^p`).join(' '),
             decimals: 3,
           },
         ],
-        prompt: r`Para $p \le 1$ la suma **sin signos** sigue creciendo al añadir términos, pero la **con signos** se estabiliza: convergencia condicional. Para $p > 1$ ambas se parecen: convergencia absoluta.`,
+        prompt: r`Para $p \le 1$ la suma **sin signos** sigue creciendo al añadir términos, pero la **con signos** se estabiliza: convergencia condicional. Para $p > 1$ las dos se estabilizan, aunque en valores distintos: convergencia absoluta.`,
       },
     },
 

@@ -404,7 +404,7 @@ Si $a \neq 1$ en $ax^2 + bx + c = 0$, primero divide toda la ecuación entre $a$
     },
 
     kinesthetic: {
-      activity: r`Explora la ecuación $(x - h)^2 = k$ con los deslizadores $h$ y $k$. Las soluciones son $x = h \pm \sqrt{k}$ y aparecen como los puntos \rojo{rojos} donde la parábola corta el eje. **Predice** antes de mover: si $h = 2$ y $k = 9$, ¿dónde estarán los puntos? Compruébalo. Luego haz tres experimentos: 1) pon $k = 0$: ¿cuántas soluciones hay y por qué?; 2) cambia $h$ y observa que el punto medio de las dos soluciones siempre es $h$; 3) busca $h$ y $k$ para que las soluciones sean exactamente $x = -1$ y $x = 5$, y escribe la ecuación $(x - h)^2 = k$ que lograste. Por último, desarrolla esa ecuación y llévala a la forma $x^2 + bx + c = 0$.`,
+      activity: r`Explora la ecuación $(x - h)^2 = k$ con los deslizadores $h$ y $k$. Las soluciones son $x = h \pm \sqrt{k}$ y aparecen como los puntos \rojo{rojos} donde la parábola corta el eje. **Predice** antes de mover: si $h = 2$ y $k = 9$, ¿dónde estarán los puntos? Compruébalo. Luego haz tres experimentos: 1) pon $k = 0$: ¿cuántas soluciones hay y por qué?; 2) cambia $h$ y observa que el punto medio de las dos soluciones siempre es $h$; 3) busca $h$ y $k$ para que las soluciones sean exactamente $x = -3$ y $x = 1$, y escribe la ecuación $(x - h)^2 = k$ que lograste. Por último, desarrolla esa ecuación y llévala a la forma $x^2 + bx + c = 0$.`,
       explore: {
         params: [
           { name: 'h', label: 'h', min: -4, max: 4, step: 1, value: 1 },

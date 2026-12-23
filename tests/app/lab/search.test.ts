@@ -55,6 +55,11 @@ describe('buscador: búsquedas de estudiantes', () => {
       expect(searchTopics(q).slice(0, top).map((t) => t.id)).toContain(id);
     });
   }
+  it('«binomio de newton» es el teorema del binomio', () => {
+    expect(searchTopics('binomio de newton').slice(0, 3).map((t) => t.id)).toContain('sucesiones/binomio');
+    expect(searchTopics('Binomio de Newton')[0]?.id).toBe('sucesiones/binomio');
+  });
+
   it('lo que no existe no devuelve nada', () => {
     expect(searchTopics('zzzzqxw')).toEqual([]);
     expect(searchTopics('inecuaciones geologia')).toEqual([]);

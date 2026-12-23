@@ -507,7 +507,7 @@ Fíjate en que la curva cruza su asíntota horizontal \naranja{$y = 2$} en $x = 
           { label: r`Corte con el eje $x$: $x = z$`, expr: 'z', decimals: 0 },
           { label: r`Asíntota vertical móvil: $x = p$`, expr: 'p', decimals: 0 },
         ],
-        prompt: r`Las rectas \rojo{rojas} son las asíntotas verticales ($x = p$ y $x = 3$) y el punto \verde{verde} es el cero del numerador. Observa el signo de la curva a cada lado de ellos.`,
+        prompt: r`Las rectas \rojo{rojas} son las asíntotas verticales ($x = p$ y $x = 3$) y el punto \verde{verde} es el cero del numerador (si $z$ coincide con $p$ o con $3$, no hay corte con el eje $x$). Observa el signo de la curva a cada lado de ellos.`,
       },
     },
 

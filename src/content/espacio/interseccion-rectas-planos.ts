@@ -254,6 +254,7 @@ function anguloPlanos(rng: Rng, level: Level): Problem {
 
   return {
     variant: 'angulo-planos',
+    calc: level === 3,
     statement:
       level === 3
         ? r`Halla el ángulo agudo $\theta$ entre los planos $${planeTex(n1, d1)}$ y $${planeTex(n2, d2)}$. Da la respuesta en grados, redondeada a un decimal.`

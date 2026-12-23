@@ -110,7 +110,7 @@ function calcular(rng: Rng, level: Level): Problem {
     hints: [
       r`Compara el grado del numerador con el del denominador. ${level === 3 ? 'Si la función está factorizada, el coeficiente principal es el producto de los coeficientes de $x$ de todos los factores.' : 'Mira el término de mayor grado de cada uno.'}`,
       n < m
-        ? r`Si el denominador tiene mayor grado, la asíntota horizontal es $y = 0$.`
+        ? r`El denominador tiene mayor grado: piensa a qué número se acerca la fracción cuando $x$ es enorme.`
         : r`Si los grados son iguales, la asíntota es $y = \frac{\text{coef. principal del numerador}}{\text{coef. principal del denominador}}$.`,
     ],
     solution: [
@@ -342,7 +342,7 @@ La tabla resume los tres casos posibles.`,
     },
 
     kinesthetic: {
-      activity: r`En $f(x) = \dfrac{a x^{2} + 3}{b x^{2} + 2}$ mueve $a$ y $b$. 1) Antes de moverlos, predice la altura de la asíntota si $a = 4$ y $b = 2$; luego compruébalo. 2) Elige $a$ y $b$ para que la asíntota quede en $y = 3$, y luego en $y = -2$. 3) Pon $a = 0$: el numerador deja de tener $x^{2}$. ¿Qué grado tiene ahora y dónde queda la asíntota? ¿Coincide con la regla de los grados? 4) ¿Cruza la curva a la asíntota en algún punto? Búscalo.`,
+      activity: r`En $f(x) = \dfrac{a x^{2} + 3}{b x^{2} + 2}$ mueve $a$ y $b$. 1) Antes de moverlos, predice la altura de la asíntota si $a = 4$ y $b = 2$; luego compruébalo. 2) Elige $a$ y $b$ para que la asíntota quede en $y = 3$, y luego en $y = -2$. 3) Pon $a = 0$: el numerador deja de tener $x^{2}$. ¿Qué grado tiene ahora y dónde queda la asíntota? ¿Coincide con la regla de los grados? 4) ¿Toca la curva a la recta de la asíntota? Intenta resolver $f(x) = \frac{a}{b}$ y explica por qué casi nunca hay solución. ¿Qué pasa si $3b = 2a$?`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: -6, max: 6, step: 1, value: 4 },

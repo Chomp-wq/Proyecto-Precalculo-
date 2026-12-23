@@ -541,7 +541,7 @@ donde las primas son derivadas respecto a $t$.
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $k$ para recorrer la curva y mira cómo gira la tangente. 1) **Predice** en qué valor de $k$ la tangente quedará vertical y compruébalo: ¿cuánto vale entonces $\frac{dx}{dt}$? 2) Pon $a = 1$ y busca un valor de $k$ con pendiente exactamente $0.5$, usando la lectura de la pendiente. 3) Cambia $a$ y observa qué pasa con la pendiente en el mismo $k$. ¿Se anula $\frac{dy}{dt}$ para algún $k$ distinto de $0$?`,
+      activity: r`Mueve el deslizador $t$ para recorrer la curva y mira cómo gira la tangente. 1) **Predice**: ¿habrá algún valor de $t$ donde la tangente quede vertical? Recorre el deslizador mirando la lectura $\frac{dx}{dt}$ y explica por qué con su fórmula. 2) Pon $a = 1$ y busca un valor de $t$ con pendiente exactamente $0.5$, usando la lectura de la pendiente. 3) Cambia $a$ y observa qué pasa con la pendiente en el mismo $t$. ¿Se anula $\frac{dy}{dt}$ para algún $t$ distinto de $0$?`,
       explore: {
         params: [
           { name: 'k', label: r`t`, min: -1.5, max: 1.5, step: 0.25, value: 1 },
@@ -567,7 +567,7 @@ donde las primas son derivadas respecto a $t$.
           { label: r`$\dfrac{dy}{dt} = 2at$`, expr: '2*a*k', decimals: 2 },
           { label: r`Pendiente $\dfrac{dy}{dx}$`, expr: '2*a*k/(3*k^2 + 1)', decimals: 3 },
         ],
-        prompt: r`La curva es $x = t^{3} + t$, $y = at^{2}$. El punto \rojo{rojo} está en $t = k$ y el segmento \naranja{naranja} es su tangente. Observa que la pendiente es el cociente de las dos primeras lecturas.`,
+        prompt: r`La curva es $x = t^{3} + t$, $y = at^{2}$. El punto \rojo{rojo} marca el valor actual de $t$ y el segmento \naranja{naranja} es su tangente. Observa que la pendiente es el cociente de las dos primeras lecturas.`,
       },
     },
 

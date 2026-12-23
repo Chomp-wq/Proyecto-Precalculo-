@@ -544,7 +544,7 @@ En la recta numérica ves la regla completa: si $L$ cae en la zona \verde{verde}
             fns: [{ expr: '(x + 1)/(2x)', color: 'azul', domain: [1, 10], dashed: true }],
             points: Array.from({ length: 10 }, (_, i) => ({ x: i + 1, y: `(${i + 1} + 1)/(2*${i + 1})`, color: 'azul' as const })),
             xLabel: 'n',
-            alt: `Puntos azules de la razón entre términos consecutivos de n entre dos a la n: empiezan en uno y bajan hacia una recta verde en un medio, siempre por debajo de una recta roja punteada en uno.`,
+            alt: `Puntos azules de la razón entre términos consecutivos de n entre dos a la n: empiezan en uno y bajan hacia una recta verde en un medio, y desde el segundo quedan por debajo de una recta roja punteada en uno.`,
           }),
           caption: r`La razón \azul{$\frac{a_{n+1}}{a_n}$} se acerca a \verde{$L = \frac{1}{2}$}, menor que $1$: converge.`,
         },

@@ -324,7 +324,7 @@ export default defineTopic({
       text: r`La región es el rectángulo de bordes \azul{azules} $0 \le x \le 3$, $0 \le y \le 2$, con $f(x, y) = x^{2} - 2xy + 2y$. Los candidatos son de tres clases:
 
 - el punto crítico interior \rojo{rojo}, $(1, 1)$, con $f = \rojo{1}$;
-- el punto \verde{verde} a la mitad de un lado, $(2, 2)$, con $f = \verde{0}$;
+- el punto \verde{verde} sobre el lado de arriba, $(2, 2)$, con $f = \verde{0}$;
 - las esquinas \naranja{naranjas}.
 
 El máximo es $9$, en la esquina $(3, 0)$. El mínimo es $0$, y se alcanza en dos puntos: $(0, 0)$ y $(2, 2)$.`,

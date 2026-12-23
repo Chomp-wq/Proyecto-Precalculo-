@@ -592,7 +592,7 @@ En la segunda figura los puntos \rojo{rojos} saltan entre $1$ y $-1$ sin asentar
             hlines: [{ at: 2, color: 'verde', label: r`L = 2` }],
             areas: [{ expr: '2.2', expr2: '1.8', from: 0, to: 13, color: 'naranja' }],
             xLabel: 'n',
-            alt: 'Doce puntos azules que suben de uno coma cinco hacia dos. Una recta verde horizontal en dos y una franja naranja entre uno coma ocho y dos coma dos. Desde el quinto punto, todos quedan dentro de la franja.',
+            alt: 'Doce puntos azules que suben de uno punto cinco hacia dos. Una recta verde horizontal en dos y una franja naranja entre uno punto ocho y dos punto dos. Desde el quinto punto, todos quedan dentro de la franja.',
           }),
           caption: r`$a_n = \frac{2n + 1}{n + 1}$ se acerca a \verde{$L = 2$}: desde $n = 5$ todos los puntos están dentro de la franja \naranja{$2 \pm 0.2$}.`,
         },
@@ -649,7 +649,7 @@ En la segunda figura los puntos \rojo{rojos} saltan entre $1$ y $-1$ sin asentar
     },
 
     kinesthetic: {
-      activity: r`Usa los deslizadores para construir la sucesión $a_n = L + \frac{k}{n}$. Antes de mover cada uno, **predice** a dónde irán los puntos. 1) Cambia $k$ y comprueba que el límite no cambia, solo la rapidez con que los puntos se acercan. 2) Reduce la tolerancia $\varepsilon$ hasta $0.1$: ¿desde qué término todos los puntos caben en la franja? 3) Pon $k = 0$: ¿qué sucesión resulta? 4) Anota cómo se relaciona el tamaño de $k$ con el número de términos fuera de la franja.`,
+      activity: r`Usa los deslizadores para construir la sucesión $a_n = L + \frac{k}{n}$. Antes de mover cada uno, **predice** a dónde irán los puntos. 1) Cambia $k$ y comprueba que el límite no cambia, solo la rapidez con que los puntos se acercan. 2) Pon $k = 0.5$ y reduce la tolerancia $\varepsilon$ hasta $0.1$: ¿desde qué término todos los puntos caben en la franja? 3) Pon $k = 0$: ¿qué sucesión resulta? 4) Anota cómo se relaciona el tamaño de $k$ con el número de términos fuera de la franja.`,
       explore: {
         params: [
           { name: 'p', label: 'L', min: -2, max: 2, step: 0.5, value: 1 },

@@ -247,7 +247,7 @@ function exponencialPartes(rng: Rng, level: Level): Problem {
       hiTex: r`\infty`,
       lo: a,
       hi: 'inf',
-      answer: ans.exact(`exp(-${kk * a})/${kk}`),
+      answer: ans.exact(`e^(-${kk * a})/${kk}`),
       answerLatex: exTex,
       steps: [
         limitUp(String(a)),
@@ -450,11 +450,11 @@ function racional(rng: Rng, level: Level): Problem {
           kind === 'atan0'
             ? r`\lim_{t\to\infty}${cf(c)}\left[\arctan${frx("t", c)} - \arctan 0\right] = ${cf(c)}\left(\frac{\pi}{2} - 0\right)`
             : r`\lim_{t\to\infty}${cf(c)}\left[\arctan${frx("t", c)} - \arctan 1\right] = ${cf(c)}\left(\frac{\pi}{2} - \frac{\pi}{4}\right)`,
-          { prompt: r`¿A qué valor tiende $\arctan${frx("t", c)}$ cuando $t \to \infty$? (escribe pi/2)`, answer: ans.exact('pi/2') },
+          { prompt: r`¿A qué valor tiende $\arctan${frx("t", c)}$ cuando $t \to \infty$? (escribe π como pi)`, answer: ans.exact('pi/2') },
         ),
         step(r`La integral **converge**.`, r`\int_{${a}}^{\infty} \frac{\dd x}{${den}} = ${val}`),
       ],
-      hints: [r`Reconoce la forma $\frac{1}{x^{2} + c^{2}}$: su antiderivada es $\frac{1}{c}\arctan\frac{x}{c}$.`, r`$\arctan t \to \frac{\pi}{2}$ cuando $t \to \infty$.`],
+      hints: [r`Reconoce la forma $\frac{1}{x^{2} + c^{2}}$: su antiderivada es $\frac{1}{c}\arctan\frac{x}{c}$.`, r`Para el límite cuando $t \to \infty$, recuerda la asíntota horizontal de la gráfica del arco tangente.`],
       seconds: 130,
     };
     if (c === 1 && kind === 'atan0') i.steps[1] = step(r`El denominador es $x^{2} + 1$: su antiderivada es $\arctan x$.`, r`\int \frac{\dd x}{x^{2} + 1} = \arctan x`);
@@ -617,7 +617,7 @@ function dobleInfinito(rng: Rng, level: Level): Problem {
         step(
           r`La antiderivada es $${cf(c)}\arctan${frx("x", c)}$. Como $\arctan$ vale $\frac{\pi}{2}$ en $+\infty$ y $-\frac{\pi}{2}$ en $-\infty$, cada mitad converge a $\frac{\pi}{${2 * c}}$.`,
           r`\int_{0}^{\infty} \frac{\dd x}{${den}} = ${cfd(c)}\frac{\pi}{2} = \frac{\pi}{${2 * c}}, \qquad \int_{-\infty}^{0} \frac{\dd x}{${den}} = \frac{\pi}{${2 * c}}`,
-          { prompt: r`¿A qué valor tiende $\arctan x$ cuando $x \to -\infty$? (escribe -pi/2)`, answer: ans.exact('-pi/2') },
+          { prompt: r`¿A qué valor tiende $\arctan x$ cuando $x \to -\infty$? (escribe π como pi)`, answer: ans.exact('-pi/2') },
         ),
         step(r`Las dos mitades convergen, así que se suman. (El integrando es par: las dos mitades son iguales.)`, r`\int_{-\infty}^{\infty} \frac{\dd x}{${den}} = \frac{\pi}{${2 * c}} + \frac{\pi}{${2 * c}} = ${val}`),
       ],
@@ -628,7 +628,6 @@ function dobleInfinito(rng: Rng, level: Level): Problem {
     const k = rng.pick([1, 2, 3]);
     const a = rng.pick([0, 0, 1]);
     const kx = k === 1 ? 'x' : `${k}x`;
-    const exVal = a === 0 ? '' : k === 1 ? 'e' : `exp(${k})`;
     const valTex = a === 0 ? fmt.num(Frac.of(1, k)) : k === 1 ? 'e' : r`\frac{e^{${k}}}{${k}}`;
     i = {
       fTex: r`e^{${kx}}`,
@@ -637,7 +636,7 @@ function dobleInfinito(rng: Rng, level: Level): Problem {
       hiTex: String(a),
       lo: '-inf',
       hi: a,
-      answer: a === 0 ? ans.frac(1, k) : ans.exact(k === 1 ? 'e' : `exp(${k})/${k}`),
+      answer: a === 0 ? ans.frac(1, k) : ans.exact(k === 1 ? 'e' : `e^(${k})/${k}`),
       answerLatex: valTex,
       steps: [
         step(
@@ -655,7 +654,6 @@ function dobleInfinito(rng: Rng, level: Level): Problem {
       hints: [r`Reemplaza $-\infty$ por $t$ y haz $t \to -\infty$.`, r`$e^{kt} \to 0$ cuando $t \to -\infty$ si $k > 0$.`],
       seconds: 110,
     };
-    void exVal;
   } else if (kind === 'impar') {
     const c = rng.pick([1, 2, 3]);
     const cx = c === 1 ? 'x^{2}' : `${c}x^{2}`;
@@ -785,7 +783,7 @@ export default defineTopic({
     intro: r`¿Puede una región que se extiende sin fin tener área finita? A veces sí. Una **integral impropia de tipo 1** tiene un extremo infinito, y se define como el límite de integrales ordinarias: $\int_{a}^{\infty} f(x)\,\dd x = \lim_{t\to\infty}\int_{a}^{t} f(x)\,\dd x$. Si el límite existe y es finito, la integral **converge**; si no, **diverge**. La familia clave es $\int_{1}^{\infty} \frac{\dd x}{x^{p}}$, que converge justo cuando $p > 1$.`,
 
     visual: {
-      text: r`La gráfica \azul{azul} es $f(x) = \frac{1}{x^{2}}$. El área \azul{sombreada} desde $x = 1$ hasta $x = 8$ ya es casi $0.875$, y aunque la región se extiende sin fin, el área total se queda en $1$: $\int_{1}^{\infty} \frac{\dd x}{x^{2}} = \lim_{t\to\infty}\left(1 - \frac{1}{t}\right) = 1$. En cambio, \rojo{$\frac{1}{x}$} baja más despacio: su cola es tan gruesa que el área crece sin cota ($\ln t \to \infty$). El umbral entre una y otra es exactamente $p = 1$.`,
+      text: r`La gráfica \azul{azul} es $f(x) = \frac{1}{x^{2}}$. El área \azul{sombreada} desde $x = 1$ hasta $x = 8$ ya es $0.875$, y aunque la región se extiende sin fin, el área total se queda en $1$: $\int_{1}^{\infty} \frac{\dd x}{x^{2}} = \lim_{t\to\infty}\left(1 - \frac{1}{t}\right) = 1$. En cambio, \rojo{$\frac{1}{x}$} baja más despacio: su cola es tan gruesa que el área crece sin cota ($\ln t \to \infty$). El umbral entre una y otra es exactamente $p = 1$.`,
       figures: [
         {
           figure: graph({

@@ -505,7 +505,7 @@ La tabla de la tercera figura resume qué significa cada letra.`,
               { x: Math.log(2) / 0.2, y: 50, color: 'naranja', label: r`\text{mitad}` },
             ],
             xLabel: 't',
-            alt: `Dos curvas que parten del punto cero coma cien: la azul crece y la roja decae. En t igual a tres coma cuarenta y siete, la azul vale doscientos (se duplicó) y la roja vale cincuenta (se redujo a la mitad).`,
+            alt: `Dos curvas que parten del punto cero coma cien: la azul crece y la roja decae. En t igual a tres punto cuarenta y siete, la azul vale doscientos (se duplicó) y la roja vale cincuenta (se redujo a la mitad).`,
           }),
           caption: r`Con $k = 0.2$: crece hasta $200$ (duplicación) en $t = \frac{\ln 2}{0.2} \approx 3.47$; y decae hasta $50$ (mitad) en el mismo tiempo.`,
         },
@@ -520,7 +520,7 @@ La tabla de la tercera figura resume qué significa cada letra.`,
               { x: Math.log(2) / 0.1, y: 55, color: 'verde', label: r`55` },
             ],
             xLabel: 't',
-            alt: `Curva azul decreciente que parte de noventa grados y se acerca a la recta roja punteada de veinte grados sin tocarla. En t igual a seis coma noventa y tres vale cincuenta y cinco.`,
+            alt: `Curva azul decreciente que parte de noventa grados y se acerca a la recta roja punteada de veinte grados sin tocarla. En t igual a seis punto noventa y tres vale cincuenta y cinco.`,
           }),
           caption: r`Un café a $90^\circ$ en un cuarto a $20^\circ$ se acerca a $20^\circ$: la diferencia $T - T_s$ cae a la mitad cada $\frac{\ln 2}{k} \approx 6.9$ minutos.`,
         },
@@ -559,7 +559,7 @@ La tabla de la tercera figura resume qué significa cada letra.`,
 **Procedimiento.**
 
 1. Identifica el modelo y escribe los datos: $P_0$ (o $A_0$, $T_0$), $k$ o $h$, $T_s$.
-2. Si falta $k$, úsala con un dato adicional: sustituye y resuelve $e^{kt_1} = \frac{P_1}{P_0}$, de donde $k = \frac{1}{t_1}\ln\frac{P_1}{P_0}$. Guarda $k$ sin redondear.
+2. Si falta $k$, calcúlala con un dato adicional: sustituye y resuelve $e^{kt_1} = \frac{P_1}{P_0}$, de donde $k = \frac{1}{t_1}\ln\frac{P_1}{P_0}$. Guarda $k$ sin redondear.
 3. Para hallar un **valor**, sustituye $t$ y evalúa.
 4. Para hallar un **tiempo**, aísla la exponencial, toma $\ln$ en ambos lados y despeja $t$: por ejemplo, $P_0e^{kt} = Q \Rightarrow t = \frac{1}{k}\ln\frac{Q}{P_0}$.
 

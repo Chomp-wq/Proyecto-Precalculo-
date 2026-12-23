@@ -140,7 +140,7 @@ function plantear(rng: Rng, level: Level): Problem {
   const part = level === 1 ? PARTS[0]! : rng.pick(PARTS);
   const where =
     s.kind === 'entre'
-      ? r`Las dos superficies se cortan donde $r^{2} = ${2 * s.R * s.R} - r^{2}$.`
+      ? 'Las dos superficies se cortan donde el piso y el techo valen lo mismo: iguala sus expresiones en $r$.'
       : s.kind === 'cilindro'
         ? r`La sombra es el disco que delimita el cilindro.`
         : r`La sombra llega hasta donde las dos superficies se cortan.`;
@@ -154,7 +154,7 @@ function plantear(rng: Rng, level: Level): Problem {
       [r`$h(r)$`, ans.expr(rE(s.hi), { vars: ['r'] })],
     ]),
     seconds: level === 1 ? 80 : 110,
-    hints: [r`Sustituye $x^{2} + y^{2} = r^{2}$ en las superficies.`, where],
+    hints: [r`Escribe las superficies en cilíndricas: agrupa $x$ con $y$ y usa la distancia al eje $z$, que es $r$.`, where],
     solution: [
       step(r`Traduce las superficies: $x^{2} + y^{2} = r^{2}$. El piso y el techo de $E$ quedan en función de $r$.`, r`${rT(s.lo)} \le z \le ${rT(s.hi)}`, {
         prompt: r`¿Cuál es el techo $h(r)$?`,

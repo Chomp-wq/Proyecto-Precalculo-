@@ -618,8 +618,8 @@ export default defineTopic({
           figure: table({
             headers: [r`Antes`, r`Después`, r`Qué pasó`],
             rows: [
-              [r`$x^{\naranja{-3}}$`, r`$\dfrac{1}{x^{\naranja{3}}}$`, r`Sube a \naranja{abajo}`],
-              [r`$\dfrac{1}{y^{\naranja{-2}}}$`, r`$y^{\naranja{2}}$`, r`Sube a \naranja{arriba}`],
+              [r`$x^{\naranja{-3}}$`, r`$\dfrac{1}{x^{\naranja{3}}}$`, r`Baja al \naranja{denominador}`],
+              [r`$\dfrac{1}{y^{\naranja{-2}}}$`, r`$y^{\naranja{2}}$`, r`Sube al \naranja{numerador}`],
               [r`$\dfrac{a^{\naranja{-2}}}{b^{\naranja{-4}}}$`, r`$\dfrac{b^{\naranja{4}}}{a^{\naranja{2}}}$`, r`Cada uno cambia de lado`],
               [r`$3x^{\naranja{-2}}$`, r`$\dfrac{3}{x^{\naranja{2}}}$`, r`El $3$ \rojo{no} se mueve`],
             ],

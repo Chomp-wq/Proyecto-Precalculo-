@@ -397,10 +397,10 @@ $$L = \int_{\alpha}^{\beta}\sqrt{r^{2} + \left(\frac{dr}{d\theta}\right)^{2}}\,d
     },
 
     kinesthetic: {
-      activity: r`Recorre la cardioide $r = a(1 + \cos\theta)$ con el deslizador $k$ y observa la longitud acumulada. 1) Con $a = 2$, mueve $k$ hasta $\pi$ y compara la lectura con el valor que predices con $4a$. 2) Con $k = \frac{\pi}{2}$, predice la longitud recorrida con $4a\sen\frac{k}{2}$ y verifica. 3) Duplica $a$: ¿cómo cambia la longitud recorrida?`,
+      activity: r`Recorre la cardioide $r = a(1 + \cos\theta)$ con el deslizador $\theta$ y observa la longitud acumulada. 1) Con $a = 2$, mueve $\theta$ hasta $\pi$ y compara la lectura con el valor que predices con $4a$. 2) Con $\theta = \frac{\pi}{2}$, predice la longitud recorrida con $4a\sen\frac{\theta}{2}$ y verifica. 3) Duplica $a$: ¿cómo cambia la longitud recorrida?`,
       explore: {
         params: [
-          { name: 'k', label: r`\theta`, min: 0, max: 3.14, step: 0.05, value: 1.5 },
+          { name: 'k', label: r`\theta`, min: 0, max: Math.PI, step: Math.PI / 24, value: Math.PI / 3 },
           { name: 'a', label: 'a', min: 1, max: 4, step: 0.5, value: 2 },
         ],
         graph: graph({

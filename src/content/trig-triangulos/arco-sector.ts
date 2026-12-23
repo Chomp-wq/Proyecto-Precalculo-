@@ -299,7 +299,7 @@ function despejar(rng: Rng, level: Level): Problem {
         step(r`Parte de la fórmula de la longitud de arco, $s = r\theta$.`, r`s = r\theta`),
         step(r`Despeja $\theta$ dividiendo ambos lados entre $r$.`, r`\theta = \frac{s}{r}`),
         step(r`Sustituye y simplifica la fracción. El resultado está en radianes.`, r`\theta = \frac{${s}}{${rad}} = ${fmt.num(th)}\ \text{rad}`, {
-          prompt: r`¿Qué fracción irreducible resulta de $\frac{${s}}{${rad}}$?`,
+          prompt: r`Divide $${s}$ entre $${rad}$ y simplifica. ¿Qué fracción queda?`,
           answer: ans.frac(th),
         }),
       ],
@@ -442,7 +442,7 @@ function rapidez(rng: Rng, level: Level): Problem {
       solution: [
         step(r`Parte de $v = r\omega$ y despeja la rapidez angular.`, r`\omega = \frac{v}{r}`),
         step(r`Sustituye y simplifica.`, r`\omega = \frac{${v}}{${rad}} = ${fmt.num(w)}\ \text{rad/s}`, {
-          prompt: r`¿Qué fracción irreducible resulta de $\frac{${v}}{${rad}}$?`,
+          prompt: r`Divide $${v}$ entre $${rad}$ y simplifica. ¿Qué fracción queda?`,
           answer: ans.frac(w),
         }),
       ],

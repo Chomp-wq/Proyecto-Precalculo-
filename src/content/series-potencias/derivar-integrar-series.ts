@@ -464,7 +464,7 @@ Ambas series tienen el mismo radio $R$ que la original.
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $b$: la serie de $g(x) = \frac{1}{1-bx}$ tiene radio $\frac{1}{b}$. **Predice** primero: ¿qué coeficiente tendrá $x^{3}$ en la serie de $g'(x)$ cuando $b = 2$? Luego comprueba con las lecturas. Después: 1) mueve $b$ y observa si el polinomio verde (la derivada de la suma parcial) copia a la curva naranja, y en qué intervalo; 2) comprueba que las rayas rojas (el radio) son las mismas para $g$ y para $g'$; 3) escribe la regla que relaciona el coeficiente de $x^{3}$ en $g'$ con el de $x^{4}$ en $g$.`,
+      activity: r`Mueve el deslizador $b$: la serie de $g(x) = \frac{1}{1-bx}$ tiene radio $\frac{1}{b}$. **Predice** primero: ¿qué coeficiente tendrá $x^{3}$ en la serie de $g'(x)$ cuando $b = 1.5$? Luego comprueba con las lecturas. Después: 1) mueve $b$ y observa si el polinomio verde (la derivada de la suma parcial) copia a la curva naranja, y en qué intervalo; 2) comprueba que las rayas rojas (el radio) son las mismas para $g$ y para $g'$; 3) escribe la regla que relaciona el coeficiente de $x^{3}$ en $g'$ con el de $x^{4}$ en $g$.`,
       explore: {
         params: [{ name: 'b', label: 'b', min: 0.5, max: 1.5, step: 0.25, value: 1 }],
         graph: graph({

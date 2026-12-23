@@ -162,7 +162,11 @@ const unitTex = (u: string): string => {
   return m ? r`\text{${m[1]}}^{${m[2] === '²' ? 2 : 3}}` : r`\text{${u}}`;
 };
 
-const quant = (v: V, n: number | Frac): string => r`$${v.l} = ${fmt.num(n)}\ ${unitTex(v.unit)}$`;
+/** Singular de las unidades que se escriben con palabra. */
+const SINGULAR: Record<string, string> = { pesos: 'peso', litros: 'litro', horas: 'hora', 'días': 'día', trabajadores: 'trabajador', pintores: 'pintor' };
+
+const quant = (v: V, n: number | Frac): string =>
+  r`$${v.l} = ${fmt.num(n)}\ ${unitTex(fmt.num(n) === '1' ? (SINGULAR[v.unit] ?? v.unit) : v.unit)}$`;
 
 function given(s: Spec, d: number[]): string {
   const xs = s.xs.map((v, i) => quant(v, d[i + 1])).join(' y ');

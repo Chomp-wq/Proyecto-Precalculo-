@@ -684,7 +684,7 @@ o, de forma equivalente, $a \neq b \Rightarrow f(a) \neq f(b)$.
       },
     ],
 
-    realWorld: r`Es la propiedad que tienen los códigos que se pueden descifrar sin ambigüedad: si dos mensajes distintos dieran el mismo código, no habría forma de recuperarlos. Por eso una matrícula, una CURP o una clave de cifrado debe ser uno a uno.`,
+    realWorld: r`Es la propiedad que tienen los códigos que se pueden descifrar sin ambigüedad: si dos mensajes distintos dieran el mismo código, no habría forma de recuperarlos. Por eso una matrícula, una CURP o un cifrado deben ser uno a uno.`,
   },
 
   variants: [...VARIANTS],

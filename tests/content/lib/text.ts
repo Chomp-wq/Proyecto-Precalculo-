@@ -5,6 +5,10 @@
 import katex from 'katex';
 import { KATEX_MACROS, katexOptions } from '@/content-ui/richtext/katexConfig';
 import { parseRichText, validateLatex, validateRichText, type Block, type Inline } from '@/content-ui/richtext/parse';
+import { excerpt } from './excerpt';
+import { mathStyleIssues, styleIssues } from './style';
+
+export { excerpt };
 
 /** Un hallazgo: `rule` es estable (sirve para deduplicar); `at` es el extracto concreto. */
 export interface Issue {
@@ -17,12 +21,6 @@ export type HygieneLevel = 'full' | 'core';
 /* -------------------------------------------------------------------------- */
 /*  Utilidades                                                                 */
 /* -------------------------------------------------------------------------- */
-
-export function excerpt(s: string, index = 0, len = 44): string {
-  const from = Math.max(0, index - 12);
-  const cut = s.slice(from, from + len).replace(/\n/g, '↵');
-  return `${from > 0 ? '…' : ''}${cut}${from + len < s.length ? '…' : ''}`;
-}
 
 /** Sustituye el contenido de `\text{…}` y similares por vacío (con llaves anidadas). */
 export function stripTextCommands(latex: string): string {
@@ -281,6 +279,7 @@ export function richIssues(text: string, level: HygieneLevel = 'full'): Issue[] 
   const inlineMath = seg.math.filter((m) => !blocks.some((b) => b.t === 'math' && b.latex === m));
   for (const m of inlineMath) if (m.trim()) out.push(...strictIssues(m, false));
   out.push(...hygiene(text, 'rich', level).filter((i) => !/«(undefined|NaN|Infinity|\[object …\])»/.test(i.rule)));
+  out.push(...styleIssues(text));
   return out;
 }
 
@@ -292,5 +291,6 @@ export function latexIssues(latex: string, level: HygieneLevel = 'full'): Issue[
   if (latex.includes('$')) out.push({ rule: 'contiene «$»: aquí va LaTeX puro, sin delimitadores', at: excerpt(latex, latex.indexOf('$')) });
   out.push(...strictIssues(latex, true));
   out.push(...hygiene(latex, 'latex', level).filter((i) => !/«(undefined|NaN|\[object …\])»/.test(i.rule)));
+  out.push(...mathStyleIssues(latex));
   return out;
 }

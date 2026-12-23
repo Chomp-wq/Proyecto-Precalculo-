@@ -401,7 +401,7 @@ El \naranja{dominio} es la sombra de la gráfica sobre el eje horizontal, y el \
       explore: {
         params: [
           { name: 'a', label: 'a', min: -4, max: 4, step: 0.5, value: 1 },
-          { name: 'c', label: 'c', min: -2, max: 6, step: 0.5, value: 2 },
+          { name: 'c', label: 'c', min: -4, max: 6, step: 0.5, value: 2 },
         ],
         graph: graph({
           x: [-6, 6],

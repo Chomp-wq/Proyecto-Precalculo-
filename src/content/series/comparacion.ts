@@ -2,7 +2,7 @@
  * Pruebas de comparación: comparación directa y comparación en el límite.
  * (Series de términos positivos; las series de referencia son la geométrica y la serie p.)
  */
-import { defineTopic, r, ans, step, fmt, ex, graph, table, Frac, gcd } from '@/content/kit';
+import { defineTopic, r, ans, step, fmt, plural, ex, graph, table, Frac, gcd } from '@/content/kit';
 import type { ChoiceAnswer, Level, Problem, Rng } from '@/core/types';
 import { F, fr, fracAns, nPowEx, nPowTex, polyEx, polyTex, sumTex, convDiv, type PT } from './_series-b';
 
@@ -78,7 +78,7 @@ const ENTRIES: Entry[] = [
         rel: 'le',
         bConv: true,
         bWhy: r`Como $b_n = \left(\frac{1}{${c}}\right)^{n}$, es una serie geométrica con $r = \frac{1}{${c}}$ y $|r| < 1$, así que $\sum b_n$ **converge**.`,
-        ineq: r`El denominador de $a_n$ es $${k}$ unidades mayor que el de $b_n$, así que $a_n$ es menor.`,
+        ineq: r`El denominador de $a_n$ es ${plural(k, 'unidad', 'unidades')} mayor que el de $b_n$, así que $a_n$ es menor.`,
       };
     },
   },

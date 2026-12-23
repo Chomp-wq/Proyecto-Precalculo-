@@ -490,7 +490,7 @@ $$\log_b(A) = k \iff A = b^{k}, \qquad \log_b(A) = \log_b(B) \iff A = B \quad (A
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $a$ (desplaza el argumento: $y = \log_2(x + a)$) y el deslizador $c$ (la altura de la recta \rojo{roja}). El punto \morado{morado} es la solución de $\log_2(x + a) = c$. Haz esto: 1) con $a = 0$ y $c = 3$, **predice** $x$ y comprueba: $x = 2^{3}$; 2) cambia $a$ a $3$: ¿hacia dónde se mueve la solución y por qué? 3) pon $c = -1$ y mira dónde queda $x + a$; ¿puede ser negativo? 4) mueve la asíntota \naranja{naranja} y observa que la curva nunca la cruza: ahí está el dominio.`,
+      activity: r`Mueve el deslizador $a$ (desplaza el argumento: $y = \log_2(x + a)$) y el deslizador $c$ (la altura de la recta \rojo{roja}). El punto \morado{morado} es la solución de $\log_2(x + a) = c$. Haz esto: 1) con $a = 0$ y $c = 3$, **predice** $x$ y comprueba: $x = 2^{3}$; 2) cambia $a$ a $3$: ¿hacia dónde se mueve la solución y por qué? 3) pon $c = -1$ y mira dónde queda $x + a$; ¿puede ser negativo? 4) cambia $a$ para mover la asíntota \naranja{naranja} y observa que la curva nunca la cruza: ahí está el dominio.`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: -4, max: 4, step: 1, value: 0 },

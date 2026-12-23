@@ -498,7 +498,7 @@ function leyes(rng: Rng, level: Level): Problem {
       ),
       step(r`Calcula el exponente de $x$.`, opx, { prompt: r`¿Cuánto vale el exponente de $x$?`, answer: ans.frac(rx) }),
       step(r`Calcula el exponente de $y$.`, opy),
-      step(r`El resultado es $x^{${rx.toLatex()}}y^{${ry.toLatex()}}$.`),
+      step(r`El resultado es $${powL('x', rx)}${powL('y', ry)}$.`),
     ],
   };
 }
@@ -615,7 +615,7 @@ $$a^{m/n} = \left(\sqrt[n]{a}\right)^{m} = \sqrt[n]{a^{m}}, \qquad a^{-m/n} = \f
           { label: r`$4^{p}$`, expr: '4^p', decimals: 3 },
           { label: r`$\sqrt[4]{4^{4p}}$ (comprobación)`, expr: 'root(4, 4^(4p))', decimals: 3 },
         ],
-        prompt: r`Para $p < 1$ la curva \azul{azul} queda por encima de la recta gris; para $p > 1$, por debajo. El punto \rojo{rojo} es $\left(4,\, 4^{p}\right)$.`,
+        prompt: r`Para $p < 1$ la curva \azul{azul} queda por encima de la recta gris entre $0$ y $1$ y por debajo después de $x = 1$; para $p > 1$ pasa lo contrario. El punto \rojo{rojo} es $\left(4,\, 4^{p}\right)$.`,
       },
     },
 

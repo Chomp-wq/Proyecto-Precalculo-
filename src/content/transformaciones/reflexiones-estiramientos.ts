@@ -481,7 +481,7 @@ Un punto $(a, b)$ de la gráfica de $f$ se transforma en $(a, -b)$, $(-a, b)$, $
     },
 
     kinesthetic: {
-      activity: r`Con los deslizadores $a$ y $b$ la curva roja es $g(x) = a\,f(bx)$, donde la azul punteada es $f(x) = \sqrt{x + 2}$. **Predice** antes de mover y comprueba: 1) deja $b = 1$ y pon $a = -1$: ¿qué reflexión es? 2) deja $a = 1$ y pon $b = -1$: ¿qué reflexión es ahora? 3) $a = 2$ con $b = 1$ y luego $a = 1$ con $b = 2$: ¿cuál de las dos alarga la curva hacia arriba y cuál la comprime hacia el eje $y$? 4) Con $b = 0.5$, ¿la curva se estira o se comprime? Describe con tus palabras qué hace $a$ y qué hace $b$.`,
+      activity: r`Con los deslizadores $a$ y $b$ la curva roja es $g(x) = a\,f(bx)$, donde la gris punteada es $f(x) = \sqrt{x + 2}$. **Predice** antes de mover y comprueba: 1) deja $b = 1$ y pon $a = -1$: ¿qué reflexión es? 2) deja $a = 1$ y pon $b = -1$: ¿qué reflexión es ahora? 3) $a = 2$ con $b = 1$ y luego $a = 1$ con $b = 2$: ¿cuál de las dos alarga la curva hacia arriba y cuál la comprime hacia el eje $y$? 4) Con $b = 0.5$, ¿la curva se estira o se comprime? Describe con tus palabras qué hace $a$ y qué hace $b$.`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: -3, max: 3, step: 0.5, value: 1 },

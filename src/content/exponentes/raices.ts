@@ -500,7 +500,7 @@ export default defineTopic({
     },
 
     reading: {
-      text: r`**Definición.** Sea $n \ge 2$ un entero. La **raíz n-ésima** de $a$ es el número real $b$ tal que $b^{n} = a$, y se escribe $b = \sqrt[n]{a}$. En $\sqrt[n]{a}$, $n$ es el **índice** y $a$ el **radicando**; si no se escribe índice, es $2$ (raíz cuadrada).
+      text: r`**Definición.** Sea $n \ge 2$ un entero. La **raíz n-ésima** de $a$ es el número real $b$ tal que $b^{n} = a$ (si $n$ es par, el que además cumple $b \ge 0$), y se escribe $b = \sqrt[n]{a}$. En $\sqrt[n]{a}$, $n$ es el **índice** y $a$ el **radicando**; si no se escribe índice, es $2$ (raíz cuadrada).
 
 **Existencia y signo.**
 
@@ -520,7 +520,7 @@ export default defineTopic({
 - $\sqrt{a^{2}} = |a|$ (no siempre es $a$): $\sqrt{(-3)^{2}} = \sqrt{9} = 3$.
 - $\sqrt{-9}$ no es un número real, pero $-\sqrt{9} = -3$ sí lo es.`,
       terms: [
-        { term: 'Raíz n-ésima', def: r`El número $b$ con $b^{n} = a$; se escribe $\sqrt[n]{a}$.` },
+        { term: 'Raíz n-ésima', def: r`El número $b$ con $b^{n} = a$ (si $n$ es par, el no negativo); se escribe $\sqrt[n]{a}$.` },
         { term: 'Índice', def: r`El número $n$ en $\sqrt[n]{a}$; indica a qué potencia se eleva la raíz para recuperar el radicando.` },
         { term: 'Radicando', def: r`El número $a$ que está dentro de la raíz.` },
         { term: 'Raíz principal', def: r`Para índice par, la raíz no negativa: $\sqrt{25} = 5$.` },
@@ -552,7 +552,7 @@ export default defineTopic({
     },
 
     formulas: [
-      r`\sqrt[n]{a} = b \iff b^{n} = a`,
+      r`\sqrt[n]{a} = b \iff b^{n} = a \;\; (\text{si } n \text{ es par, además } b \ge 0)`,
       r`n \text{ par: } \sqrt[n]{a} \in \R \iff a \ge 0 \;\; (\text{y } \sqrt[n]{a} \ge 0)`,
       r`n \text{ impar: } \sqrt[n]{a} \in \R \text{ para todo } a`,
       r`\sqrt{a^{2}} = |a|`,

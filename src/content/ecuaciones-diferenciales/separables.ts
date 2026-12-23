@@ -619,7 +619,7 @@ function reconocerClasificar(rng: Rng, level: Level): Problem {
           r`${good.tex} = ${good.factored}`,
           { prompt: r`Si $f(x, y) = g(x)\,h(y)$, ¿cuánto vale $\dfrac{f(2, 2)\,f(1, 1)}{f(1, 2)\,f(2, 1)}$?`, answer: ans.num(1) },
         ),
-        step(r`Para descartar las otras puedes usar que, si $f = g(x)\,h(y)$, entonces $f(1,1)\,f(2,2) = g(1)h(1)g(2)h(2) = f(1,2)\,f(2,1)$. Si esa igualdad falla, no es separable:\n\n${lines.join('\n')}`),
+        step(r`Para descartar las otras puedes usar que, si $f = g(x)\,h(y)$, entonces $f(1,1)\,f(2,2) = g(1)h(1)g(2)h(2) = f(1,2)\,f(2,1)$. Si esa igualdad falla, no es separable:${'\n\n'}${lines.join('\n')}`),
       ],
     };
   }

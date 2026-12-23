@@ -207,7 +207,7 @@ function special(rng: Rng, level: Level): LimitCase {
         limit: ans.exact(k === 1 ? 'pi/2' : k === 2 ? 'pi' : `${k}*pi/2`),
         limTex: k === 1 ? r`\frac{\pi}{2}` : k === 2 ? r`\pi` : r`\frac{${k}\pi}{2}`,
         isZero: false,
-        hint: r`La arcotangente tiene una asíntota horizontal en $\frac{\pi}{2}$.`,
+        hint: r`La arcotangente tiene una asíntota horizontal: ¿a qué altura queda?`,
         steps: [
           step(r`$\arctan n$ tiende a la asíntota horizontal $\frac{\pi}{2}$ cuando $n \to \infty$.`, k === 1 ? r`\lim_{n \to \infty} a_n = \frac{\pi}{2}` : k === 2 ? r`\lim_{n \to \infty} a_n = 2\cdot\frac{\pi}{2} = \pi` : r`\lim_{n \to \infty} a_n = ${k}\cdot\frac{\pi}{2} = \frac{${k}\pi}{2}`),
         ],

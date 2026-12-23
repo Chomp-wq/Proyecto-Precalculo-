@@ -1,7 +1,7 @@
 /**
  * Máximos y mínimos con cuadráticas: ingreso, utilidad, área y altura.
  */
-import { defineTopic, r, ans, step, fmt, ex, graph, Frac, Poly, NAMES } from '@/content/kit';
+import { defineTopic, r, ans, step, fmt, ex, graph, Frac, Poly, NAMES, plural } from '@/content/kit';
 import type { GraphSegment, GraphSpec, Level, Problem, Rng, SolutionStep } from '@/core/types';
 import { quadFromStd } from './_polinomiales-a';
 import type { Quad } from './_polinomiales-a';
@@ -387,7 +387,7 @@ function proyectil(rng: Rng, level: Level): Problem {
         r`h(${fmt.num(t)}) = ${fmt.num(hmax)}`,
         { prompt: r`¿Cuánto vale $h(${fmt.num(t)})$?`, answer: ans.num(hmax) },
       ),
-      step(r`A los **${fmt.num(t)} segundos** el objeto alcanza su altura máxima, de **${hmax} pies**.`),
+      step(r`A los **${plural(t, 'segundo')}** el objeto alcanza su altura máxima, de **${hmax} pies**.`),
     ],
   };
 }
@@ -550,7 +550,7 @@ Esa función es una parábola que abre hacia abajo. Su punto más alto, el vért
     },
 
     kinesthetic: {
-      activity: r`Abre la exploración: un terreno junto a un río con $L$ metros de malla y un ancho $w$ que tú eliges. El punto de la curva es el área del terreno con ese ancho. **Predice** antes de mover: ¿hacia qué valor de $w$ crees que sube más el área? 1) Con $L = 40$, prueba todos los anchos de $1$ a $12$ y anota el área que marca la lectura. ¿Cuál fue la mayor? 2) Compara con $x = -\frac{b}{2a}$: ¿coincide? 3) Cambia $L$ a $60$ y repite. ¿Qué relación guarda el largo óptimo con el ancho óptimo? 4) ¿Cuánto crece el área máxima cuando $L$ se duplica?`,
+      activity: r`Abre la exploración: un terreno junto a un río con $L$ metros de malla y un ancho $w$ que tú eliges. El punto de la curva es el área del terreno con ese ancho. **Predice** antes de mover: ¿hacia qué valor de $w$ crees que sube más el área? 1) Con $L = 40$, prueba todos los anchos de $1$ a $12$ y anota el área que marca la lectura. ¿Cuál fue la mayor? 2) Compara con $x = -\frac{b}{2a}$: ¿coincide? 3) Cambia $L$ a $48$ y repite. ¿Qué relación guarda el largo óptimo con el ancho óptimo? 4) ¿Cuánto crece el área máxima cuando $L$ se duplica?`,
       explore: {
         params: [
           { name: 'L', label: r`L`, min: 24, max: 60, step: 4, value: 40 },

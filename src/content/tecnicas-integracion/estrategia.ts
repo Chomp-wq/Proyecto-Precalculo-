@@ -40,7 +40,8 @@ interface Def {
 }
 
 /** `exp(n)` en sintaxis del motor, con `e` cuando n = 1 (así la respuesta no muestra `e^{1}`). */
-const eE = (n: number): string => (n === 1 ? 'e' : `exp(${n})`);
+// Con `e^(n)` y no `exp(n)`: así el valor tecleado tal como se muestra se acepta.
+const eE = (n: number): string => (n === 1 ? 'e' : `e^(${n})`);
 
 interface Inst {
   tec: Tec;
@@ -639,7 +640,7 @@ function trigImpar(rng: Rng, level: Level): Inst {
       step(
         r`Técnica: **potencias de seno y coseno** con potencia impar de ${odd === 'sen' ? 'seno' : 'coseno'}. Separa un $${oddTex}\,x$ y convierte el resto con $${sq}$.`,
         r`${fTex} = ${sqPow}${evenTex}^{${m}}x\,${oddTex}\,x`,
-        { prompt: r`Escribe $${sqTex}$ usando solo $${evenTex}\,x$ (en el teclado, ${evenEx}(x)).`, answer: ans.expr(`1 - ${evenEx}(x)^2`) },
+        { prompt: r`Escribe $${sqTex}$ usando solo $${evenTex}\,x$ (en el teclado, ${evenEx === 'sin' ? 'sen' : 'cos'}(x)).`, answer: ans.expr(`1 - ${evenEx}(x)^2`) },
       ),
       step(r`Sustituye $u = ${evenTex}\,x$, con $${du}$.`, r`${odd === 'sen' ? '-' : ''}\int ${inner}\,\dd u = ${odd === 'sen' ? '-' : ''}\int \left(${polyU}\right)\dd u`),
       step(r`Integra cada potencia y regresa a $x$.`, r`${termsTex(terms)} + C`),
@@ -680,7 +681,7 @@ function trigSub1(rng: Rng): Inst {
     seconds: 200,
     hints: [r`Con $x = ${a === 1 ? '' : a}\tan\theta$ el radical se vuelve $${a === 1 ? '' : a}\sec\theta$.`, r`Al final tendrás una integral de $\frac{\cos\theta}{\sen^{2}\theta}$; usa $w = \sen\theta$.`],
     steps: [
-      step(r`Técnica: **sustitución trigonométrica**. El radical $\sqrt{x^{2} + ${a2}}$ sugiere $x = ${a === 1 ? '' : a}\tan\theta$ (para $x > 0$), con $\dd x = ${a === 1 ? '' : a}\sec^{2}\theta\,\dd\theta$.`, r`\sqrt{x^{2} + ${a2}} = ${a === 1 ? '' : a}\sec\theta`, { prompt: r`Con $x = ${a === 1 ? '' : a}\tan\theta$, ¿cuánto vale $\sqrt{x^{2} + ${a2}}$ en términos de $\theta$? (escribe sec(theta))`, answer: ans.expr(a === 1 ? 'sec(theta)' : `${a}*sec(theta)`) }),
+      step(r`Técnica: **sustitución trigonométrica**. El radical $\sqrt{x^{2} + ${a2}}$ sugiere $x = ${a === 1 ? '' : a}\tan\theta$ (para $x > 0$), con $\dd x = ${a === 1 ? '' : a}\sec^{2}\theta\,\dd\theta$.`, r`\sqrt{x^{2} + ${a2}} = ${a === 1 ? '' : a}\sec\theta`, { prompt: r`Con $x = ${a === 1 ? '' : a}\tan\theta$, ¿cuánto vale $\sqrt{x^{2} + ${a2}}$ en términos de $\theta$? (escribe θ como theta)`, answer: ans.expr(a === 1 ? 'sec(theta)' : `${a}*sec(theta)`) }),
       step(r`Sustituye y simplifica.`, r`\int \frac{${a === 1 ? '' : a}\sec^{2}\theta\,\dd\theta}{${a2 === 1 ? '' : a2}\tan^{2}\theta\cdot ${a === 1 ? '' : a}\sec\theta} = ${a2 === 1 ? '' : r`\frac{1}{${a2}}`}\int \frac{\cos\theta}{\sen^{2}\theta}\,\dd\theta`),
       step(r`Integra con $w = \sen\theta$: $\int w^{-2}\,\dd w = -\frac{1}{w}$.`, r`-\frac{1}{${a2 === 1 ? '' : a2}\sen\theta}`),
       step(r`Regresa a $x$: en el triángulo con cateto opuesto $x$ y cateto adyacente $${a}$, $\sen\theta = \frac{x}{\sqrt{x^{2} + ${a2}}}$.`, r`${F} + C`),
@@ -709,7 +710,7 @@ function trigSub2(rng: Rng): Inst {
     seconds: 200,
     hints: [r`Con $x = ${a}\sen\theta$ el radical se vuelve $${a}\cos\theta$.`, r`Te queda $\int \cos^{2}\theta\,\dd\theta$: usa $\cos^{2}\theta = \frac{1 + \cos 2\theta}{2}$.`],
     steps: [
-      step(r`Técnica: **sustitución trigonométrica**. Con $\sqrt{${a2} - x^{2}}$ haz $x = ${a}\sen\theta$, de modo que $\dd x = ${a}\cos\theta\,\dd\theta$.`, r`\sqrt{${a2} - x^{2}} = ${a}\cos\theta`, { prompt: r`¿Cuánto vale $\sqrt{${a2} - x^{2}}$ en términos de $\theta$? (escribe cos(theta))`, answer: ans.expr(`${a}*cos(theta)`) }),
+      step(r`Técnica: **sustitución trigonométrica**. Con $\sqrt{${a2} - x^{2}}$ haz $x = ${a}\sen\theta$, de modo que $\dd x = ${a}\cos\theta\,\dd\theta$.`, r`\sqrt{${a2} - x^{2}} = ${a}\cos\theta`, { prompt: r`¿Cuánto vale $\sqrt{${a2} - x^{2}}$ en términos de $\theta$? (escribe θ como theta)`, answer: ans.expr(`${a}*cos(theta)`) }),
       step(r`Sustituye: el integrando se vuelve $${a}\cos\theta\cdot ${a}\cos\theta$.`, r`${a2}\int \cos^{2}\theta\,\dd\theta = ${fmt.frac(a2, 2)}\int \left(1 + \cos 2\theta\right)\dd\theta = ${fmt.frac(a2, 2)}\left(\theta + \sen\theta\cos\theta\right)`),
       step(r`Regresa a $x$: $\theta = \operatorname{arcsen}\frac{x}{${a}}$, $\sen\theta = \frac{x}{${a}}$ y $\cos\theta = \frac{${R}}{${a}}$.`, r`${termsTex(T)} + C`),
     ],
@@ -736,7 +737,7 @@ function trigSub3(rng: Rng, forDef = false): Inst {
     seconds: 180,
     hints: [r`Con $x = ${a === 1 ? '' : a}\tan\theta$ se tiene $x^{2} + ${a2} = ${a2 === 1 ? '' : a2}\sec^{2}\theta$.`, r`Al sustituir queda una integral de $\cos\theta$.`],
     steps: [
-      step(r`Técnica: **sustitución trigonométrica**. Con $x^{2} + ${a2}$ elige $x = ${a === 1 ? '' : a}\tan\theta$, de modo que $\dd x = ${a === 1 ? '' : a}\sec^{2}\theta\,\dd\theta$.`, r`\left(x^{2} + ${a2}\right)^{3/2} = ${a ** 3 === 1 ? '' : a ** 3}\sec^{3}\theta`, { prompt: r`Con $x = ${a === 1 ? '' : a}\tan\theta$, ¿cuánto vale $\left(x^{2} + ${a2}\right)^{3/2}$ en términos de $\theta$? (usa sec(theta))`, answer: ans.expr(a === 1 ? 'sec(theta)^3' : `${a ** 3}*sec(theta)^3`) }),
+      step(r`Técnica: **sustitución trigonométrica**. Con $x^{2} + ${a2}$ elige $x = ${a === 1 ? '' : a}\tan\theta$, de modo que $\dd x = ${a === 1 ? '' : a}\sec^{2}\theta\,\dd\theta$.`, r`\left(x^{2} + ${a2}\right)^{3/2} = ${a ** 3 === 1 ? '' : a ** 3}\sec^{3}\theta`, { prompt: r`Con $x = ${a === 1 ? '' : a}\tan\theta$, ¿cuánto vale $\left(x^{2} + ${a2}\right)^{3/2}$ en términos de $\theta$? (escribe θ como theta)`, answer: ans.expr(a === 1 ? 'sec(theta)^3' : `${a ** 3}*sec(theta)^3`) }),
       step(r`Sustituye y simplifica.`, r`\int \frac{${a === 1 ? '' : a}\sec^{2}\theta\,\dd\theta}{${a ** 3 === 1 ? '' : a ** 3}\sec^{3}\theta} = ${a2 === 1 ? '' : r`\frac{1}{${a2}}`}\int \cos\theta\,\dd\theta = ${a2 === 1 ? '' : r`\frac{1}{${a2}}`}\sen\theta`),
       step(r`Regresa a $x$: en el triángulo con cateto opuesto $x$ y cateto adyacente $${a}$, $\sen\theta = \frac{x}{${R}}$.`, r`${F} + C`),
     ],

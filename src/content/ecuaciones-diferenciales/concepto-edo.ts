@@ -139,7 +139,7 @@ function famA(rng: Rng): Fam {
       C(fmt.coef(c, expTex(-k)), `${c}*e^(${-k}x)`),
       C(fmt.coef(k, 'e^{x}'), `${k}*e^x`),
       C(`${fmt.coef(c, expTex(k))} + 1`, `${c}*e^(${k}x) + 1`),
-      C(fmt.coef(c, `x^{${Math.abs(k)}}`), `${c}*x^${Math.abs(k)}`),
+      C(fmt.coef(c, `x^{${Math.abs(k)}}`).replace('x^{1}', 'x'), `${c}*x^${Math.abs(k)}`),
       C(fmt.coef(c * k, 'x'), `${c * k}*x`),
     ],
   };

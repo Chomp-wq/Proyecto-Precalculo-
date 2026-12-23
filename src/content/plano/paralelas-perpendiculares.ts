@@ -294,7 +294,7 @@ $$m_1 \cdot m_2 = 2 \cdot \left(-\tfrac{1}{2}\right) = -1.$$`,
 
     auditory: {
       script:
-        'Compara dos rectas mirando solo sus pendientes. Si dos rectas tienen exactamente la misma pendiente, suben o bajan igual, y por eso nunca se cruzan: son paralelas. Eso sí, deben cruzar el eje vertical en lugares distintos; si cruzan en el mismo lugar, son la misma recta.' +
+        'Compara dos rectas mirando solo sus pendientes. Si dos rectas tienen exactamente la misma pendiente, suben o bajan igual, y por eso nunca se cruzan: son paralelas. Eso sí, deben cruzar el eje vertical en lugares distintos; si cruzan en el mismo lugar, son la misma recta. ' +
         'Para que dos rectas sean perpendiculares, es decir, que se crucen formando una esquina perfecta, sus pendientes son una especie de espejo. Una es el inverso de la otra, y además con signo contrario. Si una pendiente es dos, la otra es menos un medio. Si una es tres cuartos, la otra es menos cuatro tercios. ' +
         'Una forma de comprobarlo: multiplica las dos pendientes. Si el resultado es menos uno, son perpendiculares. ' +
         'Para escribir la paralela por un punto, copias la pendiente. Para la perpendicular, volteas la fracción y cambias el signo. Después usas el punto para encontrar la ecuación completa.',

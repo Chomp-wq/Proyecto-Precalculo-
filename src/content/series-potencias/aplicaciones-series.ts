@@ -2,7 +2,7 @@
  * Límites e integrales con series: límites de forma 0/0 con series de Maclaurin, aproximación de integrales
  * definidas integrando término a término y cuántos términos hacen falta para una precisión dada.
  */
-import { defineTopic, r, ans, step, fmt, ex, graph, Frac } from '@/content/kit';
+import { defineTopic, r, ans, step, fmt, plural, ex, graph, Frac } from '@/content/kit';
 import type { Level, Problem, Rng, SolutionStep } from '@/core/types';
 import {
   F, arrayTerms, baseEx, baseTex, fact, numAns, seriesArray, seriesTerms, termsTex,
@@ -354,7 +354,7 @@ function terminosNecesarios(rng: Rng, level: Level): Problem {
     const traps: NonNullable<Problem['traps']> = [
       { answer: String(n + 1), message: r`El error de sumar $n$ términos es menor que el **primer término que no sumas**, el término $n + 1$. Si ese término ya es menor que la tolerancia, bastan $n$ términos.` },
     ];
-    if (n - 1 >= 1) traps.push({ answer: String(n - 1), message: r`Con ${n - 1} términos, el primer término omitido (el ${n}) todavía es mayor o igual que $${fmtDec(tol)}$: aún no basta.` });
+    if (n - 1 >= 1) traps.push({ answer: String(n - 1), message: r`Con ${plural(n - 1, 'término')}, el primer término omitido (el ${n}) todavía es mayor o igual que $${fmtDec(tol)}$: aún no basta.` });
     return {
       variant: 'terminos-necesarios',
       statement: r`Se aproxima $\displaystyle\int_{0}^{${bTex}} ${fTex}\,\dd x$ integrando término a término la serie de Maclaurin del integrando. La serie resultante es alternante y sus términos decrecen en valor absoluto, así que el error es menor que el primer término omitido. ¿Cuántos términos distintos de cero hay que sumar, como mínimo, para garantizar un error menor que $${fmtDec(tol)}$?`,

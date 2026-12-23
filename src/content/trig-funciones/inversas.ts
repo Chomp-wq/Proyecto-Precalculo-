@@ -102,7 +102,7 @@ function evaluar(rng: Rng, level: Level): Problem {
       step(
         r`Busca el ángulo agudo $\alpha$ (entre $0$ y $\frac{\pi}{2}$) cuyo ${inv === 'asin' ? 'seno' : inv === 'acos' ? 'coseno' : 'tangente'} es el valor absoluto $|a|$, que viene de la tabla de valores exactos.`,
         r`${BASE_TEX[inv]}\,\alpha = ${absArg} \;\Rightarrow\; \alpha = ${fmt.pi(alpha)}`,
-        { prompt: r`¿Qué ángulo $\alpha$ entre $0$ y $\frac{\pi}{2}$ cumple $${BASE_TEX[inv]}\,\alpha = ${absArg}$?`, answer: ans.exact(ex.pi(alpha)) },
+        { prompt: r`¿Qué ángulo $\alpha$, de $0^\circ$ a $90^\circ$, cumple $${BASE_TEX[inv]}\,\alpha = ${absArg}$? Escríbelo en radianes.`, answer: ans.exact(ex.pi(alpha)) },
       ),
       placeStep,
       step(
@@ -452,7 +452,7 @@ Lo que antes era el dominio ahora es el rango, y al revés. Por eso $\arcsen$ so
     },
 
     kinesthetic: {
-      activity: r`Abre la exploración: el punto \azul{azul} está en el seno restringido y el punto \verde{verde} es su reflejo en $\arcsen$. 1) Pon $a = 0.5$ y anota el ángulo en radianes y en grados: ¿qué fracción de $\pi$ es? 2) Antes de mover el deslizador a $a = -0.5$, predice el nuevo ángulo y luego comprueba. 3) Busca el valor de $a$ para el que el ángulo mide $45^\circ$ y escríbelo como radical. 4) Lleva $a$ a $1$ y a $-1$: ¿qué ángulos aparecen? ¿Se podría ir más allá de esos valores? Explica por qué no.`,
+      activity: r`Abre la exploración: el punto \azul{azul} está en el seno restringido y el punto \verde{verde} es su reflejo en $\arcsen$. 1) Pon $a = 0.5$ y anota el ángulo en radianes y en grados: ¿qué fracción de $\pi$ es? 2) Antes de mover el deslizador a $a = -0.5$, predice el nuevo ángulo y luego comprueba. 3) ¿Para qué valor de $a$ el ángulo mide $45^\circ$? Calcúlalo y escríbelo con radical; en el deslizador solo puedes acercarte. 4) Lleva $a$ a $1$ y a $-1$: ¿qué ángulos aparecen? ¿Se podría ir más allá de esos valores? Explica por qué no.`,
       explore: {
         params: [{ name: 'a', label: 'a', min: -1, max: 1, step: 0.1, value: 0.5 }],
         graph: graph({

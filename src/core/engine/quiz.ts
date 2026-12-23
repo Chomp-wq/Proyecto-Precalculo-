@@ -59,7 +59,7 @@ abstract class BaseQuiz implements QuizSession {
    * pregunta, está sin terminar).
    */
   protected grade(answer: StudentAnswer, slot: { retried?: boolean }): { result: 'correct' | 'wrong' } | { message: string } {
-    const g = gradeSilently(this.core.deps.check(this.problem!.answer, answer));
+    const g = gradeSilently(this.core.checkProblem(this.problem!, answer));
     if (g === 'invalid') return { message: 'No pudimos leer tu respuesta; revísala.' };
     if (g !== 'unfinished') return { result: g };
     if (slot.retried) return { result: 'wrong' };

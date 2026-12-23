@@ -431,13 +431,13 @@ La tabla de abajo resume los cuatro casos. Para recordarlo, piensa en $x^2$ (una
         params: [
           { name: 'n', label: r`n \text{ (grado)}`, min: 2, max: 5, step: 1, value: 3 },
           { name: 's', label: r`\text{signo de } a_n`, min: -1, max: 1, step: 2, value: 1 },
-          { name: 'b', label: r`b`, min: -6, max: 6, step: 1, value: 0 },
+          { name: 'b', label: r`b`, min: -2, max: 2, step: 0.5, value: 0 },
         ],
         graph: graph({
-          x: [-4, 4],
-          y: [-12, 12],
+          x: [-10, 10],
+          y: [-30, 30],
           fns: [{ expr: 's*x^n/4 + b*x', color: 'azul' }],
-          alt: `Gráfica azul de la función s por x elevada a n entre cuatro, más b por x, en un plano de menos cuatro a cuatro.`,
+          alt: `Gráfica azul de la función s por x elevada a n entre cuatro, más b por x, en un plano de menos diez a diez.`,
         }),
         readouts: [
           { label: r`Grado $n$`, expr: 'n', decimals: 0 },

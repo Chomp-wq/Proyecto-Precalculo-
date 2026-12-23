@@ -513,7 +513,7 @@ Esa es la identidad pitagórica. Si la divides entre $\cos^{2}\theta$ obtienes $
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $a$ (el ángulo $\theta$) y observa las dos relaciones. **Predice** primero: si el ángulo crece, ¿crece o decrece $\tan\theta$? Luego anota, para tres ángulos distintos, los valores de las tres lecturas: $\sen^{2}\theta + \cos^{2}\theta$, $1 + \tan^{2}\theta$ y $\sec^{2}\theta$. ¿Qué pasa con cada una? En la figura, el segmento \naranja{naranja} mide $\tan\theta$ y el \morado{morado} mide $\sec\theta$: comprueba con el triángulo grande que $\sec^{2}\theta = 1 + \tan^{2}\theta$ es el teorema de Pitágoras.`,
+      activity: r`Mueve el deslizador $\theta$ y observa las dos relaciones. **Predice** primero: si el ángulo crece, ¿crece o decrece $\tan\theta$? Luego anota, para tres ángulos distintos, los valores de las tres lecturas: $\sen^{2}\theta + \cos^{2}\theta$, $1 + \tan^{2}\theta$ y $\sec^{2}\theta$. ¿Qué pasa con cada una? En la figura, el segmento \naranja{naranja} mide $\tan\theta$ y el \morado{morado} mide $\sec\theta$: comprueba con el triángulo grande que $\sec^{2}\theta = 1 + \tan^{2}\theta$ es el teorema de Pitágoras.`,
       explore: {
         params: [{ name: 'a', label: r`\theta`, min: 0.2, max: 1.2, step: 0.1, value: 0.6 }],
         graph: {

@@ -116,21 +116,70 @@ export interface ClosedCtx {
   allowRatPow: boolean;
   /** `exact` trae productos sin desarrollar (p. ej. `2(1 + sqrt(3))`): entonces se admiten. */
   factored: boolean;
+  /** Vale sacar un factor común: `exact` es una fracción con radicales arriba, o lo pide `withCommonFactor`. */
+  radicalQuotient: boolean;
   /** `exact` contiene funciones o constantes: un decimal escrito sería solo una aproximación. */
   irrational: boolean;
 }
 
+let commonFactorAllowed = false;
+
+/** Califica admitiendo un factor común ya sacado, aunque el valor exacto no sea una fracción. */
+export function withCommonFactor<T>(grade: () => T): T {
+  const before = commonFactorAllowed;
+  commonFactorAllowed = true;
+  try { return grade(); } finally { commonFactorAllowed = before; }
+}
+
 export function ctxFromExact(exact: Node | null): ClosedCtx {
-  const ctx: ClosedCtx = { fns: new Set(), consts: new Set(), allowRatPow: false, factored: false, irrational: false };
+  const ctx: ClosedCtx = { fns: new Set(), consts: new Set(), allowRatPow: false, factored: false, radicalQuotient: commonFactorAllowed, irrational: false };
   if (!exact) return ctx;
   ctx.factored = hasProductWithSum(exact);
   walk(exact, (n) => {
+    if (n.k === 'bin' && n.op === '/' && containsRadical(n.a)) ctx.radicalQuotient = true;
     if (n.k === 'call') { ctx.fns.add(n.fn); ctx.irrational = true; }
     else if (n.k === 'const') { ctx.consts.add(n.name); ctx.irrational = true; }
     else if (n.k === 'bin' && n.op === '^' && isRatLit(n.a) && !isRatLit(n.b)) ctx.allowRatPow = true;
     else if (n.k === 'bin' && n.op === '^' && isRatLit(n.a) && isRatLit(n.b)) ctx.allowRatPow = true;
   });
+  // La raíz cúbica tiene dos escrituras: cbrt(2) y root(3, 2).
+  if (ctx.fns.has('cbrt') || ctx.fns.has('root')) ctx.fns.add('cbrt').add('root');
+  // Lo que se calculó con exp(2) se muestra como e², así que se puede teclear e^2.
+  if (ctx.fns.has('exp')) ctx.consts.add('e');
   return ctx;
+}
+
+/** Coeficiente entero y radicando de `c`, `√k` o `c√k` (radicando 1 si no hay raíz); null si es otra cosa. */
+function radicalTerm(n: Node): { c: number; k: number } | null {
+  let c = 1;
+  let k = 1;
+  for (const f of mulFactors(n)) {
+    if (isSignedInt(f)) c *= intVal(f);
+    else if (k === 1 && f.k === 'call' && f.fn === 'sqrt' && isInt(f.args[0]!)) k = intVal(f.args[0]!);
+    else return null;
+  }
+  return { c, k };
+}
+
+/**
+ * ¿Es un factor común ya sacado, como √2(√3 − 1)? Un solo radical multiplica a una sola suma, el producto no
+ * deja cuadrados ni raíces por simplificar y dentro del paréntesis no queda un entero común.
+ */
+function isCommonFactor(factors: Node[]): boolean {
+  const sums = factors.filter(isSum);
+  if (sums.length !== 1) return false;
+  const outer: number[] = [];
+  for (const f of factors) {
+    if (f === sums[0]) continue;
+    if (isRatLit(f)) continue;
+    const t = f.k === 'bin' && f.op === '/' && isSignedInt(f.b) ? radicalTerm(f.a) : radicalTerm(f);
+    if (!t) return false;
+    if (t.k !== 1) outer.push(t.k);
+  }
+  const inner = sumTerms(sums[0]!).map(radicalTerm);
+  if (outer.length !== 1 || inner.some((t) => !t)) return false;
+  const terms = inner as { c: number; k: number }[];
+  return terms.every((t) => gcd(t.k, outer[0]!) === 1) && terms.reduce((g, t) => gcd(g, t.c), 0) === 1;
 }
 
 function radicandViolation(arg: Node, n: number): string | null {
@@ -210,7 +259,9 @@ export function closedFormViolation(root: Node, ctx: ClosedCtx): string | null {
           if (fs.filter(isRadical).length >= 2) { fail('Simplifica tu respuesta: combina los radicales'); return; }
           // 4√5(−2 − 3√6) es el enunciado sin resolver: hay radicales por multiplicar.
           const sums = fs.filter((f) => isSum(f) && containsRadical(f));
-          if (!ctx.factored && sums.length > 0 && fs.some((f) => f !== sums[0] && (containsRadical(f) || isSum(f)))) {
+          // En una fracción (o con `withCommonFactor`), √2(√3 − 1)/4 es la forma de libro: no hay nada pendiente.
+          if (!ctx.factored && sums.length > 0 && !(ctx.radicalQuotient && isCommonFactor(fs))
+            && fs.some((f) => f !== sums[0] && (containsRadical(f) || isSum(f)))) {
             fail('Desarrolla el producto y simplifica: no dejes paréntesis por multiplicar'); return;
           }
         } else if (op === '/') {

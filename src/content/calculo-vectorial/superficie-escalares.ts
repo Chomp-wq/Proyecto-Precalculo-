@@ -265,7 +265,7 @@ export default defineTopic({
     intro: r`La integral de superficie $\iint_S f\,dS$ suma los valores de $f$ sobre una superficie, pesando cada trocito por su área. Si $f$ es una densidad (masa por unidad de área), el resultado es la masa de una lámina curva; si $f = 1$, es el área. Para calcularla se parametriza $S$ y se convierte en una integral doble.`,
 
     visual: {
-      text: r`Divide la superficie en parches diminutos. Cada parche tiene un área \verde{$dS$} y un valor \naranja{$f$}; la integral suma los productos $f\,dS$. En un plano inclinado, el parche \verde{inclinado} es más grande que su sombra \azul{$dA$} en el plano $xy$: la figura muestra el corte y el factor $\sqrt{1+a^{2}}$.`,
+      text: r`Divide la superficie en parches diminutos. Cada parche tiene un área \verde{$dS$} y un valor \naranja{$f$}; la integral suma los productos $f\,dS$. En un plano inclinado, el parche \verde{inclinado} es más grande que su sombra \azul{$dA$} en el plano $xy$: la figura muestra el corte y el factor $\sqrt{1+m^{2}}$, donde $m$ es la pendiente del plano.`,
       figures: [
         {
           figure: graph({

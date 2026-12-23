@@ -383,7 +383,7 @@ En la tercera, la pendiente es negativa, $-\frac{2}{3}$: avanza \naranja{3} y **
     },
 
     kinesthetic: {
-      activity: r`En papel cuadriculado grafica $y = \frac{2}{3}x - 1$ con una regla: marca $(0, -1)$ y avanza 3, sube 2, las veces que quieras. Luego grafica $3x - 2y = 6$ con sus intersecciones. **Predice** si la recta subirá o bajará y por dónde cruzará los ejes antes de dibujar, y verifica con un tercer punto. Con el deslizador, fija la subida $p$, el avance $q$ y la intersección $b$ y comprueba que el punto \verde{verde} siempre cae sobre la recta. ¿Qué pasa si $p$ es negativo?`,
+      activity: r`En papel cuadriculado grafica $y = \frac{2}{3}x - 1$ con una regla: marca $(0, -1)$ y avanza 3, sube 2, las veces que quieras. Luego grafica $3x - 2y = 6$ con sus intersecciones. **Predice** si la recta subirá o bajará y por dónde cruzará los ejes antes de dibujar, y verifica con un tercer punto. Con el deslizador, fija la subida $p$, el avance $q$ y la intersección $b$ y comprueba que el segundo punto \rojo{rojo} siempre cae sobre la recta. ¿Qué pasa si $p$ es negativo?`,
       explore: {
         params: [
           { name: 'p', label: r`\text{subida } p`, min: -4, max: 4, step: 1, value: 2 },

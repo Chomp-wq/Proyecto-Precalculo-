@@ -923,7 +923,7 @@ export default defineTopic({
     intro: r`Resolver un triángulo rectángulo es hallar todos sus lados y ángulos. Con un ángulo agudo y un lado, o con dos lados, bastan las razones trigonométricas, el teorema de Pitágoras y el hecho de que los ángulos agudos suman $90^\circ$. Así se resuelven problemas de **ángulo de elevación** (mirar hacia arriba desde la horizontal) y de **ángulo de depresión** (mirar hacia abajo desde la horizontal): alturas, distancias e inclinaciones que no se pueden medir directamente.`,
 
     visual: {
-      text: r`En el triángulo de la primera figura el ángulo \rojo{$\theta$} es el que conoces. Desde él, el lado \verde{opuesto} está frente al ángulo, el \naranja{adyacente} lo toca y la \azul{hipotenusa} es la más larga. La regla es simple: **elige la razón que usa el lado que tienes y el lado que buscas**; la tercera tabla lo resume.
+      text: r`En el triángulo de la primera figura el ángulo \rojo{$\theta$} es el que conoces. Desde él, el lado \verde{opuesto} está frente al ángulo, el \naranja{adyacente} lo toca y la \azul{hipotenusa} es la más larga. La regla es simple: **elige la razón que usa el lado que tienes y el lado que buscas**; la tabla lo resume.
 
 La segunda figura muestra el ángulo de elevación (de la persona en el suelo hacia la azotea) y el ángulo de depresión (de la azotea hacia la persona). Los dos miden lo mismo, porque son ángulos \rojo{alternos internos} entre la horizontal de arriba y el suelo.`,
       figures: [

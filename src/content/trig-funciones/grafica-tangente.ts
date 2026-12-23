@@ -127,7 +127,7 @@ function periodoAsintota(rng: Rng, level: Level): Problem {
     oracle,
     seconds: level === 1 ? 70 : level === 2 ? 90 : 120,
     hints: [
-      r`Parte de la función base: $y = ${TEX[fn]}\,x$ tiene periodo $${basePeriodTex(fn)}$ y asíntotas donde ${usesCos(fn) ? r`$\cos x = 0$` : r`$\sen x = 0$`}. El número $${fmt.num(b)}$ dentro del argumento divide todas las distancias horizontales entre $${fmt.num(b)}$.`,
+      r`Parte de la función base $y = ${TEX[fn]}\,x$: recuerda cada cuánto se repite y que tiene asíntotas donde ${usesCos(fn) ? r`$\cos x = 0$` : r`$\sen x = 0$`}. El número $${fmt.num(b)}$ dentro del argumento divide todas las distancias horizontales entre $${fmt.num(b)}$.`,
       r`Para la asíntota, iguala el argumento completo $${bx}$ al primer valor positivo que anula ${usesCos(fn) ? r`el coseno` : r`el seno`} y despeja $x$.`,
     ],
     solution: [

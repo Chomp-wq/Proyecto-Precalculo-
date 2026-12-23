@@ -468,7 +468,7 @@ La tabla compara tres series: solo la primera y la tercera cumplen las dos condi
               label: i < 2 ? `S_{${i + 1}}` : undefined,
             })),
             xLabel: 'N',
-            alt: `Nueve sumas parciales de la serie alternante uno menos un medio más un tercio, y así sucesivamente. Los puntos rojos de índice impar quedan arriba y descienden; los azules de índice par quedan abajo y ascienden; ambos se acercan a una recta verde en cero coma seis nueve tres.`,
+            alt: `Nueve sumas parciales de la serie alternante uno menos un medio más un tercio, y así sucesivamente. Los puntos rojos de índice impar quedan arriba y descienden; los azules de índice par quedan abajo y ascienden; ambos se acercan a una recta verde en cero punto seis nueve tres.`,
           }),
           caption: r`Las sumas \rojo{impares} bajan y las \azul{pares} suben hacia la suma \verde{$S$}: el error nunca supera el siguiente término.`,
         },

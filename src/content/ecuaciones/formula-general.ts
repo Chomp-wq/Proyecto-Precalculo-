@@ -290,7 +290,7 @@ function discriminante(rng: Rng, level: Level): Problem {
         : D === 0
           ? r`$D = 0$: la ecuación tiene **una** solución real (raíz doble).`
           : r`$D < 0$: la ecuación **no tiene** soluciones reales.`,
-      r`D = ${D} \;${D > 0 ? '>' : D === 0 ? '=' : '<'}\; 0 \;\Longrightarrow\; ${count} \text{ soluciones reales}`,
+      r`D = ${D} \;${D > 0 ? '>' : D === 0 ? '=' : '<'}\; 0 \;\Longrightarrow\; ${count} \text{ ${count === 1 ? 'solución real' : 'soluciones reales'}}`,
     ),
   );
 

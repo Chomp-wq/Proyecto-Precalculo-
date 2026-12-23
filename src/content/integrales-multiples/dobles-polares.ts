@@ -515,7 +515,7 @@ $$\iint_D f(x,y)\,dA = \int_{\alpha}^{\beta}\int_{h_1(\theta)}^{h_2(\theta)} f(r
       terms: [{ term: 'Elemento de área polar', def: r`$dA = r\,dr\,d\theta$: el área de un pedazo de sector crece con la distancia al origen.` }],
     },
     kinesthetic: {
-      activity: r`Calcula a mano el área de un cuarto de disco de radio 2 en polares, primero olvidando el factor $r$ y luego incluyéndolo. Compara cada resultado con $\frac{1}{4}\pi\cdot 2^{2}$. Después mueve el deslizador y observa cómo crece el área de la pieza entre los radios $a$ y $a + 1$ con un ángulo fijo.`,
+      activity: r`Calcula a mano el área de un cuarto de disco de radio $4$ en polares, primero olvidando el factor $r$ y luego incluyéndolo. Compara cada resultado con $\frac{1}{4}\pi\cdot 4^{2}$. Después mueve el deslizador y observa cómo crece el área de la pieza entre los radios $a$ y $a + 1$ con un ángulo fijo.`,
       explore: {
         params: [{ name: 'a', min: 0.5, max: 3, step: 0.5, value: 1 }],
         graph: graph({
@@ -545,7 +545,7 @@ $$\iint_D f(x,y)\,dA = \int_{\alpha}^{\beta}\int_{h_1(\theta)}^{h_2(\theta)} f(r
       { wrong: r`$dA = dr\,d\theta$`, right: r`$dA = r\,dr\,d\theta$`, why: r`Un arco de ángulo $\Delta\theta$ a distancia $r$ mide $r\,\Delta\theta$, no $\Delta\theta$.` },
       { wrong: r`Para $x^{2} + y^{2} \le 9$: $0 \le r \le 9$`, right: r`$0 \le r \le 3$`, why: r`$x^{2} + y^{2}$ es $r^{2}$: el radio es la raíz cuadrada.` },
     ],
-    realWorld: r`Antenas, tuberías, discos y campos de riego tienen forma circular; la integral $\int e^{-x^{2}}\,dx$ de la estadística se calcula pasando a polares.`,
+    realWorld: r`Antenas, tuberías, discos y campos de riego tienen forma circular; la integral $\int_{-\infty}^{\infty} e^{-x^{2}}\,dx$, base de la campana de la estadística, se calcula pasando a polares.`,
   },
   variants: [...VARIANTS],
   generate(rng, { level, variant }) {

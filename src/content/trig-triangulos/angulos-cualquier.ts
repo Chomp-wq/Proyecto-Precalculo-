@@ -75,7 +75,7 @@ const angTex = (deg: number, rad: boolean): string => (rad ? fmt.pi(Frac.of(deg,
 
 /** Respuesta numérica de un ángulo (grados o radianes exactos). */
 function angAnswer(deg: number, rad: boolean): NumberAnswer {
-  return rad ? ans.exact(ex.pi(Frac.of(deg, 180))) : ans.num(deg, { unit: 'grados' });
+  return rad ? ans.exact(ex.pi(Frac.of(deg, 180))) : ans.num(deg, { unit: Math.abs(deg) === 1 ? 'grado' : 'grados' });
 }
 
 /** Ángulo de referencia (en grados, agudo) de un ángulo que no es múltiplo de 90°. */
@@ -240,7 +240,7 @@ function anguloReferencia(rng: Rng, level: Level): Problem {
   return {
     variant: 'angulo-referencia',
     statement: r`Halla el ángulo de referencia de $\theta = ${fmt.deg(deg)}$. Responde en grados.`,
-    answer: ans.num(ref, { unit: 'grados' }),
+    answer: ans.num(ref, { unit: ref === 1 ? 'grado' : 'grados' }),
     oracle: { kind: 'value', expr: `asin(abs(sin((${deg})*pi/180)))*180/pi` },
     seconds: level === 1 ? 40 : 55,
     hints: [
@@ -626,7 +626,7 @@ El **ángulo de referencia** $\theta_R$ es el ángulo agudo entre el lado termin
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $a$ y observa cómo gira el punto $P$ sobre la circunferencia. Antes de mover, **predice** el signo de $\sen\theta$ y de $\cos\theta$. Luego busca: 1) tres ángulos distintos en los que $\sen\theta$ valga lo mismo en valor absoluto pero cambie de signo; 2) en qué cuadrantes $\cos\theta$ es negativo; 3) dos ángulos en cuadrantes distintos que tengan exactamente el mismo ángulo de referencia. ¿Qué relación guardan sus valores de seno y coseno?`,
+      activity: r`Mueve el deslizador $\theta$ y observa cómo gira el punto $P$ sobre la circunferencia. Antes de mover, **predice** el signo de $\sen\theta$ y de $\cos\theta$. Luego busca: 1) tres ángulos distintos en los que $\sen\theta$ valga lo mismo en valor absoluto pero cambie de signo; 2) en qué cuadrantes $\cos\theta$ es negativo; 3) dos ángulos en cuadrantes distintos que tengan exactamente el mismo ángulo de referencia. ¿Qué relación guardan sus valores de seno y coseno?`,
       explore: {
         params: [{ name: 'a', label: r`\theta\ (\text{grados})`, min: 5, max: 355, step: 10, value: 125 }],
         graph: graph({

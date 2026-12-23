@@ -11,7 +11,7 @@ type Variant = (typeof VARIANTS)[number];
 /** Cuerpo LaTeX de x^k. */
 const body = (k: number): string => (k === 0 ? '' : k === 1 ? 'x' : `x^{${k}}`);
 /** Nombre hablado del término de grado k. */
-const termName = (k: number): string => (k === 0 ? 'el término constante' : k === 1 ? '$x$' : `$x^{${k}}$`);
+const ofTerm = (k: number): string => (k === 0 ? 'del término constante' : k === 1 ? 'de $x$' : `de $x^{${k}}$`);
 
 interface Item {
   p: Poly;
@@ -48,7 +48,7 @@ function combineProblem(variant: Variant, items: Item[], seconds: number, hints:
         opened,
         askNeg
           ? {
-              prompt: r`Tras quitar los paréntesis, ¿cuál es el coeficiente de ${termName(askK)} que viene del polinomio que se resta?`,
+              prompt: r`Tras quitar los paréntesis, ¿cuál es el coeficiente ${ofTerm(askK)} que viene del polinomio que se resta?`,
               answer: ans.frac(askNeg.p.coef(askK).neg()),
             }
           : undefined,
@@ -77,7 +77,7 @@ function combineProblem(variant: Variant, items: Item[], seconds: number, hints:
     r`Suma los coeficientes dentro de cada grupo; el exponente no cambia. Los grupos que se anulan desaparecen.`,
     total.toLatex(),
     {
-      prompt: r`¿Cuál es el coeficiente de ${termName(k3)} en el resultado?`,
+      prompt: r`¿Cuál es el coeficiente ${ofTerm(k3)} en el resultado?`,
       answer: ans.frac(total.coef(k3)),
     },
   );
@@ -101,6 +101,13 @@ function withDen(p: Poly, den: number): Poly {
   return den === 1 ? p : p.scale(Frac.of(1, den));
 }
 
+/** ¿Hay algo que reducir? Al menos un grado aparece en dos de los polinomios. */
+function hasLikeTerms(polys: Poly[]): boolean {
+  const max = Math.max(...polys.map((p) => p.degree));
+  for (let k = 0; k <= max; k++) if (polys.filter((p) => !p.coef(k).isZero()).length > 1) return true;
+  return false;
+}
+
 function suma(rng: Rng, level: Level): Problem {
   for (let i = 0; i < 100; i++) {
     const degs = level === 1 ? [2, 2] : level === 2 ? [rng.int(2, 3), rng.int(2, 3)] : [rng.int(3, 4), rng.int(2, 4)];
@@ -109,7 +116,7 @@ function suma(rng: Rng, level: Level): Problem {
     const A = withDen(randPoly(rng, degs[0]!, { lo, hi: -lo, pZero: pz }), level === 3 ? rng.pick([2, 3]) : 1);
     const B = withDen(randPoly(rng, degs[1]!, { lo, hi: -lo, pZero: pz }), level === 3 ? rng.pick([2, 4, 3]) : 1);
     const s = A.add(B);
-    if (s.isZero() || s.degree < 1) continue;
+    if (s.isZero() || s.degree < 1 || !hasLikeTerms([A, B])) continue;
     // En el nivel 1 no se anula ningún grupo.
     if (level === 1 && [0, 1, 2].some((k) => s.coef(k).isZero())) continue;
     return combineProblem('suma', [{ p: A, sign: 1 }, { p: B, sign: 1 }], level === 1 ? 50 : level === 2 ? 75 : 120, [
@@ -129,7 +136,7 @@ function resta(rng: Rng, level: Level): Problem {
     const B = withDen(randPoly(rng, degs[1]!, { lo, hi: -lo, pZero: pz }), level === 3 ? rng.pick([2, 4, 3]) : 1);
     if (A.equals(B)) continue;
     const s = A.sub(B);
-    if (s.isZero() || s.degree < 1) continue;
+    if (s.isZero() || s.degree < 1 || !hasLikeTerms([A, B])) continue;
     if (level === 1 && [0, 1, 2].some((k) => s.coef(k).isZero())) continue;
     return combineProblem('resta', [{ p: A, sign: 1 }, { p: B, sign: -1 }], level === 1 ? 60 : level === 2 ? 85 : 130, [
       r`Restar un polinomio es sumar su opuesto: cambia el signo de **cada** término del segundo paréntesis.`,
@@ -155,7 +162,7 @@ function combinada(rng: Rng, level: Level): Problem {
       { p: mk(), sign: signs[1]! },
     ];
     const s = items.reduce((acc, it) => acc.add(it.sign > 0 ? it.p : it.p.neg()), Poly.of(0));
-    if (s.isZero() || s.degree < 1) continue;
+    if (s.isZero() || s.degree < 1 || !hasLikeTerms(items.map((it) => it.p))) continue;
     return combineProblem('combinada', items, level === 2 ? 110 : 150, [
       r`Resuelve de izquierda a derecha, pero cuida cada signo: el signo que está **antes** de un paréntesis afecta a todos los términos de ese paréntesis.`,
       r`Quita todos los paréntesis primero y después agrupa los términos semejantes.`,

@@ -484,10 +484,10 @@ $$\frac{dy}{dx} = \frac{dy/d\theta}{dx/d\theta} = \frac{r'\sen\theta + r\cos\the
     },
 
     kinesthetic: {
-      activity: r`Mueve el deslizador $k$ para recorrer el caracol $r = a + b\cos\theta$ y observa la tangente (segmento naranja). 1) Pon $a = 2$ y $b = 1$, y busca los valores de $k$ donde la tangente se vuelve **horizontal**: ¿cuánto vale entonces la lectura $dy/d\theta$? 2) Busca dónde se vuelve **vertical**: ¿qué lectura vale cero ahora? 3) Pon $a = b$ (cardioide) y lleva $k$ cerca de $\pi \approx 3.14$: ¿qué pasa con $r$ y con la tangente cuando la curva llega al polo?`,
+      activity: r`Mueve el deslizador $\theta$ para recorrer el caracol $r = a + b\cos\theta$ y observa la tangente (segmento naranja). 1) Pon $a = 2$ y $b = 1$, y busca dónde la tangente queda casi **horizontal**: ¿qué le pasa ahí al signo de la lectura $dy/d\theta$? 2) Busca dónde queda **vertical**: ¿qué lectura vale cero ahora? 3) Pon $a = b$ (cardioide) y acerca $\theta$ a $\pi \approx 3.14$: ¿qué pasa con $r$ y con las dos derivadas cuando la curva llega al polo?`,
       explore: {
         params: [
-          { name: 'k', label: r`\theta`, min: 0, max: 6.25, step: 0.25, value: 1.5 },
+          { name: 'k', label: r`\theta`, min: 0, max: 2 * Math.PI, step: Math.PI / 36, value: Math.PI / 2 },
           { name: 'a', label: 'a', min: 1, max: 3, step: 0.5, value: 2 },
           { name: 'b', label: 'b', min: 1, max: 3, step: 0.5, value: 1 },
         ],
@@ -510,7 +510,7 @@ $$\frac{dy}{dx} = \frac{dy/d\theta}{dx/d\theta} = \frac{r'\sen\theta + r\cos\the
             },
           ],
           points: [{ x: '(a + b*cos(k))*cos(k)', y: '(a + b*cos(k))*sin(k)', color: 'rojo' }],
-          alt: 'Caracol azul que cambia con los deslizadores a y b. Un punto rojo recorre la curva según el ángulo k y un segmento naranja muestra la recta tangente en ese punto.',
+          alt: 'Caracol azul que cambia con los deslizadores a y b. Un punto rojo recorre la curva según el ángulo y un segmento naranja muestra la recta tangente en ese punto.',
         }),
         readouts: [
           { label: r`$r = a + b\cos\theta$`, expr: 'a + b*cos(k)', decimals: 2 },
@@ -518,7 +518,7 @@ $$\frac{dy}{dx} = \frac{dy/d\theta}{dx/d\theta} = \frac{r'\sen\theta + r\cos\the
           { label: r`$\dfrac{dy}{d\theta} = r'\sen\theta + r\cos\theta$`, expr: '-b*sin(k)*sin(k) + (a + b*cos(k))*cos(k)', decimals: 3 },
           { label: r`$\dfrac{dx}{d\theta} = r'\cos\theta - r\sen\theta$`, expr: '-b*sin(k)*cos(k) - (a + b*cos(k))*sin(k)', decimals: 3 },
         ],
-        prompt: r`El punto \rojo{rojo} está en $\theta = k$. La pendiente de la tangente es la tercera lectura dividida entre la cuarta. Cuando una de las dos es cero, la tangente es horizontal o vertical.`,
+        prompt: r`El punto \rojo{rojo} marca el ángulo $\theta$ actual. La pendiente de la tangente es la tercera lectura dividida entre la cuarta. Cuando una de las dos es cero, la tangente es horizontal o vertical.`,
       },
     },
 

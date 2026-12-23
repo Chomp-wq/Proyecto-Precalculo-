@@ -458,7 +458,7 @@ Sumar todos los $\rojo{\dd s}$ es integrar, y $\frac{\dd y}{\dd x}$ es la deriva
         'Si sacas el avance como factor común, queda la raíz cuadrada de uno más la derivada al cuadrado, multiplicada por el avance. Sumar todos esos pedacitos es una integral. ' +
         'Entonces la longitud es la integral, desde a hasta b, de la raíz cuadrada de uno más la derivada de efe al cuadrado, diferencial de equis. ' +
         'Un detalle práctico: casi nunca sale una integral fácil. Los problemas de libro se diseñan para que uno más la derivada al cuadrado sea un cuadrado perfecto, y la raíz desaparece. ' +
-        'Cuando derives y elevar al cuadrado te dé algo con pinta de binomio al cuadrado, vas por buen camino.',
+        'Cuando derives, eleves al cuadrado y te quede algo con pinta de binomio al cuadrado, vas por buen camino.',
       mnemonic: 'Uno más la derivada al cuadrado, todo bajo la raíz: así se mide una curva.',
       selfTalk: '¿Cómo le explicarías a alguien, sin fórmulas, por qué aparece una raíz cuadrada y una derivada cuando mides la longitud de una curva?',
     },

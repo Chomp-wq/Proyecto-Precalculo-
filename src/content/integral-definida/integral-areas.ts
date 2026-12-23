@@ -6,6 +6,8 @@ import { defineTopic, r, ans, step, fmt, ex, graph, Frac, Poly } from '@/content
 import type { Figure, Level, Problem, Rng } from '@/core/types';
 import { EXACT_NOTE, F, cleanTraps, exactAns } from './_integral-definida-a';
 
+const unidades = (n: number): string => (n === 1 ? '1 unidad' : `${n} unidades`);
+
 const VARIANTS = ['lineal', 'semicirculo', 'grafica-poligonal'] as const;
 type Variant = (typeof VARIANTS)[number];
 
@@ -211,7 +213,7 @@ function semicirculo(rng: Rng, level: Level): Problem {
   addTrap(ex.terms([[F(rad * rad).mul(lower ? -1 : 1), 'pi'], [constPart, '']]), r`Esa es el área del círculo completo. La región es solo ${half ? 'la mitad' : 'un cuarto'} de él.`);
   if (!half) addTrap(ex.terms([[F(rad * rad, 2).mul(lower ? -1 : 1), 'pi'], [constPart, '']]), r`Esa es el área de media circunferencia. Aquí el intervalo cubre solo un cuarto.`);
   if (lower) addTrap(ex.terms([[circle.neg(), 'pi'], [constPart, '']]), r`La región está **bajo** el eje $x$: su área cuenta con signo negativo.`);
-  if (k > 0) addTrap(ex.terms([[circle, 'pi']]), r`Falta el rectángulo de altura ${k}: la gráfica está desplazada ${k} unidades hacia arriba.`);
+  if (k > 0) addTrap(ex.terms([[circle, 'pi']]), r`Falta el rectángulo de altura ${k}: la gráfica está desplazada ${unidades(k)} hacia arriba.`);
 
   const figure: Figure = graph({
     x: [c - rad - 1, c + rad + 1],
@@ -219,7 +221,7 @@ function semicirculo(rng: Rng, level: Level): Problem {
     equalAspect: true,
     fns: [{ expr: fExpr, color: 'gris', domain: [c - rad, c + rad] }],
     areas: [{ expr: fExpr, from: lo, to: hi, color: lower ? 'rojo' : 'azul' }],
-    alt: `Gráfica de ${lower ? 'una semicircunferencia inferior' : 'una semicircunferencia superior'} de radio ${rad}${c ? ` con centro en x igual a ${c}` : ''}${k ? `, subida ${k} unidades` : ''}, con la región bajo ella sombreada entre x igual a ${lo} y x igual a ${hi}.`,
+    alt: `Gráfica de ${lower ? 'una semicircunferencia inferior' : 'una semicircunferencia superior'} de radio ${rad}${c ? ` con centro en x igual a ${c}` : ''}${k ? `, subida ${unidades(k)}` : ''}, con la región bajo ella sombreada entre x igual a ${lo} y x igual a ${hi}.`,
   });
 
   const sideText = half ? 'toda la semicircunferencia' : rightSide ? 'solo la mitad derecha de la semicircunferencia (un cuarto de círculo)' : 'solo la mitad izquierda de la semicircunferencia (un cuarto de círculo)';

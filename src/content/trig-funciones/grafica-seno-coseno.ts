@@ -425,7 +425,7 @@ La gráfica oscila entre $y = -|a|$ y $y = |a|$ y se repite cada $P$ unidades.
     },
 
     kinesthetic: {
-      activity: r`Mueve los deslizadores $a$ y $b$ y observa la onda $y = a\sen(bx)$. **Predice** antes de cada cambio. Luego consigue: 1) una onda que llegue a $2$ y complete su ciclo en $\pi$; 2) una onda que llegue a $3$ y tarde $4\pi$ en repetirse (¿qué valor de $b$?); 3) una onda reflejada (que empiece bajando). Anota qué deslizador cambió la altura y cuál el ancho, y comprueba que el punto rojo (primera cresta) está siempre en $x = \frac{\pi}{2b}$.`,
+      activity: r`Mueve los deslizadores $a$ y $b$ y observa la onda $y = a\sen(bx)$. **Predice** antes de cada cambio. Luego consigue: 1) una onda que llegue a $2$ y complete su ciclo en $\pi$; 2) una onda que llegue a $3$ y tarde $4\pi$ en repetirse (¿qué valor de $b$?); 3) una onda reflejada (que empiece bajando). Anota qué deslizador cambió la altura y cuál el ancho, y comprueba que el punto rojo (primera cresta si $a > 0$, primer valle si $a < 0$) está siempre en $x = \frac{\pi}{2b}$.`,
       explore: {
         params: [
           { name: 'a', label: 'a', min: -3, max: 3, step: 0.5, value: 2 },

@@ -547,7 +547,7 @@ Después de operar, **normaliza**: si el coeficiente resulta $\ge 10$, divídelo
     },
 
     kinesthetic: {
-      activity: r`Con los deslizadores $c$ y $n$ **construye** números: la curva \azul{azul} es $y = c \cdot 10^{x}$ y el punto \rojo{rojo} marca el número $c \times 10^{n}$. Antes de mover, **predice**: si dejas $c = 4.5$ y pasas $n$ de $2$ a $3$, ¿por cuánto se multiplica el número? Comprueba con la lectura numérica. Luego consigue $0.045$, $450$ y $45\,000$ moviendo solo $n$ (¿qué le pasa al punto decimal en cada caso?). Por último, elige tú un número y escríbelo en notación científica en una hoja; verifica con los deslizadores.`,
+      activity: r`Con los deslizadores $c$ y $n$ **construye** números: la curva \azul{azul} es $y = c \cdot 10^{x}$ y el punto \rojo{rojo} marca el número $c \times 10^{n}$. Antes de mover, **predice**: si dejas $c = 4.5$ y pasas $n$ de $2$ a $3$, ¿por cuánto se multiplica el número? Comprueba con la lectura numérica. Luego consigue $0.045$, $45$ y $450$ moviendo solo $n$ (¿qué le pasa al punto decimal en cada caso?). Por último, elige tú un número y escríbelo en notación científica en una hoja; verifica con los deslizadores.`,
       explore: {
         params: [
           { name: 'c', label: 'c', min: 1, max: 9.9, step: 0.1, value: 4.5 },

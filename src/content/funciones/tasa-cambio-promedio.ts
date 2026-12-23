@@ -175,17 +175,21 @@ interface Ctx {
   head: [string, string];
   subj: string;
   q: string;
+  q1: string;
   t: string;
   unit: string;
 }
 
 const CTX: Ctx[] = [
-  { sym: 'h', v: 't', noun: 'la altura', detail: '(en metros) de un dron', when: '$t$ segundos después de despegar', head: ['$t$ (segundos)', '$h$ (metros)'], subj: 'la altura', q: 'metros', t: 'segundo', unit: 'm/s' },
-  { sym: 'C', v: 'n', noun: 'el costo', detail: '(en pesos) de producir', when: '$n$ piezas', head: ['$n$ (piezas)', '$C$ (pesos)'], subj: 'el costo', q: 'pesos', t: 'pieza', unit: 'pesos/pieza' },
-  { sym: 'T', v: 't', noun: 'la temperatura', detail: '(en °C) de una bebida', when: '$t$ minutos después de sacarla del refrigerador', head: ['$t$ (minutos)', '$T$ (°C)'], subj: 'la temperatura', q: '°C', t: 'minuto', unit: '°C/min' },
-  { sym: 'P', v: 't', noun: 'la población', detail: '(en miles de habitantes) de un pueblo', when: '$t$ años después de 2010', head: ['$t$ (años)', '$P$ (miles)'], subj: 'la población', q: 'miles de habitantes', t: 'año', unit: 'miles/año' },
-  { sym: 'L', v: 't', noun: 'la altura', detail: '(en centímetros) de una planta', when: '$t$ semanas después de sembrarla', head: ['$t$ (semanas)', '$L$ (cm)'], subj: 'la altura', q: 'centímetros', t: 'semana', unit: 'cm/semana' },
+  { sym: 'h', v: 't', noun: 'la altura', detail: '(en metros) de un dron', when: '$t$ segundos después de despegar', head: ['$t$ (segundos)', '$h$ (metros)'], subj: 'la altura', q: 'metros', q1: 'metro', t: 'segundo', unit: 'm/s' },
+  { sym: 'C', v: 'n', noun: 'el costo', detail: '(en pesos) de producir', when: '$n$ piezas', head: ['$n$ (piezas)', '$C$ (pesos)'], subj: 'el costo', q: 'pesos', q1: 'peso', t: 'pieza', unit: 'pesos/pieza' },
+  { sym: 'T', v: 't', noun: 'la temperatura', detail: '(en °C) de una bebida', when: '$t$ minutos después de sacarla del refrigerador', head: ['$t$ (minutos)', '$T$ (°C)'], subj: 'la temperatura', q: '°C', q1: '°C', t: 'minuto', unit: '°C/min' },
+  { sym: 'P', v: 't', noun: 'la población', detail: '(en miles de habitantes) de un pueblo', when: '$t$ años después de 2010', head: ['$t$ (años)', '$P$ (miles)'], subj: 'la población', q: 'miles de habitantes', q1: 'mil habitantes', t: 'año', unit: 'miles/año' },
+  { sym: 'L', v: 't', noun: 'la altura', detail: '(en centímetros) de una planta', when: '$t$ semanas después de sembrarla', head: ['$t$ (semanas)', '$L$ (cm)'], subj: 'la altura', q: 'centímetros', q1: 'centímetro', t: 'semana', unit: 'cm/semana' },
 ];
+
+/** Unidad de la cantidad en singular o plural según el valor. */
+const units = (c: Ctx, val: Frac): string => (val.equals(1) ? c.q1 : c.q);
 
 const full = (c: Ctx): string => `${c.noun} $${c.sym}$ ${c.detail} ${c.when}`;
 
@@ -217,7 +221,8 @@ function tabla(rng: Rng, level: Level): Problem {
     i = rng.int(0, 4 - gap);
     j = i + gap;
     const dy = ys[j] - ys[i];
-    if (dy === 0) continue;
+    // Sin razones de ±1: la unidad de la respuesta se muestra en plural («pesos/pieza»).
+    if (dy === 0 || Math.abs(dy) === xs[j] - xs[i]) continue;
     if (level === 1 && dy % (xs[j] - xs[i]) !== 0) continue;
     if (level === 3 && dy % (xs[j] - xs[i]) === 0 && rng.bool(0.7)) continue;
     break;
@@ -262,7 +267,7 @@ function tabla(rng: Rng, level: Level): Problem {
           : r`\frac{${sym}(${b}) - ${sym}(${a})}{${b} - ${fmt.paren(a)}} = \frac{${dy}}{${dx}} = ${fmt.num(m)}`,
       ),
       step(
-        r`Interpretación: entre $${c.v} = ${a}$ y $${c.v} = ${b}$, ${c.subj} ${verb} en promedio $${fmt.num(m.abs())}$ ${c.q} por cada ${c.t}. (Es la pendiente de la recta secante que une esos dos puntos de la gráfica.)`,
+        r`Interpretación: entre $${c.v} = ${a}$ y $${c.v} = ${b}$, ${c.subj} ${verb} en promedio $${fmt.num(m.abs())}$ ${units(c, m.abs())} por cada ${c.t}. (Es la pendiente de la recta secante que une esos dos puntos de la gráfica.)`,
       ),
     ],
   };
@@ -398,7 +403,7 @@ function interpretar(rng: Rng, level: Level): Problem {
   const dx = b - a;
   const up = m.sign() > 0;
   const verb = (u: boolean): string => (u ? 'aumenta' : 'disminuye');
-  const sentence = (u: boolean, val: Frac): string => r`${capitalize(c.subj)} ${verb(u)} en promedio $${fmt.num(val)}$ ${c.q} por cada ${c.t}.`;
+  const sentence = (u: boolean, val: Frac): string => r`${capitalize(c.subj)} ${verb(u)} en promedio $${fmt.num(val)}$ ${units(c, val)} por cada ${c.t}.`;
   const inverse = Frac.of(dx, Math.abs(dy));
   const good = sentence(up, m.abs());
   // Distractores: signo contrario, olvidar dividir entre el cambio de x, invertir el cociente (y combinaciones).

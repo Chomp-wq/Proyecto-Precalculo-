@@ -707,7 +707,7 @@ donde $t$ es el tiempo. Si la cantidad oscila alrededor de un valor $c$ distinto
       },
     ],
 
-    realWorld: r`La corriente de los enchufes oscila con una frecuencia de $60$ Hz en México, y la nota la de un instrumento musical vibra a $440$ Hz. Las mareas, el péndulo de un reloj y la altura de una cabina de noria siguen el mismo modelo con distintos valores de amplitud, periodo y frecuencia.`,
+    realWorld: r`La corriente de los enchufes oscila con una frecuencia de $60$ Hz en México, y la nota La de un instrumento musical vibra a $440$ Hz. Las mareas, el péndulo de un reloj y la altura de una cabina de noria siguen el mismo modelo con distintos valores de amplitud, periodo y frecuencia.`,
   },
 
   variants: [...VARIANTS],

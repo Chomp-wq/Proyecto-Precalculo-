@@ -2,6 +2,7 @@
  * Validación de figuras (gráficas, rectas numéricas, tablas, escenas 3D) y de
  * exploraciones: forma, expresiones que compilan, objetos visibles dentro de la ventana.
  */
+import { proseIssues } from './style';
 import type { ExploreSpec, Figure, GraphSpec, NumberLineSpec, SpaceSpec, TableSpec } from '@/core/types';
 import { errMsg } from './engine';
 import type { Reporter } from './report';
@@ -155,6 +156,7 @@ function checkAlt(r: Reporter, path: string, alt: unknown): void {
   }
   const m = /[$\\^_{}]/.exec(alt);
   if (m) r.add(`${path}.alt`, `la descripción accesible no debe llevar LaTeX ni símbolos («${m[0]}»): se lee en voz alta`, alt.slice(0, 50));
+  for (const i of proseIssues(alt)) r.add(`${path}.alt`, i.rule, i.at);
   for (const i of [/\bundefined\b/, /\bNaN\b/, /\[object/]) if (i.test(alt)) r.add(`${path}.alt`, 'contiene un valor sin formatear');
 }
 
