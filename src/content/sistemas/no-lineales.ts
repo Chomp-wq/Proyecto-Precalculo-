@@ -81,7 +81,7 @@ $$\begin{cases} ${parab} \\ ${line} \end{cases}$$`,
       step(
         r`Pasa todos los términos a un lado ${a < 0 ? 'de modo que el coeficiente de $x^2$ quede positivo ' : ''}y reúne los semejantes.`,
         r`${quad} = 0`,
-        { prompt: r`¿Cuál es el coeficiente de $x$ en esta ecuación?`, answer: ans.num(B) },
+        { prompt: r`Iguala $${left} = ${fmt.terms([[m, 'x'], [n, '']])}$ y pasa todo a un lado, con el coeficiente de $x^{2}$ positivo. ¿Cuál es el coeficiente de $x$?`, answer: ans.num(B) },
       ),
       ...quadraticSteps(A, B, C, 'x', x1, x2),
       step(

@@ -2,7 +2,9 @@
 import type { CourseId, Modality } from '@/core/types';
 import { MODALITIES, type StyleResult } from '@/curriculum/styleTest';
 import { EngineCore } from './core';
+import { keepDamaged } from './persistence';
 import { decodeBackup, encodeBackup, summarizeState } from './backup';
+import { assertFree } from './pending';
 import { fixClock, importBackup, markAppHidden, resetClock, saveUndo, undoReplace } from './safety';
 import { areaOfTopic } from './areas';
 import { setExam } from './exam';
@@ -180,11 +182,13 @@ class EngineImpl implements Engine {
     return dueReviews(this.core);
   }
 
-  startReview(): Promise<ReviewSession> {
+  async startReview(): Promise<ReviewSession> {
+    await assertFree(this.core, 'review');
     return ReviewSessionImpl.open(this.core);
   }
 
   async startFixMistakes(): Promise<ReviewSession> {
+    await assertFree(this.core, 'fix');
     if (activeMistakes(this.core).length === 0) throw new EngineError('unavailable', 'No hay errores por corregir.');
     return ReviewSessionImpl.openFix(this.core);
   }
@@ -196,7 +200,9 @@ class EngineImpl implements Engine {
     });
   }
 
-  startKnowledgeCheck(): Promise<QuizSession> {
+  async startKnowledgeCheck(): Promise<QuizSession> {
+    // Una comprobación ya abierta siempre se puede retomar; una nueva espera a lo que va antes.
+    if (!this.core.state.check.active) await assertFree(this.core, 'check');
     return CheckSession.open(this.core);
   }
 
@@ -389,7 +395,26 @@ class EngineImpl implements Engine {
 /** Alias conservado por compatibilidad: `tick` ya forma parte de `Engine`. */
 export type EngineWithTick = Engine;
 
-/** Crea el motor: carga y verifica el estado guardado. */
+/**
+ * Salida de un avance ilegible: aparta los textos dañados y empieza de nuevo, o restaura `code`. Si el código no es
+ * válido no se escribe nada.
+ */
+export async function recoverDamaged(deps: EngineDeps, code: string | null): Promise<{ ok: true; engine: Engine } | { ok: false; message: string }> {
+  if (code !== null) {
+    const r = await decodeBackup(code, deps.now());
+    if (!r.ok) return { ok: false, message: r.message };
+  }
+  await keepDamaged(deps.storage);
+  const engine = new EngineImpl(await EngineCore.create(deps, { overDamaged: true }));
+  if (code !== null) {
+    const r = await engine.importBackup(code);
+    if (!r.ok) return r;
+  }
+  await engine.flush();
+  return { ok: true, engine };
+}
+
+/** Crea el motor: carga y verifica el estado guardado. Lanza `DamagedSaveError` si hay avance y no se puede leer. */
 export async function createEngine(deps: EngineDeps): Promise<Engine> {
   const core = await EngineCore.create(deps);
   return new EngineImpl(core);

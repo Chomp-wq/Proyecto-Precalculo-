@@ -289,7 +289,7 @@ function flujo(rng: Rng, level: Level): Problem {
       step(
         r`Integra y evalúa: en $r = ${fmt.num(R)}$ la antiderivada vale $\frac{${fmt.num(R2f)}}{2} - \frac{${fmt.num(R2f)}}{4}$, es decir, $\frac{${fmt.num(R2f)}}{4}$.`,
         r`\left[\frac{r^{2}}{2} - \frac{r^{4}}{4\cdot ${fmt.num(R2f)}}\right]_{0}^{${fmt.num(R)}} = \frac{${fmt.num(R2f)}}{4}`,
-        { prompt: r`¿Cuánto vale esa integral? (entero o fracción simplificada)`, answer: ans.frac(R2f.div(4)) },
+        { prompt: r`¿Cuánto vale $\int_{0}^{${fmt.num(R)}} \left(r - \frac{r^{3}}{${fmt.num(R2f)}}\right)\dd r$? (entero o fracción simplificada)`, answer: ans.frac(R2f.div(4)) },
       ),
       step(r`Multiplica por la constante.`, r`F = ${fmt.terms([[2 * v0, r`\pi`]])}\cdot\frac{${fmt.num(R2f)}}{4} = ${fmt.pi(coef.n, coef.d)}\ \text{mm}^{3}/\text{s}`),
     ],

@@ -264,7 +264,7 @@ function telescopicaFracciones(rng: Rng, level: Level): Problem {
       step(
         r`Factoriza el denominador: busca dos números que sumen $${2 * p + k}$ y multipliquen $${p * (p + k)}$.`,
         r`${poly.toLatex('n')} = ${factoredTex}`,
-        { prompt: r`¿Cuánto vale la diferencia entre esos dos números?`, answer: ans.num(k) },
+        { prompt: r`Al factorizar $${poly.toLatex('n')}$ quedan dos factores lineales. ¿Cuánto vale el mayor menos el menor?`, answer: ans.num(k) },
       ),
     );
   }

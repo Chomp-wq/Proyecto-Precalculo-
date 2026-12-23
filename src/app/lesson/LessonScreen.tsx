@@ -144,7 +144,9 @@ function LessonReady({ id, status, content }: { id: string; status: keyof typeof
   const items = useMemo(() => buildItems(plan, content.lesson), [plan, content]);
   const steps = plan.reveal === 'steps' && !consult;
   const flow = useLessonFlow(items, steps, id);
-  const resumed = steps && flow.revealed > 1 && !flow.allRevealed;
+  // El aviso es de cómo se abrió la lección: al seguir avanzando deja de salir.
+  const [openedAt] = useState(flow.revealed);
+  const resumed = steps && openedAt > 1 && flow.revealed === openedAt && !flow.allRevealed;
   // Tema ya aprendido: primero «lo esencial» en una sola pantalla; la lección completa queda a un toque.
   const [full, setFull] = useState(false);
   const essential = consult && !full;

@@ -459,7 +459,8 @@ La tabla resume las tres escalas del tema; en todas aparece el mismo logaritmo d
           { name: 'b', label: 'b', min: 1, max: 4, step: 0.5, value: 3 },
         ],
         graph: graph({
-          x: [0, 5],
+          // Margen a la izquierda del eje para que quepan las cinco cifras de 10000.
+          x: [-0.9, 5],
           y: [-1000, 11000],
           fns: [{ expr: '10^x', color: 'azul' }],
           points: [
@@ -470,8 +471,9 @@ La tabla resume las tres escalas del tema; en todas aparece el mismo logaritmo d
             { at: 'a', color: 'rojo', dashed: true },
             { at: 'b', color: 'morado', dashed: true },
           ],
-          xLabel: 'magnitud M',
-          yLabel: 'I / I₀',
+          // Rótulo corto: «magnitud M» tapaba los números del eje x en 360 px.
+          xLabel: r`M`,
+          yLabel: r`I / I_0`,
           alt: `Curva azul exponencial que representa la intensidad relativa en función de la magnitud. Dos puntos, uno rojo y otro morado, se mueven sobre la curva según las dos magnitudes elegidas.`,
         }),
         readouts: [

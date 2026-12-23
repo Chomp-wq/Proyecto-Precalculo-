@@ -46,7 +46,7 @@ export const MAX_LENGTH = 200;
 
 const FN_NAMES = [
   'arcsinh', 'arccosh', 'arctanh', 'arcsenh', 'arcsin', 'arccos', 'arctan', 'arcsen', 'arccot', 'arcsec', 'arccsc',
-  'arctg', 'cosec', 'asinh', 'acosh', 'atanh', 'asin', 'acos', 'atan', 'asec', 'acsc', 'acot', 'sinh', 'cosh',
+  'arctg', 'cosec', 'asinh', 'acosh', 'atanh', 'asenh', 'asen', 'asin', 'acos', 'atan', 'asec', 'acsc', 'acot', 'sinh', 'cosh',
   'tanh', 'senh', 'sqrt', 'cbrt', 'raiz', 'root', 'sin', 'sen', 'cos', 'tan', 'cot', 'sec', 'csc', 'ctg', 'exp',
   'abs', 'log', 'ln', 'tg',
 ];

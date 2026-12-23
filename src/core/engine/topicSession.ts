@@ -6,7 +6,7 @@
  * La sesión se guarda en `state.practice` con cada cambio y se retoma durante 24 h: se conserva lo que decide el
  * dominio y el ejercicio abierto se cambia por otro de la misma variante y nivel.
  */
-import type { ErrorKind, Level, Problem, SolutionStep, StudentAnswer, TopicContent } from '@/core/types';
+import type { ChoiceOption, ErrorKind, Level, Problem, SolutionStep, StudentAnswer, TopicContent } from '@/core/types';
 import type { EngineCore } from './core';
 import { SLIP_KINDS } from './habits';
 import { isSuspiciouslyFast, expectedMs, gradeSilently, TRUST_DELTA, UNFINISHED_MESSAGE, verifyProbability } from './integrity';
@@ -53,7 +53,8 @@ interface Saved {
     attempt: 1 | 2;
     hintsUsed: number;
     notedKind?: ErrorKind;
-    verify?: { reason: VerificationView['reason']; wrong: number; retried: boolean; heldLevel: Level };
+    /** `variant` y `asked` (pasos preguntados): para repetirla igual al volver (las prácticas guardadas antes no los tienen). */
+    verify?: { reason: VerificationView['reason']; wrong: number; retried: boolean; heldLevel: Level; variant?: string; asked?: number };
   };
 }
 
@@ -74,6 +75,10 @@ interface Verification {
   reason: VerificationView['reason'];
   problem: Problem;
   steps: VerificationStep[];
+  /** Cuántos pasos traen pregunta propia (0: se pide el ejercicio completo). */
+  asked: number;
+  /** Opciones en el orden en que se muestran (solo si los pasos se preguntan aparte). */
+  options?: ChoiceOption[];
   current: number;
   wrong: number;
   /** El «casi» del paso actual ya se gastó. */
@@ -176,7 +181,7 @@ export class TopicSessionImpl implements TopicSession {
     } else if (ex.phase === 'verifying' && ex.verify) {
       // La comprobación pendiente no se esquiva saliendo: otra, con los fallos que ya llevaba.
       this.newExercise(false, ex.variant, ex.level);
-      this.startVerification(ex.verify.reason);
+      this.startVerification(ex.verify.reason, ex.verify);
       Object.assign(this.verification!, { wrong: ex.verify.wrong, retried: ex.verify.retried, heldLevel: ex.verify.heldLevel });
     } else {
       // Ya calificado (o guiado): se sigue con el que venía.
@@ -207,7 +212,7 @@ export class TopicSessionImpl implements TopicSession {
           attempt: this.attempt,
           hintsUsed: this.hintsUsed,
           notedKind: this.notedKind,
-          ...(v ? { verify: { reason: v.reason, wrong: v.wrong, retried: v.retried, heldLevel: v.heldLevel } } : {}),
+          ...(v ? { verify: { reason: v.reason, wrong: v.wrong, retried: v.retried, heldLevel: v.heldLevel, variant: v.problem.variant, asked: v.asked } } : {}),
         },
       };
       core.state.practice = this.mastered ? null : { topic: this.topicId, at: core.time(), data: data as unknown as Record<string, unknown> };
@@ -302,7 +307,7 @@ export class TopicSessionImpl implements TopicSession {
       ref: { topic: this.topicId, level: this.level, seed: this.seed, variant: this.wanted },
       tally: { done: this.answered, firstTry: this.firstTries, minutes: Math.round(this.ms / 60_000) },
       verification: v
-        ? { statement: v.problem.statement, steps: v.steps, current: v.current, reason: v.reason }
+        ? { statement: v.problem.statement, figure: v.problem.figure, options: v.options, steps: v.steps, current: v.current, reason: v.reason }
         : null,
     };
   }
@@ -654,14 +659,28 @@ export class TopicSessionImpl implements TopicSession {
 
   /* ------------------------ verificación de proceso ------------------------ */
 
-  private startVerification(reason: VerificationView['reason']): void {
-    const seed = this.core.seed();
-    const problem = this.core.generate(this.content, seed, 2);
+  /** `like`: la comprobación pendiente se repite con números nuevos, no se cambia por otra más corta. */
+  private startVerification(reason: VerificationView['reason'], like?: { variant?: string; asked?: number }): void {
+    const known = like?.variant !== undefined && this.content.variants?.includes(like.variant) ? like.variant : undefined;
+    const asks = (p: Problem) => p.solution.filter((s) => s.ask).length;
+    let problem = this.core.generate(this.content, this.core.seed(), 2, known);
+    // Una misma variante puede preguntar más o menos pasos según los números: se busca el mismo recorrido.
+    for (let k = 0; k < 40 && known !== undefined && like?.asked !== undefined && asks(problem) !== like.asked; k++) {
+      problem = this.core.generate(this.content, this.core.seed(), 2, known);
+    }
+    const asked = asks(problem);
     let steps: VerificationStep[] = problem.solution
       .filter((s) => s.ask)
       .map((s) => ({ prompt: s.ask!.prompt, answer: s.ask!.answer }));
-    if (steps.length === 0) steps = [{ prompt: problem.statement, answer: problem.answer as VerificationStep['answer'] }];
-    this.verification = { reason, problem, steps, current: 0, wrong: 0, retried: false, heldLevel: this.level };
+    let options: ChoiceOption[] | undefined;
+    const answer = problem.answer;
+    if (steps.length === 0) steps = [{ prompt: problem.statement, answer: answer as VerificationStep['answer'] }];
+    else if (answer.kind === 'choice' || answer.kind === 'multichoice') {
+      // Revueltas con otra semilla: con la del ejercicio se repetiría la mezcla del generador y la correcta quedaría fija.
+      const all = answer.options.map((o) => (typeof o === 'string' ? { text: o } : o));
+      options = answer.kind === 'choice' && answer.fixedOrder ? all : this.core.deps.createRng(this.core.seed()).shuffle(all);
+    }
+    this.verification = { reason, problem, steps, asked, options, current: 0, wrong: 0, retried: false, heldLevel: this.level };
     this.phase = 'verifying';
     this.core.log('verify-start', this.topicId, { reason });
   }
@@ -736,8 +755,8 @@ export class TopicSessionImpl implements TopicSession {
       this.core.state.integrity.voids += 1;
       this.voided += 1;
       // Los fallos se conservan; el reintento es del paso nuevo.
-      const { wrong, heldLevel } = this.verification;
-      this.startVerification(reason);
+      const { wrong, heldLevel, problem, asked } = this.verification;
+      this.startVerification(reason, { variant: problem.variant, asked });
       Object.assign(this.verification!, { wrong, heldLevel });
       this.commit();
     }

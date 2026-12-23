@@ -464,7 +464,7 @@ function desdeGrafica(rng: Rng, level: Level): Problem {
         step(
           r`Toma un punto de la gráfica, por ejemplo $(${p}, ${q})$. Si $f$ fuera par, su reflejo respecto al eje $y$ también estaría en la gráfica.`,
           r`(${p}, ${q}) \longrightarrow (${-p}, ${q})`,
-          { prompt: r`¿Qué punto del lado opuesto tendría que estar en la gráfica si $f$ fuera par?`, answer: ans.tuple([-p, q]) },
+          { prompt: r`La gráfica pasa por $(${p}, ${q})$. Si $f$ fuera par, ¿por qué otro punto tendría que pasar?`, answer: ans.tuple([-p, q]) },
         ),
         step(r`Si $f$ fuera impar, tendría que estar el punto opuesto respecto al origen.`, r`(${p}, ${q}) \longrightarrow (${-p}, ${-q})`),
         last,

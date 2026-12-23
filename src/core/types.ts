@@ -252,7 +252,12 @@ export type ExprForm =
   /** Sin radicales en el denominador. */
   | 'rationalized'
   /** Sin términos semejantes sin reducir ni fracciones numéricas sin simplificar. */
-  | 'simplified';
+  | 'simplified'
+  /**
+   * Resultado algebraico: sin logaritmos, exponenciales con variable en el exponente ni funciones
+   * trigonométricas (o sus inversas), salvo los que la respuesta modelo ya traiga.
+   */
+  | 'algebraic';
 
 export interface NumberAnswer {
   kind: 'number';

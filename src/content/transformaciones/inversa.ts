@@ -217,7 +217,7 @@ function caseRaizSimple(rng: Rng): InvCase {
       step(
         r`Eleva al cuadrado ambos lados para quitar la raíz. Esto es válido porque $x$ es el valor de una raíz, así que $x \geq 0$.`,
         r`x^{2} = ${fmt.linear(1, -h, 'y')}`,
-        { prompt: r`¿Cuánto vale $x^{2}$ en términos de $y$ según la ecuación anterior?`, answer: ans.expr(ex.linear(1, -h, 'y'), { vars: ['y'] }) },
+        { prompt: r`Al elevar al cuadrado los dos lados de $x = ${f.tex('y')}$, ¿cuánto vale $x^{2}$ en términos de $y$?`, answer: ans.expr(ex.linear(1, -h, 'y'), { vars: ['y'] }) },
       ),
       step(r`Despeja $y$.`, r`y = ${gTex}`),
     ],

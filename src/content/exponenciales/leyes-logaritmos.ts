@@ -242,7 +242,7 @@ function combinar(rng: Rng, level: Level): Problem {
   return {
     variant: 'combinar',
     statement: r`Supón que $${terms.map((t) => t.v).join(', ')}$ son positivos. Escribe $${sumTex}$ como un solo logaritmo: $${sumTex} = ${L(r`\ \square\ `)}$. ¿Cuál es el argumento (lo que va dentro del logaritmo)?`,
-    answer: ans.expr(expr, { domain }),
+    answer: ans.expr(expr, { domain, form: 'algebraic' }),
     oracle: { kind: 'equiv', expr: eqExpr },
     seconds: level === 1 ? 60 : 100,
     hints: [

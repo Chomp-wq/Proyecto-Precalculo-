@@ -19,6 +19,8 @@ import type {
   StudentAnswer,
   TopicContent,
   LearningProfile,
+  ChoiceOption,
+  Figure,
 } from '@/core/types';
 import type { StyleResult } from '@/curriculum/styleTest';
 
@@ -308,6 +310,8 @@ export interface EngineSnapshot {
   exam: ExamView | null;
   /** Hay un simulacro empezado sin terminar (se bloquea la consulta mientras tanto). */
   mockInProgress: boolean;
+  /** El simulacro a medias ya no tiene tiempo: se califica al abrirlo y no deja nada en pausa. */
+  mockTimeUp?: boolean;
   /** Resultados de los últimos simulacros, el más reciente primero (máx. 10). */
   mocks: MockRecord[];
   /** Estado del guardado y del respaldo. */
@@ -599,6 +603,10 @@ export interface VerificationStep {
 export interface VerificationView {
   /** Ejercicio guiado (enunciado) sobre el que se piden los pasos. */
   statement: string;
+  /** Figura del ejercicio: sin ella no se contestan las preguntas sobre la gráfica. */
+  figure?: Figure;
+  /** Opciones del ejercicio (de opción), ya revueltas y solo para leer; no dicen cuál es la correcta. */
+  options?: ChoiceOption[];
   steps: VerificationStep[];
   /** Paso actual (0-based). */
   current: number;

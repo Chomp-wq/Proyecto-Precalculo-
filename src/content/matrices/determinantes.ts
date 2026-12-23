@@ -313,7 +313,7 @@ function incognita(rng: Rng, level: Level): Problem {
       step(
         r`Efectúa el producto numérico: queda una ecuación lineal en $k$.`,
         r`${fmt.linear(c0, r0, 'k')} = ${D}`,
-        { prompt: r`¿Qué número multiplica a $k$ en esa ecuación?`, answer: ans.num(c0) },
+        { prompt: r`Al desarrollar $${vm(cells)} = ${D}$ queda una ecuación lineal en $k$. ¿Qué número multiplica a $k$?`, answer: ans.num(c0) },
       ),
       step(
         r`Pasa el término constante al otro lado y divide entre el coeficiente de $k$.`,

@@ -58,7 +58,9 @@ export function FormulaGlossary({
               <div className={f.dl}>
                 {g.items.map((e) => (
                   <Card key={e.term} className={f.entry}>
-                    <h3 className={f.term}>{e.term}</h3>
+                    <h3 className={f.term}>
+                      <RichTextView text={e.term} />
+                    </h3>
                     {e.defs.map((d) => (
                       <div key={d.topicId} className={f.def}>
                         <RichTextView text={d.def} />

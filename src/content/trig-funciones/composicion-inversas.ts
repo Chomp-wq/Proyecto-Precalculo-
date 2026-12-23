@@ -292,7 +292,7 @@ function algebraica(rng: Rng, level: Level): Problem {
 $$${OUT_TEX[c.outer]}\left(${INV_TEX[c.inv]}\,${uTex}\right) = ${shapeTex}$$
 
 Escribe la expresión en $x$ que va dentro de la raíz.`,
-    answer: ans.expr(radicand, { vars: ['x'], domain: { x: [ranges.lo, ranges.hi] } }),
+    answer: ans.expr(radicand, { vars: ['x'], domain: { x: [ranges.lo, ranges.hi] }, form: 'algebraic' }),
     oracle: { kind: 'equiv', expr: oracleExpr, vars: ['x'] },
     seconds: level === 1 ? 70 : 100,
     hints: [
@@ -309,7 +309,7 @@ Escribe la expresión en $x$ que va dentro de la raíz.`,
       step(
         r`Con el teorema de Pitágoras calcula ${missingName}.`,
         `${pyth} \\;\\Rightarrow\\; \\text{lado} = ${radLeg}`,
-        { prompt: r`¿Qué expresión queda dentro de la raíz?`, answer: ans.expr(radicand, { vars: ['x'], domain: { x: [ranges.lo, ranges.hi] } }) },
+        { prompt: r`¿Qué expresión queda dentro de la raíz?`, answer: ans.expr(radicand, { vars: ['x'], domain: { x: [ranges.lo, ranges.hi] }, form: 'algebraic' }) },
         triFig(sides.opp, sides.adj, sides.hyp),
       ),
       step(

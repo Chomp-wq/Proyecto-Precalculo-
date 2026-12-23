@@ -1,4 +1,5 @@
-import { AnswerInput } from '@/content-ui/input';
+import { FigureView } from '@/content-ui/figures';
+import { AnswerInput, OptionList } from '@/content-ui/input';
 import { RichTextView } from '@/content-ui/richtext';
 import type { VerificationView } from '@/core/engine';
 import type { StudentAnswer } from '@/core/types';
@@ -27,6 +28,8 @@ export function VerificationBody({ view, value, onChange, onSubmit }: Verificati
       </div>
       <div className={s.stack}>
         <RichTextView text={view.statement} />
+        {view.figure && <FigureView figure={view.figure} />}
+        {view.options && <OptionList options={view.options} />}
       </div>
       <ol className={s.verifySteps} aria-label="Pasos">
         {view.steps.map((_, i) => (

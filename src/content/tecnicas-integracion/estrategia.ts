@@ -101,7 +101,7 @@ function uPot(rng: Rng, level: Level): Inst {
     steps: [
       step(r`Técnica: **sustitución $u$**. ${`Dentro del paréntesis está $${base}$ y afuera aparece $x$, su derivada salvo la constante $2$.`} Elige $u = ${base}$.`, r`u = ${base}, \qquad \dd u = 2x\,\dd x`),
       step(r`Despeja $x\,\dd x$ y sustituye: la integral queda solo en $u$.`, r`\int x\left(${base}\right)^{${n}}\dd x = \frac{1}{2}\int u^{${n}}\,\dd u`, { prompt: r`Si $x\,\dd x = k\,\dd u$, ¿cuánto vale $k$?`, answer: ans.frac(1, 2) }),
-      step(r`Integra la potencia: sube el exponente en uno y divide entre el nuevo exponente.`, r`\frac{1}{2}\cdot\frac{u^{${n + 1}}}{${n + 1}} = \frac{u^{${n + 1}}}{${2 * (n + 1)}}`, { prompt: r`¿Cuál es el nuevo exponente de $u$?`, answer: ans.num(n + 1) }),
+      step(r`Integra la potencia: sube el exponente en uno y divide entre el nuevo exponente.`, r`\frac{1}{2}\cdot\frac{u^{${n + 1}}}{${n + 1}} = \frac{u^{${n + 1}}}{${2 * (n + 1)}}`, { prompt: r`Al integrar $u^{${n}}$, ¿cuál es el nuevo exponente de $u$?`, answer: ans.num(n + 1) }),
       step(r`Regresa a $x$ con $u = ${base}$.`, r`${F} + C`),
     ],
     def: {

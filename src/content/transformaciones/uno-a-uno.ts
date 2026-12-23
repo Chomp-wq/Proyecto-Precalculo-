@@ -115,7 +115,8 @@ function graficaProblem(rng: Rng, level: Level): Problem {
     step(
       r`Veamos ${demo.name}: la recta horizontal $y = ${demo.line!.y}$ (punteada) la corta en varios puntos, así que dos o más valores de $x$ distintos tienen la misma $y$. **No** es uno a uno.`,
       undefined,
-      { prompt: r`¿En cuántos puntos corta la recta punteada a esa curva (en la ventana mostrada)?`, answer: ans.num(demo.line!.n) },
+      // Sin pregunta: la verificación no muestra esta figura; así se contesta el ejercicio con sus gráficas.
+      undefined,
       figWindow([{ expr: demo.expr, color: 'azul' }], `Gráfica de ${demo.name} con una recta horizontal punteada que la corta en ${demo.line!.n} puntos.`, demo.line!.y),
     ),
   ];

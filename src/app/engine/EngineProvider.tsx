@@ -7,18 +7,21 @@
  * Hooks: `useEngine()`, `useSnapshot()`, `useTopicMeta(id)`, `useTopicContent(id)`, `useTrustedNow()`.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { createEngine, type Engine, type EngineDeps, type EngineSnapshot } from '@/core/engine';
+import { createEngine, DamagedSaveError, recoverDamaged, type Engine, type EngineDeps, type EngineSnapshot } from '@/core/engine';
 import { createRng } from '@/core/gen';
 import * as math from '@/core/math';
-import { A11Y_SETTING, applyA11y, parseA11y } from '@/ui';
 import type { TopicContent, TopicMeta } from '@/core/types';
 import { TOPIC_BY_ID } from '@/curriculum/curriculum';
 import { hasTopicContent, loadTopic } from '@/content/registry';
 import { onAppHidden, onAppVisible } from '@/platform/lifecycle';
+import { syncReminders } from '@/platform/reminder';
 import { storage } from '@/platform/storage';
 import { Button, EmptyState, Spinner } from '@/ui';
 import { restrictGoalToRelease } from './releaseGoal';
+import { DamagedScreen } from './DamagedScreen';
+import { watchDeviceSettings } from './deviceSettings';
 import { exposeForE2E } from './e2eHook';
+import { reminderFacts } from '../safety/reminderFacts';
 import { createTrustedClock, type TrustedClock } from './trustedClock';
 import s from './engine.module.css';
 
@@ -29,10 +32,9 @@ interface EngineCtx {
 
 const Ctx = createContext<EngineCtx | null>(null);
 
-/** Construye el motor con las dependencias reales de la app. */
-export async function createAppEngine(): Promise<{ engine: Engine; clock: TrustedClock }> {
+async function appDeps(): Promise<{ deps: EngineDeps; clock: TrustedClock }> {
   const clock = await createTrustedClock({ storage });
-  const engine = await createEngine({
+  const deps: EngineDeps = {
     storage,
     content: { loadTopic, hasTopic: hasTopicContent },
     check: math.checkAnswer,
@@ -44,13 +46,28 @@ export async function createAppEngine(): Promise<{ engine: Engine; clock: Truste
     uptime: clock.uptime,
     clockSkew: () => clock.skew(),
     resync: clock.resync,
-  });
+  };
+  return { deps, clock };
+}
+
+/** Lo que se hace con todo motor recién creado. */
+function prepared(engine: Engine, clock: TrustedClock): { engine: Engine; clock: TrustedClock } {
   // Una meta guardada con cursos que esta versión no incluye (p. ej. de una compilación de desarrollo) se recorta.
   restrictGoalToRelease(engine);
   return { engine, clock };
 }
 
-type Boot = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; value: EngineCtx };
+/** Construye el motor con las dependencias reales de la app. */
+export async function createAppEngine(): Promise<{ engine: Engine; clock: TrustedClock }> {
+  const { deps, clock } = await appDeps();
+  return prepared(await createEngine(deps), clock);
+}
+
+type Boot =
+  | { state: 'loading' }
+  | { state: 'error'; message: string }
+  | { state: 'damaged' }
+  | { state: 'ready'; value: EngineCtx };
 
 export interface EngineProviderProps {
   children: ReactNode;
@@ -75,7 +92,8 @@ export function EngineProvider({ children, engine: given }: EngineProviderProps)
         setBoot({ state: 'ready', value: v });
       },
       (e: unknown) => {
-        if (alive) setBoot({ state: 'error', message: e instanceof Error ? e.message : String(e) });
+        if (!alive) return;
+        setBoot(e instanceof DamagedSaveError ? { state: 'damaged' } : { state: 'error', message: e instanceof Error ? e.message : String(e) });
       },
     );
     return () => {
@@ -85,21 +103,14 @@ export function EngineProvider({ children, engine: given }: EngineProviderProps)
 
   const ready = boot.state === 'ready' ? boot.value : null;
 
-  // Accesibilidad: el ajuste guardado en el motor manda (p. ej. tras importar un respaldo); el espejo síncrono ya se aplicó al arrancar.
+  // Accesibilidad y recordatorio: el ajuste guardado en el motor manda (p. ej. tras importar un respaldo o deshacerlo).
   useEffect(() => {
     if (!ready) return;
-    const { engine } = ready;
+    const { engine, clock } = ready;
     if (typeof engine.getSetting !== 'function') return;
-    let last = '';
-    const sync = () => {
-      const raw = engine.getSetting(A11Y_SETTING);
-      const key = JSON.stringify(raw ?? null);
-      if (raw === undefined || key === last) return;
-      last = key;
-      applyA11y(parseA11y(raw));
-    };
-    sync();
-    return engine.subscribe(sync);
+    return watchDeviceSettings(engine, (settings) => {
+      void syncReminders(settings, reminderFacts(engine, clock ? clock.now() : Date.now()), Date.now()).catch(() => {});
+    });
   }, [ready]);
 
   // Ciclo de vida: al volver a primer plano se revisa el paso del tiempo; al ocultarse se guarda todo.
@@ -126,6 +137,22 @@ export function EngineProvider({ children, engine: given }: EngineProviderProps)
         <Spinner size={36} label="Preparando Dominio" />
         <p className={s.bootText}>Preparando tu espacio de estudio…</p>
       </div>
+    );
+  }
+  if (boot.state === 'damaged') {
+    return (
+      <DamagedScreen
+        onRetry={() => setAttempt((n) => n + 1)}
+        onRecover={async (code) => {
+          const { deps, clock } = await appDeps();
+          const r = await recoverDamaged(deps, code);
+          if (!r.ok) return r.message;
+          const value = prepared(r.engine, clock);
+          exposeForE2E(value.engine);
+          setBoot({ state: 'ready', value });
+          return null;
+        }}
+      />
     );
   }
   if (boot.state === 'error') {

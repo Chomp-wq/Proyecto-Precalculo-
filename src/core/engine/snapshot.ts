@@ -354,6 +354,7 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
   consider(st.placement.suspendedUntil);
   consider(st.check.active?.suspendedUntil);
   consider(st.review.active?.suspendedUntil);
+  consider(st.mock.active?.endsAt);
 
   const due = dueReviews(core);
   const dueTotal = dueReviewsAll(core).length;
@@ -414,6 +415,7 @@ export function buildSnapshot(core: EngineCore): EngineSnapshot {
     pledgeAccepted: st.pledgeAt !== null,
     exam,
     mockInProgress: !!st.mock.active,
+    mockTimeUp: !!st.mock.active && st.mock.active.endsAt !== null && t >= st.mock.active.endsAt,
     mocks: [...st.mock.history],
     safety: safetyView(core),
     catchUpDays: Math.max(0, Math.ceil(dueTotal / REVIEW_DAILY_CAP) - 1),

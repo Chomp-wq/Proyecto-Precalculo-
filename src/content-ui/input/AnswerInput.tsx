@@ -217,6 +217,20 @@ function OptionContent({ option }: { option: ChoiceOption }) {
   );
 }
 
+/** Las opciones de un ejercicio solo para leerlas (comprobación y ejemplos): sin elegir ni marcar nada. */
+export function OptionList({ options }: { options: ChoiceOption[] }) {
+  return (
+    <ol className={s.optList} aria-label="Opciones">
+      {options.map((o, i) => (
+        <li key={i} className={s.optRow}>
+          <span className={s.letter} aria-hidden="true">{String.fromCharCode(65 + i)}</span>
+          <OptionContent option={o} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function ChoiceCards({
   spec, value, onChange, disabled, seed, verdict, multi,
 }: PartProps<Extract<SimpleAnswer, { kind: 'choice' | 'multichoice' }>> & { multi: boolean }) {

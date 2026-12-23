@@ -6,6 +6,7 @@ import { Badge, Button, Card, ModalityBadge, useToast } from '@/ui';
 import { useEngine, useSnapshot, useTrustedNow } from '../engine';
 import { APPROACH_TEXT, memoryText, paceText, PACING_TEXT, relativeDate, TREND_TEXT, UNDONE_TEXT } from '../profile/adaptText';
 import s from '../profile/profile.module.css';
+import t from './adapt.module.css';
 
 const TREND_ICON: Record<HabitView['trend'], typeof Minus> = { improving: TrendingDown, steady: Minus, worse: TrendingUp };
 
@@ -41,7 +42,7 @@ export function AdaptScreen() {
           </span>
         </div>
         {areas.length > 0 ? (
-          <table className={s.compare}>
+          <table className={`${s.compare} ${t.areas}`}>
             <thead>
               <tr>
                 <th scope="col">Área</th>
@@ -54,7 +55,7 @@ export function AdaptScreen() {
                   <th scope="row">{a.title}</th>
                   <td>
                     <span className={s.areaCell}>
-                      <ModalityBadge modality={a.primary} />
+                      <ModalityBadge modality={a.primary} className={t.format} />
                       {a.differs && <Badge tone="primary">distinto al general</Badge>}
                     </span>
                   </td>

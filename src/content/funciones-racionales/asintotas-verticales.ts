@@ -383,7 +383,7 @@ La tabla de abajo muestra cómo se decide: se mira el signo de cada factor un po
       figures: [
         {
           figure: graph({
-            x: [-5, 7],
+            x: [-3, 6],
             y: [-8, 8],
             fns: [{ expr: '2(x+1)/((x-1)(x-3))', color: 'azul' }],
             vlines: [
@@ -392,10 +392,10 @@ La tabla de abajo muestra cómo se decide: se mira el signo de cada factor un po
             ],
             points: [{ x: -1, y: 0, color: 'verde' }],
             labels: [
-              { x: 0.3, y: 6.5, text: r`+\infty`, color: 'naranja' },
-              { x: 1.7, y: -6.5, text: r`-\infty`, color: 'naranja' },
-              { x: 2.3, y: -6.5, text: r`-\infty`, color: 'naranja' },
-              { x: 3.7, y: 6.5, text: r`+\infty`, color: 'naranja' },
+              { x: 0.2, y: 6.5, text: r`+\infty`, color: 'naranja' },
+              { x: 1.48, y: -3.5, text: r`-\infty`, color: 'naranja' },
+              { x: 2.52, y: -3.5, text: r`-\infty`, color: 'naranja' },
+              { x: 4.3, y: 6.5, text: r`+\infty`, color: 'naranja' },
             ],
             alt: `Curva azul con dos rectas verticales punteadas rojas en x igual a uno y x igual a tres. A la izquierda de uno la curva sube; entre uno y tres hay una rama que baja hacia menos infinito por los dos extremos; a la derecha de tres sube.`,
           }),

@@ -79,7 +79,7 @@ function pasoNormalizar(p: Polar, dt: ReturnType<typeof datos>, askCoef: boolean
     r`La forma estándar necesita un $1$ en el primer término del denominador. Divide el numerador y el denominador entre $${p.D}$.`,
     r`${dt.eqTex} = ${dt.stdTex.replace(/^r = /, '')}`,
     askCoef
-      ? { prompt: r`¿Qué número multiplica a $${trigTex(p.trig)}$ en el nuevo denominador (con su signo)?`, answer: ans.frac(Frac.of(p.sg * p.M, p.D)) }
+      ? { prompt: r`Divide arriba y abajo de $${dt.eqTex}$ entre $${p.D}$. ¿Qué número multiplica a $${trigTex(p.trig)}$ en el denominador (con su signo)?`, answer: ans.frac(Frac.of(p.sg * p.M, p.D)) }
       : undefined,
   );
 }

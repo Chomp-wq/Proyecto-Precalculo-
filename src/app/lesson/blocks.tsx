@@ -345,7 +345,9 @@ export function ReadingContent({ block, topicId }: { block: ReadingBlock; topicI
             <dl className={s.terms}>
               {terms.map((t, i) => (
                 <div key={i} className={s.term}>
-                  <dt>{t.term}</dt>
+                  <dt>
+                    <RichTextView text={t.term} />
+                  </dt>
                   <dd>
                     <RichTextView text={t.def} />
                   </dd>

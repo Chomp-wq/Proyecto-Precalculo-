@@ -277,7 +277,7 @@ function sistema(rng: Rng, level: Level): Problem {
       step(
         r`Se necesita $\nabla f = \lambda \nabla g$ y además la restricción: tres ecuaciones para $x$, $y$ y $\lambda$.`,
         r`${fx} = ${lam(gx)}, \; ${fy} = ${lam(gy)}, \; ${g} = ${c}`,
-        { prompt: r`¿Cuál es la parcial de $g$ respecto a $x$?`, answer: ans.expr(ex.coef(2 * a, 'x'), { vars: ['x'] }) },
+        { prompt: r`Si $g(x, y) = ${g}$, ¿cuál es la parcial de $g$ respecto a $x$?`, answer: ans.expr(ex.coef(2 * a, 'x'), { vars: ['x'] }) },
       ),
     ],
   };

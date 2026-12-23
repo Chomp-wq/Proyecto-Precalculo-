@@ -46,6 +46,9 @@ function cubicSteps(P: Poly, q: number, p: number, b: number, c: number, given: 
   const sol = solveNeg(1, b, c);
   const lin = fmt.linear(q, -p);
   const quad = fmt.quadratic(1, b, c);
+  // En «factorizacion» el coeficiente principal k de P no está en (qx − p): se queda en el cociente.
+  const k = num(P.lead) / q;
+  const quot = fmt.quadratic(k, k * b, k * c);
   const steps: SolutionStep[] = [];
   if (given) {
     steps.push(
@@ -67,13 +70,13 @@ function cubicSteps(P: Poly, q: number, p: number, b: number, c: number, given: 
   steps.push(
     step(
       r`Divide $P(x)$ entre $(${lin})$ (división sintética o larga). El cociente es un polinomio de grado $2$.`,
-      r`P(x) = (${lin})(${quad})`,
-      { prompt: r`¿Cuál es el coeficiente de $x$ en el cociente?`, answer: ans.num(b) },
+      r`P(x) = (${lin})(${quot})`,
+      { prompt: r`Al dividir $P(x)$ entre $(${lin})$, ¿cuál es el coeficiente de $x$ en el cociente?`, answer: ans.num(k * b) },
     ),
     step(
-      r`Los demás ceros salen de $${quad} = 0$. Calcula su discriminante: si es negativo, no hay más ceros reales.`,
+      r`${k === 1 ? '' : `Saca el factor común $${k}$ del cociente. `}Los demás ceros salen de $${quad} = 0$. Calcula su discriminante: si es negativo, no hay más ceros reales.`,
       r`D = ${fmt.paren(b)}^{2} - 4(1)(${fmt.paren(c)}) = ${sol.D}`,
-      { prompt: r`¿Cuánto vale el discriminante?`, answer: ans.num(sol.D) },
+      { prompt: r`¿Cuánto vale el discriminante de $${quad}$?`, answer: ans.num(sol.D) },
     ),
     step(
       r`Usa la fórmula general con $\sqrt{${sol.D}} = ${sqrtNegTex(sol.m)}$ y divide cada término entre $2$.`,
@@ -213,7 +216,7 @@ function cuartica(rng: Rng, level: Level): Problem {
       step(
         r`En la cuadrática, $D = ${fmt.paren(b)}^2 - 4(${c}) = ${sol.D}$ es negativo: sus ceros son complejos. Con la fórmula general:`,
         r`x = \frac{${-b} \pm ${sqrtNegTex(sol.m)}}{2} = ${sol.pm}`,
-        { prompt: r`¿Cuánto vale el discriminante?`, answer: ans.num(sol.D) },
+        { prompt: r`¿Cuánto vale el discriminante de $${fmt.quadratic(1, b, c)}$?`, answer: ans.num(sol.D) },
       ),
       step(
         r`Los cuatro ceros (grado $4$) son:`,

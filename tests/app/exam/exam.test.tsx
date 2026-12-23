@@ -385,14 +385,35 @@ describe('MockScreen', () => {
     expect(screen.getByRole('heading', { name: 'Se acabó el tiempo' })).toBeTruthy();
   });
 
-  it('salir de la app cambia la pregunta, borra lo escrito y lo avisa', async () => {
+  const hide = () => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+  };
+
+  it('salir de la app cambia la pregunta y lo avisa', async () => {
+    const mock = new FakeMock();
+    await open(mock);
+    hide();
+    expect(screen.getByText(/cambiamos la pregunta que tenías abierta/)).toBeTruthy();
+    expect(screen.getByText('Pregunta número 11')).toBeTruthy();
+    expect(button('Guardar y seguir').disabled).toBe(true);
+  });
+
+  it('con reloj, lo escrito completo se guarda antes de salir', async () => {
     const mock = new FakeMock();
     await open(mock);
     await pick('dos');
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
-    act(() => void document.dispatchEvent(new Event('visibilitychange')));
-    expect(screen.getByText(/cambiamos la pregunta que tenías abierta/)).toBeTruthy();
-    expect(screen.getByText('Pregunta número 11')).toBeTruthy();
+    hide();
+    expect(mock.answers[0]).not.toBeNull();
+    expect(screen.getByText(/Tu respuesta quedó guardada/)).toBeTruthy();
+  });
+
+  it('sin reloj, salir borra lo escrito sin guardar', async () => {
+    const mock = new FakeMock(3, null);
+    await open(mock);
+    await pick('dos');
+    hide();
+    expect(mock.answers[0]).toBeNull();
     expect(button('Guardar y seguir').disabled).toBe(true);
   });
 

@@ -204,12 +204,11 @@ describe('[tr0] en evaluaciones un «casi» de forma no cuenta como acierto', ()
 });
 
 describe('[mot4] comprobación sin preguntas', () => {
-  it('queda terminada en disco y no da confianza', async () => {
+  it('no se abre: nada queda a medias en disco ni da confianza', async () => {
     const rig = await onboarded({ available: () => false });
     const trust = rig.engine.getSnapshot().integrity.trust;
     rig.engine.reportFocusLost();
-    const q = await rig.engine.startKnowledgeCheck();
-    expect(q.getView().done).toBe(true);
+    await expect(rig.engine.startKnowledgeCheck()).rejects.toMatchObject({ code: 'unavailable' });
     const e = await rig.reopen();
     expect(e.getSnapshot().knowledgeCheck.inProgress).toBe(false);
     expect(e.getSnapshot().integrity.trust).toBe(trust);
@@ -507,8 +506,11 @@ describe('respaldo, deshacer y sesiones abiertas', () => {
     expect(await rig.engine.importBackup(code)).toEqual({ ok: true });
     const snap = rig.engine.getSnapshot();
     for (const id of ids) expect(snap.status[id]).toBe('review');
-    expect(snap.knowledgeCheck.mandatory).toBe(true);
     expect(snap.mistakes.count).toBe(0);
+    // Con todo por reaprender no hay qué preguntar; la comprobación pendiente sale en cuanto haya algo.
+    expect(snap.knowledgeCheck.mandatory).toBe(false);
+    await learnFast(rig, ids[0]);
+    expect(rig.engine.getSnapshot().knowledgeCheck.mandatory).toBe(true);
   });
 
   it('[tr1] un fallo en práctica deja el tema por confirmar y el error por corregir; también tras reiniciar', async () => {

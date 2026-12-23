@@ -65,6 +65,52 @@ const containsRadical = (n: Node): boolean => {
   return r;
 };
 
+/* ------------------------------------------------------------------ */
+/*  exp(u) es e^u                                                       */
+/* ------------------------------------------------------------------ */
+
+const isExpCall = (n: Node): boolean => n.k === 'call' && n.fn === 'exp';
+
+const some = (n: Node, test: (x: Node) => boolean): boolean => {
+  let r = false;
+  walk(n, (x) => { if (test(x)) r = true; });
+  return r;
+};
+
+/** ¿Factor con base e: exp(u), e, e^u o una potencia de ellos? */
+const isEBased = (n: Node): boolean =>
+  isExpCall(n) || (n.k === 'const' && n.name === 'e') || (n.k === 'bin' && n.op === '^' && isEBased(n.a));
+
+/** Factores de una cadena de productos y cocientes. */
+function chainFactors(n: Node): Node[] {
+  if (n.k === 'neg') return chainFactors(n.a);
+  if (n.k === 'bin' && (n.op === '*' || n.op === '/')) return [...chainFactors(n.a), ...chainFactors(n.b)];
+  return [n];
+}
+
+/**
+ * Lee exp(u) como e^u para revisar la forma. Se deja como función (sin evaluar) lo que aún pide una
+ * operación: exp(ln 4), exp(2)·exp(2) o exp(2)^2.
+ */
+function expAsPower(n: Node): Node {
+  switch (n.k) {
+    case 'neg': return { k: 'neg', a: expAsPower(n.a) };
+    case 'fact': return { k: 'fact', a: expAsPower(n.a) };
+    case 'call': {
+      if (n.fn !== 'exp') return { k: 'call', fn: n.fn, args: n.args.map(expAsPower) };
+      const u = n.args[0]!;
+      if (some(u, (x) => x.k === 'call' && (x.fn === 'ln' || x.fn === 'log' || x.fn === 'logb'))) return n;
+      return { k: 'bin', op: '^', a: { k: 'const', name: 'e' }, b: expAsPower(u) };
+    }
+    case 'bin': {
+      if ((n.op === '*' || n.op === '/') && chainFactors(n).filter(isEBased).length >= 2) return n;
+      if (n.op === '^' && isEBased(n.a) && some(n.a, isExpCall)) return { k: 'bin', op: '^', a: n.a, b: expAsPower(n.b) };
+      return { k: 'bin', op: n.op, a: expAsPower(n.a), b: expAsPower(n.b) };
+    }
+    default: return n;
+  }
+}
+
 /** Huella de una expresión que no distingue el orden de los sumandos ni de los factores. */
 function orderKey(n: Node): string {
   if (n.k === 'bin' && (n.op === '+' || n.op === '-')) {
@@ -220,7 +266,8 @@ function likeConstantTerms(n: Node): boolean {
  * Devuelve el mensaje del primer problema de "forma cerrada" o null si la expresión
  * numérica ya es una respuesta final (sin operaciones por efectuar ni radicales sin simplificar).
  */
-export function closedFormViolation(root: Node, ctx: ClosedCtx): string | null {
+export function closedFormViolation(written: Node, ctx: ClosedCtx): string | null {
+  const root = expAsPower(written);
   let msg: string | null = null;
   const fail = (m: string): void => { if (!msg) msg = m; };
   const go = (n: Node): void => {
@@ -745,10 +792,29 @@ function pendingParentheses(root: Node): boolean {
   return bad;
 }
 
+const TRIG_FNS = new Set<FnName>([
+  'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'asin', 'acos', 'atan', 'acot', 'asec', 'acsc',
+  'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh',
+]);
+
+/** Lo que una respuesta algebraica no lleva. */
+const TRANSCENDENTAL: ((n: Node) => boolean)[] = [
+  (n) => n.k === 'call' && (n.fn === 'ln' || n.fn === 'log' || n.fn === 'logb'),
+  (n) => (isExpCall(n) && hasVars(n)) || (n.k === 'bin' && n.op === '^' && hasVars(n.b)),
+  (n) => n.k === 'call' && TRIG_FNS.has(n.fn),
+];
+
 /** Mensaje si la expresión (ya equivalente) no cumple la forma pedida; null si la cumple. */
-export function exprFormViolation(form: ExprForm, student: Node, expected: Node): string | null {
+export function exprFormViolation(form: ExprForm, written: Node, model: Node): string | null {
+  if (sameUpToOrder(written, model)) return null;
+  const student = expAsPower(written);
+  const expected = expAsPower(model);
   if (sameUpToOrder(student, expected)) return null;
   switch (form) {
+    case 'algebraic':
+      return TRANSCENDENTAL.some((t) => some(student, t) && !some(expected, t))
+        ? 'Falta un paso: escribe el resultado solo con operaciones algebraicas, sin logaritmos, exponenciales ni funciones trigonométricas'
+        : null;
     case 'expanded':
       if (hasProductWithSum(student)) return 'Desarrolla los productos y las potencias de paréntesis';
       if (hasVariableDenominator(student) && !hasVariableDenominator(expected)) {

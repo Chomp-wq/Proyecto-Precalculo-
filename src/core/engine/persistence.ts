@@ -10,6 +10,8 @@ import type { StorageAdapter } from './types';
 
 export const KEY_SALT = 'dominio.salt';
 export const KEY_SLOT = ['dominio.state.0', 'dominio.state.1'] as const;
+/** Copia de los textos que no se pudieron leer, por si se pueden rescatar (solo la última vez). */
+export const KEY_BAD = ['dominio.state.bad.0', 'dominio.state.bad.1'] as const;
 /** Constante de la aplicación; junto con la sal produce la clave de firma. */
 const APP_CONSTANT = 'dominio/estado/v1/7c1e5b0a-9f43-4d28-b6a1-0d2e8f5a3c97';
 
@@ -22,7 +24,9 @@ export interface Envelope {
 }
 
 export type LoadStatus =
-  /** No había nada guardado. */
+  /** Había algo escrito y nada se puede usar: no se escribe encima sin que la persona lo decida. */
+  | 'damaged'
+  /** Las ranuras no existen. */
   | 'fresh'
   /** La generación más reciente es válida. */
   | 'ok'
@@ -36,6 +40,34 @@ export interface LoadResult {
   data: unknown;
   /** Mayor generación vista (válida o no). */
   gen: number;
+}
+
+/** El sobre y el estado que trae, o null si no se puede usar. */
+function usable(raw: string | null): { e: Envelope; data: object } | null {
+  const e = parseEnvelope(raw);
+  if (!e) return null;
+  try {
+    const data: unknown = JSON.parse(e.d);
+    return data && typeof data === 'object' && !Array.isArray(data) && Object.keys(data).length > 0 ? { e, data } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Hay algo escrito en alguna ranura y ninguna trae un estado que se pueda usar. */
+export async function isDamaged(storage: StorageAdapter): Promise<boolean> {
+  const raws = await Promise.all(KEY_SLOT.map((k) => storage.get(k)));
+  return raws.some((r) => r !== null) && !raws.some(usable);
+}
+
+/** Aparta los textos de las ranuras antes de escribir encima. Lanza si no se pueden guardar. */
+export async function keepDamaged(storage: StorageAdapter): Promise<void> {
+  const raws = await Promise.all(KEY_SLOT.map((k) => storage.get(k)));
+  for (let i = 0; i < KEY_BAD.length; i++) {
+    const raw = raws[i];
+    if (raw === null) await storage.remove(KEY_BAD[i]);
+    else await storage.set(KEY_BAD[i], raw);
+  }
 }
 
 export function deriveKey(salt: string): Uint8Array {
@@ -93,26 +125,13 @@ export class SignedStore {
   async load(): Promise<LoadResult> {
     const raws = await Promise.all(KEY_SLOT.map((k) => this.storage.get(k)));
     const envs = raws.map(parseEnvelope).filter((e): e is Envelope => e !== null);
-    if (envs.length === 0) return { status: 'fresh', data: null, gen: 0 };
-    envs.sort((a, b) => b.g - a.g);
-    const gen = envs[0].g;
-    const valid = envs.filter((e) => safeEqual(sign(this.key, e.d), e.s));
-    const tryParse = (e: Envelope): unknown | undefined => {
-      try {
-        return JSON.parse(e.d);
-      } catch {
-        return undefined;
-      }
-    };
-    for (const e of valid) {
-      const data = tryParse(e);
-      if (data !== undefined) return { status: e === envs[0] ? 'ok' : 'restored', data, gen };
-    }
-    for (const e of envs) {
-      const data = tryParse(e);
-      if (data !== undefined) return { status: 'unsigned', data, gen };
-    }
-    return { status: 'fresh', data: null, gen };
+    const gen = envs.reduce((m, e) => Math.max(m, e.g), 0);
+    const found = raws.map(usable).filter((x) => x !== null);
+    if (!found.length) return { status: raws.some((r) => r !== null) ? 'damaged' : 'fresh', data: null, gen };
+    found.sort((a, b) => b.e.g - a.e.g);
+    const valid = found.find((x) => safeEqual(sign(this.key, x.e.d), x.e.s));
+    if (valid) return { status: valid.e.g === gen ? 'ok' : 'restored', data: valid.data, gen };
+    return { status: 'unsigned', data: found[0].data, gen };
   }
 
   /**

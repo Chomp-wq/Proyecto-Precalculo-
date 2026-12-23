@@ -140,7 +140,7 @@ function racional(rng: Rng, level: Level): Problem {
         bm === 1
           ? r`f(x) \approx ${fmt.terms([[an, xPow(d)]])}`
           : r`f(x) \approx \frac{${fmt.terms([[an, xPow(d)]])}}{${fmt.num(bm)}} = ${fmt.terms([[ratio, xPow(d)]])}`,
-        { prompt: r`¿Cuál es el coeficiente de $${xPow(d)}$ en esta aproximación?`, answer: finiteAnswer(ratio) },
+        { prompt: r`Cuando $|x|$ es muy grande, la fracción se comporta como $k\,${xPow(d)}$. ¿Cuánto vale $k$?`, answer: finiteAnswer(ratio) },
       ),
       step(
         side > 0

@@ -958,9 +958,30 @@ function rereadAlmost(spec: AnswerSpec, answer: StudentAnswer): CheckResult | nu
   return null;
 }
 
+/** «asen(x)» pegado también puede ser a·sen(x). */
+const GLUED_A_SINE = /a(sen|sin)/g;
+
+function asProduct(answer: StudentAnswer): StudentAnswer {
+  if (typeof answer === 'string') return answer.replace(GLUED_A_SINE, 'a*$1');
+  return Array.isArray(answer) ? (answer.map((x) => asProduct(x as StudentAnswer)) as StudentAnswer) : answer;
+}
+
+/**
+ * Entre la función inversa y a·sen(x) gana la lectura que hace correcta la respuesta (cuando `a` es variable); si
+ * ninguna lo es, la que queda «casi» (forma, falta + C) antes que la que queda mal.
+ */
+function checkBothReadings(spec: AnswerSpec, answer: StudentAnswer): CheckResult {
+  const r = checkAnswerBase(spec, answer);
+  if (r.verdict === 'correct' || spec.kind === 'multi') return r;
+  const alt = asProduct(answer);
+  if (JSON.stringify(alt) === JSON.stringify(answer)) return r;
+  const other = checkAnswerBase(spec, alt);
+  return other.verdict === 'correct' || (other.verdict === 'almost' && r.verdict !== 'almost') ? other : r;
+}
+
 /** Califica una respuesta. Nunca lanza. */
 export function checkAnswer(spec: AnswerSpec, answer: StudentAnswer): CheckResult {
-  const r = checkAnswerBase(spec, answer);
+  const r = checkBothReadings(spec, answer);
   if (r.verdict !== 'incorrect') return r;
   try {
     return rereadAlmost(spec, answer) ?? r;

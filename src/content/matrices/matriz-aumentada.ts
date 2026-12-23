@@ -174,7 +174,7 @@ representa un sistema en las variables $${vars.join(', ')}$. Escribe la ecuació
       step(
         r`Empareja cada coeficiente con su variable, en orden, y pon la constante a la derecha del igual.`,
         `${coefs.map((v, i) => `${fmt.paren(v)} \\cdot ${vars[i]}`).join(' + ')} = ${fmt.num(c)}`,
-        { prompt: r`¿Qué coeficiente tiene $${askVar}$ en esta ecuación?`, answer: ans.num(askCoef) },
+        { prompt: r`¿Qué coeficiente tiene $${askVar}$ en la ecuación de la fila ${k + 1}?`, answer: ans.num(askCoef) },
       ),
       step(
         r`Simplifica: omite los términos con coeficiente $0$ y escribe $1$ o $-1$ como $${vars[first]}$ o $-${vars[first]}$.`,

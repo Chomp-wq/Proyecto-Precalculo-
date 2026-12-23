@@ -10,6 +10,7 @@ import {
   type GJStep,
   amat,
   arrowTex,
+  opTex,
   gaussJordan,
   presentable,
   scrambleAdds,
@@ -174,7 +175,8 @@ function reductionSteps(b: Built, vars: string[]): SolutionStep[] {
       const addOp = s.ops.find((o) => o.t === 'add');
       const row = addOp ? addOp.i : s.row;
       ask = {
-        prompt: r`Después de estas operaciones, ¿cómo queda la fila ${row + 1}?`,
+        // La pregunta escribe las operaciones: la verificación no muestra el texto del paso.
+        prompt: r`Aplica, en orden, ${s.ops.map((o) => `$${opTex(o)}$`).join(', ')} a la matriz aumentada del sistema. ¿Cómo queda la fila ${row + 1}?`,
         answer: ans.matrix([s.after[row]!]),
       };
     }

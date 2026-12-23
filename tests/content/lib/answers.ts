@@ -36,7 +36,7 @@ export interface AnswerOpts {
 }
 
 const KINDS = new Set(['number', 'expr', 'equation', 'interval', 'set', 'tuple', 'complex', 'matrix', 'choice', 'multichoice', 'order', 'plot', 'multi']);
-const FORMS = new Set(['expanded', 'factored', 'single-fraction', 'single-fraction-expanded', 'positive-exponents', 'rationalized', 'simplified']);
+const FORMS = new Set(['expanded', 'factored', 'single-fraction', 'single-fraction-expanded', 'positive-exponents', 'rationalized', 'simplified', 'algebraic']);
 const MATCHES = new Set(['exact', 'parallel', 'same-direction', 'line']);
 
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';

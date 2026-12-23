@@ -582,7 +582,7 @@ function ordenarPasos(rng: Rng, level: Level): Problem {
     const tail = i === n - 1 ? r` Llegaste al lado derecho: la identidad queda demostrada.` : '';
     const ask =
       i === askIdx
-        ? { prompt: r`¿Qué justifica este paso?`, answer: ans.choice(justificationOptions(rng, s.cat), 0) }
+        ? { prompt: r`¿Qué justifica pasar de $${prev}$ a $${cur}$?`, answer: ans.choice(justificationOptions(rng, s.cat), 0) }
         : undefined;
     return step(`${lead}${s.d}${tail}`, `${prev} = ${cur}`, ask);
   });

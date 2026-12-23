@@ -156,7 +156,7 @@ function renderBlock(b: Block, i: number): ReactNode {
       );
     case 'ol':
       return (
-        <ol key={i} className={s.list}>
+        <ol key={i} className={s.list} start={b.start}>
           {b.items.map((it, j) => (
             <li key={j}>{renderInline(it)}</li>
           ))}

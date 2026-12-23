@@ -1,7 +1,7 @@
 import { BookOpenCheck, Brain, CircleHelp, ClipboardList, LogOut, PauseCircle, ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { type CheckSummary, type PlacementSummary, type QuizSession, type QuizView } from '@/core/engine';
+import { EngineError, type CheckSummary, type PlacementSummary, type QuizSession, type QuizView } from '@/core/engine';
 import { isAnswerComplete } from '@/core/math';
 import type { StudentAnswer } from '@/core/types';
 import { COURSE_BY_ID, TOPIC_BY_ID } from '@/curriculum/curriculum';
@@ -9,6 +9,8 @@ import { Button, Card, Dialog, EmptyState, ProgressBar, Screen, Spinner, TopBar 
 import { useBackHandler } from '../backHandler';
 import { useEngine, useSnapshot, useTrustedNow } from '../engine';
 import { useExerciseGuard } from '../integrity';
+import { studyBlock } from '../studyBlock';
+import { StudyBlocked } from '../StudyBlocked';
 import { ExerciseLayout, FeedbackPanel, ProblemCard, QuestionReviewList, TapGuard, problemSeed, useStopwatch } from '../problem';
 import s from './quiz.module.css';
 
@@ -46,6 +48,8 @@ export function QuizScreen({ kind }: QuizScreenProps) {
 
   const [phase, setPhase] = useState<Phase>('intro');
   const [error, setError] = useState('');
+  /** No falló nada: simplemente ahora no hay qué preguntar. */
+  const [nothing, setNothing] = useState(false);
   const [view, setView] = useState<QuizView | null>(null);
   const [notice, setNotice] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -65,6 +69,7 @@ export function QuizScreen({ kind }: QuizScreenProps) {
       setPhase('run');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      setNothing(e instanceof EngineError && e.code === 'unavailable');
       setPhase('error');
     }
   }, [engine, kind]);
@@ -104,6 +109,16 @@ export function QuizScreen({ kind }: QuizScreenProps) {
     return id;
   };
 
+  // Una comprobación nueva espera a la evaluación inicial y al simulacro; una ya abierta siempre se puede retomar.
+  const block = kind === 'check' && !snap.knowledgeCheck.inProgress ? studyBlock(snap, 'la comprobación') : null;
+  if (block && block.what !== 'review' && (phase === 'intro' || phase === 'error')) {
+    return (
+      <Screen top={<TopBar title={t.title} onBack={() => navigate(-1)} />}>
+        <StudyBlocked block={block} />
+      </Screen>
+    );
+  }
+
   if (phase === 'intro') {
     return (
       <Screen
@@ -136,9 +151,9 @@ export function QuizScreen({ kind }: QuizScreenProps) {
     return (
       <Screen top={<TopBar title={t.title} onBack={() => navigate(-1)} />}>
         <EmptyState
-          title="No pudimos preparar las preguntas"
+          title={nothing ? 'Nada que comprobar por ahora' : 'No pudimos preparar las preguntas'}
           text={error || 'Inténtalo de nuevo en un momento.'}
-          action={<Button onClick={() => void start()}>Reintentar</Button>}
+          action={<Button onClick={() => (nothing ? leave() : void start())}>{nothing ? 'Volver al inicio' : 'Reintentar'}</Button>}
         />
       </Screen>
     );

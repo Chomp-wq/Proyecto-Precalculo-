@@ -124,7 +124,7 @@ function centralSteps(c: Central, vertexPrompt: boolean): SolutionStep[] {
     step(
       r`Completa el cuadrado en cada paréntesis: suma el cuadrado de la mitad del coeficiente lineal, es decir, $${fmt.num(h.mul(h))}$ en el de $x$ y $${fmt.num(k.mul(k))}$ en el de $y$. Como cada paréntesis está multiplicado por su coeficiente, a la derecha se suman $${fmt.paren(C1)} \cdot ${fmt.paren(h.mul(h))}$ y $${fmt.paren(C2)} \cdot ${fmt.paren(k.mul(k))}$.`,
       r`${fmt.terms([[C1, `(${fullX})`], [C2, `(${fullY})`]])} = ${fmt.num(F.neg())} ${fmt.signed(addX)} ${fmt.signed(addY)} = ${L}`,
-      { prompt: r`¿Cuánto vale el lado derecho?`, answer: ans.num(L) },
+      { prompt: r`Al completar los dos cuadrados, ¿qué número queda del lado derecho antes de dividir?`, answer: ans.num(L) },
     ),
     step(
       r`Cada paréntesis es un trinomio cuadrado perfecto: factorízalo.`,
@@ -241,7 +241,7 @@ function parSteps(q: Par, withFocus: boolean): SolutionStep[] {
     step(
       r`Completa el cuadrado: suma a ambos lados el cuadrado de la mitad del coeficiente de $${s}$, es decir, $${fmt.paren(-cs)}^2 = ${cs * cs}$.`,
       r`${fmt.terms([[1, `${s}^{2}`], [-2 * cs, s], [cs * cs, '']])} = ${fmt.terms([[four, l], [-c0, '']])} + ${cs * cs}`,
-      { prompt: r`¿Qué número sumas a ambos lados?`, answer: ans.num(cs * cs) },
+      { prompt: r`Para completar el cuadrado en $${s}$, ¿qué número sumas a ambos lados?`, answer: ans.num(cs * cs) },
     ),
     step(
       r`Factoriza el trinomio cuadrado perfecto de la izquierda y, a la derecha, simplifica y saca factor común el coeficiente de $${l}$ para llegar a la forma $(${s} - ${q.o === 'v' ? 'h' : 'k'})^2 = 4p(${l} - ${q.o === 'v' ? 'k' : 'h'})$.`,

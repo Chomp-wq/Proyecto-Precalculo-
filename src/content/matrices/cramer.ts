@@ -291,7 +291,7 @@ function colineales(rng: Rng, level: Level): Problem {
       step(
         r`Calcula cada determinante $2 \times 2$ y simplifica: queda una ecuación lineal en $k$.`,
         r`${fmt.linear(c0, r0, 'k')} = 0`,
-        { prompt: r`¿Qué número multiplica a $k$ en esa ecuación?`, answer: ans.num(c0.toNumber()) },
+        { prompt: r`Al desarrollar $${vm(cells)} = 0$ queda una ecuación lineal en $k$. ¿Qué número multiplica a $k$?`, answer: ans.num(c0.toNumber()) },
       ),
       step(
         r`Despeja $k$.`,

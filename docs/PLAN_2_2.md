@@ -16,17 +16,32 @@ contrato**: si algo no alcanza, descríbelo en tu informe.
 
 - `storage.get` y `storage.set` **propagan** el error. Quien no lo necesite lo captura en su sitio (tema, reloj, actualizaciones).
   Una lectura fallida al arrancar deja la pantalla «No pudimos abrir Dominio» con «Reintentar»; **no** crea sal nueva ni escribe.
+- **Avance ilegible**: si ninguna ranura trae un estado utilizable pero había algo escrito (también cadena vacía, `null`,
+  `{}` o texto cortado), la carga es `damaged`: el motor no arranca ni escribe (`DamagedSaveError`) y la pantalla «No pudimos
+  leer tu avance» ofrece reintentar, restaurar un respaldo o empezar de nuevo (con confirmación). Antes de escribir se apartan
+  los textos en `dominio.state.bad.0/1` (`recoverDamaged`). `fresh` es solo para ranuras que no existen.
 - Si una escritura falla, `safety.storageFailing = true` y se reintenta (1 s, 5 s, 30 s y con cada cambio). Vuelve a `false`
   con la primera escritura correcta. Tras escribir en Android se relee la ranura una de cada 20 veces para detectar un disco lleno
   (Preferences usa `apply()`, que no avisa).
 - `safety.backupDue`: hay ≥ 5 temas aprendidos **por la persona** y pasaron 30 días desde `lastBackupAt` (o desde que hubo avance).
   `exportBackup()` actualiza `lastBackupAt`.
 - **Deshacer**: antes de `importBackup` y `resetProgress` se guarda una copia (clave aparte `dominio.undo`, mismo formato de respaldo).
-  `safety.undo` la anuncia 7 días; `undoReplace()` la restaura una vez y la borra. Al deshacer una importación aplica la regla del punto 2.
+  `safety.undo` la anuncia 7 días; `undoReplace()` la restaura una vez y la borra. Al deshacer una importación aplica la regla del punto 2
+  y devuelve los ajustes del aparato (`a11y`, `reminder`) exactamente como estaban, incluido «no había». Sin avance que perder no
+  se guarda copia y el diálogo no promete deshacer.
 - **Reloj adelantado**: `deps.clockSkew()` = hora de confianza − fecha del teléfono (última lectura nativa). `clockAheadDays` = días
   completos si la diferencia es ≥ 1 día. `fixClock()` llama a `deps.resync()` y recorre **todas** las fechas guardadas (vencimientos,
   últimas prácticas, suspensiones, límites, días de estadística, examen no) por la misma diferencia, así que no se gana nada;
   resta confianza (−5), lo anota en la bitácora y obliga una comprobación si había ≥ 5 temas aprendidos. «Reiniciar» también corrige el reloj.
+- **Lo ganado con la fecha adelantada no cuenta** (en `fixClock` y al restaurar una copia hecha con fecha adelantada). `límite` =
+  fecha real; se evalúa con las fechas antes de recorrerlas.
+  - Tema con `reviews > 0` y `lastReview > límite`: su etapa baja a la mayor cuyo intervalo sea ≤ `max(1, 1.5 × días reales de
+    learnedAt al límite)` (0 días si se aprendió después), nunca por debajo de `stage − reviews`; `stability` y `due` se ajustan.
+    Si era `mastered` y no sobrevive ninguna etapa ganada repasando, vuelve a `learned` (salvo los dominados por la evaluación inicial).
+  - En los temas, `learnedAt`, `lastReview` y `due` anotados antes de `límite` no se recorren (si no, adelantar la fecha,
+    abrir, regresarla y corregir dejaba lo aprendido hoy vencido hace meses, y se podía repasar sin fin). Un `due` sin repaso
+    futuro pero más lejos que `max(30, stability)` días sí se recorre.
+  - Actividad diaria: los días posteriores al día real se suman en el día real; los anteriores no se mueven.
 
 ## 2. Contra trampas
 
@@ -41,6 +56,13 @@ contrato**: si algo no alcanza, descríbelo en tu informe.
   estado actual tiene fallos, comprobaciones o repasos posteriores a la fecha del código, la importación conserva los errores por corregir,
   marca como dudosos los temas que se fallaron después y deja una comprobación pendiente.
 - **Retomar la práctica**: ver el punto 3.
+
+- **Orden de lo pendiente** (`core/engine/pending.ts`): evaluación inicial > comprobación > simulacro > repaso > corregir
+  errores y práctica. `startReview` rechaza con cualquiera de las tres primeras; `startFixMistakes`, además, con un repaso a medias;
+  una comprobación nueva no se abre con evaluación o simulacro a medias (una abierta sí se retoma). Un simulacro sin tiempo no
+  bloquea: se califica. Sin nada que preguntar no se crea ni se exige comprobación y la cuenta de temas se conserva.
+- **Restaurar no borra un fallo**: en un tema fallado después de la copia se conserva el registro actual (dudoso). Si hubo un
+  reinicio en medio, el fallo se aplica a lo que trae la copia.
 
 ## 3. Retomar la práctica (`topicSession.ts`)
 

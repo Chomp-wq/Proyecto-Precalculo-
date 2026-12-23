@@ -1,6 +1,8 @@
 import { Shuffle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FigureView } from '@/content-ui/figures';
+import { OptionList } from '@/content-ui/input';
+import { choiceDisplayOrder, normalizeOption } from '@/content-ui/input/answer';
 import { RichTextView } from '@/content-ui/richtext';
 import { createRng } from '@/core/gen';
 import type { Problem, TopicContent } from '@/core/types';
@@ -24,6 +26,13 @@ function generate(content: TopicContent, seed: number): Problem | null {
   } catch {
     return null;
   }
+}
+
+/** Las opciones que nombra el enunciado, revueltas como en la práctica. */
+function ExampleOptions({ problem }: { problem: Problem }) {
+  const a = problem.answer as Extract<Problem['answer'], { kind: 'choice' | 'multichoice' }>;
+  const order = choiceDisplayOrder(a.options.length, problemSeed(problem), a.kind === 'choice' && a.fixedOrder);
+  return <OptionList options={order.map((i) => normalizeOption(a.options[i]!))} />;
 }
 
 export interface ExampleSectionProps {
@@ -52,6 +61,9 @@ export function ExampleSection({ content, mode, index }: ExampleSectionProps) {
               <div className={s.figureBox}>
                 <FigureView figure={problem.figure} />
               </div>
+            )}
+            {(problem.answer.kind === 'choice' || problem.answer.kind === 'multichoice') && (
+              <ExampleOptions problem={problem} />
             )}
           </div>
           <SolutionSteps key={`${n}-${mode}`} steps={problem.solution} mode={mode} seed={problemSeed(problem)} />

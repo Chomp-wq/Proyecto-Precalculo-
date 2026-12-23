@@ -148,7 +148,7 @@ export function mulSteps(z: Cx, w: Cx, lead = ''): SolutionStep[] {
     step(
       r`Sustituye $i^2 = -1$ y junta por un lado los términos reales y por otro los que llevan $i$.`,
       r`= (${fmt.terms([[a * c, ''], [-b * d, '']])}) + (${fmt.terms([[a * d, ''], [b * c, '']])})\,i = ${res.latex()}`,
-      { prompt: r`¿Cuál es la parte real de este producto?`, answer: ans.num(a * c - b * d) },
+      { prompt: r`¿Cuál es la parte real de $${z.paren()}${w.paren()}$?`, answer: ans.num(a * c - b * d) },
     ),
   ];
 }

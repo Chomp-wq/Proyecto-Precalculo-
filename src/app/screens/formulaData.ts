@@ -26,10 +26,21 @@ export function latexSearchText(latex: string): string {
 const collator = new Intl.Collator('es', { sensitivity: 'base' });
 export const compareEs = (a: string, b: string): number => collator.compare(a, b);
 
+/** El texto legible de un término: sin las fórmulas y empezando en su primera letra latina o número («δ (delta)» va en la D). */
+function readable(term: string): string {
+  return term.replace(/\$\$[^$]*\$\$|\$(?:\\.|[^$\\])*\$/g, ' ').replace(/\\[a-z]+\{/g, '').replace(/^[^\p{Script=Latin}\p{N}]+/u, '').trim();
+}
+
 /** Primera letra para agrupar en el glosario (sin acento; todo lo que no es letra va en «#»). */
 export function initialOf(term: string): string {
-  const c = norm(term).replace(/[^a-z0-9ñ]/g, '').charAt(0).toUpperCase();
+  const c = norm(readable(term)).replace(/[^a-z0-9ñ]/g, '').charAt(0).toUpperCase();
   return /[A-ZÑ]/.test(c) ? c : '#';
+}
+
+/** Orden alfabético por lo que se lee; lo de «#» (números y fórmulas solas) queda junto, al final. */
+export function compareTerms(a: string, b: string): number {
+  const last = Number(initialOf(a) === '#') - Number(initialOf(b) === '#');
+  return last || compareEs(readable(a), readable(b)) || compareEs(a, b);
 }
 
 export interface GlossaryEntry {
@@ -48,7 +59,7 @@ export function buildGlossary(contents: ReadonlyMap<string, TopicContent>, ids: 
       map.set(key, e);
     }
   }
-  return [...map.values()].sort((a, b) => compareEs(a.term, b.term));
+  return [...map.values()].sort((a, b) => compareTerms(a.term, b.term));
 }
 
 /**

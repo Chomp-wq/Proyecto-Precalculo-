@@ -57,6 +57,8 @@ export function BackupCard() {
   const [confirm, setConfirm] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const files = canUseFiles();
+  /** Sin avance que perder no se guarda copia (ver `saveUndo`), así que no se promete deshacer. */
+  const keepsCopy = !!preview?.ok && (preview.current.topicsTouched > 0 || preview.current.totalExercises > 0 || preview.current.notes > 0);
   const { lastBackupAt } = useSnapshot().safety;
   const section = (useLocation().state as { section?: string } | null)?.section;
   useEffect(() => {
@@ -231,7 +233,8 @@ export function BackupCard() {
         onCancel={() => setConfirm(false)}
         onConfirm={() => void doImport()}
       >
-        Tu avance actual, tus apuntes y tus ajustes se sustituirán por los del código. Antes se guarda una copia: podrás deshacerlo aquí durante 7 días.
+        Tu avance actual, tus apuntes y tus ajustes se sustituirán por los del código.{' '}
+        {keepsCopy ? 'Antes se guarda una copia: podrás deshacerlo aquí durante 7 días.' : 'Aquí todavía no hay avance que guardar, así que esto no se puede deshacer.'}
       </Dialog>
     </Card>
   );

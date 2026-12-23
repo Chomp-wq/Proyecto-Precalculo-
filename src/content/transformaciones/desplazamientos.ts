@@ -275,7 +275,7 @@ function desdeGrafica(rng: Rng, level: Level): Problem {
       step(
         r`En $f$, ${key} está en $(0, 0)$. En la curva roja está en $${fmt.point(hn, kn)}$.`,
         r`(0, 0) \longrightarrow ${fmt.point(hn, kn)}`,
-        { prompt: r`¿Qué coordenada $y$ tiene ese punto en la curva roja?`, answer: ans.num(kn) },
+        { prompt: r`En la curva roja, ¿qué coordenada $y$ tiene ${key}?`, answer: ans.num(kn) },
       ),
       step(
         r`El punto se movió ${[!h.isZero() ? dirH(h) : '', !k.isZero() ? dirV(k) : ''].filter(Boolean).join(' y ')}. Entonces $h = ${fmt.num(h)}$ y $k = ${fmt.num(k)}$.`,

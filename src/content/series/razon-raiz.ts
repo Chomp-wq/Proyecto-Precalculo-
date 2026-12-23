@@ -555,7 +555,7 @@ En la recta numérica ves la regla completa: si $L$ cae en la zona \verde{verde}
               { from: 0, to: 1, fromClosed: true, toClosed: false, color: 'verde' },
               { from: 1, to: 3, fromClosed: false, toClosed: true, color: 'rojo' },
             ],
-            points: [{ x: 1, label: r`L = 1: no concluye`, color: 'naranja', open: true }],
+            points: [{ x: 1, label: r`L = 1\text{: no concluye}`, color: 'naranja', open: true }],
             alt: `Recta numérica de cero a tres. De cero a uno, en verde, la serie converge absolutamente. De uno a tres, en rojo, diverge. En el uno, marcado en naranja, la prueba no concluye.`,
           }),
           caption: r`\verde{$L < 1$}: converge absolutamente. \rojo{$L > 1$}: diverge. \naranja{$L = 1$}: no concluye.`,

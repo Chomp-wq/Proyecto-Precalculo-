@@ -444,7 +444,7 @@ function combinado(rng: Rng, level: Level): Problem {
     const sum = kind === 'suma';
     const fTex = sum ? r`\sqrt{${radTex}} + \frac{1}{${denTex}}` : r`\frac{\sqrt{${radTex}}}{${denTex}}`;
     const steps: SolutionStep[] = [
-      step(r`Reúne **todas** las condiciones. La raíz exige radicando no negativo.`, `${radTex} \\ge 0 \\;\\Rightarrow\\; x ${right ? '\\ge' : '\\le'} ${s}`, { prompt: r`¿Cuál es el valor extremo de esa desigualdad?`, answer: ans.num(s) }),
+      step(r`Reúne **todas** las condiciones. La raíz exige radicando no negativo.`, `${radTex} \\ge 0 \\;\\Rightarrow\\; x ${right ? '\\ge' : '\\le'} ${s}`, { prompt: r`En la condición $${radTex} \ge 0$, ¿cuál es el valor extremo que puede tomar $x$?`, answer: ans.num(s) }),
       step(r`El denominador no puede ser cero.`, `${denTex} \\neq 0 \\;\\Rightarrow\\; x \\neq ${c}`),
       step(
         insideDomain

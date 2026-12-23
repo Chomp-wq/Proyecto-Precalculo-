@@ -354,7 +354,7 @@ function clasificar(rng: Rng, level: Level): Problem {
       step(
         r`Reúne los términos: las $x$ tienen el mismo coeficiente, así que al restarlas **desaparecen**. Pasa los números a la derecha.`,
         `0 = ${n}`,
-        { prompt: r`¿Qué número queda en el lado derecho?`, answer: ans.num(n) },
+        { prompt: r`Al reducir y pasar las $x$ a la izquierda y los números a la derecha, ¿qué número queda del lado derecho?`, answer: ans.num(n) },
       ),
       step(r`Queda $0 = ${n}$, que es **falso** para cualquier $x$: la ecuación no tiene solución.`),
     );
@@ -364,7 +364,7 @@ function clasificar(rng: Rng, level: Level): Problem {
       step(
         r`Reúne los términos: las $x$ se cancelan y los números también.`,
         `0 = 0`,
-        { prompt: r`¿Qué número queda en el lado derecho?`, answer: ans.num(0) },
+        { prompt: r`Al reducir y pasar las $x$ a la izquierda y los números a la derecha, ¿qué número queda del lado derecho?`, answer: ans.num(0) },
       ),
       step(r`Queda $0 = 0$, que es **verdadero** para cualquier $x$: los dos lados son la misma expresión escrita de otra forma, y todo número real es solución.`),
     );

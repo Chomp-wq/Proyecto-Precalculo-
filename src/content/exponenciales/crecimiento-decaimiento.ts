@@ -219,7 +219,7 @@ function vidaMedia(rng: Rng, level: Level): Problem {
       solution: [
         step(r`Calcula cuántas vidas medias han pasado.`, r`\frac{t}{h} = \frac{${thou(t)}}{${thou(h)}} \approx ${dec(e, 4)}`, { prompt: r`¿Cuánto vale $\frac{t}{h}$ con cuatro decimales?`, answer: ans.rounded(e, 4) }),
         step(r`Sustituye en $A = A_0\left(\tfrac{1}{2}\right)^{t/h}$.`, r`A = ${A0}\left(\tfrac{1}{2}\right)^{${dec(e, 4)}}`),
-        step(r`Evalúa la potencia: es el factor que queda de la muestra.`, r`\left(\tfrac{1}{2}\right)^{${dec(e, 4)}} \approx ${dec(0.5 ** e, 4)}`, { prompt: r`¿Cuánto vale esa potencia con cuatro decimales?`, answer: ans.rounded(0.5 ** e, 4) }),
+        step(r`Evalúa la potencia: es el factor que queda de la muestra.`, r`\left(\tfrac{1}{2}\right)^{${dec(e, 4)}} \approx ${dec(0.5 ** e, 4)}`, { prompt: r`¿Cuánto vale $\left(\tfrac{1}{2}\right)^{\frac{${thou(t)}}{${thou(h)}}}$ con cuatro decimales?`, answer: ans.rounded(0.5 ** e, 4) }),
         step(r`Multiplica y redondea a dos decimales.`, r`A \approx ${A0}\cdot ${dec(0.5 ** e, 4)} \approx ${dec(A, 2)}\ \text{mg}`),
       ],
     };

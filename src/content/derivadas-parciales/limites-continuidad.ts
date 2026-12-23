@@ -425,7 +425,7 @@ function continuidad(rng: Rng, level: Level): Problem {
       hints: [r`Necesitas $c = \lim_{(x, y) \to (0, 0)} f(x, y)$. Separa la fracción en una constante y un resto.`],
       solution: [
         step(r`Para que sea continua, $c$ debe ser el límite en el origen. Separa la fracción.`, r`f(x, y) = ${c} ${plus(k, v, bounded)}`),
-        step(r`La última fracción está entre $0$ y $1$ y $${v} \to 0$: el producto tiende a $0$.`, r`${fmt.coef(k, v)}\cdot ${bounded} \to 0`, { prompt: r`¿A qué valor tiende ese resto?`, answer: ans.num(0) }),
+        step(r`La última fracción está entre $0$ y $1$ y $${v} \to 0$: el producto tiende a $0$.`, r`${fmt.coef(k, v)}\cdot ${bounded} \to 0`, { prompt: r`¿A qué valor tiende $${fmt.coef(k, v)}\cdot ${bounded}$ cuando $(x, y) \to (0, 0)$?`, answer: ans.num(0) }),
         step(r`Entonces:`, r`c = ${c}`),
       ],
     };

@@ -10,7 +10,7 @@ import { areaOfTopic } from './areas';
 import { memoryFactor } from './memory';
 import { canNotify, noteFactors, noteHabit, noteProfileChanges } from './notices';
 import { notePace } from './pace';
-import { SignedStore } from './persistence';
+import { isDamaged, SignedStore } from './persistence';
 import { checkThresholds, clampTrust, trustLevel, TRUST_DELTA } from './integrity';
 import { normalizeState, initialState, emptyTopic, type EngineState, type Outcome, type TopicRecord } from './state';
 import { attributeOutcome, type ChangeGate } from './profile';
@@ -23,6 +23,14 @@ const CLOCK_TOLERANCE_MS = 5 * 60_000;
 const LOG_LIMIT = 500;
 const MAX_EXERCISE_MS = 10 * 60_000;
 const DEVICE_SETTINGS = ['a11y', 'reminder'];
+
+/** Hay avance escrito pero no se puede leer: el motor no arranca ni escribe (ver `recoverDamaged`). */
+export class DamagedSaveError extends Error {
+  constructor() {
+    super('No pudimos leer el avance guardado.');
+    this.name = 'DamagedSaveError';
+  }
+}
 
 export interface ActiveRun {
   reportFocusLost(): void;
@@ -59,7 +67,8 @@ export class EngineCore {
   constructor(readonly deps: EngineDeps) {}
 
   /** Carga el estado guardado, verifica la firma y aplica las reglas de recuperación. */
-  static async create(deps: EngineDeps): Promise<EngineCore> {
+  static async create(deps: EngineDeps, opts: { overDamaged?: boolean } = {}): Promise<EngineCore> {
+    if (!opts.overDamaged && (await isDamaged(deps.storage))) throw new DamagedSaveError();
     const core = new EngineCore(deps);
     const makeSalt = () => {
       let s = '';
@@ -171,7 +180,7 @@ export class EngineCore {
   }
 
   /** Sustituye el avance por el de un respaldo; conserva lo propio del dispositivo (reloj, registro, generación y confianza). */
-  replaceProgress(next: EngineState): void {
+  replaceProgress(next: EngineState, opts: { exactSettings?: boolean } = {}): void {
     const cur = this.state;
     const keepTrust = Math.min(cur.integrity.trust, next.integrity.trust);
     next.seq = cur.seq;
@@ -183,8 +192,8 @@ export class EngineCore {
     next.pledgeAt = cur.pledgeAt ?? next.pledgeAt;
     next.integrity = { ...next.integrity, trust: keepTrust };
     next.clock.lastNow = Math.max(cur.clock.lastNow, this.deps.now());
-    // Ajustes del aparato: si el respaldo no los trae, se quedan los que hay.
-    for (const k of DEVICE_SETTINGS) if (next.settings[k] === undefined && cur.settings[k] !== undefined) next.settings[k] = cur.settings[k];
+    // Ajustes del aparato: si el respaldo no los trae, se quedan los que hay (al deshacer vuelven tal como estaban).
+    if (!opts.exactSettings) for (const k of DEVICE_SETTINGS) if (next.settings[k] === undefined && cur.settings[k] !== undefined) next.settings[k] = cur.settings[k];
     this.state = next;
     this.endSessions();
     this.log('backup-imported', undefined, { learned: Object.values(next.topics).filter((r) => r.s === 'learned' || r.s === 'mastered').length });
@@ -419,7 +428,9 @@ export class EngineCore {
     const t = this.time();
     const daysSince = c.sinceAt !== null && !this.clockAnomaly ? Math.floor((t - c.sinceAt) / DAY_MS) : 0;
     let reason: KnowledgeCheckStatus['reason'] = null;
-    if (c.forced) reason = 'tamper';
+    // Sin nada que preguntar no se pide (ni se pierde la cuenta): quedaría una puerta imposible de abrir.
+    if (!c.active && !this.hasCheckable()) reason = null;
+    else if (c.forced) reason = 'tamper';
     else if (c.learnedSince >= th.learned) reason = 'learned-count';
     else if (c.learnedSince >= th.minForDays && daysSince >= th.days) reason = 'days';
     return {
@@ -430,6 +441,13 @@ export class EngineCore {
       daysSince,
       inProgress: !!c.active,
     };
+  }
+
+  /** Hay algún tema aprendido o listo sobre el cual preguntar. */
+  private hasCheckable(): boolean {
+    for (const [id, r] of Object.entries(this.state.topics)) if ((r.s === 'learned' || r.s === 'mastered') && this.isAvailable(id)) return true;
+    for (const i of this.scope().scope) if (this.statusOfIdx(i) === 'ready') return true;
+    return false;
   }
 
   /* ---------------------------------- estadística -------------------------- */

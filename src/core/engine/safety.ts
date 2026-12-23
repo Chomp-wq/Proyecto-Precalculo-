@@ -6,7 +6,8 @@ import { backupPayload, decodeBackup, packBackup, type BackupDecode } from './ba
 import type { EngineCore } from './core';
 import { TRUST_DELTA } from './integrity';
 import { pruneMistakes } from './mistakes';
-import { DAY_MS } from './srs';
+import { memoryFactor } from './memory';
+import { DAY_MS, intervalForStage, reviewLapse } from './srs';
 import type { EngineState, MockState, PlacementPersist, PracticePersist, QuizState } from './state';
 import type { SafetyView } from './types';
 
@@ -144,12 +145,20 @@ function keepLaterResults(core: EngineCore, next: EngineState, from: Decoded): b
   next.mistakes = pruneMistakes([...clone(cur.mistakes), ...next.mistakes.filter((m) => !mine.has(`${m.topic}|${m.variant}`))], core.time());
   for (const id of failed) {
     const now = cur.topics[id];
-    // Lo que se mandó a reaprender sigue así; el resto queda por confirmar.
+    // Si el tema sigue en el registro actual, el fallo y su calendario se quedan tal como están.
     if (now?.s === 'review') next.topics[id] = clone(now);
-    else if (sent(id)) {
+    else if (now?.s === 'learned' || now?.s === 'mastered') {
+      next.topics[id] = { ...clone(now), suspect: true };
+      if (!next.learnedOrder.includes(id)) next.learnedOrder.push(id);
+    } else if (sent(id)) {
       const r = next.topics[id];
       next.topics[id] = { ...r, s: 'review', streak: 0, consecLapses: 0, p: Math.min(r.p, 0.4), due: null };
-    } else if (next.topics[id]) next.topics[id].suspect = true;
+    } else if (next.topics[id]) {
+      // Hubo un reinicio en medio: el fallo se aplica a lo que trae la copia.
+      const r = next.topics[id];
+      if (r.s === 'learned' || r.s === 'mastered') reviewLapse(r, core.time(), memoryFactor(next));
+      r.suspect = true;
+    }
   }
   next.check.forced = true;
   next.check.lastAt = Math.max(next.check.lastAt ?? 0, cur.check.lastAt ?? 0) || null;
@@ -180,7 +189,7 @@ function restore(core: EngineCore, from: Decoded, undo?: UndoRecord): void {
   // Una copia hecha con la fecha adelantada se trae a la fecha actual (no regala días de repaso).
   const now = core.time();
   const ahead = from.summary.exportedAt - now;
-  if (ahead > DAY_MS) shiftDates(next, -ahead, core.dayKey(now) - core.dayKey(from.summary.exportedAt));
+  if (ahead > DAY_MS) correctAhead(core, next, -ahead, now);
   // Deshacer un reinicio devuelve todo tal cual (salvo que después se haya restaurado un respaldo); lo demás, en el mismo
   // dispositivo, no borra resultados.
   if (next.installedAt === cur.installedAt && (undo?.kind !== 'reset' || undo.restoredSince)) {
@@ -194,7 +203,8 @@ function restore(core: EngineCore, from: Decoded, undo?: UndoRecord): void {
   if (next.check.active) next.check.active.reseed = true;
   if (next.review.active) next.review.active.reseed = true;
   if (next.placement.cur) next.placement.reseed = true;
-  core.replaceProgress(next);
+  // Deshacer una restauración devuelve también los ajustes del aparato, incluido «no había».
+  core.replaceProgress(next, { exactSettings: undo?.kind === 'import' });
   core.refreshAvailability();
 }
 
@@ -227,14 +237,54 @@ export async function undoReplace(core: EngineCore): Promise<Result> {
 
 /* ---------------------------------- reloj --------------------------------- */
 
-/** Recorre todas las fechas guardadas (menos el día del examen). */
-export function shiftDates(s: EngineState, ms: number, days: number): void {
+/**
+ * Lo ganado con la fecha adelantada no cuenta. `limit`: la fecha real; se llama con las fechas aún sin recorrer.
+ * Un tema repasado «en el futuro» baja a la etapa que cabe en los días reales que lleva aprendido (nunca por debajo de lo
+ * que tenía sin repasos). Devuelve los temas ajustados. Regla en docs/PLAN_2_2.md.
+ */
+function lowerAheadStages(s: EngineState, limit: number): { id: string; stage: number }[] {
+  const out: { id: string; stage: number }[] = [];
+  for (const [id, r] of Object.entries(s.topics)) {
+    if (r.reviews <= 0 || r.lastReview === null || r.lastReview <= limit) continue;
+    const days = r.learnedAt === null ? 0 : Math.max(0, (limit - r.learnedAt) / DAY_MS);
+    const most = Math.max(1, 1.5 * days);
+    let fits = 0;
+    while (fits < r.stage && intervalForStage(fits + 1) <= most) fits++;
+    const floor = Math.max(0, r.stage - r.reviews);
+    const stage = Math.min(r.stage, Math.max(floor, fits));
+    // Dominado sin repasos (evaluación inicial: no tiene primer intervalo propio) se queda así.
+    if (r.s === 'mastered' && r.firstDays > 0 && stage <= floor) r.s = 'learned';
+    if (stage < r.stage) out.push({ id, stage });
+  }
+  return out;
+}
+
+/** Trae a la fecha real un avance hecho con la fecha adelantada (`ms` < 0): no se gana nada. */
+function correctAhead(core: EngineCore, s: EngineState, ms: number, limit: number): void {
+  const lowered = lowerAheadStages(s, limit);
+  shiftDates(s, ms, core.dayKey(limit), limit);
+  for (const { id, stage } of lowered) {
+    const r = s.topics[id];
+    r.stage = stage;
+    r.stability = Math.max(1, Math.round(intervalForStage(stage) * Math.min(1, memoryFactor(s))));
+    r.due = (r.lastReview ?? limit) + r.stability * DAY_MS;
+  }
+}
+
+/**
+ * Recorre las fechas guardadas (menos el día del examen). La actividad de los días posteriores a `today` se suma a
+ * hoy y la anterior no se mueve: adelantar la fecha no fabrica una racha. En los temas, lo anotado antes de `limit` (la
+ * fecha real) tampoco se mueve: recorrerlo haría ver viejo lo de hoy y adelantaría sus repasos.
+ */
+export function shiftDates(s: EngineState, ms: number, today: number, limit: number): void {
   const at = <T extends number | null | undefined>(x: T): T => (typeof x === 'number' ? ((x + ms) as T) : x);
   for (const r of Object.values(s.topics)) {
-    r.learnedAt = at(r.learnedAt);
+    const future = (r.lastReview ?? Infinity) > limit;
+    // Un vencimiento demasiado lejano sin repaso futuro viene del crédito implícito ganado adelante.
+    if (future || (r.due ?? 0) > limit + Math.max(30, r.stability) * DAY_MS) r.due = at(r.due);
+    if ((r.learnedAt ?? 0) > limit) r.learnedAt = at(r.learnedAt);
+    if ((r.lastReview ?? 0) > limit) r.lastReview = at(r.lastReview);
     r.lastPracticed = at(r.lastPracticed);
-    r.lastReview = at(r.lastReview);
-    r.due = at(r.due);
     r.stuckAt = at(r.stuckAt);
   }
   s.pledgeAt = at(s.pledgeAt);
@@ -246,17 +296,17 @@ export function shiftDates(s: EngineState, ms: number, days: number): void {
     q.suspendedUntil = at(q.suspendedUntil);
   }
   s.placement.suspendedUntil = at(s.placement.suspendedUntil);
-  if (s.review.day) s.review.day += days;
+  if (s.review.day > today) s.review.day = today;
   for (const m of s.mistakes) m.at = at(m.at);
-  const moved: EngineState['stats']['days'] = {};
-  for (const [k, d] of Object.entries(s.stats.days)) {
-    const to = String(Number(k) + days);
-    const m = moved[to];
-    moved[to] = m
+  const days = s.stats.days;
+  for (const [k, d] of Object.entries(days)) {
+    if (Number(k) <= today) continue;
+    const m = days[String(today)];
+    days[String(today)] = m
       ? { minutes: m.minutes + d.minutes, exercises: m.exercises + d.exercises, correct: m.correct + d.correct, learned: (m.learned ?? 0) + (d.learned ?? 0) }
       : d;
+    delete days[k];
   }
-  s.stats.days = moved;
   if (s.exam) s.exam.createdAt = at(s.exam.createdAt);
   for (const m of s.mock.history) m.at = at(m.at);
   if (s.mock.active) {
@@ -290,12 +340,11 @@ async function syncClock(core: EngineCore, apply: (moved: number, before: number
 export async function fixClock(core: EngineCore): Promise<void> {
   if (core.fixingClock || core.aheadMs() < DAY_MS) return;
   await syncClock(core, (moved, before, after) => {
-    const days = core.dayKey(after) - core.dayKey(before);
-    shiftDates(core.state, moved, days);
+    correctAhead(core, core.state, moved, after);
     for (const u of [core.undo, core.undo?.older]) if (u) u.at += moved;
     rewriteUndo(core);
     core.addTrust(TRUST_DELTA.clockFix, 'clock-fix');
-    core.log('clock-fix', undefined, { days: -days });
+    core.log('clock-fix', undefined, { days: core.dayKey(before) - core.dayKey(after) });
     if (known(core.state).length >= BACKUP_MIN_LEARNED) core.state.check.forced = true;
   });
   core.commit();

@@ -451,7 +451,7 @@ function elegirU(rng: Rng, level: Level): Problem {
     step(
       r`Con esa elección, $\dd u$ y $v$ salen directo.`,
       r`\dd u = ${spec.uDer}, \qquad v = ${spec.v}`,
-      { prompt: r`¿Cuánto vale $v$ (sin constante)?`, answer: ans.expr(spec.vEx, { vars: ['x'], domain: POS }) },
+      { prompt: r`Si $\dd v = ${spec.dv}$, ¿cuánto vale $v$ (sin constante)?`, answer: ans.expr(spec.vEx, { vars: ['x'], domain: POS }) },
     ),
     step(
       r`Con las otras elecciones la integral $\int v\,\dd u$ quedaría igual de difícil o peor (más grado, o una integral que no sabemos hacer). Por eso la primera opción es la adecuada; el producto de integrales **no** es la integral del producto.`,

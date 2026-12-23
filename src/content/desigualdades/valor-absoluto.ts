@@ -80,7 +80,7 @@ function absSolve({ a, b, c, rel }: Basic): { steps: SolutionStep[]; set: Piece[
       step(
         `${b > 0 ? 'Resta' : 'Suma'} $${Math.abs(b)}$ en las tres partes para dejar $${fmt.coef(a, 'x')}$ solo en el centro.`,
         chain3(String(lo), rel, fmt.coef(a, 'x'), rel, String(hi)),
-        { prompt: r`¿Cuánto vale la parte izquierda después de este paso?`, answer: ans.num(lo) },
+        { prompt: r`${b > 0 ? 'Resta' : 'Suma'} $${Math.abs(b)}$ en las tres partes de $${chain3(String(-c), rel, u, rel, String(c))}$. ¿Cuánto vale la parte izquierda?`, answer: ans.num(lo) },
       ),
     );
     if (a !== 1) {
@@ -135,7 +135,7 @@ function absSolve({ a, b, c, rel }: Basic): { steps: SolutionStep[]; set: Piece[
     step(
       r`Resuelve la primera: ${s1.text}.`,
       s1.math,
-      { prompt: r`¿Cuál es el extremo de la primera solución?`, answer: ans.frac(s1.x0) },
+      { prompt: r`Resuelve $${u} ${REL_TEX[relA]} ${-c}$. ¿Cuál es el extremo de su solución?`, answer: ans.frac(s1.x0) },
       setLine(p1, { extra: ext }),
     ),
   );
@@ -194,7 +194,7 @@ function aislar(rng: Rng, level: Level): Problem {
     step(
       r`Primero hay que dejar el valor absoluto **solo** en un lado: ${undoWord(q)} $${Math.abs(q)}$ en ambos lados.`,
       ineq(fmt.coef(p, body), rel, String(r0 - q)),
-      { prompt: r`¿Cuánto vale el lado derecho después de este paso?`, answer: ans.num(r0 - q) },
+      { prompt: r`Para dejar solo el valor absoluto en $${ineq(lhs, rel, String(r0))}$, ${undoWord(q)} $${Math.abs(q)}$ en ambos lados. ¿Cuánto vale el lado derecho?`, answer: ans.num(r0 - q) },
     ),
     step(
       p > 0

@@ -36,7 +36,7 @@ export function studyBlock(snap: EngineSnapshot, place: string): StudyBlock | nu
       cta: 'Seguir la comprobación',
     };
   }
-  if (snap.mockInProgress) {
+  if (snap.mockInProgress && !snap.mockTimeUp) {
     return {
       what: 'mock',
       title: 'Tienes un simulacro a medias',

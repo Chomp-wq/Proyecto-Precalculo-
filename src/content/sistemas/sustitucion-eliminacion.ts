@@ -307,6 +307,10 @@ function comprobarPar(rng: Rng, level: Level): Problem {
     const pass1 = options.filter((o) => val(e1, o) === e1.k);
     const pass2 = pass1.filter((o) => val(e2, o) === e2.k);
     if (pass2.length !== 1) continue;
+    // La verificación solo muestra el enunciado: cada pregunta lleva su par, y su valor no se adivina.
+    const telling = (e: Lin, o: [number, number]): boolean => val(e, o) !== e.k && Math.abs(val(e, o)) >= 3;
+    const probe = [only2, swapped].find((o) => telling(e1, o));
+    if (!probe || !telling(e2, only1)) continue;
     return {
       variant: 'comprobar-par',
       statement: r`¿Cuál de los siguientes pares $(x, y)$ es la solución del sistema?
@@ -322,11 +326,12 @@ $$${sysTex([e1, e2], XY)}$$`,
         step(
           r`Una solución del sistema debe cumplir **las dos** ecuaciones. Sustituye cada par en la ecuación 1 y compara con el lado derecho, $${e1.k}$.`,
           aligned(rows(e1, options)),
-          { prompt: r`¿Cuántos de los cuatro pares cumplen la ecuación 1?`, answer: ans.num(pass1.length) },
+          { prompt: r`Sustituye el par $(x, y) = ${fmt.point(probe[0], probe[1])}$ en la ecuación 1. ¿Cuánto vale el lado izquierdo?`, answer: ans.num(val(e1, probe)) },
         ),
         step(
           r`Cumplir una sola ecuación no basta. Prueba en la ecuación 2 los pares que pasaron la primera prueba.`,
           aligned(rows(e2, pass1)),
+          { prompt: r`Ahora sustituye el par $(x, y) = ${fmt.point(only1[0], only1[1])}$ en la ecuación 2. ¿Cuánto vale el lado izquierdo?`, answer: ans.num(val(e2, only1)) },
         ),
         step(
           r`Solo $${fmt.point(x0, y0)}$ cumple las dos ecuaciones; los demás fallan en al menos una ecuación. Los que cumplían solo la primera están sobre una de las rectas, pero no en el punto donde se cruzan.`,

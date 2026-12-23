@@ -121,7 +121,7 @@ export function ReviewQuestion({ session, view, notice, onNotice, onView, onBack
         {answering && outcome === 'almost' && <FeedbackPanel verdict="almost" message={res?.message} />}
         {answering && outcome === 'invalid' && <FeedbackPanel verdict="invalid" message={res?.message} />}
         {!answering && outcome === 'correct' && (
-          <FeedbackPanel verdict="correct" message={fix ? 'Bien: así se corrige. Si lo aciertas otra vez, sale de tu lista de errores.' : res?.credited ? 'Este tema queda más firme en tu memoria.' : 'Este acierto no sumó al repaso esta vez.'} />
+          <FeedbackPanel verdict="correct" message={fix ? 'Bien: así se corrige. Si lo aciertas otra vez, sale de tu lista de errores.' : res?.credited ? 'Este tema queda más firme en tu memoria.' : (res?.message ?? 'Este acierto no sumó al repaso esta vez.')} />
         )}
         {!answering && outcome === 'incorrect' && !solutionShownByStudent && <FeedbackPanel verdict="incorrect" message={afterFailure(res?.message)} />}
         {!answering && outcome === 'incorrect' && solutionShownByStudent && (

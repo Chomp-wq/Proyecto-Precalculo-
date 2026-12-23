@@ -513,7 +513,7 @@ function seleccionarOrtogonales(rng: Rng): Problem {
         step(
           p.orth ? r`Pareja ${i + 1}: el producto punto es $0$, así que **sí** son ortogonales.` : r`Pareja ${i + 1}: el producto punto no es $0$, así que **no** son ortogonales.`,
           r`${vecTex(p.u)}\cdot${vecTex(p.v)} = ${fmt.paren(p.u[0] * p.v[0])} + ${fmt.paren(p.u[1] * p.v[1])} = ${vdot(p.u, p.v)}`,
-          i === 0 ? { prompt: r`¿Cuánto vale este producto punto?`, answer: ans.num(vdot(p.u, p.v)) } : undefined,
+          i === 0 ? { prompt: r`¿Cuánto vale el producto punto $${vecTex(p.u)}\cdot${vecTex(p.v)}$?`, answer: ans.num(vdot(p.u, p.v)) } : undefined,
         ),
       ),
     ],

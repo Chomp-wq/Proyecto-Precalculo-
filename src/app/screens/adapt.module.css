@@ -1,0 +1,3 @@
+/* Tabla de formatos por área: con letra Muy grande a 360 px las palabras no se parten. */
+table.areas th, table.areas td { overflow-wrap: break-word; }
+.format { white-space: nowrap; }

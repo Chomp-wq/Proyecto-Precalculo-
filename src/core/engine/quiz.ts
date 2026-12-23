@@ -6,6 +6,7 @@
  */
 import type { Problem, StudentAnswer, TopicContent } from '@/core/types';
 import type { EngineCore } from './core';
+import { EngineError } from './engine';
 import { expectedMs, gradeSilently, isSuspiciouslyFast, TRUST_DELTA, UNFINISHED_MESSAGE } from './integrity';
 import {
   applyResult,
@@ -362,6 +363,8 @@ export function pickCheckItems(core: EngineCore): QuizItem[] {
   return rng.shuffle(items);
 }
 
+const nothingToCheck = () => new EngineError('unavailable', 'Ahora no hay temas que comprobar. Sigue aprendiendo y te avisaremos.');
+
 export class CheckSession extends BaseQuiz {
   private contents = new Map<string, TopicContent>();
 
@@ -374,6 +377,7 @@ export class CheckSession extends BaseQuiz {
     const chk = core.state.check;
     if (!chk.active) {
       const items = pickCheckItems(core);
+      if (!items.length) throw nothingToCheck();
       chk.active = { items, cur: 0, voids: 0, suspendedUntil: null, startedAt: core.time(), retried: false };
       core.log('check-start', undefined, { n: items.length });
       core.commit();
@@ -382,6 +386,13 @@ export class CheckSession extends BaseQuiz {
     const q = chk.active;
     await s.loadAll(q);
     if (s.stale) return s;
+    if (!q.items.length) {
+      // Se quedó sin preguntas (contenido que ya no está): se descarta sin reiniciar la cuenta de temas.
+      chk.active = null;
+      core.active = null;
+      core.commit();
+      throw nothingToCheck();
+    }
     if (q.cur >= q.items.length) {
       s.finish();
       core.commit();
@@ -578,11 +589,8 @@ export class CheckSession extends BaseQuiz {
     c.lastAt = t;
     c.forced = false;
     c.active = null;
-    // Sin preguntas no hay nada que premiar (se podría repetir sin fin).
-    if (q.items.length) {
-      core.addTrust(TRUST_DELTA.checkClean, 'check-done');
-      core.noteResult();
-    }
+    core.addTrust(TRUST_DELTA.checkClean, 'check-done');
+    core.noteResult();
     const questions: ReviewedQuestion[] = [];
     for (const it of q.items) {
       const content = this.contents.get(it.topic);

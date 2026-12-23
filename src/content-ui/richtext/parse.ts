@@ -30,7 +30,8 @@ function findBrace(s: string, from: number): number {
 export type Block =
   | { t: 'p'; inline: Inline[] }
   | { t: 'ul'; items: Inline[][] }
-  | { t: 'ol'; items: Inline[][] }
+  /** `start`: número del primer elemento, cuando el autor no empieza en 1. */
+  | { t: 'ol'; items: Inline[][]; start?: number }
   | { t: 'math'; latex: string };
 
 interface Ctx {
@@ -134,19 +135,19 @@ function parseInline(s: string, ctx: Ctx): Inline[] {
 }
 
 const UL = /^\s*-\s+(.*)$/;
-const OL = /^\s*\d+[.)]\s+(.*)$/;
+const OL = /^\s*(\d+)[.)]\s+(.*)$/;
 
 function parseTextChunk(chunk: string, ctx: Ctx, blocks: Block[]): void {
   for (const para of chunk.split(/\n[ \t]*\n/)) {
     const lines = para.split('\n').filter((l) => l.trim() !== '');
     let prose: string[] = [];
-    let list: { kind: 'ul' | 'ol'; items: Inline[][] } | null = null;
+    let list: { kind: 'ul' | 'ol'; items: Inline[][]; start?: number } | null = null;
     const flushProse = () => {
       if (prose.length) blocks.push({ t: 'p', inline: parseInline(prose.join(' '), ctx) });
       prose = [];
     };
     const flushList = () => {
-      if (list) blocks.push({ t: list.kind, items: list.items });
+      if (list) blocks.push({ t: list.kind, items: list.items, ...(list.start === undefined ? {} : { start: list.start }) });
       list = null;
     };
     for (const line of lines) {
@@ -157,8 +158,8 @@ function parseTextChunk(chunk: string, ctx: Ctx, blocks: Block[]): void {
         flushProse();
         const kind = u ? 'ul' : 'ol';
         if (list && list.kind !== kind) flushList();
-        if (!list) list = { kind, items: [] };
-        list.items.push(parseInline(m[1], ctx));
+        if (!list) list = { kind, items: [], ...(o && Number(o[1]) !== 1 ? { start: Number(o[1]) } : {}) };
+        list.items.push(parseInline(o ? o[2] : m[1], ctx));
       } else if (list && /^\s{2,}\S/.test(line)) {
         // Continuación de un elemento de lista.
         const last = list.items.length - 1;

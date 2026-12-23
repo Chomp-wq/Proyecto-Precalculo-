@@ -7,6 +7,9 @@ import { Button, Dialog, EmptyState, Spinner } from '@/ui';
 import { useBackHandler } from '../backHandler';
 import { useEngine, useSnapshot, useTrustedNow } from '../engine';
 import { useExerciseGuard } from '../integrity';
+import { studyBlock } from '../studyBlock';
+import { StudyBlocked } from '../StudyBlocked';
+import { reviewIntroText } from './introText';
 import { lessonPath } from '../lesson/status';
 import { FullScreen, StateScreen } from '../practice/FullScreen';
 import { objectKey } from '../practice/keys';
@@ -62,6 +65,18 @@ export function ReviewRoute() {
   useEffect(() => {
     if (session.current && phase === 'run') setView((v) => (v && v.phase === 'done' ? v : session.current!.getView()));
   }, [snap.version, phase]);
+
+  // Lo que va antes (evaluación, comprobación, simulacro y, para corregir errores, el repaso) se termina primero.
+  const pending = studyBlock(snap, fix ? 'la corrección de errores' : 'el repaso');
+  const block = pending && (fix || pending.what !== 'review') ? pending : null;
+  const something = fix ? snap.mistakes.count > 0 : snap.reviewInProgress || snap.dueReviews.length > 0;
+  if (block && something && (phase === 'intro' || phase === 'error')) {
+    return (
+      <StateScreen title={fix ? 'Corrige tus errores' : 'Repaso'} nav="repaso">
+        <StudyBlocked block={block} />
+      </StateScreen>
+    );
+  }
 
   if (phase === 'loading') {
     return (
@@ -190,17 +205,16 @@ export function ReviewRoute() {
       </StateScreen>
     );
     }
-    const n = Math.min(due.length, 10);
     return (
 <StateScreen title="Repaso" nav="repaso">
       <div className={s.reviewIntro}>
         <EmptyState
           icon={<Repeat size={28} aria-hidden={true} />}
           title={due.length === 1 ? 'Tienes 1 repaso listo' : `Tienes ${due.length} repasos listos`}
-          text={`Haremos ${n === 1 ? 'un ejercicio' : `${n} ejercicios`}, uno por tema, para afianzar lo que ya aprendiste.${snap.dueTotal > due.length ? ` Hoy toca lo más urgente; otros ${snap.dueTotal - due.length} esperan para otro día.` : ''}`}
+          text={reviewIntroText(due.length, snap.dueTotal)}
         />
         <section className={s.card} aria-label="Temas por repasar">
-          <h2>Temas de hoy</h2>
+          <h2>Temas de esta ronda</h2>
           <ul className={s.list}>
             {due.slice(0, 10).map((id) => (
               <li key={id}>{titleOf(id)}</li>

@@ -208,3 +208,28 @@ describe('el ejercicio que sustituye a uno anulado trae su propio reintento', ()
     expect(s.submitVerificationStep(ALMOST).outcome).toBe('invalid');
   });
 });
+
+describe('las evaluaciones califican con el mismo criterio que la práctica, sin mostrar el diagnóstico', () => {
+  it('lo que `checkProblem` da por correcto (√2(√3 − 1) por √6 − √2) no se pide corregir', async () => {
+    const rig = await makeRig();
+    rig.deps.check = () => ({ verdict: 'almost', message: 'Desarrolla el producto' });
+    rig.deps.checkProblem = () => ({ verdict: 'correct' });
+    rig.engine = await createEngine(rig.deps);
+    rig.engine.setGoal(['precalculo']);
+    const q = await rig.engine.startPlacement();
+    const before = q.getView().answered;
+    const res = await q.answer('x', { elapsedMs: 60_000 });
+    expect(res.message).toBeUndefined();
+    expect(res.view.answered).toBe(before + 1);
+  });
+
+  it('un error con pista no enseña la pista', async () => {
+    const rig = await makeRig();
+    rig.deps.checkProblem = () => ({ verdict: 'incorrect', message: 'Parece que cambiaste un signo', kind: 'sign' });
+    rig.engine = await createEngine(rig.deps);
+    rig.engine.setGoal(['precalculo']);
+    const q = await rig.engine.startPlacement();
+    const res = await q.answer('x', { elapsedMs: 60_000 });
+    expect(JSON.stringify(res)).not.toContain('signo');
+  });
+});

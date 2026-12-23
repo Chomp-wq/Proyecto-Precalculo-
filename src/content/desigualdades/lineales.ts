@@ -139,7 +139,7 @@ function unaDesigualdad(rng: Rng, level: Level): Problem {
       step(
         r`Pasa el término constante a la derecha: ${undo(b).toLowerCase()} $${Math.abs(b)}$ en ambos lados.`,
         ineq(fmt.coef(k, 'x'), rel, fmt.num(sol.rhs)),
-        { prompt: r`¿Cuánto vale el lado derecho después de este paso?`, answer: ans.num(sol.rhs.toNumber()) },
+        { prompt: r`Si en $${ineq(fmt.linear(k, b), rel, fmt.num(d))}$ pasas el término constante a la derecha, ¿cuánto vale el lado derecho?`, answer: ans.num(sol.rhs.toNumber()) },
       ),
     );
   }
@@ -249,7 +249,7 @@ function doble(rng: Rng, level: Level): Problem {
       step(
         r`${undo(b)} $${Math.abs(b)}$ en las tres partes.`,
         chain(String(u1), fmt.coef(a, 'x'), String(u2), r1, r2),
-        { prompt: r`¿Cuánto vale la parte izquierda después de este paso?`, answer: ans.num(u1) },
+        { prompt: r`${undo(b)} $${Math.abs(b)}$ en las tres partes de $${chain(String(u1 + b), fmt.linear(a, b), String(u2 + b), r1, r2)}$. ¿Cuánto vale la parte izquierda?`, answer: ans.num(u1) },
       ),
     );
   }

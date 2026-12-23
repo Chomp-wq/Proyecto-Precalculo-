@@ -204,7 +204,7 @@ function formaGeneral(rng: Rng, level: Level): Problem {
     step(
       r`Pasa todos los términos al lado izquierdo: resta el término en $y$ de ambos lados, de modo que el lado derecho quede en $0$.`,
       r`${unsigned}`,
-      { prompt: r`¿Cuánto vale el coeficiente de $x$ en esta ecuación?`, answer: ans.num(A0.toNumber()) },
+      { prompt: r`En $${fmt.coef(L, 'y')} = ${fmt.terms([[A0, 'x'], [C0, '']])}$ resta $${fmt.coef(L, 'y')}$ en ambos lados. ¿Cuánto vale el coeficiente de $x$?`, answer: ans.num(A0.toNumber()) },
     ),
   );
   if (flipped) {

@@ -9,7 +9,7 @@
 export { MathInputProvider, MathInputGroup } from './context';
 export { MathField, type MathFieldProps, type FieldStatus, type MathMode } from './MathField';
 export { MathKeyboard, MathKeyboardDock, type MathKeyboardProps, type MathKeyboardDockProps } from './MathKeyboard';
-export { AnswerInput, type AnswerInputProps } from './AnswerInput';
+export { AnswerInput, OptionList, type AnswerInputProps } from './AnswerInput';
 export { emptyAnswer } from './answer';
 export { Calculator, type CalculatorProps } from './Calculator';
 export { previewOf, type PreviewResult } from './preview';

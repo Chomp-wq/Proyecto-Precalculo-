@@ -40,7 +40,7 @@ const FN_ALIASES: Record<string, FnName> = {
   cot: 'cot', ctg: 'cot',
   sec: 'sec',
   csc: 'csc', cosec: 'csc',
-  asin: 'asin', arcsin: 'asin', arcsen: 'asin',
+  asin: 'asin', asen: 'asin', arcsin: 'asin', arcsen: 'asin',
   acos: 'acos', arccos: 'acos',
   atan: 'atan', arctan: 'atan', arctg: 'atan',
   asec: 'asec', arcsec: 'asec',
@@ -49,7 +49,7 @@ const FN_ALIASES: Record<string, FnName> = {
   sinh: 'sinh', senh: 'sinh',
   cosh: 'cosh',
   tanh: 'tanh',
-  asinh: 'asinh', arcsinh: 'asinh', arcsenh: 'asinh',
+  asinh: 'asinh', asenh: 'asinh', arcsinh: 'asinh', arcsenh: 'asinh',
   acosh: 'acosh', arccosh: 'acosh',
   atanh: 'atanh', arctanh: 'atanh',
   exp: 'exp',
@@ -135,6 +135,8 @@ export function normalizeInput(s: string): string {
   // Subíndices Unicode (x₁, a₂) → x_1, a_2; `C1`, `c2` → C_1, c_2 (las constantes de integración).
   out = out.replace(/[₀-₉]+/g, (m) => '_' + [...m].map((c) => String(c.charCodeAt(0) - 0x2080)).join(''));
   out = out.replace(/(?<![A-Za-z_0-9.])([Cc])(\d+)(?![A-Za-z_.])/g, '$1_$2');
+  // «arc sen(x)», «arc tan x»: separadas son las mismas inversas.
+  out = out.replace(/(?<![A-Za-z])arc[ \t]+(?=(?:(?:sen|sin|cos|tan)h?|tg|cot|sec|csc)(?![A-Za-z]))/gi, 'arc');
   out = out.replace(/∛\s*(?=[([])/g, 'cbrt');
   out = out.replace(/√\s*(?=[([])/g, 'sqrt');
   out = out.replace(/√\s*(\d+(?:\.\d+)?|\.\d+|[A-Za-zθφαβγλμρω])/g, 'sqrt($1)');

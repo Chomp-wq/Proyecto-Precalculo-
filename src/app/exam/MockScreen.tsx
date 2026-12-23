@@ -12,6 +12,7 @@ import { ExerciseLayout, FeedbackPanel, ProblemCard, problemSeed } from '../prob
 import { MOCK_LIMIT_SETTING } from './mockLimit';
 import { MockResults } from './MockResults';
 import s from './exam.module.css';
+import { useSaveBeforeHidden } from './useSaveBeforeHidden';
 
 /** Tras cambiar de pregunta se ignoran los toques este tiempo (un doble toque no contesta la siguiente). */
 export const TAP_LOCK_MS = 400;
@@ -38,6 +39,8 @@ export function MockScreen() {
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState(false);
   const voided = useRef(0);
+  /** Salida (número de cambio de pregunta) en la que se alcanzó a guardar lo escrito: su aviso lo dice. */
+  const [keptAt, setKeptAt] = useState<number | null>(null);
   /** Cuándo apareció la pregunta actual (-inf en la primera: ahí no hay doble toque que evitar). */
   const shown = useRef({ key: '', at: -Infinity });
 
@@ -135,7 +138,12 @@ export function MockScreen() {
       view={view}
       session={session.current!}
       notice={notice}
-      onDismissNotice={() => setNotice(false)}
+      kept={keptAt === view.voided}
+      onKept={setKeptAt}
+      onDismissNotice={() => {
+        setNotice(false);
+        setKeptAt(null);
+      }}
       onView={show}
       onLeave={leaveScreen}
       limit={engine.getSetting<number | null>(MOCK_LIMIT_SETTING) ?? null}
@@ -148,6 +156,8 @@ interface QuestionProps {
   view: MockView;
   session: MockSession;
   notice: boolean;
+  kept: boolean;
+  onKept: (voided: number) => void;
   onDismissNotice: () => void;
   onView: (v: MockView) => void;
   onLeave: () => void;
@@ -155,7 +165,7 @@ interface QuestionProps {
   shownAt: number;
 }
 
-function Question({ view, session, notice, onDismissNotice, onView, onLeave, limit, shownAt }: QuestionProps) {
+function Question({ view, session, notice, kept, onKept, onDismissNotice, onView, onLeave, limit, shownAt }: QuestionProps) {
   const problem = view.problem!;
   const [value, setValue] = useState<StudentAnswer | undefined>(view.answer ?? undefined);
   const [invalid, setInvalid] = useState<string | null>(null);
@@ -184,6 +194,18 @@ function Question({ view, session, notice, onDismissNotice, onView, onLeave, lim
     // Guardar pasa a otra pregunta: se regresa a esta.
     if (!r.invalid) onView(session.goTo(view.current));
   }, [lastCall, dirty, value]);
+  // Con reloj, lo escrito completo no se pierde al salir. El motor cambia la pregunta abierta, así que se guarda antes. Guardar
+  // pasa a la siguiente sin contestar, así que el cambio cae en esa y no en la contestada.
+  const engine = useEngine();
+  useSaveBeforeHidden(engine, () => {
+    if (view.leftMs === null || !dirty || view.answer !== null) return;
+    // Solo si la sesión sigue en esta misma pregunta (dos avisos seguidos no contestan la que sigue).
+    if (questionKey(session.getView()) !== questionKey(view)) return;
+    // Si no queda otra pendiente a dónde pasar, el motor cambia esta misma: entonces no se promete nada.
+    const r = session.answer(value!);
+    // El cambio de pregunta que viene enseguida es el siguiente al que ya se contó.
+    if (!r.invalid && r.view.current !== view.current) onKept(r.view.voided + 1);
+  });
   const lastMinute = view.leftMs !== null && view.leftMs <= 60_000;
 
   useEffect(() => {
@@ -243,7 +265,16 @@ function Question({ view, session, notice, onDismissNotice, onView, onLeave, lim
                   : 'Queda menos de 1 minuto. Si se acaba el tiempo, se califica lo que esté completo.'}
               </p>
             )}
-            {notice && <FeedbackPanel verdict="voided" message="Saliste de la app, así que cambiamos la pregunta que tenías abierta. Contéstala de nuevo." />}
+            {notice && (
+              <FeedbackPanel
+                verdict="voided"
+                message={
+                  kept
+                    ? 'Saliste de la app. Tu respuesta quedó guardada y cambiamos los números de la pregunta que sigue.'
+                    : 'Saliste de la app, así que cambiamos la pregunta que tenías abierta. Contéstala de nuevo.'
+                }
+              />
+            )}
             <nav className={s.strip} ref={strip} aria-label="Preguntas">
               {view.items.map((it, i) => (
                 <button

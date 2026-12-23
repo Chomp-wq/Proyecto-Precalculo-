@@ -598,6 +598,8 @@ function reconocerClasificar(rng: Rng, level: Level): Problem {
     const good = rng.pick(sepPool);
     const bad = rng.pickN(NONSEP, 3);
     if (bad.some((b) => Math.abs(crossGap(b).a - crossGap(b).b) < 1e-6)) continue;
+    const probe = bad.find((b) => Number.isInteger(crossGap(b).a) && Number.isInteger(crossGap(b).b));
+    if (!probe) continue;
     const options = [good, ...bad].map((c) => r`$y' = ${c.tex}$`);
     const lines = bad.map((b) => {
       const { a, b: bb } = crossGap(b);
@@ -617,9 +619,12 @@ function reconocerClasificar(rng: Rng, level: Level): Problem {
         step(
           r`La ecuación $y' = ${good.tex}$ sí lo es: se escribe como producto de una función de $x$ por una de $y$.`,
           r`${good.tex} = ${good.factored}`,
-          { prompt: r`Si $f(x, y) = g(x)\,h(y)$, ¿cuánto vale $\dfrac{f(2, 2)\,f(1, 1)}{f(1, 2)\,f(2, 1)}$?`, answer: ans.num(1) },
         ),
-        step(r`Para descartar las otras puedes usar que, si $f = g(x)\,h(y)$, entonces $f(1,1)\,f(2,2) = g(1)h(1)g(2)h(2) = f(1,2)\,f(2,1)$. Si esa igualdad falla, no es separable:${'\n\n'}${lines.join('\n')}`),
+        step(r`Para descartar las otras puedes usar que, si $f = g(x)\,h(y)$, entonces $f(1,1)\,f(2,2) = g(1)h(1)g(2)h(2) = f(1,2)\,f(2,1)$. Si esa igualdad falla, no es separable:${'\n\n'}${lines.join('\n')}`, undefined, {
+          // Se pregunta por una opción descartada, con su función escrita: la correcta no se delata.
+          prompt: r`Toma $f(x, y) = ${probe.tex}$, el lado derecho de una de las opciones. ¿Cuánto vale $f(1,1)\,f(2,2) - f(1,2)\,f(2,1)$?`,
+          answer: ans.num(crossGap(probe).a - crossGap(probe).b),
+        }),
       ],
     };
   }

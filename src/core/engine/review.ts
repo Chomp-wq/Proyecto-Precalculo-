@@ -256,11 +256,11 @@ export class ReviewSessionImpl implements ReviewSession {
         core.log('fast-correct', id, { where: 'review' });
         r.verify = true;
         this.tally.uncredited += 1;
-        res = { ...base, outcome: 'correct', check, credited: false };
+        res = { ...base, outcome: 'correct', check, credited: false, message: 'Contestaste muy rápido, así que este acierto no sumó al repaso: el tema sigue pendiente.' };
       } else if (core.clockAnomaly) {
         core.log('review-no-credit-clock', id);
         this.tally.uncredited += 1;
-        res = { ...base, outcome: 'correct', check, credited: false };
+        res = { ...base, outcome: 'correct', check, credited: false, message: 'La fecha del teléfono parece atrasada, así que este acierto no sumó al repaso: el tema sigue pendiente.' };
       } else {
         if (r.s === 'learned') {
           r.s = 'mastered';

@@ -269,7 +269,7 @@ function conSustitucion(kind: Kind, rng: Rng, level: Level): Problem {
     step(
       r`Regresa a $x$ con el triángulo rectángulo de $${sub}$ (los lados salen del teorema de Pitágoras).${hasLn ? r` Los términos constantes como $-\ln ` + a + r`$ se absorben en $C$.` : ''}`,
       r`${triangle}`,
-      { prompt: r`En ese triángulo, ¿cuánto vale $${trig}$ en términos de $x$?`, answer: ans.expr(trigAsk, { vars: ['x'], domain: dom }) },
+      { prompt: r`Con $${sub}$, ¿cuánto vale $${trig}$ en términos de $x$?`, answer: ans.expr(trigAsk, { vars: ['x'], domain: dom }) },
     ),
     step(r`Sustituye y simplifica.`, r`\int ${integrand}\,\dd x = ${sumTex(terms)} + C`),
   ];

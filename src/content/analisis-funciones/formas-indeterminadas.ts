@@ -313,7 +313,7 @@ function powerSteps(s: {
     step(r`Toma logaritmo natural para bajar el exponente: si $y = ${s.yTex}$, entonces $\ln y$ es un producto (o cociente) más fácil de tratar.`, r`\ln y = ${s.lnForm}`),
     step(r`Escríbelo como cociente. Así queda $\frac{0}{0}$ o $\frac{\infty}{\infty}$ y se puede usar L’Hôpital.`, r`\lim \ln y = ${lim(L, s.quot)}`),
     step(r`Aplica L’Hôpital y evalúa.`, r`${lim(L, s.quot)} = ${lim(L, s.deriv)} = ${fmt.num(s.k)}`, {
-      prompt: r`¿Cuánto vale $\lim \ln y$?`,
+      prompt: r`Si $y$ es la expresión del límite, ¿cuánto vale $\lim \ln y$?`,
       answer: s.k.isZero() ? ans.num(0) : s.k.d === 1 ? ans.num(s.k.n) : ans.frac(s.k),
     }),
     step(
@@ -399,7 +399,7 @@ const powCos: Maker = (rng) => {
       step(r`Toma logaritmo natural: si $y = \left(${c}\right)^{1/x^{2}}$, entonces $\ln y$ es un cociente con forma $\frac{0}{0}$.`, r`\ln y = \frac{\ln\left(${c}\right)}{x^{2}}`),
       step(r`Aplica L’Hôpital: $\left(\ln ${c}\right)' = ${fmt.coef(-a, r`\tan(${ax(a)})`)}$. Sigue siendo $\frac{0}{0}$.`, r`\lim_{x \to 0} \frac{\ln\left(${c}\right)}{x^{2}} = \lim_{x \to 0} \frac{${fmt.coef(-a, r`\tan(${ax(a)})`)}}{2x}`),
       step(r`Aplica L’Hôpital otra vez: $(\tan(${ax(a)}))' = ${fmt.coef(a, r`\sec^{2}(${ax(a)})`)}$, y $\sec 0 = 1$.`, r`\lim_{x \to 0} \frac{${fmt.coef(-a * a, r`\sec^{2}(${ax(a)})`)}}{2} = ${fmt.num(k)}`, {
-        prompt: r`¿Cuánto vale $\lim \ln y$?`,
+        prompt: r`Si $y$ es la expresión del límite, ¿cuánto vale $\lim \ln y$?`,
         answer: ans.frac(k),
       }),
       step(r`Como $\ln y \to ${fmt.num(k)}$, el límite pedido es $${expTex(k)}$.`, r`\lim y = ${expTex(k)}`),
@@ -433,7 +433,7 @@ const powExpMix: Maker = (rng, level) => {
     steps: [
       step(r`Toma logaritmo natural: $\ln y = \frac{\ln\left(${base}\right)}{x}$, de la forma $\frac{0}{0}$.`, r`\ln y = \frac{\ln\left(${base}\right)}{x}`),
       step(r`Aplica L’Hôpital: la derivada de $\ln\left(${base}\right)$ es el cociente $\frac{${fmt.terms([[a, e], [b, '']])}}{${base}}$.`, r`\lim_{x \to 0} \frac{${fmt.terms([[a, e], [b, '']])}}{${base}}`),
-      step(r`Sustituye $x = 0$: el numerador vale $${a} + ${fmt.paren(b)} = ${a + b}$ y el denominador $1$.`, r`\lim \ln y = ${a + b}`, { prompt: r`¿Cuánto vale $\lim \ln y$?`, answer: ans.num(a + b) }),
+      step(r`Sustituye $x = 0$: el numerador vale $${a} + ${fmt.paren(b)} = ${a + b}$ y el denominador $1$.`, r`\lim \ln y = ${a + b}`, { prompt: r`Si $y$ es la expresión del límite, ¿cuánto vale $\lim \ln y$?`, answer: ans.num(a + b) }),
       step(r`Regresa con $e$: $y = e^{\ln y}$.`, r`\lim y = ${expTex(k)}`),
     ],
     hints: [
@@ -458,7 +458,7 @@ const powXx: Maker = (rng, level) => {
     steps: [
       step(r`Toma logaritmo natural: si $y = x^{${expo}}$, entonces $\ln y = ${expo}\ln x$, de la forma $0 \cdot (-\infty)$.`, r`\ln y = ${a === 1 ? '' : a}\,x\ln x`),
       step(r`Escríbelo como cociente, $\frac{\ln x}{1/x}$, que es $\frac{-\infty}{\infty}$, y aplica L’Hôpital: $\frac{1/x}{-1/x^{2}} = -x$.`, r`\lim_{x \to 0^{+}} \ln y = ${a === 1 ? '' : a}\lim_{x \to 0^{+}} \frac{\ln x}{\frac{1}{x}} = ${a === 1 ? '' : a}\lim_{x \to 0^{+}} (-x) = 0`, {
-        prompt: r`¿Cuánto vale $\lim \ln y$?`,
+        prompt: r`Si $y$ es la expresión del límite, ¿cuánto vale $\lim \ln y$?`,
         answer: ans.num(0),
       }),
       step(r`Como $\ln y \to 0$, entonces $y = e^{\ln y} \to e^{0} = 1$.`, r`\lim_{x \to 0^{+}} x^{${expo}} = 1`),
@@ -483,7 +483,7 @@ const powInf0: Maker = (rng, level) => {
     why: r`Cuando $x \to \infty$, la base $x \to \infty$ y el exponente $\frac{${a}}{x} \to 0$: es $\infty^{0}$.`,
     steps: [
       step(r`Toma logaritmo natural: si $y = x^{${expo}}$, entonces $\ln y = \frac{${fmt.coef(a, r`\ln x`)}}{x}$, de la forma $\frac{\infty}{\infty}$.`, r`\ln y = \frac{${fmt.coef(a, r`\ln x`)}}{x}`),
-      step(r`Aplica L’Hôpital: la derivada de $${fmt.coef(a, r`\ln x`)}$ es $\frac{${a}}{x}$ y la de $x$ es $1$.`, r`\lim_{x \to \infty} \frac{${fmt.coef(a, r`\ln x`)}}{x} = \lim_{x \to \infty} \frac{${a}}{x} = 0`, { prompt: r`¿Cuánto vale $\lim \ln y$?`, answer: ans.num(0) }),
+      step(r`Aplica L’Hôpital: la derivada de $${fmt.coef(a, r`\ln x`)}$ es $\frac{${a}}{x}$ y la de $x$ es $1$.`, r`\lim_{x \to \infty} \frac{${fmt.coef(a, r`\ln x`)}}{x} = \lim_{x \to \infty} \frac{${a}}{x} = 0`, { prompt: r`Si $y$ es la expresión del límite, ¿cuánto vale $\lim \ln y$?`, answer: ans.num(0) }),
       step(r`Como $\ln y \to 0$, entonces $y = e^{\ln y} \to e^{0} = 1$.`, r`\lim_{x \to \infty} x^{${expo}} = 1`),
     ],
     hints: [

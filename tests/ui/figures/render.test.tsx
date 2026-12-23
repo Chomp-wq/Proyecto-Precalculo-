@@ -127,7 +127,8 @@ describe('ExploreView', () => {
     const { container } = render(<ExploreView spec={spec} />);
     expect(screen.getByText('2.0')).toBeTruthy();
     const input = container.querySelector('input[type=range]')!;
-    fireEvent.change(input, { target: { value: '3' } });
+    // El control trabaja con el índice del paso: el 6.º de 0.5 en 0.5 es a = 3.
+    fireEvent.change(input, { target: { value: '6' } });
     await act(async () => {
       await new Promise((r) => setTimeout(r, 60));
     });

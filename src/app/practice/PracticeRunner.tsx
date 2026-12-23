@@ -278,7 +278,14 @@ export function PracticeRunner({ topicId }: { topicId: string }) {
         }}
       >
         {view.tally.done > 0 && <SessionSummary view={view} />}
-        <p>{exerciseOpen ? 'El ejercicio en pantalla no se calificará. ' : ''}Tu avance queda guardado.</p>
+        <p>
+          {view.phase === 'verifying'
+            ? 'La comprobación queda pendiente: al volver seguirás con un ejercicio del mismo tipo y números nuevos. '
+            : exerciseOpen
+              ? 'El ejercicio en pantalla no se calificará. '
+              : ''}
+          Tu avance queda guardado.
+        </p>
       </Dialog>
     </FullScreen>
   );

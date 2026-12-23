@@ -3,6 +3,7 @@ import type { ExploreSpec } from '@/core/types';
 import { RichTextView, Tex } from '@/content-ui/richtext';
 import { GraphView } from './GraphView';
 import { bind } from './exprCache';
+import { sliderCount, sliderIndex, sliderValue } from './sliderGrid';
 import s from './figures.module.css';
 
 type Values = Record<string, number>;
@@ -85,21 +86,23 @@ export const ExploreView = memo(function ExploreView({ spec }: { spec: ExploreSp
         {spec.params.map((p) => {
           const d = decimalsOf(p.step, p.min);
           const v = values[p.name] ?? p.value;
+          const shown = v.toFixed(d).replace('-', '−');
           return (
             <label key={p.name} className={s.slider}>
               <span className={s.sliderHead}>
                 <Tex latex={p.label ?? p.name} />
-                <span className={s.sliderVal}>= {v.toFixed(d).replace('-', '−')}</span>
+                <span className={s.sliderVal}>= {shown}</span>
               </span>
               <input
                 className={s.range}
                 type="range"
-                min={p.min}
-                max={p.max}
-                step={p.step}
-                value={v}
+                min={0}
+                max={sliderCount(p.min, p.max, p.step)}
+                step={1}
+                value={sliderIndex(p.min, p.max, p.step, v)}
                 aria-label={p.name}
-                onChange={(e) => set(p.name, Number(e.currentTarget.value))}
+                aria-valuetext={shown}
+                onChange={(e) => set(p.name, sliderValue(p.min, p.max, p.step, Number(e.currentTarget.value)))}
               />
             </label>
           );

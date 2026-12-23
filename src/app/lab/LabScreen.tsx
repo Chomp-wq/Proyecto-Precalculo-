@@ -5,6 +5,7 @@ import { MathField, MathInputProvider, MathKeyboardDock } from '@/content-ui/inp
 import { useMathInputState } from '@/content-ui/input/context';
 import { SpaceView } from '@/content-ui/figures';
 import { sampleParametric } from '@/content-ui/figures/sampling';
+import { sliderCount, sliderIndex, sliderValue } from '@/content-ui/figures/sliderGrid';
 import { niceStep } from '@/content-ui/figures/ticks';
 import { Tex } from '@/content-ui/richtext';
 import type { SpaceSpec } from '@/core/types';
@@ -83,20 +84,22 @@ function Slider({
   label, value, min, max, step, onChange, shown,
 }: { label: ReactNode; value: number; min: number; max: number; step: number; onChange: (v: number) => void; shown?: string; }) {
   const aria = typeof label === 'string' ? label : undefined;
+  const text = shown ?? fmt(value, 2);
   return (
     <label className={s.slider}>
       <span className={s.sliderHead}>
         <span className={s.sliderName}>{label}</span>
-        <output className={s.sliderVal}>{shown ?? fmt(value, 2)}</output>
+        <output className={s.sliderVal}>{text}</output>
       </span>
       <input
         type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={Math.min(max, Math.max(min, value))}
+        min={0}
+        max={sliderCount(min, max, step)}
+        step={1}
+        value={sliderIndex(min, max, step, value)}
         aria-label={aria}
-        onChange={(e) => onChange(Number(e.target.value))}
+        aria-valuetext={text}
+        onChange={(e) => onChange(sliderValue(min, max, step, Number(e.target.value)))}
       />
     </label>
   );

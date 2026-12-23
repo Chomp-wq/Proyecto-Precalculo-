@@ -349,6 +349,12 @@ async function build(core: EngineCore, opts: MockOptions): Promise<{ state: Mock
   return { state, contents };
 }
 
+/** Si el simulacro guardado ya no tiene tiempo, lo califica. */
+export async function closeExpiredMock(core: EngineCore): Promise<void> {
+  const m = core.state.mock.active;
+  if (m && expired(core, m)) await resume(core, m);
+}
+
 export async function openMock(core: EngineCore, opts: MockOptions): Promise<MockSession> {
   const saved = core.state.mock.active;
   if (saved) {

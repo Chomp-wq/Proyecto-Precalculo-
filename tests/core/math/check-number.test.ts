@@ -186,7 +186,7 @@ describe('number: exact (forma cerrada con funciones permitidas)', () => {
     const e2 = N(Math.exp(2), { exact: 'e^2' });
     expect(v(e2, 'e^2')).toBe('correct');
     expect(v(e2, 'e*e')).toBe('correct'); // equivale; no hay dos literales racionales
-    expect(v(e2, 'exp(2)')).toBe('almost'); // exp no figura en exact
+    expect(v(e2, 'exp(2)')).toBe('correct'); // exp(2) es otra forma de escribir e^2
     expect(v(e2, '7.389056099')).toBe('almost');
   });
   it('funciones o constantes que exact no contiene', () => {
